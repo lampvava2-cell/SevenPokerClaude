@@ -94,11 +94,13 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 #settleLines{display:grid;grid-template-columns:auto auto auto;column-gap:.4em;row-gap:.2em;align-items:baseline}
 #settle b{font-family:var(--f-num);font-size:1.6em;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums;display:inline-block;min-width:2.2em;text-align:right}
 #miscue{position:absolute;transform:translate(-50%,-50%) rotate(-6deg);pointer-events:none;white-space:nowrap;font-weight:700;color:rgba(255,235,120,.5);text-shadow:0 3px 12px rgba(0,0,0,.3);letter-spacing:.02em}
+#modeSeg .chip[aria-pressed="true"]{background:var(--brass);color:var(--ink);border-color:var(--brass)}
 </style>
 <div id="app">
   <div id="view">
     <canvas id="cv" aria-label="당구대 (위에서 본 모습)"></canvas>
     <div id="topbar">
+      <span id="modeSeg" class="seg3"><button type="button" class="chip" data-m="three" aria-pressed="true">3쿠션</button><button type="button" class="chip" data-m="four" aria-pressed="false">4구</button></span>
       <span id="menu" class="seg3"><button type="button" class="chip" data-t="place">배치</button><button type="button" class="chip" data-t="phys">물리</button><button type="button" class="chip" data-t="info">기록</button></span>
       <button class="chip mode" id="aimModeBtn" type="button">조준: 진행 쪽 터치</button>
       <button class="chip" id="pathBtn" type="button" aria-pressed="true">궤적 켜짐</button>
@@ -437,11 +439,21 @@ const SLIDERS = [
   ['muR', '구름 저항', 0.004, 0.016, 0.0005], ['muS', '미끄럼 마찰', 0.1, 0.35, 0.01], ['spinDecel', '좌우회전 감쇠 (rad/s²)', 2, 25, 0.5],
   ['eCushion', '쿠션 반발', 0.6, 0.98, 0.01], ['muCushion', '쿠션 마찰', 0.05, 0.4, 0.01], ['cushionH', '쿠션 높이 (mm)', 0.035, 0.044, 0.0005, 1000],
   ['strokeFeel', '스트로크 효과 세기 (0=없음)', 0, 1.5, 0.05], ['swerveK', '스워브 휘어짐 세기 (1=이론값)', 0, 1, 0.05], ['tipSpinEff', '당점 회전 전달 효율 (1=이론값)', 0.5, 1, 0.05], ['eBall', '공-공 반발', 0.85, 0.99, 0.005], ['cueEndMass', '큐 끝 질량 (스쿼트, g)', 0.0005, 0.01, 0.0005, 1000], ['cueTipE', '큐 팁 반발', 0.5, 0.95, 0.01]];
-const COLORS = [['#ffffff', '#c3c7cd'], ['#ffb35c', '#d65a0c'], ['#ff5a4d', '#a51d16']], NAMES = ['흰 공', '주황', '빨강'];
+// 게임 모드: 3쿠션(흰·주황·빨강) / 4구(흰·노랑·빨강1·빨강2). 공 크기·테이블·물리는 동일
+const MODES = {
+  three: { colors: [['#ffffff', '#c3c7cd'], ['#ffb35c', '#d65a0c'], ['#ff5a4d', '#a51d16']], names: ['흰 공', '주황', '빨강'], full: ['흰색공', '주황색공', '빨간색공'],
+    path: ['255,255,255', '255,170,90', '255,90,80'] },
+  four: { colors: [['#ffffff', '#c3c7cd'], ['#ffe066', '#d29a12'], ['#ff5a4d', '#a51d16'], ['#ff6a5a', '#9a1a14']], names: ['흰 공', '노랑', '빨강1', '빨강2'], full: ['흰색공', '노란색공', '빨간색공1', '빨간색공2'],
+    path: ['255,255,255', '255,224,102', '255,90,80', '255,140,120'] } };
+let mode = 'three';
+let COLORS = MODES.three.colors, NAMES = MODES.three.names;
 const RAILNAME = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션', '위 장쿠션'];
 const st = { aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
 let balls = breakBalls(), play = null, last = null, prev = null, before = null;
-function breakBalls() { return [BP.makeBall('w', L / 4, W / 2 - 0.1524, D), BP.makeBall('o', L / 4, W / 2, D), BP.makeBall('r', L * 3 / 4, W / 2, D)]; }
+function breakBalls() {
+  if (mode === 'four') return [BP.makeBall('w', L / 4, W / 2 - 0.1524, D), BP.makeBall('y', L / 4, W / 2 + 0.1524, D), BP.makeBall('r', L * 3 / 4, W / 2, D), BP.makeBall('r2', L / 4, W / 2, D)];
+  return [BP.makeBall('w', L / 4, W / 2 - 0.1524, D), BP.makeBall('o', L / 4, W / 2, D), BP.makeBall('r', L * 3 / 4, W / 2, D)]; }
+const OBJ = () => balls.map((b, i) => i).filter(i => i > 0);
 const cueSpeed = p => 0.35 + 7.65 * Math.pow(p, 1.6);
 function aimAt(i) { const c = balls[0], o = balls[i]; st.phi = Math.atan2(o.y - c.y, o.x - c.x); }
 aimAt(2);
@@ -490,7 +502,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
       // 세 공 모두 항상 표시. 스핀 없이 멈춰 있는 공은 0초
       const sp = Math.max(0.05, play.speed), lines = play.res.ballStop.map((t, k) => [k, Math.max(0, (t - play.t) / sp)]);
       on = lines.some(([, l]) => l > 0.05); const c = new DOMPoint(L / 2, W / 2).matrixTransform(M);
-      $('settleLines').innerHTML = lines.map(([k, l]) => `<span>${['흰색공', '주황색공', '빨간색공'][k]} 스핀 멈출때까지 잔여시간</span><b>${l.toFixed(1)}</b><span>초</span>`).join('');
+      $('settleLines').innerHTML = lines.map(([k, l]) => `<span>${MODES[play.res.mode || 'three'].full[k]} 스핀 멈출때까지 잔여시간</span><b>${l.toFixed(1)}</b><span>초</span>`).join('');
       el.style.left = (c.x / dpr) + 'px'; el.style.top = (c.y / dpr) + 'px'; el.style.fontSize = Math.max(10, Math.min(28, (rot ? W : L) * scale * 0.9 / 23)) + 'px'; }  // 한 줄(약 23글자)이 당구대 폭 안에 들어가도록
     el.hidden = !on; }
   if (st.edit) { ctx.strokeStyle = 'rgba(214,165,74,.9)'; ctx.lineWidth = 0.004; balls.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, R + 0.015, 0, 7); ctx.stroke(); });
@@ -506,8 +518,8 @@ function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s);
 function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
   n = Math.min(n, res.frames.length - 1);
-  const cols = ghost ? ['rgba(255,255,255,.22)', 'rgba(255,170,90,.18)', 'rgba(255,90,80,.18)'] : ['rgba(255,255,255,.85)', 'rgba(255,170,90,.7)', 'rgba(255,90,80,.7)'];
-  for (let k = 0; k < 3; k++) { ctx.strokeStyle = cols[k]; ctx.lineWidth = ghost ? 0.004 : 0.005; if (ghost) ctx.setLineDash([0.02, 0.012]);
+  const nb = res.frames[0].length / 8, pc = MODES[res.mode || 'three'].path, cols = pc.map((c, k) => `rgba(${c},${ghost ? (k ? .18 : .22) : (k ? .7 : .85)})`);
+  for (let k = 0; k < nb; k++) { ctx.strokeStyle = cols[k]; ctx.lineWidth = ghost ? 0.004 : 0.005; if (ghost) ctx.setLineDash([0.02, 0.012]);
     ctx.beginPath(); const f0 = res.frames[0]; ctx.moveTo(f0[k * 8], f0[k * 8 + 1]); for (let i = 1; i <= n; i++) { const f = res.frames[i]; ctx.lineTo(f[k * 8], f[k * 8 + 1]); } ctx.stroke(); ctx.setLineDash([]); }
   if (ghost) return;
   const tNow = n / params.recordHz; let c = 0;
@@ -557,7 +569,7 @@ function aimPoint(p) { const c = balls[0]; let x = p.x, y = p.y;
   if (Math.hypot(x - c.x, y - c.y) < 0.01) return; st.phi = Math.atan2(y - c.y, x - c.x); draw(); ui(); }
 function placeBall(k, x, y) { const lim = R * 1.02; if (st.snap) { x = Math.round(x / DL * 4) / 4 * DL; y = Math.round(y / DW * 4) / 4 * DW; }
   x = Math.min(L - lim, Math.max(lim, x)); y = Math.min(W - lim, Math.max(lim, y));
-  for (let i = 0; i < 3; i++) if (i !== k && Math.hypot(balls[i].x - x, balls[i].y - y) < 2 * R + 0.001) return;
+  for (let i = 0; i < balls.length; i++) if (i !== k && Math.hypot(balls[i].x - x, balls[i].y - y) < 2 * R + 0.001) return;
   balls[k].x = x; balls[k].y = y; draw(); buildPos(); }
 function buildPos() { $('posFields').innerHTML = balls.map((b, k) => `<span>${NAMES[k]}</span><span style="display:flex;gap:4px"><input id="px${k}" inputmode="decimal" value="${dia(b.x / DL)}" aria-label="${NAMES[k]} 가로"><input id="py${k}" inputmode="decimal" value="${dia(b.y / DW)}" aria-label="${NAMES[k]} 세로"></span>`).join('');
   balls.forEach((b, k) => ['x', 'y'].forEach(ax => { $('p' + ax + k).onchange = e => { const v = parseFloat(e.target.value); if (isNaN(v)) return; const was = st.snap; st.snap = false; placeBall(k, ax === 'x' ? v * DL : b.x, ax === 'y' ? v * DW : b.y); st.snap = was; }; })); }
@@ -582,7 +594,7 @@ function realTrace() { const key = [st.stroke, params.strokeFeel, params.swerveK
   const pts = [[b.x, b.y]], lim = R * Math.sqrt(1 - Math.pow((params.cushionH - R) / R, 2)); let hit = null, n = 0;
   while (n++ < 80000) { BP._int.cloth(params, b, params.dt); b.x += b.vx * params.dt; b.y += b.vy * params.dt; if (b.air) { b.z += b.vz * params.dt; if (b.z <= R) { b.z = R; b.vz = 0; b.air = false; } }
     if (n % 40 === 0) pts.push([b.x, b.y]);
-    for (let i = 1; i < 3; i++) if (Math.hypot(balls[i].x - b.x, balls[i].y - b.y) < 2 * R) { hit = { i, x: b.x, y: b.y, vx: b.vx, vy: b.vy }; break; }
+    for (let i = 1; i < balls.length; i++) if (Math.hypot(balls[i].x - b.x, balls[i].y - b.y) < 2 * R) { hit = { i, x: b.x, y: b.y, vx: b.vx, vy: b.vy }; break; }
     if (hit || b.x < lim || b.x > L - lim || b.y < lim || b.y > W - lim || Math.hypot(b.vx, b.vy) < 0.01) break; }
   pts.push([b.x, b.y]); traceCache = { key, pts, hit, end: [b.x, b.y] }; return traceCache; }
 
@@ -598,8 +610,8 @@ const tc = $('thk'), tx = tc.getContext('2d');
 // 1적구 자동 선택: 조준선이 처음 닿는 공 (두께 조절 중에는 고정)
 function autoTarget() { if (st.tgtMode !== 'auto' || thkDrag) return; const c = balls[0], r = cast(c.x, c.y, Math.cos(st.phi), Math.sin(st.phi));
   if (r.hit && r.hit.type === 'ball') st.tgt = r.hit.i;
-  else { const near = [1, 2].map(i => { const o = balls[i], d = Math.hypot(o.x - c.x, o.y - c.y), al = Math.atan2(o.y - c.y, o.x - c.x) - st.phi; return [Math.abs(Math.atan2(Math.sin(al), Math.cos(al))), i]; }).sort((p, q) => p[0] - q[0]); st.tgt = near[0][1]; }
-  $('tgt').textContent = '자동 · ' + (st.tgt === 2 ? '빨강' : '주황'); }
+  else { const near = OBJ().map(i => { const o = balls[i], d = Math.hypot(o.x - c.x, o.y - c.y), al = Math.atan2(o.y - c.y, o.x - c.x) - st.phi; return [Math.abs(Math.atan2(Math.sin(al), Math.cos(al))), i]; }).sort((p, q) => p[0] - q[0]); st.tgt = near[0][1]; }
+  $('tgt').textContent = '자동 · ' + NAMES[st.tgt]; }
 function drawThick() { autoTarget(); const w = tc.width, h = tc.height, cx = w / 2, cy = h / 2, r = h * 0.36, k = r / R; tx.clearRect(0, 0, w, h);
   const ti = thickInfo(); tx.strokeStyle = 'rgba(255,255,255,.12)'; tx.lineWidth = 2; tx.beginPath(); tx.moveTo(cx, 4); tx.lineTo(cx, h - 4); tx.stroke();
   const col = COLORS[st.tgt]; let g = tx.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); tx.fillStyle = g; tx.beginPath(); tx.arc(cx, cy, r, 0, 7); tx.fill();
@@ -622,8 +634,9 @@ const thkUp = () => { if (thkDrag) settle(thkDrag.hist); thkDrag = null; }; tc.a
 document.querySelectorAll('.thkrow button').forEach(b => { let t1, t2; const go = () => { if (play) return; setThick(thickInfo().x - (+b.dataset.k) * 2 * R / 64); };
   b.addEventListener('pointerdown', e => { e.preventDefault(); go(); t1 = setTimeout(() => { t2 = setInterval(go, 60); }, 350); });
   const stop = () => { clearTimeout(t1); clearInterval(t2); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, stop)); });
-$('tgt').onclick = () => { st.tgtMode = st.tgtMode === 'auto' ? 'red' : st.tgtMode === 'red' ? 'orange' : 'auto';
-  if (st.tgtMode !== 'auto') { st.tgt = st.tgtMode === 'red' ? 2 : 1; $('tgt').textContent = st.tgtMode === 'red' ? '빨강' : '주황'; } ui(); };
+// 기준 공 버튼: 자동 → 적구 하나씩 고정 → 다시 자동
+$('tgt').onclick = () => { const objs = OBJ(), i = st.tgtMode === 'auto' ? 0 : objs.indexOf(st.tgt) + 1;
+  if (i >= objs.length) st.tgtMode = 'auto'; else { st.tgtMode = 'fixed'; st.tgt = objs[i]; $('tgt').textContent = NAMES[st.tgt]; } ui(); };
 
 /* ---------- controls ---------- */
 const sc = $('spin'), sx = sc.getContext('2d');
@@ -680,8 +693,12 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
+function setMode(m) { if (play || m === mode) return; mode = m; COLORS = MODES[m].colors; NAMES = MODES[m].names; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+  document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
+  buildPos(); ui(); draw(); }
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 $('pBreak').onclick = () => { if (play) return; balls = breakBalls(); aimAt(2); buildPos(); draw(); };
-$('pRandom').onclick = () => { if (play) return; balls = breakBalls(); for (let k = 0; k < 3; k++) { let ok = false; while (!ok) { const x = 0.1 + Math.random() * (L - 0.2), y = 0.1 + Math.random() * (W - 0.2); ok = balls.every((b, i) => i >= k || Math.hypot(b.x - x, b.y - y) > 0.15); if (ok) { balls[k].x = x; balls[k].y = y; } } } aimAt(1); buildPos(); draw(); };
+$('pRandom').onclick = () => { if (play) return; balls = breakBalls(); for (let k = 0; k < balls.length; k++) { let ok = false; while (!ok) { const x = 0.1 + Math.random() * (L - 0.2), y = 0.1 + Math.random() * (W - 0.2); ok = balls.every((b, i) => i >= k || Math.hypot(b.x - x, b.y - y) > 0.15); if (ok) { balls[k].x = x; balls[k].y = y; } } } aimAt(1); buildPos(); draw(); };
 function buildSliders() { $('sliders').innerHTML = SLIDERS.map(([k, label, mn, mx, stp]) => `<div><div class="row"><span class="lbl">${label}</span><span class="num" id="v-${k}"></span></div><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${stp}" value="${params[k]}" aria-label="${label}"></div>`).join('');
   SLIDERS.forEach(([k, , , , stp, mul]) => { const el = $('s-' + k); const dec = Math.max(0, Math.ceil(-Math.log10(stp * (mul || 1)))); const show = () => { $('v-' + k).textContent = (params[k] * (mul || 1)).toFixed(dec); };
     el.value = params[k]; show(); el.oninput = () => { params[k] = +el.value; show(); }; }); }
@@ -742,15 +759,15 @@ function shoot() { if (play || st.edit) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   $('busy').hidden = false;
-  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.aimDia = st.aimDia; $('busy').hidden = true;
+  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.aimDia = st.aimDia; $('busy').hidden = true;
     if (last) prev = last; last = res; startPlay(res); snd('cue', shot.V); }, 20); }
 // 눈에 보이는 움직임이 끝나는 시점: 이후 모든 공이 최종 위치에서 2mm 이내
 function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
-  for (let i = n; i >= 0; i--) for (let k = 0; k < 3; k++) if (Math.hypot(f[i][k * 8] - fin[k * 8], f[i][k * 8 + 1] - fin[k * 8 + 1]) > 0.002) return Math.min(res.duration, (i + 1) / params.recordHz);
+  const nb = f[0].length / 8; for (let i = n; i >= 0; i--) for (let k = 0; k < nb; k++) if (Math.hypot(f[i][k * 8] - fin[k * 8], f[i][k * 8 + 1] - fin[k * 8 + 1]) > 0.002) return Math.min(res.duration, (i + 1) / params.recordHz);
   return 0; }
 // 공별로 회전·이동이 완전히 멈추는 시각 (프레임 간 자세 변화가 사라지는 마지막 시점)
 function ballStops(res) { const f = res.frames, n = f.length - 1, hz = params.recordHz;
-  return [0, 1, 2].map(k => { const o = k * 8;
+  return Array.from({ length: f[0].length / 8 }, (_, k) => k).map(k => { const o = k * 8;
     for (let i = n - 1; i >= 0; i--) { const A = f[i], B = f[i + 1];
       const dq = Math.abs(A[o + 3] * B[o + 3] + A[o + 4] * B[o + 4] + A[o + 5] * B[o + 5] + A[o + 6] * B[o + 6]);
       if (dq < 1 - 1e-9 || Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]) > 1e-6) return (i + 1) / hz; }
@@ -769,9 +786,9 @@ function liveInfo(res, t) { const hz = params.recordHz, i = Math.min(res.frames.
   return `수구 ${v.toFixed(2)} m/s · ${state} · 좌우회전 ${(wz / (2 * Math.PI)).toFixed(1)} 회/초`; }
 function stepPlay(dt) { const p = play, res = p.res; p.t += dt * p.speed;
   const hz = params.recordHz, fi = Math.min(res.frames.length - 1, p.t * hz), a = Math.floor(fi), b = Math.min(res.frames.length - 1, a + 1), u = fi - a, fa = res.frames[a], fb = res.frames[b];
-  const pos = [0, 1, 2].map(k => { const o = k * 8; return [fa[o] + (fb[o] - fa[o]) * u, fa[o + 1] + (fb[o + 1] - fa[o + 1]) * u, fa[o + 2] + (fb[o + 2] - fa[o + 2]) * u, fa[o + 7]]; });
+  const pos = Array.from({ length: fa.length / 8 }, (_, k) => k).map(k => { const o = k * 8; return [fa[o] + (fb[o] - fa[o]) * u, fa[o + 1] + (fb[o + 1] - fa[o + 1]) * u, fa[o + 2] + (fb[o + 2] - fa[o + 2]) * u, fa[o + 7]]; });
   while (p.evi < res.events.length && res.events[p.evi].t <= p.t) { const e = res.events[p.evi++]; snd(e.type, e.speed); }
-  { let sum = 0; for (let k = 0; k < 3; k++) { const o = k * 8; if (fa[o + 7] < 0.5) sum += Math.hypot(fb[o] - fa[o], fb[o + 1] - fa[o + 1]) * hz; } rollSound(sum * Math.min(1, p.speed)); }
+  { let sum = 0; for (let k = 0; k < fa.length / 8; k++) { const o = k * 8; if (fa[o + 7] < 0.5) sum += Math.hypot(fb[o] - fa[o], fb[o + 1] - fa[o + 1]) * hz; } rollSound(sum * Math.min(1, p.speed)); }
   $('live').textContent = liveInfo(res, Math.min(p.t, res.duration));
   draw(pos);
   if (p.t >= res.duration) { rollSound(0); play = null; balls = res.balls.map(b => Object.assign({}, b, { q: b.q.slice(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, still: true, air: false })); $('live').hidden = true; showResult(res); buildPos(); ui(); draw(); } }
@@ -782,9 +799,16 @@ function judge(res) { let cush = 0, hit = [], first = null, at2 = null;
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!hit.includes(o)) { hit.push(o); if (hit.length === 2) at2 = cush; } } }
   return { ok: hit.length === 2 && at2 >= 3, cush, at2, hit, first }; }
 function railPoint(res, e) { const f = res.frames[Math.min(res.frames.length - 1, Math.round(e.t * params.recordHz))]; return e.side < 2 ? dia(f[1] / DW) : dia(f[0] / DL); }
-function showResult(res) { const j = judge(res), v = $('verdict');
+// 4구: 흰 공으로 빨강 두 개를 모두 맞히면 득점, 노란 공(상대 공)을 맞히면 파울
+function judge4(res) { const hit = new Set(); let foul = false;
+  for (const e of res.events) if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (o === 1) foul = true; else hit.add(o); }
+  return { ok: !foul && hit.size === 2, foul, n: hit.size }; }
+function showResult(res) { if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
+    v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad'); return showDetail(res); }
+  const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
-  v.className = 'chip ' + (j.ok ? 'good' : 'bad');
+  v.className = 'chip ' + (j.ok ? 'good' : 'bad'); showDetail(res); }
+function showDetail(res) {
   const s = res.shot, cueV = Math.hypot(res.frames[1][0] - res.frames[0][0], res.frames[1][1] - res.frames[0][1]) * params.recordHz;
   const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0).slice(0, 6).map((e, k) => `${k + 1}쿠션 ${RAILNAME[e.side].replace('쿠션', '')} ${railPoint(res, e)}`);
   $('shotInfo').innerHTML = [['조준', res.aimDia || '-'], ['큐 속도', s.V.toFixed(2) + ' m/s'], ['수구 초속', cueV.toFixed(2) + ' m/s'], ['스트로크', { push: '밀어치기', normal: '보통', snap: '끊어치기' }[s.stroke || 'normal']], ['당점', spinLabel(s.a, s.b)], ['큐 기울기', Math.round(s.elev * 180 / Math.PI) + '°'],

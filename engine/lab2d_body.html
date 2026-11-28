@@ -39,10 +39,26 @@
       <p class="note">위치는 다이아몬드 단위입니다. 가로 0~8 (왼쪽 단쿠션 0), 세로 0~4 (아래 장쿠션 0). 공 옮기기를 켠 채로 닫으면 당구대에서 공을 끌어 옮길 수 있습니다.</p>
     </section>
     <section class="tab" id="t-phys" hidden>
+      <form id="physLock" class="lockbox" autocomplete="off">
+        <p class="note">물리값은 비밀번호를 아는 사람만 바꿀 수 있습니다.</p>
+        <input id="pwIn" type="password" inputmode="numeric" placeholder="비밀번호" aria-label="비밀번호">
+        <button type="submit">잠금 해제</button>
+        <p class="note bad" id="pwErr" hidden>비밀번호가 맞지 않습니다. 다시 입력하세요.</p>
+      </form>
+      <div id="physBody" hidden>
       <div><span class="lbl">테이블 컨디션</span>
         <select id="cond" aria-label="테이블 컨디션"><option value="fast">빠른 대 (잘 구름)</option><option value="normal" selected>보통</option><option value="slow">무거운 대</option></select></div>
       <div id="sliders" class="sgrid"></div>
       <button type="button" id="physReset">기본값으로</button>
+    
+        <div class="g2"><button type="button" id="physLockBtn">다시 잠그기</button><button type="button" id="pwChangeBtn">비밀번호 변경</button></div>
+        <form id="pwChange" class="lockbox" hidden autocomplete="off">
+          <input id="pwNew1" type="password" inputmode="numeric" placeholder="새 비밀번호 (4자리 이상)" aria-label="새 비밀번호">
+          <input id="pwNew2" type="password" inputmode="numeric" placeholder="새 비밀번호 확인" aria-label="새 비밀번호 확인">
+          <button type="submit">변경 저장</button>
+          <p class="note" id="pwMsg"></p>
+        </form>
+      </div>
     </section>
     <section class="tab" id="t-info" hidden>
       <div class="kv" id="shotInfo"><span>아직 친 샷이 없습니다</span></div>

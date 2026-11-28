@@ -271,6 +271,23 @@ $('pRandom').onclick = () => { if (play) return; balls = breakBalls(); for (let 
 function buildSliders() { $('sliders').innerHTML = SLIDERS.map(([k, label, mn, mx, stp]) => `<div><div class="row"><span class="lbl">${label}</span><span class="num" id="v-${k}"></span></div><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${stp}" value="${params[k]}" aria-label="${label}"></div>`).join('');
   SLIDERS.forEach(([k, , , , stp, mul]) => { const el = $('s-' + k); const dec = Math.max(0, Math.ceil(-Math.log10(stp * (mul || 1)))); const show = () => { $('v-' + k).textContent = (params[k] * (mul || 1)).toFixed(dec); };
     el.value = params[k]; show(); el.oninput = () => { params[k] = +el.value; show(); }; }); }
+/* ---------- 물리값 잠금 ----------
+   이 기기 안에서만 동작하는 잠금. 비밀번호는 원문이 아닌 SHA-256 해시로 보관 */
+let pwHash = null, physUnlocked = false;
+async function sha(s) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('carom-lab:' + s)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function pwInit() { try { pwHash = localStorage.getItem('physPwHash'); } catch (e) {} if (!pwHash) pwHash = 'cc62efacc701a089e4ab8fe818b1d2356d28cd92b777a91cc1f64e0c4ac4b0e7'; // 기본 비밀번호의 해시 (원문은 코드에 남기지 않음)
+  try { physUnlocked = sessionStorage.getItem('physUnlocked') === pwHash; } catch (e) {} physView(); }
+function physView() { $('physLock').hidden = physUnlocked; $('physBody').hidden = !physUnlocked; }
+$('physLock').addEventListener('submit', async e => { e.preventDefault(); const ok = (await sha($('pwIn').value.trim())) === pwHash; $('pwErr').hidden = ok; $('pwIn').value = '';
+  if (ok) { physUnlocked = true; try { sessionStorage.setItem('physUnlocked', pwHash); } catch (er) {} physView(); } });
+$('physLockBtn').onclick = () => { physUnlocked = false; try { sessionStorage.removeItem('physUnlocked'); } catch (e) {} $('pwChange').hidden = true; physView(); };
+$('pwChangeBtn').onclick = () => { $('pwChange').hidden = !$('pwChange').hidden; $('pwMsg').textContent = ''; };
+$('pwChange').addEventListener('submit', async e => { e.preventDefault(); const a1 = $('pwNew1').value.trim(), a2 = $('pwNew2').value.trim();
+  if (a1.length < 4) { $('pwMsg').textContent = '4자리 이상으로 입력하세요.'; return; } if (a1 !== a2) { $('pwMsg').textContent = '두 번 입력한 비밀번호가 다릅니다.'; return; }
+  pwHash = await sha(a1); try { localStorage.setItem('physPwHash', pwHash); sessionStorage.setItem('physUnlocked', pwHash); } catch (er) {}
+  $('pwNew1').value = $('pwNew2').value = ''; $('pwMsg').textContent = '비밀번호를 바꿨습니다.'; });
+pwInit();
+
 $('cond').onchange = e => { Object.assign(params, COND[e.target.value]); buildSliders(); };
 $('physReset').onclick = () => { params = Object.assign({}, D); $('cond').value = 'normal'; buildSliders(); drawSpin(); };
 

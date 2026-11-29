@@ -454,7 +454,9 @@ const CLACK_WAV = ["data:audio/wav;base64,UklGRiYfAABXQVZFZm10IBAAAAABAAEARKwAAI
 const BP = BilliardPhysics, D = BP.DEFAULTS;
 const $ = id => document.getElementById(id);
 let params = Object.assign({}, D);
-const R = D.R, L = D.L, W = D.W, DL = L / 8, DW = W / 4, RAIL = 0.125, CUSH = 0.045;
+let R = D.R; const L = D.L, W = D.W, DL = L / 8, DW = W / 4, RAIL = 0.125, CUSH = 0.045;
+// 공 규격: 3쿠션 61.5mm·210g / 4구(한국 당구장 4구 공) 65.5mm·약 250g(같은 재질 밀도로 환산)
+const BALL = { three: { R: 0.03075, m: 0.21 }, four: { R: 0.03275, m: 0.25 } };
 const COND = { fast: { muR: 0.0065, muS: 0.18, spinDecel: 8, eCushion: 0.88 }, normal: { muR: 0.0085, muS: 0.20, spinDecel: 10, eCushion: 0.86 }, slow: { muR: 0.0115, muS: 0.22, spinDecel: 12, eCushion: 0.83 } };
 const SLIDERS = [
   ['muR', '구름 저항', 0.004, 0.016, 0.0005], ['muS', '미끄럼 마찰', 0.1, 0.35, 0.01], ['spinDecel', '좌우회전 감쇠 (rad/s²)', 2, 25, 0.5],
@@ -472,8 +474,9 @@ const RAILNAME = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션',
 const st = { aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
 let balls = breakBalls(), play = null, last = null, prev = null, before = null;
 function breakBalls() {
-  if (mode === 'four') return [BP.makeBall('w', L / 4, W / 2 - 0.1524, D), BP.makeBall('y', L / 4, W / 2 + 0.1524, D), BP.makeBall('r', L * 3 / 4, W / 2, D), BP.makeBall('r2', L / 4, W / 2, D)];
-  return [BP.makeBall('w', L / 4, W / 2 - 0.1524, D), BP.makeBall('o', L / 4, W / 2, D), BP.makeBall('r', L * 3 / 4, W / 2, D)]; }
+  const P = params;
+  if (mode === 'four') return [BP.makeBall('w', L / 4, W / 2 - 0.1524, P), BP.makeBall('y', L / 4, W / 2 + 0.1524, P), BP.makeBall('r', L * 3 / 4, W / 2, P), BP.makeBall('r2', L / 4, W / 2, P)];
+  return [BP.makeBall('w', L / 4, W / 2 - 0.1524, P), BP.makeBall('o', L / 4, W / 2, P), BP.makeBall('r', L * 3 / 4, W / 2, P)]; }
 const OBJ = () => balls.map((b, i) => i).filter(i => i > 0);
 const cueSpeed = p => 0.35 + 7.65 * Math.pow(p, 1.6);
 function aimAt(i) { const c = balls[0], o = balls[i]; st.phi = Math.atan2(o.y - c.y, o.x - c.x); }
@@ -714,7 +717,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; COLORS = MODES[m].colors; NAMES = MODES[m].names; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; COLORS = MODES[m].colors; NAMES = MODES[m].names; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -741,7 +744,7 @@ $('pwChange').addEventListener('submit', async e => { e.preventDefault(); const 
 pwInit();
 
 $('cond').onchange = e => { Object.assign(params, COND[e.target.value]); buildSliders(); };
-$('physReset').onclick = () => { params = Object.assign({}, D); $('cond').value = 'normal'; buildSliders(); drawSpin(); };
+$('physReset').onclick = () => { params = Object.assign({}, D, BALL[mode]); $('cond').value = 'normal'; buildSliders(); drawSpin(); };
 
 /* ---------- sound: 합성 음향 (페놀 수지 공 '딱', 쿠션 '퉁', 가죽 팁 '톡', 천 위 구름 소리, 실내 잔향) ---------- */
 const AU = { ctx: null };
@@ -777,6 +780,13 @@ function burst(t0, dur, amp, type, freq, q, wet) { const C = AU.ctx, s = C.creat
   s.connect(f).connect(g); out(g, wet); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.02); }
 function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t0 = C.currentTime + 0.005, v = Math.min(1, Math.pow(Math.max(0.02, speed) / 4, 0.75)), j = 1 + (Math.random() - 0.5) * 0.06;
+  const four = ((play && play.res.mode) || mode) === 'four';
+  if (four && kind === 'ball') { // 4구 공(65.5mm·더 무거움): 같은 녹음을 낮은 음높이로 + 굵은 몸통 울림 → 더 두툼한 '퍽딱'
+    if (AU.clacks.length) sample(t0, AU.clacks[0], 0.9 * v, 0.8 * j, 1800 + 9000 * Math.min(1, v * 1.2), 0.32);
+    else { burst(t0, 0.008, 0.55 * v, 'bandpass', 1450, 1.1, 0.3); tone(t0, 1480 * j, 0.03, 0.35 * v, 0.3); }
+    tone(t0, 640 * j, 0.06, 0.26 * v, 0.35); tone(t0, 230 * j, 0.05, 0.22 * v, 0.2, 170); return; }
+  if (four && kind === 'cue') { burst(t0, 0.014, 0.5 * v, 'bandpass', 1350, 1.3, 0.25); tone(t0, 620 * j, 0.06, 0.26 * v, 0.3); tone(t0, 1240 * j, 0.03, 0.1 * v, 0.3); return; }
+  if (four && kind === 'cushion') { tone(t0, 128 * j, 0.13, 0.6 * v, 0.25, 75); burst(t0, 0.055, 0.38 * v, 'lowpass', 460, 0.8, 0.2); tone(t0 + 0.002, 360 * j, 0.08, 0.1 * v, 0.4); return; }
   if (kind === 'ball' && AU.clacks.length) { // 공-공: 실제 녹음 사용. 약하게 맞을수록 고음이 줄어 둔하게, 매번 미세하게 다른 음높이
     sample(t0, AU.clacks[Math.floor(Math.random() * AU.clacks.length)], 0.95 * v, j, 2200 + 14000 * Math.min(1, v * 1.2), 0.28);
   } else if (kind === 'ball') { // (녹음 로딩 전 대체) 녹음 분석값: 1.85kHz·0.85kHz 중심, 6~8ms 안에 급감쇠

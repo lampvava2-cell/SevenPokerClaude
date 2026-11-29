@@ -48,8 +48,16 @@ const BilliardPhysics = (() => {
 
   function ballMu(P, v) { return P.ballMuA + P.ballMuB * Math.exp(-P.ballMuC * v); }
 
-  // 미스큐 확률: 극단 구간 시작(0.5R)부터 서서히, 한계(miscue) 근처 약 20%, 0.9R 근처 약 90%
-  function miscueProb(P, off) { const s = P.miscue - 0.12; if (off <= s) return 0; const x = Math.min(1, (off - s) / (0.92 - s)); return Math.min(0.95, 0.95 * Math.pow(x, 1.4)); }
+  // 미스큐 확률 = 당점(중심에서 거리) × 힘(큐 속도) 결합
+  //  - 당점만: 0.5R부터 서서히, 한계(0.62R) 약 16%, 0.9R 약 89%
+  //  - 힘만: 큐 4.5m/s 초과부터, 최대 힘(8m/s) 정중앙 약 12%
+  //  - 둘 다 극단: 힘이 셀수록 당점 위험 구간이 안쪽으로 넓어지고(최대 0.06R) 당점 확률도 최대 2.2배
+  function miscueProb(P, off, V) {
+    const f = Math.min(1, Math.max(0, ((V ?? 0) - 4.5) / 3.5));
+    const s = P.miscue - 0.12 - 0.06 * f;
+    const ps = off <= s ? 0 : Math.min(0.97, 0.95 * Math.pow(Math.min(1, (off - s) / (0.92 - s)), 1.4) * (1 + 1.2 * f));
+    const pv = 0.12 * Math.pow(f, 1.5);
+    return Math.min(0.97, 1 - (1 - ps) * (1 - pv)); }
 
   // ---------- cue strike ----------
   // shot: {phi (rad), V (cue speed m/s), a (side, +right, fraction of R), b (vertical, +top, fraction of R), elev (rad)}
@@ -57,7 +65,7 @@ const BilliardPhysics = (() => {
     const { R, m } = P, I = 0.4 * m * R * R;
     let a = shot.a || 0, b = shot.b || 0;
     // 미스큐는 확률: 당점이 바깥일수록 확률↑ (shot.roll: 0~1 난수, 없으면 미스큐 없음)
-    const off = Math.hypot(a, b), pm = miscueProb(P, off); let miscue = (shot.roll ?? 1) < pm;
+    const off = Math.hypot(a, b), pm = miscueProb(P, off, shot.V); let miscue = (shot.roll ?? 1) < pm;
     if (miscue && off > P.miscue) { a *= P.miscue / off; b *= P.miscue / off; }
     if (off > 0.92) { a *= 0.92 / off; b *= 0.92 / off; }
     const ce = Math.cos(shot.elev || 0), se = Math.sin(shot.elev || 0);

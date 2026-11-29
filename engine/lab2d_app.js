@@ -23,7 +23,8 @@ const st = { aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0
 let balls = breakBalls(), play = null, last = null, prev = null, before = null;
 function breakBalls() {
   const P = params;
-  if (mode === 'four') return [BP.makeBall('w', L / 4, W / 2 - 0.1524, P), BP.makeBall('y', L / 4, W / 2 + 0.1524, P), BP.makeBall('r', L * 3 / 4, W / 2, P), BP.makeBall('r2', L / 4, W / 2, P)];
+  // 4구 시작 배치 (제작자 지정, 다이아 단위): 흰 (2, 1.5) · 노랑 (7, 2) · 빨강1 (6, 2) · 빨강2 (2, 2)
+  if (mode === 'four') return [BP.makeBall('w', 2 * DL, 1.5 * DW, P), BP.makeBall('y', 7 * DL, 2 * DW, P), BP.makeBall('r', 6 * DL, 2 * DW, P), BP.makeBall('r2', 2 * DL, 2 * DW, P)];
   return [BP.makeBall('w', L / 4, W / 2 - 0.1524, P), BP.makeBall('o', L / 4, W / 2, P), BP.makeBall('r', L * 3 / 4, W / 2, P)]; }
 const OBJ = () => balls.map((b, i) => i).filter(i => i > 0);
 const cueSpeed = p => 0.35 + 7.65 * Math.pow(p, 1.6);

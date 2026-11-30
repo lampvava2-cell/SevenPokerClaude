@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v1.7';
+const APP_VERSION = 'v1.8';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -524,11 +524,16 @@ function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, 
   else if (around(seq)) main = 'grand';
   else if (longShot) main = 'long';
   else if (seq.length) { const s1 = seq[0], s2 = seq[1];
-    if (!isLong(s1)) main = s2 !== undefined && isLong(s2) && seq.length <= 3 ? 'side' : 'corner';
+    // 앞/뒤 돌리기 (대한당구연맹 순화어 기준 설명 반영):
+    //  뒤돌리기(우라마시) = 수구가 1적구를 맞고 1적구의 '등 뒤'(1적구와 그 쿠션 사이, 쿠션 쪽)로 빠져 첫 쿠션을 맞음
+    //  앞돌리기(오마시)  = 수구가 1적구의 '배 앞'(테이블 안쪽)을 가로질러 첫 쿠션을 맞음
+    //  판별: 수구의 첫 쿠션이 '1적구에서 가장 가까운 쿠션'이면 → 1적구와 쿠션 사이(등 뒤)로 빠진 것 = 뒤돌리기
+    const f = frameAtT(res, tObj), ox = f[firstObj * 8], oy = f[firstObj * 8 + 1], dO = [ox, L - ox, oy, W - oy];
+    const nearSide = dO.indexOf(Math.min(...dO));
+    if (s1 === nearSide && !(s2 !== undefined && isLong(s1) && isLong(s2))) main = 'back';
+    else if (!isLong(s1)) main = s2 !== undefined && isLong(s2) && seq.length <= 3 ? 'side' : 'corner';
     else if (s2 !== undefined && isLong(s2)) main = seq.length >= 3 && isLong(seq[2]) ? 'double' : 'cross';
-    else { // 첫 쿠션이 장쿠션: 제1적구 '앞쪽' 장쿠션이면 앞돌리기, 적구 '뒤쪽(건너편)' 장쿠션이면 뒤돌리기
-      const f = frameAtT(res, tObj), cy = f[1], oy = f[firstObj * 8 + 1], railY = s1 === 3 ? W : 0;
-      main = (railY - cy) * (oy - cy) > 0 && Math.abs(railY - cy) > Math.abs(oy - cy) ? 'back' : 'front'; } }
+    else main = 'front'; }
   else main = 'cross';
   return [nm2(main), ...extraNames(res, firstHit, turnAt(res, after[0] || before[0]))]; }
 function classify4(res) { const ev = res.events; let first = null, firstHit = null, cush = 0, reds = new Set();

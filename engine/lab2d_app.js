@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v4.3';
+const APP_VERSION = 'v4.4';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -87,6 +87,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
       for (let s = 0; s <= 18; s++) { const ang = s / 18 * Math.PI * 2, j = rr * (1 + (Math.random() - 0.5) * 0.35); const x = p[0] + Math.cos(ang) * j, y = p[1] + Math.sin(ang) * j; s ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke(); } ctx.restore(); });
   drawOutArrows(pos); drawOutFlights();
+  if (pos && play) drawTrails(play.res, play.t);
   bs.forEach((p, k) => { if (p[3] > 1.5 || balls[k].off) return; const h = Math.max(0, p[2] - R), r = R * (1 + Math.min(1.1, h * 28)), so = 0.006 + Math.min(0.14, h * 1.6); // 튈 때 크게(1cm 뜨면 +28%), 착지하면 원래 크기 / 그림자도 멀어짐
     ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.arc(p[0] + so, p[1] - so, R, 0, 7); ctx.fill();
     const g = ctx.createRadialGradient(p[0] - r * 0.35, p[1] + r * 0.4, r * 0.1, p[0], p[1], r); g.addColorStop(0, COLORS[k][0]); g.addColorStop(1, COLORS[k][1]);
@@ -143,6 +144,15 @@ const DOT_BODY = [1, -1].flatMap(sx => [1, -1].flatMap(sy => [1, -1].map(sz => [
 function qrot(q, v) { const [w, x, y, z] = q, [vx, vy, vz] = v;
   const tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx);
   return [vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)]; }
+// 굴러가는 공 뒤의 희미한 잔상: 조금 전 위치들을 점점 옅고 작게 (빠를수록 길게 보임, 멈춘 공은 없음)
+const TRAIL_N = 7, TRAIL_DT = 0.022;
+function drawTrails(res, t) { const nb = res.frames[0].length / 8; ctx.save();
+  for (let k = 0; k < nb; k++) { if (balls[k] && balls[k].off) continue; const c = frameAtT(res, t); if (c[k * 8 + 7] > 1.5) continue;
+    for (let i = TRAIL_N; i >= 1; i--) { const f = frameAtT(res, t - i * TRAIL_DT), x = f[k * 8], y = f[k * 8 + 1], d = Math.hypot(x - c[k * 8], y - c[k * 8 + 1]);
+      if (t - i * TRAIL_DT < 0 || d < R * 0.35 * i / TRAIL_N + 0.004 || f[k * 8 + 7] > 1.5) continue;
+      const u = 1 - i / (TRAIL_N + 1); ctx.globalAlpha = 0.22 * u * u; ctx.fillStyle = COLORS[k][0];
+      ctx.beginPath(); ctx.arc(x, y, R * (0.55 + 0.4 * u), 0, 7); ctx.fill(); } }
+  ctx.restore(); }
 function drawDots(cx, cy, r, q, col) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r * 0.985, 0, 7); ctx.clip(); ctx.fillStyle = col;
   for (const d of DOT_BODY) { const v = qrot(q, d); if (v[2] <= 0.02) continue;
     const px = cx + v[0] * r, py = cy + v[1] * r, rad = Math.hypot(v[0], v[1]), ang = Math.atan2(v[1], v[0]), s = r * 0.2;

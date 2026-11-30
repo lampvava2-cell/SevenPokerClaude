@@ -62,6 +62,13 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   if (!play && st.guide) drawGuide();
   const bs = pos || balls.map(b => [b.x, b.y, b.z, 0]);
   if (!play) drawCue();
+  // 튀는 공 주변 전기 효과 (프레임마다 모양·밝기가 바뀌며 깜빡임)
+  if (pos) bs.forEach(p => { const h = p[2] - R; if (p[3] > 1.5 || h < HOP_MIN * 0.5) return; const flick = Math.random();
+    if (flick < 0.25) return; ctx.save(); ctx.lineWidth = 0.004; ctx.strokeStyle = flick > 0.6 ? 'rgba(140,220,255,.95)' : 'rgba(255,240,120,.9)';
+    for (let ring = 0; ring < 2; ring++) { const rr = R * (1.55 + ring * 0.35 + h * 6); ctx.beginPath();
+      for (let s = 0; s <= 18; s++) { const ang = s / 18 * Math.PI * 2, j = rr * (1 + (Math.random() - 0.5) * 0.35); const x = p[0] + Math.cos(ang) * j, y = p[1] + Math.sin(ang) * j; s ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke(); } ctx.restore(); });
+  drawOutArrows(pos);
   bs.forEach((p, k) => { if (p[3] > 1.5 || balls[k].off) return; const h = Math.max(0, p[2] - R), r = R * (1 + Math.min(1.2, h * 9)), so = 0.006 + Math.min(0.12, h * 1.4); // 높이 뜰수록 공이 커지고 그림자가 멀어짐
     ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.arc(p[0] + so, p[1] - so, R, 0, 7); ctx.fill();
     const g = ctx.createRadialGradient(p[0] - r * 0.35, p[1] + r * 0.4, r * 0.1, p[0], p[1], r); g.addColorStop(0, COLORS[k][0]); g.addColorStop(1, COLORS[k][1]);
@@ -70,7 +77,8 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
     if (mon) { const c = new DOMPoint(L / 2, W / 2).matrixTransform(M); mc.style.left = (c.x / dpr) + 'px'; mc.style.top = (c.y / dpr) + 'px'; mc.style.fontSize = Math.max(16, Math.min(64, (rot ? W : L) * scale * 0.9 / 13)) + 'px'; }
     if (mon && !play.res.miscueMsg) play.res.miscueMsg = MISCUE_MSG[Math.floor(Math.random() * MISCUE_MSG.length)];
     if (mon) mc.textContent = play.res.miscueMsg; mc.hidden = !mon; }
-  { const oe = play && play.res.events.find(e => e.type === 'offtable' && e.t <= play.t); if (oe) showOff(play.res, oe); }
+  { const oe = play && play.res.events.find(e => e.type === 'offtable' && e.t <= play.t); if (oe) showOff(play.res, oe);
+    if (play && play.res.hopT != null && play.t >= play.res.hopT) showBounce(play.res); }
   { const el = $('settle'); let on = false;
     if (play && play.res.ballStop && play.t > play.res.settleT && play.res.duration - play.res.settleT > 0.25) {
       // 세 공 모두 항상 표시. 스핀 없이 멈춰 있는 공은 0초
@@ -88,6 +96,16 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
       const t = `가로 ${dia(b.x / DL)} · 세로 ${dia(b.y / DW)}`; ctx.font = '700 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; const w = ctx.measureText(t).width + 0.04;
       ctx.fillStyle = 'rgba(14,18,24,.85)'; ctx.fillRect(-w / 2, -0.035, w, 0.07); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0.002); ctx.restore(); } } }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+// 공이 나간 레일 지점에 바깥쪽을 가리키는 화살표 + OUT (다음 샷 전까지 유지)
+function drawOutArrows(pos) { const res = play ? play.res : last; if (!res) return; const tNow = play ? play.t : 1e9;
+  res.events.filter(e => e.type === 'offtable' && e.t <= tNow && e.x !== undefined).forEach(e => {
+    const cx = Math.min(L + 0.06, Math.max(-0.06, e.x)), cy = Math.min(W + 0.06, Math.max(-0.06, e.y)), m = Math.hypot(e.dx, e.dy) || 1, ux = e.dx / m, uy = e.dy / m;
+    const blink = play ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 180));
+    ctx.save(); ctx.globalAlpha = blink; ctx.fillStyle = '#ff5a3c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.005;
+    const len = 0.16, w = 0.05, bx = cx - ux * len * 0.6, by = cy - uy * len * 0.6, tx = cx + ux * len * 0.4, ty = cy + uy * len * 0.4, px = -uy, py = ux;
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx + px * w, by + py * w); ctx.lineTo(bx + px * w * 0.35, by + py * w * 0.35); ctx.lineTo(bx - ux * 0.08 + px * w * 0.35, by - uy * 0.08 + py * w * 0.35);
+    ctx.lineTo(bx - ux * 0.08 - px * w * 0.35, by - uy * 0.08 - py * w * 0.35); ctx.lineTo(bx - px * w * 0.35, by - py * w * 0.35); ctx.lineTo(bx - px * w, by - py * w); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 0.03, 0, 7); ctx.stroke(); ctx.restore(); }); }
 function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.7, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.7, y); ctx.closePath(); ctx.fill(); }
 function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
@@ -148,16 +166,25 @@ function placeBall(k, x, y) { const lim = R * 1.02; if (st.snap) { x = Math.roun
 function buildPos() { $('posFields').innerHTML = balls.map((b, k) => `<span>${NAMES[k]}</span><span style="display:flex;gap:4px"><input id="px${k}" inputmode="decimal" value="${dia(b.x / DL)}" aria-label="${NAMES[k]} 가로"><input id="py${k}" inputmode="decimal" value="${dia(b.y / DW)}" aria-label="${NAMES[k]} 세로"></span>`).join('');
   balls.forEach((b, k) => ['x', 'y'].forEach(ax => { $('p' + ax + k).onchange = e => { const v = parseFloat(e.target.value); if (isNaN(v)) return; const was = st.snap; st.snap = false; placeBall(k, ax === 'x' ? v * DL : b.x, ax === 'y' ? v * DW : b.y); st.snap = was; }; })); }
 
-const OFF_MSG = ['장외 홈런 ㅋㅋ', '공이 탈주했습니다', '다이 밖으로 출장 가셨습니다', '공 주워오세요 행님', '축구하십니까?', '이건 당구가 아니라 투포환'];
+const OFF_MSG = ['Ball out!!', '홈런입니더 행님', '공 튕겨나갔다', '힘 조테이 홈런', '장외홈런요', '장외', '공 튕기 나갔심더', '밖으로 공 나가뿌네', '공 나갔심더', '공 멀리 날아갔심더'];
+const BOUNCE_MSG = ['공이 통통 튑니다', '공이 점프 했어요', '공이 바닥에 서 떠써요', '공이 쿵쿵쿵', '공 점프 했어염', '통통통 튀면서 굴러간다', '축구공처럼 통통 튀면서 구른다'];
+const HOP_MIN = 0.004; // 바닥에서 4mm 이상 뜨면 '튐'으로 인정
 // 장외된 공은 시작 배치 자리(비어 있으면)나 그 근처 빈 곳에 다시 놓음
 // 장외 안내: 공이 나간 순간부터 샷이 끝난 뒤 2초까지 표시
 let offTimer = 0;
 function showOff(res, oe) { const oc = $('offmsg');
-  if (!res.offMsg) res.offMsg = OFF_MSG[Math.floor(Math.random() * OFF_MSG.length)] + ` (${MODES[res.mode || 'three'].full[oe.i]} 장외)`;
+  if (!res.offMsg) res.offMsg = OFF_MSG[Math.floor(Math.random() * OFF_MSG.length)];
   const c = new DOMPoint(L / 2, W * 0.72).matrixTransform(M); oc.textContent = res.offMsg; oc.style.left = (c.x / dpr) + 'px'; oc.style.top = (c.y / dpr) + 'px';
   oc.style.fontSize = Math.max(14, Math.min(48, (rot ? W : L) * scale * 0.9 / 16)) + 'px'; oc.hidden = false;
   clearTimeout(offTimer); offTimer = setTimeout(() => { if (!play) oc.hidden = true; }, 2000); }
-function respotOff(res) { const oe = res.events.find(e => e.type === 'offtable'); if (oe) showOff(res, oe); const home = breakBalls();
+// 처음으로 공이 바닥에서 뜬 시각 (장외 샷은 제외)
+function firstHop(res) { if (res.events.some(e => e.type === 'offtable')) return null; const f = res.frames, nb = f[0].length / 8;
+  for (let i = 0; i < f.length; i++) for (let k = 0; k < nb; k++) if (f[i][k * 8 + 2] - res.params.R > HOP_MIN) return i / params.recordHz; return null; }
+let bounceTimer = 0;
+function showBounce(res) { const el = $('bouncemsg'); if (!res.bounceMsg) res.bounceMsg = BOUNCE_MSG[Math.floor(Math.random() * BOUNCE_MSG.length)];
+  const c = new DOMPoint(L / 2, W * 0.28).matrixTransform(M); el.textContent = res.bounceMsg; el.style.left = (c.x / dpr) + 'px'; el.style.top = (c.y / dpr) + 'px';
+  el.style.fontSize = Math.max(14, Math.min(44, (rot ? W : L) * scale * 0.9 / 16)) + 'px'; el.hidden = false; clearTimeout(bounceTimer); bounceTimer = setTimeout(() => { if (!play) el.hidden = true; }, 2000); }
+function respotOff(res) { if (res.hopT !== null && res.hopT !== undefined) showBounce(res); const oe = res.events.find(e => e.type === 'offtable'); if (oe) showOff(res, oe); const home = breakBalls();
   balls.forEach((b, k) => { if (!b.off) return; b.off = false; let x = home[k].x, y = home[k].y, tries = 0;
     while (balls.some((o, i) => i !== k && !o.off && Math.hypot(o.x - x, o.y - y) < 2 * R + 0.002) && tries++ < 60) { x = home[k].x + (Math.random() - 0.5) * 0.4; y = home[k].y + (Math.random() - 0.5) * 0.3; }
     b.x = x; b.y = y; b.z = R; }); }
@@ -370,7 +397,7 @@ function shoot() { if (play || st.edit) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   $('busy').hidden = false;
-  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.aimDia = st.aimDia; $('busy').hidden = true;
+  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; $('busy').hidden = true;
     if (last) prev = last; last = res; startPlay(res); snd('cue', shot.V); }, 20); }
 // 눈에 보이는 움직임이 끝나는 시점: 이후 모든 공이 최종 위치에서 2mm 이내
 function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
@@ -383,7 +410,7 @@ function ballStops(res) { const f = res.frames, n = f.length - 1, hz = params.re
       const dq = Math.abs(A[o + 3] * B[o + 3] + A[o + 4] * B[o + 4] + A[o + 5] * B[o + 5] + A[o + 6] * B[o + 6]);
       if (dq < 1 - 1e-9 || Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]) > 1e-6) return (i + 1) / hz; }
     return 0; }); }
-function startPlay(res) { $('offmsg').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0 }; $('live').hidden = false; ui(); }
+function startPlay(res) { $('offmsg').hidden = true; $('bouncemsg').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0 }; $('live').hidden = false; ui(); }
 $('shoot').onclick = shoot;
 $('replay').onclick = () => { if (!last || play) return; startPlay(last); };
 $('retry').onclick = () => { if (!before || play) return; balls = before.map(b => Object.assign({}, b, { q: b.q.slice() })); if (last) st.phi = last.shot.phi; buildPos(); ui(); draw(); };
@@ -431,6 +458,9 @@ function showDetail(res) {
 
 /* ---------- loop ---------- */
 let lastT = performance.now();
-function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (play) stepPlay(dt); requestAnimationFrame(frame); }
+let blinkT = 0;
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (play) stepPlay(dt);
+  else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
+  requestAnimationFrame(frame); }
 buildSliders(); buildPos(); drawSpin(); powTrack(); ui();
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);

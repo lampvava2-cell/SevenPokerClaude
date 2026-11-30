@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v4.4';
+const APP_VERSION = 'v4.5';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -145,7 +145,7 @@ function qrot(q, v) { const [w, x, y, z] = q, [vx, vy, vz] = v;
   const tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx);
   return [vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)]; }
 // 굴러가는 공 뒤의 희미한 잔상: 조금 전 위치들을 점점 옅고 작게 (빠를수록 길게 보임, 멈춘 공은 없음)
-const TRAIL_N = 7, TRAIL_DT = 0.022;
+const TRAIL_N = 12, TRAIL_DT = 0.024;
 function drawTrails(res, t) { const nb = res.frames[0].length / 8; ctx.save();
   for (let k = 0; k < nb; k++) { if (balls[k] && balls[k].off) continue; const c = frameAtT(res, t); if (c[k * 8 + 7] > 1.5) continue;
     for (let i = TRAIL_N; i >= 1; i--) { const f = frameAtT(res, t - i * TRAIL_DT), x = f[k * 8], y = f[k * 8 + 1], d = Math.hypot(x - c[k * 8], y - c[k * 8 + 1]);

@@ -387,7 +387,10 @@ function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C
     tone(t0, 150 * j, 0.11, 0.55 * v, 0.25, 85); burst(t0, 0.05, 0.35 * v, 'lowpass', 520, 0.8, 0.2); tone(t0 + 0.002, 410 * j, 0.07, 0.10 * v, 0.4);
   } else if (kind === 'cue') { // 가죽 팁 '톡' + 큐 나무 공진
     burst(t0, 0.012, 0.45 * v, 'bandpass', 1700, 1.4, 0.25); tone(t0, 760 * j, 0.05, 0.22 * v, 0.3); tone(t0, 1520 * j, 0.025, 0.09 * v, 0.3);
-  } else if (kind === 'land') { tone(t0, 95, 0.09, 0.4 * v, 0.2, 60); burst(t0, 0.03, 0.2 * v, 'lowpass', 300, 0.7, 0.1); } }
+  } else if (kind === 'land') { // 통통 튀는 소리: 슬레이트에 떨어지는 '통' (속이 빈 듯한 저음 + 짧은 딱) — 낙하 속도에 비례
+    const lv = Math.min(1, 0.25 + speed * 1.1), f = four ? 0.85 : 1;
+    tone(t0, 230 * f * j, 0.09, 0.55 * lv, 0.3, 125 * f); tone(t0, 470 * f * j, 0.04, 0.18 * lv, 0.3);
+    burst(t0, 0.012, 0.32 * lv, 'bandpass', 1150 * f, 1.4, 0.25); burst(t0, 0.05, 0.22 * lv, 'lowpass', 380, 0.8, 0.2); } }
 function rollSound(sum) { if (!AU.ctx) return; const on = st.sound ? 1 : 0, t = AU.ctx.currentTime;
   if (AU.rollRec) { AU.rollRec.gain.setTargetAtTime(on * Math.min(0.9, Math.pow(sum / 2.5, 0.8) * 0.7), t, 0.06); AU.rollSrc.playbackRate.setTargetAtTime(0.85 + 0.3 * Math.min(1, sum / 3), t, 0.1); }
   else AU.roll.gain.setTargetAtTime(on * Math.min(0.22, sum * 0.045), t, 0.05); }

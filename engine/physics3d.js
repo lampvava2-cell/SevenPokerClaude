@@ -37,7 +37,8 @@ const BilliardPhysics = (() => {
     eSpeedK: 0.035,       // 세게 박을수록 쿠션 반발 감소 (1m/s 초과분당 3.5%)
     slipGrip: 0.9,        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 증폭 → 역회전 시 각도가 확실히 섬
     hopV: 2.2, hopK: 0.11, // 쿠션 튐: 법선 속도 2.2m/s 초과분 × 0.11 만큼 위로 튐
-    jumpK: 0.9,           // 큐를 세워 세게 치면 슬레이트 반동으로 공이 뜸
+    jumpK: 0.9,
+    landSpinK: 0.9, landSpinMax: 0.6, landKick: 0.03, // 착지할 때 회전 손실·진로 꺾임           // 큐를 세워 세게 치면 슬레이트 반동으로 공이 뜸
     railTop: 0.052,       // 레일(나무) 윗면 높이: 공 바닥이 이보다 높게 쿠션선을 넘으면 장외
          // 스워브(들린 큐 + 좌우회전 → 휘어짐) 세기. 1 = 이론값, 현장 체감에 맞춰 낮춤
       // 0 = 순수 충격량 물리만, 1 = 지도서 기준 효과 전부
@@ -149,7 +150,14 @@ const BilliardPhysics = (() => {
       b.vx += fx / m; b.vy += fy / m;
       b.wx += R * fy / I; b.wy -= R * fx / I;
     }
-    if (vin > 0.15) ev.push({ t, type: 'land', i, speed: vin });
+    // 아케이드 보강: 바닥에 떨어질 때마다 회전이 크게 깎이고, 남아 있던 좌우회전이 진로를 옆으로 틀어버림
+    if (vin > 0.05) { const k = Math.min(P.landSpinMax ?? 0.6, (P.landSpinK ?? 0.9) * vin);   // 회전 손실 비율 (세게 떨어질수록 큼)
+      const sp = Math.hypot(b.vx, b.vy);
+      if (sp > 0.02) { const kick = (P.landKick ?? 0.12) * R * b.wz * Math.min(1, vin * 2); // 좌우회전 → 옆으로 꺾임
+        b.vx += -b.vy / sp * kick; b.vy += b.vx / sp * kick; }
+      b.wz *= 1 - k;
+      const rwx = -b.vy / R, rwy = b.vx / R; b.wx = rwx + (b.wx - rwx) * (1 - k); b.wy = rwy + (b.wy - rwy) * (1 - k); } // 앞뒤 회전도 구름 쪽으로 정리
+    if (vin > 0.1) ev.push({ t, type: 'land', i, speed: vin });
     if (b.vz < 0.06) { b.vz = 0; b.air = false; }
   }
 

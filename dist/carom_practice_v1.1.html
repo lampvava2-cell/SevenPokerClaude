@@ -104,6 +104,12 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 #offmsg{position:absolute;transform:translate(-50%,-50%) rotate(4deg);pointer-events:none;white-space:nowrap;font-weight:700;color:rgba(255,140,120,.55);text-shadow:0 3px 12px rgba(0,0,0,.3)}
 #bouncemsg{position:absolute;transform:translate(-50%,-50%) rotate(-3deg);pointer-events:none;white-space:nowrap;font-weight:700;color:rgba(150,225,255,.55);text-shadow:0 3px 12px rgba(0,0,0,.3)}
 #ver{color:var(--muted);border-style:dashed;font-family:var(--f-num)}
+/* 장외 문구: 오른쪽으로 스르륵 / 튐 문구: 왼쪽으로 스르륵 */
+@keyframes slideR{from{transform:translate(-50%,-50%) translateX(-18%) rotate(4deg);opacity:0}15%{opacity:1}to{transform:translate(-50%,-50%) translateX(22%) rotate(4deg);opacity:1}}
+@keyframes slideL{from{transform:translate(-50%,-50%) translateX(18%) rotate(-3deg);opacity:0}15%{opacity:1}to{transform:translate(-50%,-50%) translateX(-22%) rotate(-3deg);opacity:1}}
+#offmsg.slide{animation:slideR 2.6s cubic-bezier(.2,.7,.3,1) forwards}
+#bouncemsg.slide{animation:slideL 2.6s cubic-bezier(.2,.7,.3,1) forwards}
+@media (prefers-reduced-motion:reduce){#offmsg.slide,#bouncemsg.slide{animation:none}}
 </style>
 </head><body>
 <div id="app">
@@ -521,6 +527,8 @@ const MODES = {
   four: { colors: [['#ffffff', '#c3c7cd'], ['#ffe066', '#d29a12'], ['#ff5a4d', '#a51d16'], ['#ff6a5a', '#9a1a14']], names: ['흰 공', '노랑', '빨강1', '빨강2'], full: ['흰색공', '노란색공', '빨간색공1', '빨간색공2'],
     path: ['255,255,255', '255,224,102', '255,90,80', '255,140,120'] } };
 let mode = 'three';
+const DOTS = { three: ['#c33a2e', '#5a2508', '#f4f2ec'], four: ['#c33a2e', '#7a5a08', '#f4f2ec', '#f4f2ec'] };
+let DOTCOL = DOTS.three;
 let COLORS = MODES.three.colors, NAMES = MODES.three.names;
 const RAILNAME = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션', '위 장쿠션'];
 const st = { aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
@@ -564,7 +572,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   if (st.path && st.ghost && prev && !play) drawPaths(prev, prev.frames.length - 1, true);
   if (st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
   if (!play && st.guide) drawGuide();
-  const bs = pos || balls.map(b => [b.x, b.y, b.z, 0]);
+  const bs = pos || balls.map(b => [b.x, b.y, b.z, 0, b.q]);
   if (!play) drawCue();
   // 튀는 공 주변 전기 효과 (프레임마다 모양·밝기가 바뀌며 깜빡임)
   if (pos) bs.forEach(p => { const h = p[2] - R; if (p[3] > 1.5 || h < HOP_MIN * 0.5) return; const flick = Math.random();
@@ -576,7 +584,8 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   bs.forEach((p, k) => { if (p[3] > 1.5 || balls[k].off) return; const h = Math.max(0, p[2] - R), r = R * (1 + Math.min(1.2, h * 9)), so = 0.006 + Math.min(0.12, h * 1.4); // 높이 뜰수록 공이 커지고 그림자가 멀어짐
     ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.arc(p[0] + so, p[1] - so, R, 0, 7); ctx.fill();
     const g = ctx.createRadialGradient(p[0] - r * 0.35, p[1] + r * 0.4, r * 0.1, p[0], p[1], r); g.addColorStop(0, COLORS[k][0]); g.addColorStop(1, COLORS[k][1]);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); });
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
+    if (p[4]) drawDots(p[0], p[1], r, p[4], DOTCOL[k] || '#c33a2e'); });
   { const mc = $('miscue'), mon = !!(play && play.res.strike && play.res.strike.miscue); // 미스큐: 샷이 끝날 때까지 당구대에 크게 표시
     if (mon) { const c = new DOMPoint(L / 2, W / 2).matrixTransform(M); mc.style.left = (c.x / dpr) + 'px'; mc.style.top = (c.y / dpr) + 'px'; mc.style.fontSize = Math.max(16, Math.min(64, (rot ? W : L) * scale * 0.9 / 13)) + 'px'; }
     if (mon && !play.res.miscueMsg) play.res.miscueMsg = MISCUE_MSG[Math.floor(Math.random() * MISCUE_MSG.length)];
@@ -610,6 +619,17 @@ function drawOutArrows(pos) { const res = play ? play.res : last; if (!res) retu
     ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx + px * w, by + py * w); ctx.lineTo(bx + px * w * 0.35, by + py * w * 0.35); ctx.lineTo(bx - ux * 0.08 + px * w * 0.35, by - uy * 0.08 + py * w * 0.35);
     ctx.lineTo(bx - ux * 0.08 - px * w * 0.35, by - uy * 0.08 - py * w * 0.35); ctx.lineTo(bx - px * w * 0.35, by - py * w * 0.35); ctx.lineTo(bx - px * w, by - py * w); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, 0.03, 0, 7); ctx.stroke(); ctx.restore(); }); }
+// 페이크 3D 점무늬: 공 표면 고정점 8개를 실제 회전(쿼터니언)으로 돌려, 위에서 보이는 반구에 있는 점만
+// 원근(가장자리로 갈수록 납작한 타원)으로 그림 → 굴러가는 방향·속도대로 점이 흘러감
+const DOT_BODY = [1, -1].flatMap(sx => [1, -1].flatMap(sy => [1, -1].map(sz => [sx, sy, sz].map(v => v / Math.sqrt(3))))); // 정육면체 꼭짓점 방향 8개 → 항상 3~4개가 보임
+function qrot(q, v) { const [w, x, y, z] = q, [vx, vy, vz] = v;
+  const tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx);
+  return [vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)]; }
+function drawDots(cx, cy, r, q, col) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r * 0.985, 0, 7); ctx.clip(); ctx.fillStyle = col;
+  for (const d of DOT_BODY) { const v = qrot(q, d); if (v[2] <= 0.02) continue;
+    const px = cx + v[0] * r, py = cy + v[1] * r, rad = Math.hypot(v[0], v[1]), ang = Math.atan2(v[1], v[0]), s = r * 0.2;
+    ctx.globalAlpha = Math.min(1, 0.35 + v[2]); ctx.beginPath(); ctx.ellipse(px, py, s * Math.max(0.15, v[2]), s, ang, 0, 7); ctx.fill(); }
+  ctx.restore(); }
 function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.7, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.7, y); ctx.closePath(); ctx.fill(); }
 function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
@@ -679,7 +699,7 @@ let offTimer = 0;
 function showOff(res, oe) { const oc = $('offmsg');
   if (!res.offMsg) res.offMsg = OFF_MSG[Math.floor(Math.random() * OFF_MSG.length)];
   const c = new DOMPoint(L / 2, W * 0.72).matrixTransform(M); oc.textContent = res.offMsg; oc.style.left = (c.x / dpr) + 'px'; oc.style.top = (c.y / dpr) + 'px';
-  oc.style.fontSize = Math.max(14, Math.min(48, (rot ? W : L) * scale * 0.9 / 16)) + 'px'; oc.hidden = false;
+  oc.style.fontSize = Math.max(14, Math.min(48, (rot ? W : L) * scale * 0.9 / 16)) + 'px'; if (oc.hidden) { oc.hidden = false; oc.classList.remove('slide'); void oc.offsetWidth; oc.classList.add('slide'); }
   clearTimeout(offTimer); offTimer = setTimeout(() => { if (!play) oc.hidden = true; }, 2000); }
 // 처음으로 공이 바닥에서 뜬 시각 (장외 샷은 제외)
 function firstHop(res) { if (res.events.some(e => e.type === 'offtable')) return null; const f = res.frames, nb = f[0].length / 8;
@@ -687,7 +707,7 @@ function firstHop(res) { if (res.events.some(e => e.type === 'offtable')) return
 let bounceTimer = 0;
 function showBounce(res) { const el = $('bouncemsg'); if (!res.bounceMsg) res.bounceMsg = BOUNCE_MSG[Math.floor(Math.random() * BOUNCE_MSG.length)];
   const c = new DOMPoint(L / 2, W * 0.28).matrixTransform(M); el.textContent = res.bounceMsg; el.style.left = (c.x / dpr) + 'px'; el.style.top = (c.y / dpr) + 'px';
-  el.style.fontSize = Math.max(14, Math.min(44, (rot ? W : L) * scale * 0.9 / 16)) + 'px'; el.hidden = false; clearTimeout(bounceTimer); bounceTimer = setTimeout(() => { if (!play) el.hidden = true; }, 2000); }
+  el.style.fontSize = Math.max(14, Math.min(44, (rot ? W : L) * scale * 0.9 / 16)) + 'px'; if (el.hidden) { el.hidden = false; el.classList.remove('slide'); void el.offsetWidth; el.classList.add('slide'); } clearTimeout(bounceTimer); bounceTimer = setTimeout(() => { if (!play) el.hidden = true; }, 2000); }
 function respotOff(res) { if (res.hopT !== null && res.hopT !== undefined) showBounce(res); const oe = res.events.find(e => e.type === 'offtable'); if (oe) showOff(res, oe); const home = breakBalls();
   balls.forEach((b, k) => { if (!b.off) return; b.off = false; let x = home[k].x, y = home[k].y, tries = 0;
     while (balls.some((o, i) => i !== k && !o.off && Math.hypot(o.x - x, o.y - y) < 2 * R + 0.002) && tries++ < 60) { x = home[k].x + (Math.random() - 0.5) * 0.4; y = home[k].y + (Math.random() - 0.5) * 0.3; }
@@ -811,7 +831,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; COLORS = MODES[m].colors; NAMES = MODES[m].names; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -933,7 +953,7 @@ function liveInfo(res, t) { const hz = params.recordHz, i = Math.min(res.frames.
   return `수구 ${v.toFixed(2)} m/s · ${state} · 좌우회전 ${(wz / (2 * Math.PI)).toFixed(1)} 회/초`; }
 function stepPlay(dt) { const p = play, res = p.res; p.t += dt * p.speed;
   const hz = params.recordHz, fi = Math.min(res.frames.length - 1, p.t * hz), a = Math.floor(fi), b = Math.min(res.frames.length - 1, a + 1), u = fi - a, fa = res.frames[a], fb = res.frames[b];
-  const pos = Array.from({ length: fa.length / 8 }, (_, k) => k).map(k => { const o = k * 8; return [fa[o] + (fb[o] - fa[o]) * u, fa[o + 1] + (fb[o + 1] - fa[o + 1]) * u, fa[o + 2] + (fb[o + 2] - fa[o + 2]) * u, fa[o + 7]]; });
+  const pos = Array.from({ length: fa.length / 8 }, (_, k) => k).map(k => { const o = k * 8, src = u < 0.5 ? fa : fb; return [fa[o] + (fb[o] - fa[o]) * u, fa[o + 1] + (fb[o + 1] - fa[o + 1]) * u, fa[o + 2] + (fb[o + 2] - fa[o + 2]) * u, fa[o + 7], [src[o + 3], src[o + 4], src[o + 5], src[o + 6]]]; });
   while (p.evi < res.events.length && res.events[p.evi].t <= p.t) { const e = res.events[p.evi++]; snd(e.type, e.speed); }
   { let sum = 0; for (let k = 0; k < fa.length / 8; k++) { const o = k * 8; if (fa[o + 7] < 0.5) sum += Math.hypot(fb[o] - fa[o], fb[o + 1] - fa[o + 1]) * hz; } rollSound(sum * Math.min(1, p.speed)); }
   $('live').textContent = liveInfo(res, Math.min(p.t, res.duration));

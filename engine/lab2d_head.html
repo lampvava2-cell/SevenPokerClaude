@@ -103,4 +103,10 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 #offmsg{position:absolute;transform:translate(-50%,-50%) rotate(4deg);pointer-events:none;white-space:nowrap;font-weight:700;color:rgba(255,140,120,.55);text-shadow:0 3px 12px rgba(0,0,0,.3)}
 #bouncemsg{position:absolute;transform:translate(-50%,-50%) rotate(-3deg);pointer-events:none;white-space:nowrap;font-weight:700;color:rgba(150,225,255,.55);text-shadow:0 3px 12px rgba(0,0,0,.3)}
 #ver{color:var(--muted);border-style:dashed;font-family:var(--f-num)}
+/* 장외 문구: 오른쪽으로 스르륵 / 튐 문구: 왼쪽으로 스르륵 */
+@keyframes slideR{from{transform:translate(-50%,-50%) translateX(-18%) rotate(4deg);opacity:0}15%{opacity:1}to{transform:translate(-50%,-50%) translateX(22%) rotate(4deg);opacity:1}}
+@keyframes slideL{from{transform:translate(-50%,-50%) translateX(18%) rotate(-3deg);opacity:0}15%{opacity:1}to{transform:translate(-50%,-50%) translateX(-22%) rotate(-3deg);opacity:1}}
+#offmsg.slide{animation:slideR 2.6s cubic-bezier(.2,.7,.3,1) forwards}
+#bouncemsg.slide{animation:slideL 2.6s cubic-bezier(.2,.7,.3,1) forwards}
+@media (prefers-reduced-motion:reduce){#offmsg.slide,#bouncemsg.slide{animation:none}}
 </style>

@@ -300,7 +300,7 @@ const BilliardPhysics = (() => {
         // 공 바닥이 쿠션 코보다 높으면 쿠션에 안 걸리고 넘어감 → 레일 높이보다 높게 완전히 넘어가면 장외
         const over = b.z - P.R > P.cushionH;
         if (over) { const out = b.x < -P.R || b.x > P.L + P.R || b.y < -P.R || b.y > P.W + P.R;
-          if (out && b.z - P.R > (P.railTop ?? 0.052) - 0.004) { ev.push({ t, type: 'offtable', i, speed: Math.hypot(b.vx, b.vy), x: b.x, y: b.y, dx: b.vx, dy: b.vy }); b.off = true; b.still = true; b.air = false; b.vx = b.vy = b.vz = 0; return; }
+          if (out && b.z - P.R > (P.railTop ?? 0.052) - 0.004) { ev.push({ t, type: 'offtable', i, speed: Math.hypot(b.vx, b.vy), x: b.x, y: b.y, z: b.z, dx: b.vx, dy: b.vy, q: b.q.slice() }); b.off = true; b.still = true; b.air = false; b.vx = b.vy = b.vz = 0; return; }
           if (!out) return; }
         const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH - b.z) / P.R));
         const lim = P.R * Math.sqrt(1 - sinT * sinT);

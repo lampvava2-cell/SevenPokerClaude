@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v1.2';
+const APP_VERSION = 'v1.3';
 const BP = BilliardPhysics, D = BP.DEFAULTS;
 const $ = id => document.getElementById(id);
 let params = Object.assign({}, D);
@@ -71,8 +71,8 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
     for (let ring = 0; ring < 2; ring++) { const rr = R * (1.55 + ring * 0.35 + h * 6); ctx.beginPath();
       for (let s = 0; s <= 18; s++) { const ang = s / 18 * Math.PI * 2, j = rr * (1 + (Math.random() - 0.5) * 0.35); const x = p[0] + Math.cos(ang) * j, y = p[1] + Math.sin(ang) * j; s ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke(); } ctx.restore(); });
-  drawOutArrows(pos);
-  bs.forEach((p, k) => { if (p[3] > 1.5 || balls[k].off) return; const h = Math.max(0, p[2] - R), r = R * (1 + Math.min(1.2, h * 9)), so = 0.006 + Math.min(0.12, h * 1.4); // 높이 뜰수록 공이 커지고 그림자가 멀어짐
+  drawOutArrows(pos); drawOutFlights();
+  bs.forEach((p, k) => { if (p[3] > 1.5 || balls[k].off) return; const h = Math.max(0, p[2] - R), r = R * (1 + Math.min(1.1, h * 28)), so = 0.006 + Math.min(0.14, h * 1.6); // 튈 때 크게(1cm 뜨면 +28%), 착지하면 원래 크기 / 그림자도 멀어짐
     ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.arc(p[0] + so, p[1] - so, R, 0, 7); ctx.fill();
     const g = ctx.createRadialGradient(p[0] - r * 0.35, p[1] + r * 0.4, r * 0.1, p[0], p[1], r); g.addColorStop(0, COLORS[k][0]); g.addColorStop(1, COLORS[k][1]);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
@@ -101,6 +101,18 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
       ctx.fillStyle = 'rgba(14,18,24,.85)'; ctx.fillRect(-w / 2, -0.035, w, 0.07); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0.002); ctx.restore(); } } }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 // 공이 나간 레일 지점에 바깥쪽을 가리키는 화살표 + OUT (다음 샷 전까지 유지)
+// 장외 연출: 공이 나간 지점에서 계속 날아가며 크게(튐보다 훨씬 크게) 부풀었다가 사라짐
+const FLY_T = 1.1;
+function drawOutFlights() { const res = play ? play.res : last; if (!res) return; const tNow = play ? play.t : 1e9, now = performance.now();
+  res.events.forEach(e => { if (e.type !== 'offtable' || e.t > tNow || e.x === undefined) return; if (!e.wall) e.wall = now;
+    const el = (now - e.wall) / 1000; if (el > FLY_T) return; const u = el / FLY_T, m = Math.hypot(e.dx, e.dy) || 1, sp = Math.min(3, e.speed || 1);
+    // 화면 밖으로 사라지지 않도록 바깥쪽 이동은 레일 폭(약 9cm)까지만, 대신 카메라 쪽으로 솟구치듯 크게 부풀림
+    const d = Math.min(0.09, sp * el * 0.25), x = e.x + e.dx / m * d, y = e.y + e.dy / m * d, r = R * (2.2 + 3.6 * Math.sin(u * Math.PI * 0.6)), k = e.i;
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - u * u);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(x + 0.04 + u * 0.12, y - 0.04 - u * 0.12, r * 0.8, 0, 7); ctx.fill();
+    const col = MODES[res.mode || 'three'].colors[k], g = ctx.createRadialGradient(x - r * 0.35, y + r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); if (e.q) drawDots(x, y, r, e.q, DOTS[res.mode || 'three'][k]); ctx.restore(); }); }
+function flightActive() { const res = play ? play.res : last; return !!res && res.events.some(e => e.type === 'offtable' && e.wall && (performance.now() - e.wall) / 1000 < FLY_T); }
 function drawOutArrows(pos) { const res = play ? play.res : last; if (!res) return; const tNow = play ? play.t : 1e9;
   res.events.filter(e => e.type === 'offtable' && e.t <= tNow && e.x !== undefined).forEach(e => {
     const cx = Math.min(L + 0.06, Math.max(-0.06, e.x)), cy = Math.min(W + 0.06, Math.max(-0.06, e.y)), m = Math.hypot(e.dx, e.dy) || 1, ux = e.dx / m, uy = e.dy / m;
@@ -480,6 +492,7 @@ function showDetail(res) {
 let lastT = performance.now();
 let blinkT = 0;
 function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (play) stepPlay(dt);
+  else if (flightActive()) draw(); // 장외로 날아가는 공 애니메이션
   else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
   requestAnimationFrame(frame); }
 buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION;

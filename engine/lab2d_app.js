@@ -1,4 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
+const APP_VERSION = 'v1.1';
 const BP = BilliardPhysics, D = BP.DEFAULTS;
 const $ = id => document.getElementById(id);
 let params = Object.assign({}, D);
@@ -387,10 +388,12 @@ function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C
     tone(t0, 150 * j, 0.11, 0.55 * v, 0.25, 85); burst(t0, 0.05, 0.35 * v, 'lowpass', 520, 0.8, 0.2); tone(t0 + 0.002, 410 * j, 0.07, 0.10 * v, 0.4);
   } else if (kind === 'cue') { // 가죽 팁 '톡' + 큐 나무 공진
     burst(t0, 0.012, 0.45 * v, 'bandpass', 1700, 1.4, 0.25); tone(t0, 760 * j, 0.05, 0.22 * v, 0.3); tone(t0, 1520 * j, 0.025, 0.09 * v, 0.3);
-  } else if (kind === 'land') { // 통통 튀는 소리: 슬레이트에 떨어지는 '통' (속이 빈 듯한 저음 + 짧은 딱) — 낙하 속도에 비례
-    const lv = Math.min(1, 0.25 + speed * 1.1), f = four ? 0.85 : 1;
-    tone(t0, 230 * f * j, 0.09, 0.55 * lv, 0.3, 125 * f); tone(t0, 470 * f * j, 0.04, 0.18 * lv, 0.3);
-    burst(t0, 0.012, 0.32 * lv, 'bandpass', 1150 * f, 1.4, 0.25); burst(t0, 0.05, 0.22 * lv, 'lowpass', 380, 0.8, 0.2); } }
+  } else if (kind === 'land') { // 바닥에 튀는 소리: 묵직한 '쿵' — 깊은 저음이 아래로 꺼지며 울림 (고음 없음)
+    const lv = Math.min(1, 0.35 + speed * 1.2), f = four ? 0.88 : 1;
+    tone(t0, 95 * f * j, 0.22, 0.95 * lv, 0.35, 48 * f);      // 몸통 저음 (아래로 떨어지는 음)
+    tone(t0, 160 * f * j, 0.12, 0.45 * lv, 0.3, 85 * f);      // 두께감
+    burst(t0, 0.09, 0.5 * lv, 'lowpass', 220, 0.9, 0.3);      // 둔탁한 충격
+    tone(t0 + 0.03, 62 * f, 0.16, 0.35 * lv, 0.4, 40); } }
 function rollSound(sum) { if (!AU.ctx) return; const on = st.sound ? 1 : 0, t = AU.ctx.currentTime;
   if (AU.rollRec) { AU.rollRec.gain.setTargetAtTime(on * Math.min(0.9, Math.pow(sum / 2.5, 0.8) * 0.7), t, 0.06); AU.rollSrc.playbackRate.setTargetAtTime(0.85 + 0.3 * Math.min(1, sum / 3), t, 0.1); }
   else AU.roll.gain.setTargetAtTime(on * Math.min(0.22, sum * 0.045), t, 0.05); }
@@ -465,5 +468,5 @@ let blinkT = 0;
 function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (play) stepPlay(dt);
   else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
   requestAnimationFrame(frame); }
-buildSliders(); buildPos(); drawSpin(); powTrack(); ui();
+buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION;
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);

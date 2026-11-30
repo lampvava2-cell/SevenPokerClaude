@@ -1,0 +1,218 @@
+<title>물리엔진 튜닝 현황</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 한 줄 세로 흐름. 요약 → 체감 결과(덤벨) → 쿠션 반사각 지도 → 설정값 표 → 되돌린 실험 */
+:root {
+  --bg: #f3f5f2; --card: #ffffff; --fg: #18201c; --mut: #5c6862; --line: #dde3df; --grid: #e8ece9;
+  --v0: #d0702a; --now: #2f6fd6; --felt: #1d6b4c;
+  --up: #2f6fd6; --dn: #d0702a; --mid: #eef0ef;
+  --f: "Noto Sans KR", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111613; --card: #19201c; --fg: #e5ebe7; --mut: #95a29b; --line: #2b3530; --grid: #232c27;
+  --v0: #e0823a; --now: #5a8ee6; --felt: #4fb487; --up: #5a8ee6; --dn: #e0823a; --mid: #252d29; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111613; --card: #19201c; --fg: #e5ebe7; --mut: #95a29b; --line: #2b3530; --grid: #232c27;
+  --v0: #e0823a; --now: #5a8ee6; --felt: #4fb487; --up: #5a8ee6; --dn: #e0823a; --mid: #252d29; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+main { max-width: 860px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { font-size: 1.55rem; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.12rem; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.mut { color: var(--mut); }
+.small { font-size: .85rem; }
+section { display: grid; gap: 12px; min-width: 0; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.chip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 2px; }
+.chip b { font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.chip span { font-size: .85rem; color: var(--mut); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; color: var(--mut); align-items: center; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.dot0 { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--v0); background: var(--card); }
+.dot1 { width: 11px; height: 11px; border-radius: 50%; background: var(--now); }
+/* 덤벨 */
+.grp { display: grid; gap: 4px; }
+.grp h3 { font-size: .9rem; margin: 6px 0 2px; color: var(--felt); letter-spacing: .02em; }
+.row { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 5.2rem; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--grid); }
+.row .nm { font-size: .9rem; min-width: 0; }
+.row .nm small { display: block; color: var(--mut); font-size: .76rem; }
+.track { position: relative; height: 30px; }
+.track .base { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--grid); }
+.track .bar { position: absolute; top: calc(50% - 1px); height: 2px; background: var(--mut); opacity: .55; }
+.track .m { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; cursor: default; }
+.track .m0 { border: 2px solid var(--v0); background: var(--card); }
+.track .m1 { background: var(--now); box-shadow: 0 0 0 2px var(--card); }
+.track .lab { position: absolute; top: -2px; font-size: .72rem; font-family: var(--mono); color: var(--mut); transform: translateX(-50%); white-space: nowrap; }
+.delta { font-family: var(--mono); font-size: .82rem; text-align: right; font-variant-numeric: tabular-nums; }
+.same { color: var(--mut); }
+/* 히트맵 */
+.hm-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { font-weight: 500; color: var(--mut); font-size: .78rem; }
+.hm td.c { text-align: center; font-family: var(--mono); font-variant-numeric: tabular-nums; border: 2px solid var(--card); border-radius: 6px; min-width: 92px; }
+.hm td.c small { display: block; font-size: .7rem; color: var(--fg); opacity: .75; }
+.scale { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--mut); flex-wrap: wrap; }
+.scale i { display: inline-block; width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--dn), var(--mid), var(--up)); }
+/* 설정값 표 */
+.tbl-wrap { overflow-x: auto; }
+.tag { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.t-new { background: color-mix(in srgb, var(--now) 16%, transparent); color: var(--now); }
+.t-chg { background: color-mix(in srgb, var(--v0) 18%, transparent); color: var(--v0); }
+.t-same { background: var(--mid); color: var(--mut); }
+td.v { font-family: var(--mono); font-size: .78rem; min-width: 6.5rem; }
+#params { min-width: 720px; }
+#params td:nth-child(1) { white-space: nowrap; }
+#params td:nth-child(2) { min-width: 11rem; }
+#params td:nth-child(7) { white-space: nowrap; }
+.pbar { display: flex; align-items: center; gap: 6px; min-width: 150px; }
+.pbar .tr { position: relative; flex: 1; height: 10px; background: var(--mid); border-radius: 3px; }
+.pbar .tr .z { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--mut); }
+.pbar .tr .f { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.pbar span { font-family: var(--mono); font-size: .76rem; width: 3.6rem; text-align: right; }
+/* 타임라인 */
+.tl { display: grid; gap: 10px; }
+.tl .it { display: grid; grid-template-columns: 6.5rem 1fr; gap: 10px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.tl .ver { font-family: var(--mono); font-size: .85rem; color: var(--v0); }
+#tip { position: fixed; pointer-events: none; background: var(--fg); color: var(--bg); font-size: .78rem; padding: 6px 9px; border-radius: 6px; z-index: 5; max-width: 260px; }
+@media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) 4.4rem; } .row .track { grid-column: 1 / -1; grid-row: 2; } }
+</style>
+<main>
+  <header style="display:grid;gap:6px">
+    <h1>물리엔진 튜닝 현황</h1>
+    <p class="mut">처음 만든 엔진(1단계)과 지금 엔진(v4.8)을 같은 조건으로 쳐서 비교했습니다. 당구대 크기는 둘 다 중대(2448×1224mm)로 맞췄습니다.</p>
+  </header>
+
+  <section aria-label="요약">
+    <div class="chips">
+      <div class="chip"><b id="cSame">0</b><span>처음 값 그대로인 항목</span></div>
+      <div class="chip"><b id="cChg">0</b><span>값을 바꾼 항목</span></div>
+      <div class="chip"><b id="cNew">0</b><span>새로 생긴 장치</span></div>
+      <div class="chip"><b>3</b><span>해보고 되돌린 실험</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>1. 체감 결과: 처음 엔진 대비 얼마나 달라졌나</h2>
+    <p class="mut small">줄마다 단위가 달라서 줄마다 눈금이 따로입니다. 점에 손가락을 대면 정확한 값이 나옵니다.</p>
+    <div class="legend"><span class="key"><i class="dot0"></i>처음 엔진</span><span class="key"><i class="dot1"></i>지금 (v4.8)</span><span>오른쪽 숫자 = 변화량</span></div>
+    <div class="panel" id="dumb"></div>
+  </section>
+
+  <section>
+    <h2>2. 쿠션 반사각 변화 지도</h2>
+    <p class="mut small">쿠션에 들어가는 각과 힘별로, 튕겨 나가는 각(레일 기준)이 처음보다 몇 도 바뀌었는지입니다. 칸 안 작은 글씨는 "처음 → 지금"입니다. 하단 당점 살짝(b 0.15), 좌우 당점 0.5.</p>
+    <div class="scale"><span>처음보다 눕게(작게)</span><i></i><span>처음보다 서게(크게)</span><span>· 흰색에 가까울수록 변화 없음</span></div>
+    <div class="panel hm-wrap"><table class="hm" id="hm"></table></div>
+  </section>
+
+  <section>
+    <h2>3. 설정값 전체 비교</h2>
+    <p class="mut small">막대는 처음 값 대비 바뀐 비율입니다(가운데 선 = 그대로). "신규"는 처음 엔진에 없던 장치라 처음 값이 0(효과 없음)입니다.</p>
+    <div class="panel tbl-wrap"><table id="params"></table></div>
+  </section>
+
+  <section>
+    <h2>4. 해보고 되돌린 실험</h2>
+    <div class="tl">
+      <div class="it"><span class="ver">v2.3 → v2.4</span><span>느리게 쿠션에 맞으면 스핀 효과를 줄임 → "어색하다"로 원복</span></div>
+      <div class="it"><span class="ver">v2.6 → v2.8</span><span>쿠션 마찰을 전체적으로 낮춤 → v2.5 값으로 되돌리고 <b>역회전일 때만</b> 천이 미끄럽게 바꿈</span></div>
+      <div class="it"><span class="ver">v4.7 → v4.8</span><span>밀어치기 + 12시 + 세게 칠 때 전진 회전 강화 → "너무 어색하다"로 원복</span></div>
+    </div>
+  </section>
+</main>
+<div id="tip" hidden></div>
+<script>
+// ---- 1. 체감 결과 (엔진 두 개로 같은 샷을 쳐서 잰 값) ----
+const GROUPS = [
+  ['큐로 칠 때', [
+    ['스쿼트(밀림)', '3시 당점 0.5 · 3m/s · 출발 방향 틀어짐', 2.13, 0.43, '°', 2.5],
+    ['출발 좌우회전 세기', '3시 당점 0.5 · 회전속도 ÷ 진행속도', 1.25, 1.13, '', 1.5],
+    ['스워브(휘어짐)', '큐 15° 들고 3시 · 1.5m 간 뒤 옆으로 휜 거리', 7.83, 1.46, 'cm', 9],
+    ['미스큐 확률 ①', '당점 0.55 · 보통 힘 3m/s', 0, 4.8, '%', 12],
+    ['미스큐 확률 ②', '당점 0.3 · 최대 힘 7.5m/s', 0, 9.5, '%', 12]]],
+  ['쿠션 1번 맞은 뒤 남는 좌우회전', [
+    ['순회전 · 45° · 2.5m/s', '', 77.7, 88.8, '%', 100],
+    ['역회전 · 45° · 2.5m/s', '', 65.6, 85.3, '%', 100],
+    ['순회전 · 70° · 2.5m/s', '거의 직각으로 맞음', 65.7, 75.5, '%', 100],
+    ['역회전 · 70° · 2.5m/s', '거의 직각으로 맞음', 57.8, 76.3, '%', 100]]],
+  ['1적구 맞은 뒤 수구 꺾임 (반두께 · 2m/s)', [
+    ['밀어치기', '작을수록 직진성 큼', 41.0, 32.2, '°', 50],
+    ['보통', '', 41.0, 41.0, '°', 50],
+    ['끊어치기', '', 41.0, 45.9, '°', 50]]],
+];
+const tip = document.getElementById('tip');
+function showTip(e, t) { tip.textContent = t; tip.hidden = false; const x = Math.min(innerWidth - 270, e.clientX + 12); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
+document.addEventListener('pointerup', () => { tip.hidden = true; }); document.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+const fmt = (v, u) => (Math.abs(v) >= 10 || u === '%' ? v.toFixed(1).replace(/\.0$/, '') : v.toFixed(2)) + u;
+const dumb = document.getElementById('dumb');
+GROUPS.forEach(([g, rows]) => { const wrap = document.createElement('div'); wrap.className = 'grp'; wrap.innerHTML = `<h3>${g}</h3>`;
+  rows.forEach(([nm, sub, a, b, u, max]) => { const r = document.createElement('div'); r.className = 'row';
+    const pa = a / max * 100, pb = b / max * 100, lo = Math.min(pa, pb), hi = Math.max(pa, pb), d = b - a;
+    const ds = Math.abs(d) < 0.05 ? '<span class="same">그대로</span>' : (d > 0 ? '+' : '−') + fmt(Math.abs(d), u === '' ? '' : u);
+    const close = Math.abs(pa - pb) < 14;
+    r.innerHTML = `<div class="nm">${nm}${sub ? `<small>${sub}</small>` : ''}</div>
+      <div class="track"><div class="base"></div><div class="bar" style="left:${lo}%;width:${hi - lo}%"></div>
+        <span class="lab" style="left:${pa}%;${close ? 'top:-4px;transform:translateX(' + (pa <= pb ? '-100%' : '0') + ')' : ''}">${fmt(a, u)}</span>
+        ${Math.abs(d) < 0.05 ? '' : `<span class="lab" style="left:${pb}%;top:19px;color:var(--fg)">${fmt(b, u)}</span>`}
+        <i class="m m0" style="left:${pa}%" data-t="처음 엔진: ${fmt(a, u)}"></i><i class="m m1" style="left:${pb}%" data-t="지금(v4.8): ${fmt(b, u)}"></i></div>
+      <div class="delta">${ds}</div>`;
+    wrap.appendChild(r); });
+  dumb.appendChild(wrap); });
+dumb.querySelectorAll('.m').forEach(m => { m.addEventListener('pointerenter', e => showTip(e, m.dataset.t)); m.addEventListener('pointerdown', e => showTip(e, m.dataset.t)); m.addEventListener('pointerleave', () => tip.hidden = true); });
+
+// ---- 2. 쿠션 반사각 지도 (revtest: 처음 / 지금) ----
+const ROWS = [[80, 1.2], [80, 3], [80, 6], [70, 1.2], [70, 3], [70, 6], [45, 1.2], [45, 3], [45, 6], [30, 1.2], [30, 3], [30, 6]];
+const V0 = [[58,80,96],[63,82,96],[63,82,97],[48,70,78],[54,74,84],[55,74,84],[28,40,35],[34,47,49],[35,50,50],[17,22,18],[22,29,29],[24,31,29]];
+const V1 = [[54,80,101],[56,82,106],[56,82,103],[46,71,85],[49,73,93],[50,74,96],[28,44,38],[32,50,54],[34,51,63],[18,25,20],[22,35,29],[23,35,33]];
+const hm = document.getElementById('hm'), css = getComputedStyle(document.documentElement);
+function cellBg(d) { const k = Math.min(1, Math.abs(d) / 12), c = d >= 0 ? 'var(--up)' : 'var(--dn)'; return `color-mix(in srgb, ${c} ${Math.round(k * 70)}%, var(--mid))`; }
+hm.innerHTML = '<tr><th>들어가는 각<br>(레일 기준)</th><th>힘</th><th>순회전</th><th>무회전</th><th>역회전</th></tr>' + ROWS.map(([inc, v], i) =>
+  `<tr><td>${inc}°${inc >= 80 ? ' <span class="mut small">거의 직각</span>' : ''}</td><td class="v">${v} m/s</td>` + [0, 1, 2].map(k => { const d = V1[i][k] - V0[i][k];
+    return `<td class="c" style="background:${cellBg(d)}">${d === 0 ? '0°' : (d > 0 ? '+' : '−') + Math.abs(d) + '°'}<small>${V0[i][k]}° → ${V1[i][k]}°</small></td>`; }).join('') + '</tr>').join('');
+
+// ---- 3. 설정값 ----
+// [영역, 이름, 설명, 처음, 지금, 상태(same/chg/new), 변화%(chg만), 도입·조정 버전]
+const P = [
+  ['당구대', '당구대 크기', '국제식 대대 → 한국 중대', '2840×1420mm', '2448×1224mm', 'chg', -13.8, '초기 직후'],
+  ['당구대', '쿠션 높이', '공이 쿠션에 맞는 높이', '37mm', '40mm', 'chg', 8.1, '초기 직후'],
+  ['큐', '큐 끝 질량 (스쿼트)', '작을수록 옆당점 때 공이 덜 밀림', '8g', '1.5g', 'chg', -81, '초기 직후'],
+  ['큐', '당점 회전 전달 효율', '좌우·상하 당점이 회전으로 바뀌는 비율', '1.0', '0.9', 'chg', -10, '중반'],
+  ['큐', '스워브 세기', '큐를 들고 옆당점 줄 때 휘는 정도', '1.0', '0.5', 'chg', -50, '중반'],
+  ['큐', '미스큐 판정', '고정 경계 → 당점·힘에 따른 확률', '당점 0.62 넘으면 항상', '0.44~0.50부터 확률, 힘 셀수록 ↑', 'chg', null, '중반'],
+  ['큐', '스트로크 (밀어/끊어)', '유효 큐 질량·팁 반발·전진력·회전 배율', '없음', '밀어 0.66kg·+0.22 / 끊어 0.44kg·−0.08', 'new', null, '중반'],
+  ['큐', '스트로크 직진성', '1적구·첫 쿠션 직후 진행 방향 회전 더함/뺌', '없음', '밀어 +0.30 / 끊어 −0.25', 'new', null, 'v4.6'],
+  ['큐', '큐 들고 치면 점프', '슬레이트 반동으로 뜸 (6~18°에서 점점)', '없음', '0.9', 'new', null, '중반'],
+  ['쿠션', '쿠션 눌림', '세게 박을수록 접촉점이 위로 (먹는 느낌)', '없음', '1.6mm/(m/s), 최대 8mm', 'new', null, '중반'],
+  ['쿠션', '세기별 반발 감소', '세게 박을수록 덜 튕김', '없음', '1m/s 넘는 만큼 3.5%씩', 'new', null, '중반'],
+  ['쿠션', '미끄럼 그립 (순·무회전)', '쿠션에서 미끄럼 클 때 마찰 증폭', '없음', '0.9', 'new', null, 'v2.5'],
+  ['쿠션', '역회전 천 미끄러움', '역회전일 때만 쿠션 마찰 줄임 (세기·직각도 따라)', '없음', '그립 0.35~1.0배', 'new', null, 'v2.8'],
+  ['쿠션', '역회전 되튐 한계', '들어온 쪽으로 되튀는 양 제한', '없음', '쿠션방향 속도의 15%', 'new', null, 'v2.8'],
+  ['쿠션', '정면 충돌 꺾임 허용', '직각에 가까우면(15° 이내) 스핀 꺾임 허용', '없음', '반사속도의 55%', 'new', null, 'v4.2 → v4.3'],
+  ['쿠션', '역회전 스핀 감소 비율', '쿠션에서 잃는 좌우회전 중 실제 적용분', '100%', '30%', 'chg', -70, 'v4.0 → v4.1'],
+  ['쿠션', '그 밖의 쿠션 스핀 감소 비율', '순·무회전 쿠션에서 잃는 좌우회전 적용분', '100%', '65%', 'chg', -35, 'v4.1'],
+  ['튐·장외', '쿠션 튐', '세게 박으면 공이 위로 튐', '없음', '법선 2.2m/s 넘는 만큼 × 0.11', 'new', null, '중반'],
+  ['튐·장외', '착지 회전 손실', '튀었다 떨어질 때 회전 감소·진로 꺾임', '없음', '0.9 (최대 60%) · 꺾임 0.03', 'new', null, '중반'],
+  ['튐·장외', '장외 판정', '레일 윗면보다 높이 넘으면 밖으로', '없음', '레일 높이 52mm', 'new', null, '중반'],
+  ['천', '미끄럼 마찰', '', '0.20', '0.20', 'same'], ['천', '구름 저항', '', '0.0085', '0.0085', 'same'], ['천', '좌우회전 감속', '', '10 rad/s²', '10 rad/s²', 'same'],
+  ['공-공', '반발 계수', '', '0.94', '0.94', 'same'], ['공-공', '공끼리 마찰 (속도별)', '', '같음', '같음', 'same'],
+  ['쿠션', '쿠션 반발 계수', '', '0.86', '0.86', 'same'], ['쿠션', '쿠션 마찰 (기본)', 'v2.6에 낮췄다가 되돌림', '0.16', '0.16', 'same'], ['쿠션', '충돌 중 천 마찰', '', '0.20', '0.20', 'same'],
+  ['큐', '큐 질량 (보통)', '', '0.52kg', '0.52kg', 'same'], ['큐', '팁 반발 (보통)', '', '0.78', '0.78', 'same'], ['당구대', '바닥 튐 반발', '', '0.45', '0.45', 'same'],
+];
+const cnt = { same: 0, chg: 0, new: 0 }; P.forEach(p => cnt[p[5]]++);
+document.getElementById('cSame').textContent = cnt.same; document.getElementById('cChg').textContent = cnt.chg; document.getElementById('cNew').textContent = cnt.new;
+const TAG = { same: '<span class="tag t-same">그대로</span>', chg: '<span class="tag t-chg">변경</span>', new: '<span class="tag t-new">신규</span>' };
+const order = { chg: 0, new: 1, same: 2 };
+document.getElementById('params').innerHTML = '<tr><th>영역</th><th>항목</th><th>상태</th><th>처음</th><th>지금</th><th>처음 대비</th><th>언제</th></tr>' +
+  P.slice().sort((a, b) => order[a[5]] - order[b[5]]).map(([ar, nm, ds, a, b, s, pct, ver]) => {
+    let bar = '<span class="mut small">—</span>';
+    if (s === 'chg' && pct != null) { const w = Math.min(50, Math.abs(pct) / 100 * 50), c = pct > 0 ? 'var(--up)' : 'var(--dn)';
+      bar = `<div class="pbar"><div class="tr"><i class="z"></i><i class="f" style="background:${c};${pct > 0 ? 'left:50%' : 'right:50%'};width:${w}%"></i></div><span>${pct > 0 ? '+' : '−'}${Math.abs(pct)}%</span></div>`; }
+    else if (s === 'new') bar = '<span class="small" style="color:var(--now)">0 → 새로 켬</span>';
+    else if (s === 'chg') bar = '<span class="small" style="color:var(--v0)">방식 변경</span>';
+    return `<tr><td class="mut small">${ar}</td><td>${nm}${ds ? `<div class="mut small">${ds}</div>` : ''}</td><td>${TAG[s]}</td><td class="v">${a}</td><td class="v">${b}</td><td>${bar}</td><td class="mut small">${ver || ''}</td></tr>`; }).join('');
+</script>

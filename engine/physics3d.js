@@ -257,7 +257,9 @@ const BilliardPhysics = (() => {
     // 그 밖의 쿠션(순회전·무회전)도 좌우회전 감소량의 일부(cushSpinLoss)만 적용 → 2·3번째 쿠션까지 스핀이 살아 있음 (아케이드 손맛)
     if (wz0 !== null) b.wz = wz0 - (wz0 - b.wz) * (P.revSpinLoss ?? 1);
     else if (Math.abs(b.wz) < Math.abs(wzIn)) b.wz = wzIn - (wzIn - b.wz) * (P.cushSpinLoss ?? 1);
-    if (revCap !== null) { const vt1 = b.vx * tx + b.vy * ty, lim = -Math.sign(vtc) * revCap * Math.abs(vtc);
+    //  단, 거의 직각(입사각 15° 미만)으로 박을 때는 순/역 구분이 무의미하므로 회전에 의한 옆 꺾임을 그대로 허용 (v4.2: 쿠션 정면 강타 시 스핀이 안 먹던 문제)
+    if (revCap !== null) { const inc = Math.atan2(Math.abs(vtc), Math.max(1e-6, vn0)), head = Math.min(1, Math.max(0, (0.262 - inc) / 0.21)); // 15°→0, 3° 이하→1
+      const vt1 = b.vx * tx + b.vy * ty, vn1 = Math.abs(b.vx * n[0] + b.vy * n[1]), lim = -Math.sign(vtc) * Math.max(revCap * Math.abs(vtc), 0.7 * head * vn1);
       if (Math.sign(vt1) !== Math.sign(vtc) && Math.abs(vt1) > Math.abs(lim)) { const d = lim - vt1; b.vx += d * tx; b.vy += d * ty; } }
     // 세게 박으면 고무가 공을 위로 튕겨 올림 (떠 있던 공이 쿠션에 맞아 과하게 솟구치지 않도록 상한)
     const hop = s0 > (P.hopV ?? 99) ? (P.hopK || 0) * (s0 - P.hopV) : 0;
@@ -323,7 +325,7 @@ const BilliardPhysics = (() => {
           if (!out) return; }
         const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH - b.z) / P.R));
         const lim = P.R * Math.sqrt(1 - sinT * sinT);
-        SIDES.forEach((S, k) => { if (S.test(P, b, lim)) { S.fix(P, b, lim); cushion(P, b, S.n, ev, t, i, k); } });
+        SIDES.forEach((S, k) => { if (S.test(P, b, lim)) { S.fix(P, b, lim); const pre = P.onCush && { vx: b.vx, vy: b.vy, wx: b.wx, wy: b.wy, wz: b.wz }; cushion(P, b, S.n, ev, t, i, k); if (pre) P.onCush(t, i, k, pre, b); } });
         if (b.air && b.z <= P.R && b.vz < 0) land(P, b, ev, t, i);
       });
       for (const b of B) { if (b.still || b.off) continue; if (moving(P, b)) any = true; else { b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; b.still = true; } }

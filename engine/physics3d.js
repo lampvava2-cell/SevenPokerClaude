@@ -37,7 +37,7 @@ const BilliardPhysics = (() => {
     eSpeedK: 0.035,       // 세게 박을수록 쿠션 반발 감소 (1m/s 초과분당 3.5%)
     slipGrip: 0.9,        // (순회전·무회전) 쿠션 미끄럼이 클 때 쿠션 마찰 증폭 — v2.5 값
     // 역회전으로 쿠션에 걸릴 때만: 쿠션 천의 미끄러움 반영. 그립 = 기본 + 세기 보너스 + 직각도 보너스 (쿠션 마찰 배율)
-    revGrip0: 0.35, revGripSpeed: 0.25, revGripNormal: 0.45, revGripMin: 0.35, revGripMax: 1.0, revBackMax: 0.15, revSpinLoss: 0.3, cushSpinLoss: 0.65, // 역회전 그립(쿠션 마찰 배율)과 되튐 한계(세고 직각일 때 진행속도의 15%까지만 반대로)
+    revGrip0: 0.35, revGripSpeed: 0.25, revGripNormal: 0.45, revGripMin: 0.35, revGripMax: 1.0, revBackMax: 0.15, revSpinLoss: 0.3, cushSpinLoss: 0.65, revHeadOn: 0.55, // 역회전 그립(쿠션 마찰 배율)과 되튐 한계(세고 직각일 때 진행속도의 15%까지만 반대로)
     hopV: 2.2, hopK: 0.11, // 쿠션 튐: 법선 속도 2.2m/s 초과분 × 0.11 만큼 위로 튐
     jumpK: 0.9,
     landSpinK: 0.9, landSpinMax: 0.6, landKick: 0.03, // 착지할 때 회전 손실·진로 꺾임           // 큐를 세워 세게 치면 슬레이트 반동으로 공이 뜸
@@ -259,7 +259,7 @@ const BilliardPhysics = (() => {
     else if (Math.abs(b.wz) < Math.abs(wzIn)) b.wz = wzIn - (wzIn - b.wz) * (P.cushSpinLoss ?? 1);
     //  단, 거의 직각(입사각 15° 미만)으로 박을 때는 순/역 구분이 무의미하므로 회전에 의한 옆 꺾임을 그대로 허용 (v4.2: 쿠션 정면 강타 시 스핀이 안 먹던 문제)
     if (revCap !== null) { const inc = Math.atan2(Math.abs(vtc), Math.max(1e-6, vn0)), head = Math.min(1, Math.max(0, (0.262 - inc) / 0.21)); // 15°→0, 3° 이하→1
-      const vt1 = b.vx * tx + b.vy * ty, vn1 = Math.abs(b.vx * n[0] + b.vy * n[1]), lim = -Math.sign(vtc) * Math.max(revCap * Math.abs(vtc), 0.7 * head * vn1);
+      const vt1 = b.vx * tx + b.vy * ty, vn1 = Math.abs(b.vx * n[0] + b.vy * n[1]), lim = -Math.sign(vtc) * Math.max(revCap * Math.abs(vtc), (P.revHeadOn ?? 0.7) * head * vn1);
       if (Math.sign(vt1) !== Math.sign(vtc) && Math.abs(vt1) > Math.abs(lim)) { const d = lim - vt1; b.vx += d * tx; b.vy += d * ty; } }
     // 세게 박으면 고무가 공을 위로 튕겨 올림 (떠 있던 공이 쿠션에 맞아 과하게 솟구치지 않도록 상한)
     const hop = s0 > (P.hopV ?? 99) ? (P.hopK || 0) * (s0 - P.hopV) : 0;

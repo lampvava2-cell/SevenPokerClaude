@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v3.3';
+const APP_VERSION = 'v3.4';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -536,12 +536,16 @@ function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, 
     const f0 = res.frames[0], fo = frameAtT(res, tObj), ox = fo[firstObj * 8], cx0 = f0[0];
     const beyond = s2 === 1 ? ox > cx0 : s2 === 0 ? ox < cx0 : null;  // s2: 0 왼쪽 단, 1 오른쪽 단
     let outer = null; if (isLong(s1) && s2 !== undefined && !isLong(s2)) outer = beyond;
-    if (outer) main = 'back';
+    // 황오시 (제작자 라벨 002): 상단 강타로 1적구를 밀고 들어가 같은 쿠션을 다시 타고(쿠션1 → 다른 쿠션 → 쿠션1) 돌아 나옴
+    const bigF = res.shot.b > 0.4 && res.shot.V > 5;
+    if (bigF && seq.length >= 3 && seq[2] === s1 && s2 !== s1) main = 'bigFollow';
+    else if (outer) main = 'back';
     else if (!isLong(s1)) main = s2 !== undefined && isLong(s2) && seq.length <= 3 ? 'side' : 'corner';
     else if (s2 !== undefined && isLong(s2)) main = seq.length >= 3 && isLong(seq[2]) ? 'double' : 'cross';
     else main = 'front'; }
   else main = 'cross';
-  return [nm2(main), ...extraNames(res, firstHit, turnAt(res, after[0] || before[0]))]; }
+  const ex = extraNames(res, firstHit, turnAt(res, after[0] || before[0]));
+  return [nm2(main), ...(main === 'bigFollow' ? ex.filter(x => x !== nm2('bigFollow')) : ex)]; }
 function classify4(res) { const ev = res.events; let first = null, firstHit = null, cush = 0, reds = new Set();
   for (const e of ev) { if (e.type === 'cushion' && e.i === 0 && reds.size < 2) { cush++; if (!first) first = 'rail'; }
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!firstHit) firstHit = e; if (o !== 1) reds.add(o); } }

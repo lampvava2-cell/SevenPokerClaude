@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v3.6';
+const APP_VERSION = 'v3.7';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -441,6 +441,14 @@ function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C
     tick(t0, mv); tick(t0 + 0.045, 0.7 * mv);                                                            // '틱-틱!'
     [880, 932].forEach(f => { const o = C.createOscillator(), g = C.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * j, t0); // 반음 어긋난 불협화음 '지잉'
       g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.16, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22); o.connect(g); out(g, 0.08); o.start(t0); o.stop(t0 + 0.25); });
+  } else if (kind === 'offtable') { // 장외: 공이 날아가(화면 쪽으로 커지는 연출이 최대일 때) 유리를 '와장창' 깨뜨림
+    const t = t0 + 0.5, G = 0.5;
+    burst(t, 0.07, 1.0 * G, 'highpass', 1800, 0.6, 0.3);              // 깨지는 순간의 '쨍!' 충격
+    burst(t, 0.18, 0.7 * G, 'bandpass', 3200, 1.2, 0.4);             // 와자작 부서지는 잡음
+    burst(t, 0.05, 0.6 * G, 'lowpass', 400, 0.8, 0.2); tone(t, 140, 0.08, 0.45 * G, 0.2, 70); // 맞는 순간 묵직한 몸통
+    for (let k = 0; k < 46; k++) { const u = Math.pow(Math.random(), 1.8), tk = t + 0.01 + u * 1.1, a = 0.32 * G * (1 - u * 0.8) * (0.5 + Math.random() * 0.5); // 흩어지는 유리 조각 '찰랑찰랑'
+      const f = 2400 + Math.random() * 6500; tone(tk, f, 0.04 + Math.random() * 0.12, a, 0.45); if (Math.random() < 0.5) tone(tk, f * 1.47, 0.03, a * 0.5, 0.4);
+      if (Math.random() < 0.35) burst(tk, 0.012, a * 0.8, 'highpass', 5000, 0.7, 0.3); }
   } else if (kind === 'land') { // 바닥에 튀는 소리: 묵직한 '쿵' — 깊은 저음이 아래로 꺼지며 울림 (고음 없음)
     const lv = Math.min(1, 0.35 + speed * 1.2), f = four ? 0.88 : 1;
     tone(t0, 95 * f * j, 0.22, 0.95 * lv, 0.35, 48 * f);      // 몸통 저음 (아래로 떨어지는 음)

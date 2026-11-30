@@ -33,6 +33,7 @@ const BilliardPhysics = (() => {
     // 직진성(아케이드): 밀어치기는 1적구·첫 쿠션 맞은 뒤에도 원래 진행 방향으로 더 나아가려 해 꺾이는 각이 작고, 끊어치기는 더 크게 꺾임
     //  = 첫 공 충돌 / 첫 쿠션 직후, 충돌 전 진행 방향의 구름 회전을 (충돌 전 속도 × 값)만큼 더하거나(+) 뺌(-)
     strokeStraight: { push: 0.3, normal: 0, snap: -0.25 },
+    pushTopK: 1.2, pushTopStk: 1.0, // 밀어치기 상단 강타 시 추가 전진 회전(치는 순간)과 1적구 맞은 직후 추가 전진 회전 (당점 높이 b × 힘 비율에 곱함)
     tipSpinEff: 0.9,      // 당점 회전 전달 효율 (1 = 이론값; 현장 체감에 맞춰 0.9)
     swerveK: 0.5,
     // --- 아케이드 현장감 보강 ---
@@ -116,7 +117,10 @@ const BilliardPhysics = (() => {
     if (ball.vz < 0) { const el = (shot.elev || 0) * 180 / Math.PI, k = Math.min(1, Math.max(0, (el - 6) / 12));
       const up = -ball.vz * P.eTable * (P.jumpK ?? 0) * (0.15 + 0.85 * k * k); ball.vz = up > 0.15 ? up : 0; }
     if (ball.vz > 0.05) ball.air = true;
-    ball.stk = (P.strokeStraight && P.strokeStraight[shot.stroke || 'normal'] || 0) * (P.strokeFeel ?? 1); ball.stkB = ball.stkC = false;
+    ball.stk = (P.strokeStraight && P.strokeStraight[shot.stroke || 'normal'] || 0) * (P.strokeFeel ?? 1); ball.stkB = ball.stkC = false; ball.stkTop = 0;
+    // 밀어치기 + 상단 당점 + 강하게: 전진 회전이 더 세게 먹힘 (힘 2m/s부터 늘어 6m/s에서 최대)
+    if (shot.stroke === 'push' && b > 0) { const pf = Math.min(1, Math.max(0, (shot.V - 2) / 4)) * b * (P.strokeFeel ?? 1), k = (P.pushTopK ?? 0) * pf;
+      ball.wx += k * (-ball.vy / R); ball.wy += k * (ball.vx / R); ball.stkTop = (P.pushTopStk ?? 0) * pf; }
     ball.still = false;
     return { miscue, miscueProb: pm, squirtDeg: sq * 180 / Math.PI };
   }
@@ -168,7 +172,7 @@ const BilliardPhysics = (() => {
   }
 
   // ---------- ball-ball ----------
-  function straightKick(P, X, vx0, vy0, kind) { if (!X.stk || X[kind]) return; X[kind] = true; X.wx += X.stk * (-vy0 / P.R); X.wy += X.stk * (vx0 / P.R); }
+  function straightKick(P, X, vx0, vy0, kind) { const k = (X.stk || 0) + (kind === 'stkB' ? X.stkTop || 0 : 0); if (!k || X[kind]) return; X[kind] = true; X.wx += k * (-vy0 / P.R); X.wy += k * (vx0 / P.R); }
   function ballBall(P, A, B, ev, t, i, j) {
     const { R, m } = P, I = 0.4 * m * R * R;
     let nx = B.x - A.x, ny = B.y - A.y, nz = B.z - A.z; const d = Math.hypot(nx, ny, nz);

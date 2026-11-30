@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v1.9';
+const APP_VERSION = 'v2.0';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -546,6 +546,18 @@ function classify4(res) { const ev = res.events; let first = null, firstHit = nu
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!firstHit) firstHit = e; if (o !== 1) reds.add(o); } }
   const main = first === 'rail' ? nm2('four_bank') : cush >= 3 ? nm2('three') : cush === 2 ? nm2('two') : cush === 1 ? nm2('one') : nm2('four_plain');
   return [main, ...extraNames(res, firstHit, 0)]; }
+// 아깝게 놓친 샷: 제1적구를 맞힌 뒤 제2적구와 가장 가까웠던 틈이 2cm 미만 (3쿠션은 그때까지 쿠션 3회 이상)
+const NEAR_MSG = ['와 쌀뻔', '싸겠다 히야', '와 깻잎', '아까비', '아깝쓰', '아깝심더', '몸히네 주지마라', '와 섭섭하데이'];
+const NEAR_GAP = 0.02;
+function nearMiss(res, targets, needCush) { const ev = res.events; let tFirst = null, firstObj = null;
+  for (const e of ev) if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { firstObj = e.i === 0 ? e.j : e.i; tFirst = e.t; break; }
+  if (tFirst === null) return null; const others = targets.filter(k => k !== firstObj); if (!others.length) return null;
+  const f = res.frames, Rr = res.params.R; let best = null;
+  for (let i = Math.ceil(tFirst * params.recordHz) + 2; i < f.length; i++) for (const k of others) { if (f[i][k * 8 + 7] > 1.5) continue;
+    const g = Math.hypot(f[i][0] - f[i][k * 8], f[i][1] - f[i][k * 8 + 1]) - 2 * Rr; if (!best || g < best.gap) best = { gap: g, t: i / params.recordHz, k }; }
+  if (!best || best.gap >= NEAR_GAP || best.gap < 0) return null;
+  const cush = ev.filter(e => e.type === 'cushion' && e.i === 0 && e.t < best.t).length; if (cush < needCush) return null;
+  return best; }
 let shotNameTimer = 0;
 function showShotName(res, names) { const el = $('shotname'); el.innerHTML = names.map((n, i) => `<div class="${i ? 'sub' : ''}">${n}</div>`).join('');
   const c = new DOMPoint(L / 2, W * 0.5).matrixTransform(M); el.style.left = (c.x / dpr) + 'px'; el.style.top = (c.y / dpr) + 'px';
@@ -560,11 +572,17 @@ function showResult(res) { const off = res.events.find(e => e.type === 'offtable
   if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
   if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
     v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0]; showShotName(res, n); } return showDetail(res); }
+    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0]; showShotName(res, n); }
+    else if (!j.foul) { const nm = nearMiss(res, [2, 3], 0); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
+      v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.four.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
+    return showDetail(res); }
   const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
   v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-  if (j.ok) { const n = classify3(res); v.textContent = `득점 · ${n[0]} · 쿠션 ${j.at2}회`; showShotName(res, n); } showDetail(res); }
+  if (j.ok) { const n = classify3(res); v.textContent = `득점 · ${n[0]} · 쿠션 ${j.at2}회`; showShotName(res, n); }
+  else { const nm = nearMiss(res, [1, 2], 3); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
+    v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.three.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
+  showDetail(res); }
 function showDetail(res) {
   const s = res.shot, cueV = Math.hypot(res.frames[1][0] - res.frames[0][0], res.frames[1][1] - res.frames[0][1]) * params.recordHz;
   const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0).slice(0, 6).map((e, k) => `${k + 1}쿠션 ${RAILNAME[e.side].replace('쿠션', '')} ${railPoint(res, e)}`);

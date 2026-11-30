@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v1.4';
+const APP_VERSION = 'v1.5';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -457,7 +457,7 @@ function ballStops(res) { const f = res.frames, n = f.length - 1, hz = params.re
       const dq = Math.abs(A[o + 3] * B[o + 3] + A[o + 4] * B[o + 4] + A[o + 5] * B[o + 5] + A[o + 6] * B[o + 6]);
       if (dq < 1 - 1e-9 || Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]) > 1e-6) return (i + 1) / hz; }
     return 0; }); }
-function startPlay(res) { $('offmsg').hidden = true; $('bouncemsg').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0 }; $('live').hidden = false; ui(); }
+function startPlay(res) { $('offmsg').hidden = true; $('bouncemsg').hidden = true; $('shotname').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0 }; $('live').hidden = false; ui(); }
 $('shoot').onclick = shoot;
 $('replay').onclick = () => { if (!last || play) return; startPlay(last); };
 $('retry').onclick = () => { if (!before || play) return; balls = before.map(b => Object.assign({}, b, { q: b.q.slice() })); if (last) st.phi = last.shot.phi; buildPos(); ui(); draw(); };
@@ -483,6 +483,40 @@ function judge(res) { let cush = 0, hit = [], first = null, at2 = null;
   for (const e of res.events) { if (e.type === 'cushion' && e.i === 0) { if (!first) first = 'rail'; if (hit.length < 2) cush++; }
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!hit.includes(o)) { hit.push(o); if (hit.length === 2) at2 = cush; } } }
   return { ok: hit.length === 2 && at2 >= 3, cush, at2, hit, first }; }
+/* ---------- 득점 샷 이름 (한국명 + 당구장 일본식 명칭) ----------
+   일본식 명칭은 자료마다 조금씩 다름 → SHOT_NAMES 표만 고치면 표시가 바뀜 */
+const SHOT_NAMES = {
+  front: ['앞돌리기', '오마와시'], back: ['뒤돌리기', '우라마와시'], side: ['옆돌리기', '하코마와시'], corner: ['제각돌리기', '하코마와시'],
+  grand: ['대회전', '니주마와시'], bank: ['빈쿠션치기', '가라쿠'], cross: ['횡단샷', ''], double: ['더블레일', ''],
+  follow: ['밀어치기', '오시'], draw: ['끌어치기', '히끼'], four_bank: ['쿠션치기', '가라쿠'], four_plain: ['맞춰치기', ''] };
+const nm2 = k => SHOT_NAMES[k][1] ? `${SHOT_NAMES[k][0]} (${SHOT_NAMES[k][1]})` : SHOT_NAMES[k][0];
+const isLong = s => s >= 2; // 2,3 = 아래·위 장쿠션 / 0,1 = 왼·오른 단쿠션
+function frameAtT(res, t) { return res.frames[Math.min(res.frames.length - 1, Math.max(0, Math.round(t * params.recordHz)))]; }
+// 수구 기준으로 제1적구 접촉 → 제2적구 접촉 사이의 쿠션 순서로 판별
+function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, before = [], after = [], hit = 0;
+  for (const e of ev) { if (e.type === 'cushion' && e.i === 0) { if (hit === 0) before.push(e); else if (hit === 1) after.push(e); }
+    if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (hit === 0) { firstObj = o; tObj = e.t; hit = 1; } else if (hit === 1 && o !== firstObj) { hit = 2; break; } } }
+  const names = [];
+  if (before.length) names.push(before.length >= 3 ? `빈쿠션 ${before.length}쿠션 (가라쿠)` : nm2('bank'));
+  else { const all = after.map(e => e.side), alt = all.length >= 4 && all.slice(0, 4).every((s, i) => i === 0 || isLong(s) !== isLong(all[i - 1]));
+    const sidesSeen = new Set(all.slice(0, 4));
+    if (alt && sidesSeen.size === 4) names.push(nm2('grand'));
+    else if (all.length) { const s1 = all[0], s2 = all[1];
+      if (!isLong(s1)) names.push(all.length && s2 !== undefined && isLong(s2) && all.length <= 3 ? nm2('side') : nm2('corner'));
+      else if (s2 !== undefined && isLong(s2)) names.push(nm2(all.length >= 3 && isLong(all[2]) ? 'double' : 'cross'));
+      else { // 첫 쿠션이 장쿠션: 제1적구 '앞쪽' 장쿠션이면 앞돌리기, 적구 '뒤쪽(건너편)' 장쿠션이면 뒤돌리기
+        const f = frameAtT(res, tObj), cy = f[1], oy = f[firstObj * 8 + 1], railY = s1 === 3 ? W : 0;
+        const behind = (railY - cy) * (oy - cy) > 0 && Math.abs(railY - cy) > Math.abs(oy - cy);
+        names.push(nm2(behind ? 'back' : 'front')); } } }
+  const b = res.shot.b; if (b > 0.25) names.push(nm2('follow')); else if (b < -0.25) names.push(nm2('draw'));
+  return names; }
+function classify4(res) { const ev = res.events; let first = null; for (const e of ev) { if (e.type === 'cushion' && e.i === 0) { first = 'rail'; break; } if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { first = 'ball'; break; } }
+  const names = [nm2(first === 'rail' ? 'four_bank' : 'four_plain')]; const b = res.shot.b; if (b > 0.25) names.push(nm2('follow')); else if (b < -0.25) names.push(nm2('draw')); return names; }
+let shotNameTimer = 0;
+function showShotName(res, names) { const el = $('shotname'); el.innerHTML = names.map((n, i) => `<div class="${i ? 'sub' : ''}">${n}</div>`).join('');
+  const c = new DOMPoint(L / 2, W * 0.5).matrixTransform(M); el.style.left = (c.x / dpr) + 'px'; el.style.top = (c.y / dpr) + 'px';
+  el.style.fontSize = Math.max(14, Math.min(46, (rot ? W : L) * scale * 0.9 / 14)) + 'px'; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  clearTimeout(shotNameTimer); shotNameTimer = setTimeout(() => el.hidden = true, 3000); }
 function railPoint(res, e) { const f = res.frames[Math.min(res.frames.length - 1, Math.round(e.t * params.recordHz))]; return e.side < 2 ? dia(f[1] / DW) : dia(f[0] / DL); }
 // 4구: 흰 공으로 빨강 두 개를 모두 맞히면 득점, 노란 공(상대 공)을 맞히면 파울
 function judge4(res) { const hit = new Set(); let foul = false;
@@ -491,10 +525,12 @@ function judge4(res) { const hit = new Set(); let foul = false;
 function showResult(res) { const off = res.events.find(e => e.type === 'offtable');
   if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
   if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
-    v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad'); return showDetail(res); }
+    v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad');
+    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0]; showShotName(res, n); } return showDetail(res); }
   const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
-  v.className = 'chip ' + (j.ok ? 'good' : 'bad'); showDetail(res); }
+  v.className = 'chip ' + (j.ok ? 'good' : 'bad');
+  if (j.ok) { const n = classify3(res); v.textContent = `득점 · ${n[0]} · 쿠션 ${j.at2}회`; showShotName(res, n); } showDetail(res); }
 function showDetail(res) {
   const s = res.shot, cueV = Math.hypot(res.frames[1][0] - res.frames[0][0], res.frames[1][1] - res.frames[0][1]) * params.recordHz;
   const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0).slice(0, 6).map((e, k) => `${k + 1}쿠션 ${RAILNAME[e.side].replace('쿠션', '')} ${railPoint(res, e)}`);

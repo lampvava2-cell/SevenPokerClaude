@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v3.8';
+const APP_VERSION = 'v3.9';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -432,15 +432,13 @@ function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C
     tone(t0, 150 * j, 0.11, 0.55 * v, 0.25, 85); burst(t0, 0.05, 0.35 * v, 'lowpass', 520, 0.8, 0.2); tone(t0 + 0.002, 410 * j, 0.07, 0.10 * v, 0.4);
   } else if (kind === 'cue') { // 가죽 팁 '톡' + 큐 나무 공진
     burst(t0, 0.012, 0.45 * v, 'bandpass', 1700, 1.4, 0.25); tone(t0, 760 * j, 0.05, 0.22 * v, 0.3); tone(t0, 1520 * j, 0.025, 0.09 * v, 0.3);
-  } else if (kind === 'miscue') { // 미스큐: 크고 또렷한 쇳소리 '틱!' 두 번(팁이 미끄러짐) + 거친 '지잉' — 정상 타구와 확연히 다르게
-    const C = AU.ctx, mv = 1;
-    const tick = (t, amp) => { burst(t, 0.006, 1.0 * amp, 'highpass', 3800, 0.7, 0);                 // 날카로운 충격
-      burst(t, 0.03, 1.0 * amp, 'bandpass', 4300, 18, 0.05);                                            // 쨍하게 울리는 금속성 '팅'
-      const o = C.createOscillator(), g = C.createGain(); o.type = 'square'; o.frequency.setValueAtTime(4100 * j, t); o.frequency.exponentialRampToValueAtTime(2300, t + 0.03);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28 * amp, t + 0.0004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035); o.connect(g); out(g, 0); o.start(t); o.stop(t + 0.05); };
-    tick(t0, mv); tick(t0 + 0.045, 0.7 * mv);                                                            // '틱-틱!'
-    [880, 932].forEach(f => { const o = C.createOscillator(), g = C.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * j, t0); // 반음 어긋난 불협화음 '지잉'
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.16, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22); o.connect(g); out(g, 0.08); o.start(t0); o.stop(t0 + 0.25); });
+  } else if (kind === 'miscue') { // 미스큐 (제작자 선택: 후보 7번 '틱! 휙') — 짧고 큰 쇳소리 '틱!' 뒤에 큐가 허공을 가르는 '휙'
+    const C = AU.ctx, o = C.createOscillator(), g = C.createGain(); o.type = 'square'; o.frequency.setValueAtTime(3800 * j, t0); o.frequency.exponentialRampToValueAtTime(2900, t0 + 0.018);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.3, t0 + 0.0003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.018); o.connect(g); out(g, 0); o.start(t0); o.stop(t0 + 0.04);
+    burst(t0, 0.004, 1.0, 'highpass', 4200, 0.7, 0); burst(t0, 0.02, 0.8, 'bandpass', 3600, 14, 0.05);     // '틱!'
+    const s = C.createBufferSource(); s.buffer = AU.noise; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.5; // '휙' (올라가는 바람 소리)
+    f.frequency.setValueAtTime(900, t0 + 0.02); f.frequency.exponentialRampToValueAtTime(2600, t0 + 0.24); const g2 = C.createGain();
+    g2.gain.setValueAtTime(0.55, t0 + 0.02); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24); s.connect(f).connect(g2); out(g2, 0.15); s.start(t0 + 0.02, Math.random() * 0.5); s.stop(t0 + 0.26);
   } else if (kind === 'offtable') { // 장외: 공이 날아가(화면 쪽으로 커지는 연출이 최대일 때) 유리를 '와장창' 깨뜨림
     const t = t0 + 0.5, G = 0.5;
     burst(t, 0.07, 1.0 * G, 'highpass', 1800, 0.6, 0.3);              // 깨지는 순간의 '쨍!' 충격

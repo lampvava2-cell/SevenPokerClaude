@@ -1,0 +1,77 @@
+<title>미스큐 소리 후보</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 한 줄 카드 목록: 번호 · 이름 · 설명 · 재생 버튼. 당구대 천 초록을 포인트로 */
+:root { --bg: #eef2ef; --card: #ffffff; --fg: #1b2420; --mut: #5d6b64; --line: #d4ddd8; --acc: #1f7a55; --accFg: #ffffff; --cur: #b5641f;
+  --f: "Noto Sans KR", system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121815; --card: #1b231f; --fg: #e6ece9; --mut: #93a39b; --line: #2c3832; --acc: #3fae80; --accFg: #0c1a13; --cur: #e09a5a; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #121815; --card: #1b231f; --fg: #e6ece9; --mut: #93a39b; --line: #2c3832; --acc: #3fae80; --accFg: #0c1a13; --cur: #e09a5a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+main { max-width: 640px; margin: 0 auto; display: grid; gap: 14px; }
+h1 { font-size: 1.4rem; margin: 0; text-wrap: balance; }
+p.lead { margin: 0; color: var(--mut); line-height: 1.55; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; grid-template-columns: 2rem 1fr auto; gap: 4px 12px; align-items: center; }
+.n { font-weight: 700; font-size: 1.2rem; color: var(--acc); font-variant-numeric: tabular-nums; grid-row: span 2; }
+.t { font-weight: 700; min-width: 0; }
+.d { color: var(--mut); font-size: .9rem; line-height: 1.45; min-width: 0; grid-column: 2; }
+button { grid-row: span 2; grid-column: 3; font: inherit; font-weight: 700; background: var(--acc); color: var(--accFg); border: 0; border-radius: 999px; padding: 10px 18px; min-width: 76px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+button:active { transform: scale(.96); }
+.tag { font-size: .75rem; font-weight: 700; color: var(--cur); margin-left: 6px; }
+</style>
+<main>
+  <h1>미스큐 소리 후보</h1>
+  <p class="lead">각 번호의 ▶ 버튼을 눌러 들어보고 마음에 드는 번호를 알려 주세요. 소리를 켠 상태에서 들어 주세요. 앱과 같은 실내 잔향·음량 처리를 거쳐 재생됩니다.</p>
+  <ol id="list"></ol>
+</main>
+<script>
+let C, dry, send, noise;
+function init() { if (C) return; C = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = C.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.12;
+  const master = C.createGain(); master.gain.value = 0.9; master.connect(comp).connect(C.destination);
+  const len = Math.floor(C.sampleRate * 0.7), ir = C.createBuffer(2, len, C.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) { const t = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.2) * (i < 600 ? i / 600 : 1); } }
+  const verb = C.createConvolver(); verb.buffer = ir; const wet = C.createGain(); wet.gain.value = 0.16; verb.connect(wet).connect(master);
+  dry = C.createGain(); dry.connect(master); send = C.createGain(); send.connect(verb);
+  noise = C.createBuffer(1, C.sampleRate, C.sampleRate); const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; }
+function out(n, w) { n.connect(dry); if (w) { const g = C.createGain(); g.gain.value = w; n.connect(g).connect(send); } }
+function osc(t0, type, f, dur, amp, w, fEnd, att = 0.0008) { const o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(amp, t0 + att); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); out(g, w); o.start(t0); o.stop(t0 + dur + 0.02); return o; }
+function burst(t0, dur, amp, type, f, q, w, fEnd) { const s = C.createBufferSource(); s.buffer = noise; const fl = C.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0); if (fEnd) fl.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur); fl.Q.value = q;
+  const g = C.createGain(); g.gain.setValueAtTime(amp, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); s.connect(fl).connect(g); out(g, w); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.02); }
+const S = [
+  { t: '지금 소리 (틱-틱 + 지잉)', cur: true, d: '현재 v3.7에 들어 있는 소리. 비교용.', f: t => {
+    const tick = (t, a) => { burst(t, 0.006, a, 'highpass', 3800, 0.7, 0); burst(t, 0.03, a, 'bandpass', 4300, 18, 0.05); osc(t, 'square', 4100, 0.035, 0.28 * a, 0, 2300, 0.0004); };
+    tick(t, 1); tick(t + 0.045, 0.7); [880, 932].forEach(f => osc(t, 'sawtooth', f, 0.22, 0.16, 0.08, null, 0.004)); } },
+  { t: '삑사리 "삐익!"', d: '팁이 미끄러지며 나는 높은 비명. 짧게 올라갔다 떨어지는 쇳소리.', f: t => {
+    burst(t, 0.008, 0.9, 'highpass', 4000, 0.7, 0);
+    const o = osc(t, 'square', 2600, 0.22, 0.22, 0.1, 1700, 0.003); const l = C.createOscillator(), lg = C.createGain(); l.frequency.value = 38; lg.gain.value = 120; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + 0.25);
+    osc(t, 'sine', 5200, 0.18, 0.12, 0.1, 3400, 0.003); } },
+  { t: '빈 큐 "딸깍-덜컹"', d: '마른 "딸깍" 뒤에 큐가 헛나가며 나무가 덜컹거리는 소리. 현실적인 실수 느낌.', f: t => {
+    burst(t, 0.005, 1.0, 'highpass', 3000, 0.7, 0); osc(t, 'square', 3300, 0.02, 0.2, 0);
+    [0.05, 0.085, 0.11, 0.16].forEach((dt, k) => { burst(t + dt, 0.04, 0.55 - k * 0.1, 'bandpass', 420 + k * 60, 3, 0.25); osc(t + dt, 'triangle', 190 - k * 15, 0.06, 0.3 - k * 0.05, 0.2); }); } },
+  { t: '유리 긁기 "끼이익"', d: '칠판·유리를 손톱으로 긁는 듯한 거슬리는 마찰음. 가장 불편한 쪽.', f: t => {
+    burst(t, 0.006, 0.9, 'highpass', 4500, 0.7, 0);
+    burst(t + 0.005, 0.32, 0.9, 'bandpass', 2900, 25, 0.1, 3600); burst(t + 0.005, 0.32, 0.6, 'bandpass', 4400, 30, 0.1, 5300);
+    osc(t + 0.005, 'sawtooth', 2950, 0.3, 0.07, 0.05, 3500, 0.02); osc(t + 0.005, 'sawtooth', 3130, 0.3, 0.06, 0.05, 3720, 0.02); } },
+  { t: '게임 실패 "뿌우웅"', d: '오락실 게임에서 실패할 때 나는 내려가는 부저음. 아케이드 느낌.', f: t => {
+    burst(t, 0.006, 0.8, 'highpass', 3500, 0.7, 0);
+    osc(t + 0.02, 'square', 330, 0.45, 0.2, 0.1, 110, 0.01); osc(t + 0.02, 'square', 349, 0.45, 0.14, 0.1, 117, 0.01); osc(t + 0.02, 'sawtooth', 165, 0.45, 0.12, 0.05, 55, 0.01); } },
+  { t: '전기 "치지직"', d: '"틱" 하고 합선된 듯 지지직거리는 소리. 튀는 잡음이 불규칙하게 이어짐.', f: t => {
+    burst(t, 0.007, 1.0, 'highpass', 3200, 0.7, 0);
+    for (let k = 0; k < 26; k++) { const tk = t + 0.01 + Math.random() * 0.28; burst(tk, 0.004 + Math.random() * 0.01, 0.35 + Math.random() * 0.45, 'bandpass', 1500 + Math.random() * 5000, 2, 0.05); }
+    osc(t + 0.01, 'sawtooth', 120, 0.3, 0.12, 0.03, 100, 0.005); osc(t + 0.01, 'square', 60, 0.3, 0.08, 0, null, 0.005); } },
+  { t: '헛방 "틱! 휙"', d: '짧고 큰 "틱!" 뒤에 큐가 허공을 가르는 "휙" 바람 소리. 깔끔하고 또렷함.', f: t => {
+    burst(t, 0.004, 1.0, 'highpass', 4200, 0.7, 0); osc(t, 'square', 3800, 0.018, 0.3, 0, 2900, 0.0003); burst(t, 0.02, 0.8, 'bandpass', 3600, 14, 0.05);
+    burst(t + 0.02, 0.22, 0.55, 'bandpass', 900, 1.5, 0.15, 2600); } },
+  { t: '경고음 "삑-삑"', d: '"틱" 뒤에 짧은 경고음 두 번. 실수했다는 게 가장 분명하게 들림.', f: t => {
+    burst(t, 0.006, 0.9, 'highpass', 4000, 0.7, 0);
+    [0.04, 0.17].forEach(dt => { osc(t + dt, 'square', 1480, 0.1, 0.16, 0.05, null, 0.003); osc(t + dt, 'square', 1568, 0.1, 0.1, 0.05, null, 0.003); }); } },
+];
+const list = document.getElementById('list');
+S.forEach((s, i) => { const li = document.createElement('li');
+  li.innerHTML = `<span class="n">${i + 1}</span><span class="t">${s.t}${s.cur ? '<span class="tag">현재</span>' : ''}</span><span class="d">${s.d}</span><button type="button" id="play${i + 1}" aria-label="${i + 1}번 듣기">▶ 듣기</button>`;
+  li.querySelector('button').onclick = () => { init(); if (C.state === 'suspended') C.resume(); s.f(C.currentTime + 0.02); };
+  list.appendChild(li); });
+</script>

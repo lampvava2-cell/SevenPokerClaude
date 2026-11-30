@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v3.4';
+const APP_VERSION = 'v3.5';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -432,6 +432,15 @@ function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C
     tone(t0, 150 * j, 0.11, 0.55 * v, 0.25, 85); burst(t0, 0.05, 0.35 * v, 'lowpass', 520, 0.8, 0.2); tone(t0 + 0.002, 410 * j, 0.07, 0.10 * v, 0.4);
   } else if (kind === 'cue') { // 가죽 팁 '톡' + 큐 나무 공진
     burst(t0, 0.012, 0.45 * v, 'bandpass', 1700, 1.4, 0.25); tone(t0, 760 * j, 0.05, 0.22 * v, 0.3); tone(t0, 1520 * j, 0.025, 0.09 * v, 0.3);
+  } else if (kind === 'miscue') { // 미스큐: 팁이 공 표면에서 미끄러지는 마른 '틱!' + 귀에 거슬리는 쇳소리 (나무 울림 없음)
+    const C = AU.ctx, mv = Math.max(0.6, v);
+    burst(t0, 0.004, 0.9 * mv, 'highpass', 5200, 0.7, 0.05);                 // 날카로운 '틱'
+    [3150, 3390].forEach(f => { const o = C.createOscillator(), g = C.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f * j, t0); // 맞부딪혀 '찌직' 대는 두 고음
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.07 * mv, t0 + 0.0005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.045); o.connect(g); out(g, 0.05); o.start(t0); o.stop(t0 + 0.06); });
+    const s = C.createBufferSource(); s.buffer = AU.noise; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 6; // 팁이 긁고 빠지는 '스윽'
+    f.frequency.setValueAtTime(2600, t0 + 0.004); f.frequency.exponentialRampToValueAtTime(7000, t0 + 0.07); const g = C.createGain();
+    g.gain.setValueAtTime(0.35 * mv, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08); s.connect(f).connect(g); out(g, 0.05); s.start(t0 + 0.004, Math.random() * 0.5); s.stop(t0 + 0.1);
+    tone(t0, 1900 * j, 0.012, 0.12 * mv, 0.05);                              // 공을 스치는 얇은 접촉음
   } else if (kind === 'land') { // 바닥에 튀는 소리: 묵직한 '쿵' — 깊은 저음이 아래로 꺼지며 울림 (고음 없음)
     const lv = Math.min(1, 0.35 + speed * 1.2), f = four ? 0.88 : 1;
     tone(t0, 95 * f * j, 0.22, 0.95 * lv, 0.35, 48 * f);      // 몸통 저음 (아래로 떨어지는 음)
@@ -448,7 +457,7 @@ function shoot() { if (play || st.edit) return; audioInit();
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; $('busy').hidden = true;
-    if (last) prev = last; last = res; startPlay(res); snd('cue', shot.V); }, 20); }
+    if (last) prev = last; last = res; startPlay(res); snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); }, 20); }
 // 눈에 보이는 움직임이 끝나는 시점: 이후 모든 공이 최종 위치에서 2mm 이내
 function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
   const nb = f[0].length / 8; for (let i = n; i >= 0; i--) for (let k = 0; k < nb; k++) if (Math.hypot(f[i][k * 8] - fin[k * 8], f[i][k * 8 + 1] - fin[k * 8 + 1]) > 0.002) return Math.min(res.duration, (i + 1) / params.recordHz);

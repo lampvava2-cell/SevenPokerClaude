@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v1.8';
+const APP_VERSION = 'v1.9';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -524,13 +524,18 @@ function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, 
   else if (around(seq)) main = 'grand';
   else if (longShot) main = 'long';
   else if (seq.length) { const s1 = seq[0], s2 = seq[1];
-    // 앞/뒤 돌리기 (대한당구연맹 순화어 기준 설명 반영):
-    //  뒤돌리기(우라마시) = 수구가 1적구를 맞고 1적구의 '등 뒤'(1적구와 그 쿠션 사이, 쿠션 쪽)로 빠져 첫 쿠션을 맞음
-    //  앞돌리기(오마시)  = 수구가 1적구의 '배 앞'(테이블 안쪽)을 가로질러 첫 쿠션을 맞음
-    //  판별: 수구의 첫 쿠션이 '1적구에서 가장 가까운 쿠션'이면 → 1적구와 쿠션 사이(등 뒤)로 빠진 것 = 뒤돌리기
-    const f = frameAtT(res, tObj), ox = f[firstObj * 8], oy = f[firstObj * 8 + 1], dO = [ox, L - ox, oy, W - oy];
-    const nearSide = dO.indexOf(Math.min(...dO));
-    if (s1 === nearSide && !(s2 !== undefined && isLong(s1) && isLong(s2))) main = 'back';
+    // 앞/뒤 돌리기 — 수구가 1적구의 어느 면을 맞혀 어느 쪽으로 빠지는가로 판별:
+    //  뒤돌리기(우라마시) = 1적구의 '바깥쪽 면'(테이블 중앙 반대편, 쿠션 쪽)을 맞혀 수구가 1적구 등 뒤로 빠짐
+    //  앞돌리기(오마시)  = 1적구의 '안쪽 면'(테이블 중앙 쪽)을 맞혀 수구가 테이블 가운데를 가로질러 감
+    //  계산: 수구 진입 방향 기준으로 '수구가 꺾여 나간 쪽'과 '1적구에서 테이블 중앙이 있는 쪽'이 같으면 안쪽(앞), 반대면 바깥쪽(뒤)
+    const fo = frameAtT(res, tObj), ox = fo[firstObj * 8], oy = fo[firstObj * 8 + 1];
+    const fa = frameAtT(res, tObj - 0.04), fb = frameAtT(res, tObj + 0.06);
+    const vin = [fo[0] - fa[0], fo[1] - fa[1]], vout = [fb[0] - fo[0], fb[1] - fo[1]], toC = [L / 2 - ox, W / 2 - oy];
+    const crs = (p, q) => p[0] * q[1] - p[1] * q[0], outSide = Math.sign(crs(vin, vout)), ctrSide = crs(vin, toC);
+    let outer;
+    if (Math.abs(ctrSide) > 0.02 * Math.hypot(...vin) && outSide) outer = outSide !== Math.sign(ctrSide);
+    else { const dO = [ox, L - ox, oy, W - oy]; outer = s1 === dO.indexOf(Math.min(...dO)); } // 1적구가 진입선 위 테이블 중앙에 있으면: 가까운 쿠션으로 빠졌는지로 대신 판단
+    if (outer) main = 'back';
     else if (!isLong(s1)) main = s2 !== undefined && isLong(s2) && seq.length <= 3 ? 'side' : 'corner';
     else if (s2 !== undefined && isLong(s2)) main = seq.length >= 3 && isLong(seq[2]) ? 'double' : 'cross';
     else main = 'front'; }

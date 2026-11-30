@@ -1,5 +1,20 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v1.3';
+const APP_VERSION = 'v1.4';
+// 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
+const THEMES = [
+  { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
+  { cloth: '#2a7a3b', cushion: '#1f6630', wood: '#5a3a22', diamond: '#f2ead6' }, // 02 클래식 그린
+  { cloth: '#1d3f73', cushion: '#16335e', wood: '#3a2a1e', diamond: '#d9c9a3' }, // 03 딥 네이비
+  { cloth: '#8a2232', cushion: '#6e1a27', wood: '#2e1d14', diamond: '#e8d9b8' }, // 04 와인 레드
+  { cloth: '#4c5560', cushion: '#3d454f', wood: '#1f1f22', diamond: '#cfd6dd' }, // 05 차콜 그레이
+  { cloth: '#5b3a8c', cushion: '#4a2f73', wood: '#3b2a1f', diamond: '#eadfc2' }, // 06 퍼플
+  { cloth: '#1e7d7a', cushion: '#166462', wood: '#4a3322', diamond: '#f0e6cf' }, // 07 틸
+  { cloth: '#a8834a', cushion: '#8c6c3b', wood: '#3b2616', diamond: '#fff3d6' }, // 08 카멜
+  { cloth: '#1b1f24', cushion: '#14171b', wood: '#6b4a2b', diamond: '#e8c46a' }, // 09 블랙 프로
+  { cloth: '#3b8fd9', cushion: '#2f75b5', wood: '#6a4628', diamond: '#ffffff' }  // 10 스카이 블루
+];
+let themeIdx = 0; try { themeIdx = Math.min(9, Math.max(0, +localStorage.getItem('tableTheme') || 0)); } catch (e) {}
+const themeName = i => '다이색깔' + String(i + 1).padStart(2, '0');
 const BP = BilliardPhysics, D = BP.DEFAULTS;
 const $ = id => document.getElementById(id);
 let params = Object.assign({}, D);
@@ -50,13 +65,13 @@ function toWorld(e) { const r = cv.getBoundingClientRect(); return new DOMPoint(
 
 /* ---------- drawing ---------- */
 function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0d1116'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
-  ctx.fillStyle = '#4e321d'; rr(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 0.04); ctx.fill();
-  ctx.fillStyle = '#17508f'; ctx.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);
-  ctx.fillStyle = '#1f62b4'; ctx.fillRect(0, 0, L, W);
+  const TH = THEMES[themeIdx]; ctx.fillStyle = TH.wood; rr(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 0.04); ctx.fill();
+  ctx.fillStyle = TH.cushion; ctx.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);
+  ctx.fillStyle = TH.cloth; ctx.fillRect(0, 0, L, W);
   // grid lines at diamonds (faint) helps reading paths
   ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 0.003; ctx.beginPath();
   for (let i = 1; i < 8; i++) { ctx.moveTo(i * DL, 0); ctx.lineTo(i * DL, W); } for (let j = 1; j < 4; j++) { ctx.moveTo(0, j * DW); ctx.lineTo(L, j * DW); } ctx.stroke();
-  const dm = CUSH + (RAIL - CUSH) / 2; ctx.fillStyle = '#efe6d2';
+  const dm = CUSH + (RAIL - CUSH) / 2; ctx.fillStyle = TH.diamond;
   for (let i = 0; i <= 8; i++) { diamond(i * DL, -dm); diamond(i * DL, W + dm); } for (let j = 0; j <= 4; j++) { diamond(-dm, j * DW); diamond(L + dm, j * DW); }
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
@@ -495,5 +510,6 @@ function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = n
   else if (flightActive()) draw(); // 장외로 날아가는 공 애니메이션
   else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
   requestAnimationFrame(frame); }
-buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION;
+buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION; $('themeBtn').textContent = themeName(themeIdx);
+$('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme', themeIdx); } catch (e) {} draw(); };
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);

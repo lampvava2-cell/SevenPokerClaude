@@ -19,7 +19,7 @@ const BilliardPhysics = (() => {
     ballMuA: 9.951e-3, ballMuB: 0.108, ballMuC: 1.088, // ball-ball friction mu(v)=a+b*exp(-c v)
     cushionH: 0.040,      // cushion nose height from cloth (중대 겸용 40mm, 3구 전용 38mm)
     eCushion: 0.86,       // cushion restitution (energy based)
-    muCushion: 0.16,      // ball-cushion friction
+    muCushion: 0.11,      // ball-cushion friction (천 씌운 쿠션: 고무보다 미끄러움)
     muTableImpact: 0.20,  // ball-cloth friction during cushion impact
     eTable: 0.45,         // ball-slate bounce restitution (landing)
     cueMass: 0.52, cueTipE: 0.78, cueEndMass: 0.0015, miscue: 0.62, // 큐 끝 질량(스쿼트 크기): 현장 체감에 맞춰 1.5g
@@ -35,7 +35,7 @@ const BilliardPhysics = (() => {
     // --- 아케이드 현장감 보강 ---
     cushComp: 0.0016,     // 쿠션 눌림: 법선 속도 1m/s당 접촉점이 1.6mm 위로 (최대 8mm) → 세게 칠수록 '먹는' 느낌
     eSpeedK: 0.035,       // 세게 박을수록 쿠션 반발 감소 (1m/s 초과분당 3.5%)
-    slipGrip: 0.9,        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 증폭 → 역회전 시 각도가 확실히 섬
+    slipGrip: 0.3,        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 약간 증폭 (과하면 들어온 쪽으로 되튐)
     hopV: 2.2, hopK: 0.11, // 쿠션 튐: 법선 속도 2.2m/s 초과분 × 0.11 만큼 위로 튐
     jumpK: 0.9,
     landSpinK: 0.9, landSpinMax: 0.6, landKick: 0.03, // 착지할 때 회전 손실·진로 꺾임           // 큐를 세워 세게 치면 슬레이트 반동으로 공이 뜸

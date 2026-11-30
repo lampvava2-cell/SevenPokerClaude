@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v2.4';
+const APP_VERSION = 'v2.5';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -37,7 +37,7 @@ const DOTS = { three: ['#c33a2e', '#5a2508', '#f4f2ec'], four: ['#c33a2e', '#7a5
 let DOTCOL = DOTS.three;
 let COLORS = MODES.three.colors, NAMES = MODES.three.names;
 const RAILNAME = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션', '위 장쿠션'];
-const st = { aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
+const st = { total: 0, aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
 let balls = breakBalls(), play = null, last = null, prev = null, before = null;
 function breakBalls() {
   const P = params;
@@ -349,7 +349,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -565,6 +565,9 @@ function flashTable() { const el = $('flash'); const p1 = new DOMPoint(-RAIL, -R
   const x = Math.min(p1.x, p2.x) / dpr, y = Math.min(p1.y, p2.y) / dpr, w = Math.abs(p2.x - p1.x) / dpr, h = Math.abs(p2.y - p1.y) / dpr;
   Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   setTimeout(() => el.hidden = true, 900); }
+// 3쿠션 득점 점수 (제작자 룰): 1적구 먼저 → 1점 / 쿠션 1~2번 먼저 → 2점 / 쿠션 3번 이상 먼저 → 3점
+function points3(res) { let pre = 0; for (const e of res.events) { if (e.type === 'cushion' && e.i === 0) pre++; if (e.type === 'ball' && (e.i === 0 || e.j === 0)) break; }
+  return pre >= 3 ? 3 : pre >= 1 ? 2 : 1; }
 let shotNameTimer = 0;
 function showShotName(res, names) { const el = $('shotname'); el.innerHTML = names.map((n, i) => `<div class="${i ? 'sub' : ''}">${n}</div>`).join('');
   const c = new DOMPoint(L / 2, W * 0.5).matrixTransform(M); el.style.left = (c.x / dpr) + 'px'; el.style.top = (c.y / dpr) + 'px';
@@ -586,7 +589,8 @@ function showResult(res) { const off = res.events.find(e => e.type === 'offtable
   const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
   v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-  if (j.ok) { const n = classify3(res); v.textContent = `득점 · ${n[0]} · 쿠션 ${j.at2}회`; showShotName(res, n); flashTable(); }
+  if (j.ok) { const n = classify3(res), pts = points3(res); v.textContent = `득점 +${pts}점 · ${n[0]} · 쿠션 ${j.at2}회`;
+    if (!res.counted) { res.counted = true; st.total += pts; } $('total').textContent = `누적 ${st.total}점`; showShotName(res, [`+${pts}점`, ...n]); flashTable(); }
   else { const nm = nearMiss(res, [1, 2], 3); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
     v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.three.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
   showDetail(res); }
@@ -605,6 +609,6 @@ function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = n
   else if (flightActive()) draw(); // 장외로 날아가는 공 애니메이션
   else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
   requestAnimationFrame(frame); }
-buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION; $('themeBtn').textContent = themeName(themeIdx);
+buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION; $('total').onclick = () => { st.total = 0; $('total').textContent = '누적 0점'; }; $('themeBtn').textContent = themeName(themeIdx);
 $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme', themeIdx); } catch (e) {} draw(); };
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);

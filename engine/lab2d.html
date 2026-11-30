@@ -100,6 +100,7 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .note.bad{color:var(--bad)}
 #physBody{display:flex;flex-direction:column;gap:8px}
 #physBody[hidden]{display:none!important}
+#offmsg{position:absolute;transform:translate(-50%,-50%) rotate(4deg);pointer-events:none;white-space:nowrap;font-weight:700;color:rgba(255,140,120,.55);text-shadow:0 3px 12px rgba(0,0,0,.3)}
 </style>
 <div id="app">
   <div id="view">
@@ -117,6 +118,7 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
     </div>
     <div class="chip" id="live" hidden></div>
     <div id="busy" hidden>계산 중…</div>
+    <div id="offmsg" hidden></div>
     <div id="miscue" hidden>ㅋㅋ 틱사그리 임돠 행님 ㅋ</div>
     <div id="settle" hidden><div id="settleLines"></div></div>
   </div>
@@ -203,7 +205,15 @@ const BilliardPhysics = (() => {
     strokes: { push: { mass: 0.66, tipE: 0.80, roll: 0.22, spin: 0.90 }, normal: { mass: 0.52, tipE: 0.78, roll: 0, spin: 1 }, snap: { mass: 0.44, tipE: 0.70, roll: -0.08, spin: 1.05 } },
     strokeFeel: 1.0,
     tipSpinEff: 0.9,      // 당점 회전 전달 효율 (1 = 이론값; 현장 체감에 맞춰 0.9)
-    swerveK: 0.5,         // 스워브(들린 큐 + 좌우회전 → 휘어짐) 세기. 1 = 이론값, 현장 체감에 맞춰 낮춤
+    swerveK: 0.5,
+    // --- 아케이드 현장감 보강 ---
+    cushComp: 0.0016,     // 쿠션 눌림: 법선 속도 1m/s당 접촉점이 1.6mm 위로 (최대 8mm) → 세게 칠수록 '먹는' 느낌
+    eSpeedK: 0.035,       // 세게 박을수록 쿠션 반발 감소 (1m/s 초과분당 3.5%)
+    slipGrip: 0.9,        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 증폭 → 역회전 시 각도가 확실히 섬
+    hopV: 2.2, hopK: 0.11, // 쿠션 튐: 법선 속도 2.2m/s 초과분 × 0.11 만큼 위로 튐
+    jumpK: 0.9,           // 큐를 세워 세게 치면 슬레이트 반동으로 공이 뜸
+    railTop: 0.052,       // 레일(나무) 윗면 높이: 공 바닥이 이보다 높게 쿠션선을 넘으면 장외
+         // 스워브(들린 큐 + 좌우회전 → 휘어짐) 세기. 1 = 이론값, 현장 체감에 맞춰 낮춤
       // 0 = 순수 충격량 물리만, 1 = 지도서 기준 효과 전부
     dt: 1e-4, recordHz: 240, maxTime: 40
   };
@@ -269,7 +279,10 @@ const BilliardPhysics = (() => {
     const vx = ball.vx * cs - ball.vy * sn, vy = ball.vx * sn + ball.vy * cs;
     ball.vx = vx; ball.vy = vy;
     // downward component goes into the slate (no jump for normal elevations)
-    if (ball.vz < 0) ball.vz = 0;  // 큐의 하향 성분은 슬레이트가 흡수 (점프샷은 추후)
+    // 큐의 하향 성분은 슬레이트에 맞고 일부 튀어오름 (큐를 세우고 세게 칠수록 점프)
+    // 보통 기울기(6° 이하)에선 거의 안 뜨고, 6~18°에서 점점, 그 이상은 충분히 뜸
+    if (ball.vz < 0) { const el = (shot.elev || 0) * 180 / Math.PI, k = Math.min(1, Math.max(0, (el - 6) / 12));
+      const up = -ball.vz * P.eTable * (P.jumpK ?? 0) * (0.15 + 0.85 * k * k); ball.vz = up > 0.15 ? up : 0; }
     if (ball.vz > 0.05) ball.air = true;
     ball.still = false;
     return { miscue, miscueProb: pm, squirtDeg: sq * 180 / Math.PI };
@@ -350,17 +363,25 @@ const BilliardPhysics = (() => {
   // ---------- ball-cushion (Mathavan-style impulse integration) ----------
   function cushion(P, b, n, ev, t, i, side) {
     const { R, m } = P, I = 0.4 * m * R * R;
-    const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH - b.z) / R));
+    // 진입 법선 속도(대략)로 쿠션 눌림 깊이를 정해 접촉점을 높임
+    const vn0 = Math.max(0, b.vx * n[0] + b.vy * n[1]);
+    const comp = Math.min(0.008, (P.cushComp || 0) * vn0);
+    const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH + comp - b.z) / R));
     const cosT = Math.sqrt(1 - sinT * sinT);
     const rI = [R * cosT * n[0], R * cosT * n[1], R * sinT];          // centre -> cushion contact
     const rh = rI.map(k => k / R);                                      // unit, pointing into cushion
     const rC = [0, 0, -R];
     const s0 = dot([b.vx, b.vy, b.vz], rh) + dot(cross([b.wx, b.wy, b.wz], rI), rh);
     if (s0 <= 0) return;
-    const onTable = !b.air;
+    const onTable = !b.air, vz0 = b.vz;
     const N = 600, dP = m * s0 / N * 1.0;
     let Wc = 0, Wr = 0, phase = 0, it = 0;
-    const e2 = P.eCushion * P.eCushion;
+    const eC = Math.max(0.55, P.eCushion * (1 - (P.eSpeedK || 0) * Math.max(0, s0 - 1)));
+    const e2 = eC * eC;
+    // 접촉점 미끄럼이 진입 속도보다 크면(역회전 등) 쿠션 마찰을 키움
+    const u0 = cross([b.wx, b.wy, b.wz], rI); u0[0] += b.vx; u0[1] += b.vy; u0[2] += b.vz;
+    const un0 = dot(u0, rh), slip0 = Math.hypot(u0[0] - un0 * rh[0], u0[1] - un0 * rh[1], u0[2] - un0 * rh[2]);
+    const muC = P.muCushion * Math.min(2.2, 1 + (P.slipGrip || 0) * Math.max(0, slip0 / (s0 + 0.3) - 1));
     while (it++ < 20000) {
       const w = [b.wx, b.wy, b.wz], v = [b.vx, b.vy, b.vz];
       const uI = cross(w, rI); uI[0] += v[0]; uI[1] += v[1]; uI[2] += v[2];
@@ -371,7 +392,7 @@ const BilliardPhysics = (() => {
       const JN = rh.map(k => -k * dP);
       // cushion friction opposing slip at I
       const ut = [uI[0] - s * rh[0], uI[1] - s * rh[1], uI[2] - s * rh[2]]; const utl = len(ut);
-      const fI = utl > 1e-9 ? ut.map(k => -P.muCushion * dP * k / utl) : [0, 0, 0];
+      const fI = utl > 1e-9 ? ut.map(k => -muC * dP * k / utl) : [0, 0, 0];
       // slate reaction & friction
       let Pz = 0, fC = [0, 0, 0];
       const Jz = JN[2] + fI[2];
@@ -385,6 +406,10 @@ const BilliardPhysics = (() => {
       const tI = cross(rI, fI), tC = cross(rC, fC);
       b.wx += (tI[0] + tC[0])/I; b.wy += (tI[1] + tC[1])/I; b.wz += (tI[2] + tC[2])/I;
     }
+    // 세게 박으면 고무가 공을 위로 튕겨 올림 (떠 있던 공이 쿠션에 맞아 과하게 솟구치지 않도록 상한)
+    const hop = s0 > (P.hopV ?? 99) ? (P.hopK || 0) * (s0 - P.hopV) : 0;
+    b.vz = Math.min(b.vz, Math.max(0, vz0) * 0.7 + hop) + (b.vz <= 0 ? 0 : 0);
+    if (b.vz < hop) b.vz = Math.max(b.vz, hop);
     if (b.vz > 0.05) b.air = true; else if (!b.air) b.vz = 0;
     b.still = false;
     ev.push({ t, type: 'cushion', i, side, speed: s0 });
@@ -418,7 +443,7 @@ const BilliardPhysics = (() => {
     const ev = [];
     const info = strike(P, B[cueIndex], shot);
     const frames = [], recEvery = Math.max(1, Math.round(1 / (P.recordHz * P.dt)));
-    const rec = t => { const f = new Float32Array(B.length * 8); B.forEach((b, k) => { f.set([b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.air ? 1 : 0], k * 8); }); frames.push(f); };
+    const rec = t => { const f = new Float32Array(B.length * 8); B.forEach((b, k) => { f.set([b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.off ? 2 : b.air ? 1 : 0], k * 8); }); frames.push(f); };
     rec(0);
     let t = 0, step = 0;
     const maxSteps = Math.round(P.maxTime / P.dt);
@@ -433,18 +458,22 @@ const BilliardPhysics = (() => {
       }
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
         const A = B[i], C = B[j];
-        if (A.still && C.still) continue;
+        if ((A.still && C.still) || A.off || C.off) continue;
         const dx = C.x - A.x, dy = C.y - A.y; if (dx*dx + dy*dy < 4 * P.R * P.R) ballBall(P, A, C, ev, t, i, j);
       }
       B.forEach((b, i) => {
         if (b.still) return;
-        if (b.z - P.R > 0.06) return; // flying high above the cushion
+        // 공 바닥이 쿠션 코보다 높으면 쿠션에 안 걸리고 넘어감 → 레일 높이보다 높게 완전히 넘어가면 장외
+        const over = b.z - P.R > P.cushionH;
+        if (over) { const out = b.x < -P.R || b.x > P.L + P.R || b.y < -P.R || b.y > P.W + P.R;
+          if (out && b.z - P.R > (P.railTop ?? 0.052) - 0.004) { b.off = true; b.still = true; b.air = false; b.vx = b.vy = b.vz = 0; ev.push({ t, type: 'offtable', i, speed: 0 }); return; }
+          if (!out) return; }
         const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH - b.z) / P.R));
         const lim = P.R * Math.sqrt(1 - sinT * sinT);
         SIDES.forEach((S, k) => { if (S.test(P, b, lim)) { S.fix(P, b, lim); cushion(P, b, S.n, ev, t, i, k); } });
         if (b.air && b.z <= P.R && b.vz < 0) land(P, b, ev, t, i);
       });
-      for (const b of B) { if (b.still) continue; if (moving(P, b)) any = true; else { b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; b.still = true; } }
+      for (const b of B) { if (b.still || b.off) continue; if (moving(P, b)) any = true; else { b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; b.still = true; } }
       if (step % recEvery === 0) rec(t);
       if (!any) break;
     }
@@ -522,7 +551,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   if (!play && st.guide) drawGuide();
   const bs = pos || balls.map(b => [b.x, b.y, b.z, 0]);
   if (!play) drawCue();
-  bs.forEach((p, k) => { const air = p[3] > 0.5 || p[2] > R + 0.002, r = R * (air ? 1.12 : 1), so = air ? 0.02 : 0.006;
+  bs.forEach((p, k) => { if (p[3] > 1.5 || balls[k].off) return; const h = Math.max(0, p[2] - R), r = R * (1 + Math.min(1.2, h * 9)), so = 0.006 + Math.min(0.12, h * 1.4); // 높이 뜰수록 공이 커지고 그림자가 멀어짐
     ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.arc(p[0] + so, p[1] - so, R, 0, 7); ctx.fill();
     const g = ctx.createRadialGradient(p[0] - r * 0.35, p[1] + r * 0.4, r * 0.1, p[0], p[1], r); g.addColorStop(0, COLORS[k][0]); g.addColorStop(1, COLORS[k][1]);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); });
@@ -530,6 +559,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
     if (mon) { const c = new DOMPoint(L / 2, W / 2).matrixTransform(M); mc.style.left = (c.x / dpr) + 'px'; mc.style.top = (c.y / dpr) + 'px'; mc.style.fontSize = Math.max(16, Math.min(64, (rot ? W : L) * scale * 0.9 / 13)) + 'px'; }
     if (mon && !play.res.miscueMsg) play.res.miscueMsg = MISCUE_MSG[Math.floor(Math.random() * MISCUE_MSG.length)];
     if (mon) mc.textContent = play.res.miscueMsg; mc.hidden = !mon; }
+  { const oe = play && play.res.events.find(e => e.type === 'offtable' && e.t <= play.t); if (oe) showOff(play.res, oe); }
   { const el = $('settle'); let on = false;
     if (play && play.res.ballStop && play.t > play.res.settleT && play.res.duration - play.res.settleT > 0.25) {
       // 세 공 모두 항상 표시. 스핀 없이 멈춰 있는 공은 0초
@@ -607,6 +637,19 @@ function placeBall(k, x, y) { const lim = R * 1.02; if (st.snap) { x = Math.roun
 function buildPos() { $('posFields').innerHTML = balls.map((b, k) => `<span>${NAMES[k]}</span><span style="display:flex;gap:4px"><input id="px${k}" inputmode="decimal" value="${dia(b.x / DL)}" aria-label="${NAMES[k]} 가로"><input id="py${k}" inputmode="decimal" value="${dia(b.y / DW)}" aria-label="${NAMES[k]} 세로"></span>`).join('');
   balls.forEach((b, k) => ['x', 'y'].forEach(ax => { $('p' + ax + k).onchange = e => { const v = parseFloat(e.target.value); if (isNaN(v)) return; const was = st.snap; st.snap = false; placeBall(k, ax === 'x' ? v * DL : b.x, ax === 'y' ? v * DW : b.y); st.snap = was; }; })); }
 
+const OFF_MSG = ['장외 홈런 ㅋㅋ', '공이 탈주했습니다', '다이 밖으로 출장 가셨습니다', '공 주워오세요 행님', '축구하십니까?', '이건 당구가 아니라 투포환'];
+// 장외된 공은 시작 배치 자리(비어 있으면)나 그 근처 빈 곳에 다시 놓음
+// 장외 안내: 공이 나간 순간부터 샷이 끝난 뒤 2초까지 표시
+let offTimer = 0;
+function showOff(res, oe) { const oc = $('offmsg');
+  if (!res.offMsg) res.offMsg = OFF_MSG[Math.floor(Math.random() * OFF_MSG.length)] + ` (${MODES[res.mode || 'three'].full[oe.i]} 장외)`;
+  const c = new DOMPoint(L / 2, W * 0.72).matrixTransform(M); oc.textContent = res.offMsg; oc.style.left = (c.x / dpr) + 'px'; oc.style.top = (c.y / dpr) + 'px';
+  oc.style.fontSize = Math.max(14, Math.min(48, (rot ? W : L) * scale * 0.9 / 16)) + 'px'; oc.hidden = false;
+  clearTimeout(offTimer); offTimer = setTimeout(() => { if (!play) oc.hidden = true; }, 2000); }
+function respotOff(res) { const oe = res.events.find(e => e.type === 'offtable'); if (oe) showOff(res, oe); const home = breakBalls();
+  balls.forEach((b, k) => { if (!b.off) return; b.off = false; let x = home[k].x, y = home[k].y, tries = 0;
+    while (balls.some((o, i) => i !== k && !o.off && Math.hypot(o.x - x, o.y - y) < 2 * R + 0.002) && tries++ < 60) { x = home[k].x + (Math.random() - 0.5) * 0.4; y = home[k].y + (Math.random() - 0.5) * 0.3; }
+    b.x = x; b.y = y; b.z = R; }); }
 const MISCUE_MSG = ['ㅋㅋ 틱사그리 임돠 행님 ㅋ', '삑사리 낫는데예', '먼데 삑사리 택이가', '삑솨뤼 ㅋㅋ', '삑나따 삑나써', '미스큐 하였습니다 선생님', '미스큐 데쓰네에', '삑사그리??', '뭔데 삑났나', '뭐고 삑이가 아이증말'];
 /* ---------- 범위 구분: 일상 / 최대 / 극단 ---------- */
 // 힘: 큐 속도 m/s, 당점: 중심에서 거리(반지름 비율), 두께: 1=정면
@@ -829,7 +872,7 @@ function ballStops(res) { const f = res.frames, n = f.length - 1, hz = params.re
       const dq = Math.abs(A[o + 3] * B[o + 3] + A[o + 4] * B[o + 4] + A[o + 5] * B[o + 5] + A[o + 6] * B[o + 6]);
       if (dq < 1 - 1e-9 || Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]) > 1e-6) return (i + 1) / hz; }
     return 0; }); }
-function startPlay(res) { play = { res, t: 0, speed: st.rspeed, evi: 0 }; $('live').hidden = false; ui(); }
+function startPlay(res) { $('offmsg').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0 }; $('live').hidden = false; ui(); }
 $('shoot').onclick = shoot;
 $('replay').onclick = () => { if (!last || play) return; startPlay(last); };
 $('retry').onclick = () => { if (!before || play) return; balls = before.map(b => Object.assign({}, b, { q: b.q.slice() })); if (last) st.phi = last.shot.phi; buildPos(); ui(); draw(); };
@@ -848,7 +891,7 @@ function stepPlay(dt) { const p = play, res = p.res; p.t += dt * p.speed;
   { let sum = 0; for (let k = 0; k < fa.length / 8; k++) { const o = k * 8; if (fa[o + 7] < 0.5) sum += Math.hypot(fb[o] - fa[o], fb[o + 1] - fa[o + 1]) * hz; } rollSound(sum * Math.min(1, p.speed)); }
   $('live').textContent = liveInfo(res, Math.min(p.t, res.duration));
   draw(pos);
-  if (p.t >= res.duration) { rollSound(0); play = null; balls = res.balls.map(b => Object.assign({}, b, { q: b.q.slice(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, still: true, air: false })); $('live').hidden = true; showResult(res); buildPos(); ui(); draw(); } }
+  if (p.t >= res.duration) { rollSound(0); play = null; balls = res.balls.map(b => Object.assign({}, b, { q: b.q.slice(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, still: true, air: false, z: R })); respotOff(res); $('live').hidden = true; showResult(res); buildPos(); ui(); draw(); } }
 
 /* ---------- result ---------- */
 function judge(res) { let cush = 0, hit = [], first = null, at2 = null;
@@ -860,7 +903,9 @@ function railPoint(res, e) { const f = res.frames[Math.min(res.frames.length - 1
 function judge4(res) { const hit = new Set(); let foul = false;
   for (const e of res.events) if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (o === 1) foul = true; else hit.add(o); }
   return { ok: !foul && hit.size === 2, foul, n: hit.size }; }
-function showResult(res) { if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
+function showResult(res) { const off = res.events.find(e => e.type === 'offtable');
+  if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
+  if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
     v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad'); return showDetail(res); }
   const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
@@ -871,7 +916,7 @@ function showDetail(res) {
   $('shotInfo').innerHTML = [['조준', res.aimDia || '-'], ['큐 속도', s.V.toFixed(2) + ' m/s'], ['수구 초속', cueV.toFixed(2) + ' m/s'], ['스트로크', { push: '밀어치기', normal: '보통', snap: '끊어치기' }[s.stroke || 'normal']], ['당점', spinLabel(s.a, s.b)], ['큐 기울기', Math.round(s.elev * 180 / Math.PI) + '°'],
     ['스쿼트', res.strike.squirtDeg.toFixed(2) + '°' + (res.strike.miscue ? ' · 미스큐!' : '')], ['진행 시간', res.duration.toFixed(1) + ' 초'], ['계산 시간', Math.round(res.calcMs) + ' ms']].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('')
     + (cush.length ? `<span>수구 쿠션 지점</span><b style="font-size:12px;line-height:1.5">${cush.join('<br>')}</b>` : '');
-  $('evList').innerHTML = res.events.filter(e => e.type !== 'land' || e.speed > 0.3).slice(0, 60).map(e => `<tr><td>${e.t.toFixed(2)}s</td><td>${e.type === 'ball' ? NAMES[e.i] + '↔' + NAMES[e.j] : e.type === 'cushion' ? NAMES[e.i] + ' → ' + RAILNAME[e.side] + ' ' + railPoint(res, e) : NAMES[e.i] + ' 착지'}</td><td>${e.speed.toFixed(2)} m/s</td></tr>`).join(''); }
+  $('evList').innerHTML = res.events.filter(e => e.type !== 'land' || e.speed > 0.3).slice(0, 60).map(e => `<tr><td>${e.t.toFixed(2)}s</td><td>${e.type === 'ball' ? NAMES[e.i] + '↔' + NAMES[e.j] : e.type === 'cushion' ? NAMES[e.i] + ' → ' + RAILNAME[e.side] + ' ' + railPoint(res, e) : (e.type === 'offtable' ? NAMES[e.i] + ' 장외!' : NAMES[e.i] + ' 착지')}</td><td>${e.speed.toFixed(2)} m/s</td></tr>`).join(''); }
 
 /* ---------- loop ---------- */
 let lastT = performance.now();

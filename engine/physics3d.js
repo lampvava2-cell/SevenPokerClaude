@@ -31,7 +31,15 @@ const BilliardPhysics = (() => {
     strokes: { push: { mass: 0.66, tipE: 0.80, roll: 0.22, spin: 0.90 }, normal: { mass: 0.52, tipE: 0.78, roll: 0, spin: 1 }, snap: { mass: 0.44, tipE: 0.70, roll: -0.08, spin: 1.05 } },
     strokeFeel: 1.0,
     tipSpinEff: 0.9,      // 당점 회전 전달 효율 (1 = 이론값; 현장 체감에 맞춰 0.9)
-    swerveK: 0.5,         // 스워브(들린 큐 + 좌우회전 → 휘어짐) 세기. 1 = 이론값, 현장 체감에 맞춰 낮춤
+    swerveK: 0.5,
+    // --- 아케이드 현장감 보강 ---
+    cushComp: 0.0016,     // 쿠션 눌림: 법선 속도 1m/s당 접촉점이 1.6mm 위로 (최대 8mm) → 세게 칠수록 '먹는' 느낌
+    eSpeedK: 0.035,       // 세게 박을수록 쿠션 반발 감소 (1m/s 초과분당 3.5%)
+    slipGrip: 0.9,        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 증폭 → 역회전 시 각도가 확실히 섬
+    hopV: 2.2, hopK: 0.11, // 쿠션 튐: 법선 속도 2.2m/s 초과분 × 0.11 만큼 위로 튐
+    jumpK: 0.9,           // 큐를 세워 세게 치면 슬레이트 반동으로 공이 뜸
+    railTop: 0.052,       // 레일(나무) 윗면 높이: 공 바닥이 이보다 높게 쿠션선을 넘으면 장외
+         // 스워브(들린 큐 + 좌우회전 → 휘어짐) 세기. 1 = 이론값, 현장 체감에 맞춰 낮춤
       // 0 = 순수 충격량 물리만, 1 = 지도서 기준 효과 전부
     dt: 1e-4, recordHz: 240, maxTime: 40
   };
@@ -97,7 +105,10 @@ const BilliardPhysics = (() => {
     const vx = ball.vx * cs - ball.vy * sn, vy = ball.vx * sn + ball.vy * cs;
     ball.vx = vx; ball.vy = vy;
     // downward component goes into the slate (no jump for normal elevations)
-    if (ball.vz < 0) ball.vz = 0;  // 큐의 하향 성분은 슬레이트가 흡수 (점프샷은 추후)
+    // 큐의 하향 성분은 슬레이트에 맞고 일부 튀어오름 (큐를 세우고 세게 칠수록 점프)
+    // 보통 기울기(6° 이하)에선 거의 안 뜨고, 6~18°에서 점점, 그 이상은 충분히 뜸
+    if (ball.vz < 0) { const el = (shot.elev || 0) * 180 / Math.PI, k = Math.min(1, Math.max(0, (el - 6) / 12));
+      const up = -ball.vz * P.eTable * (P.jumpK ?? 0) * (0.15 + 0.85 * k * k); ball.vz = up > 0.15 ? up : 0; }
     if (ball.vz > 0.05) ball.air = true;
     ball.still = false;
     return { miscue, miscueProb: pm, squirtDeg: sq * 180 / Math.PI };
@@ -178,17 +189,25 @@ const BilliardPhysics = (() => {
   // ---------- ball-cushion (Mathavan-style impulse integration) ----------
   function cushion(P, b, n, ev, t, i, side) {
     const { R, m } = P, I = 0.4 * m * R * R;
-    const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH - b.z) / R));
+    // 진입 법선 속도(대략)로 쿠션 눌림 깊이를 정해 접촉점을 높임
+    const vn0 = Math.max(0, b.vx * n[0] + b.vy * n[1]);
+    const comp = Math.min(0.008, (P.cushComp || 0) * vn0);
+    const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH + comp - b.z) / R));
     const cosT = Math.sqrt(1 - sinT * sinT);
     const rI = [R * cosT * n[0], R * cosT * n[1], R * sinT];          // centre -> cushion contact
     const rh = rI.map(k => k / R);                                      // unit, pointing into cushion
     const rC = [0, 0, -R];
     const s0 = dot([b.vx, b.vy, b.vz], rh) + dot(cross([b.wx, b.wy, b.wz], rI), rh);
     if (s0 <= 0) return;
-    const onTable = !b.air;
+    const onTable = !b.air, vz0 = b.vz;
     const N = 600, dP = m * s0 / N * 1.0;
     let Wc = 0, Wr = 0, phase = 0, it = 0;
-    const e2 = P.eCushion * P.eCushion;
+    const eC = Math.max(0.55, P.eCushion * (1 - (P.eSpeedK || 0) * Math.max(0, s0 - 1)));
+    const e2 = eC * eC;
+    // 접촉점 미끄럼이 진입 속도보다 크면(역회전 등) 쿠션 마찰을 키움
+    const u0 = cross([b.wx, b.wy, b.wz], rI); u0[0] += b.vx; u0[1] += b.vy; u0[2] += b.vz;
+    const un0 = dot(u0, rh), slip0 = Math.hypot(u0[0] - un0 * rh[0], u0[1] - un0 * rh[1], u0[2] - un0 * rh[2]);
+    const muC = P.muCushion * Math.min(2.2, 1 + (P.slipGrip || 0) * Math.max(0, slip0 / (s0 + 0.3) - 1));
     while (it++ < 20000) {
       const w = [b.wx, b.wy, b.wz], v = [b.vx, b.vy, b.vz];
       const uI = cross(w, rI); uI[0] += v[0]; uI[1] += v[1]; uI[2] += v[2];
@@ -199,7 +218,7 @@ const BilliardPhysics = (() => {
       const JN = rh.map(k => -k * dP);
       // cushion friction opposing slip at I
       const ut = [uI[0] - s * rh[0], uI[1] - s * rh[1], uI[2] - s * rh[2]]; const utl = len(ut);
-      const fI = utl > 1e-9 ? ut.map(k => -P.muCushion * dP * k / utl) : [0, 0, 0];
+      const fI = utl > 1e-9 ? ut.map(k => -muC * dP * k / utl) : [0, 0, 0];
       // slate reaction & friction
       let Pz = 0, fC = [0, 0, 0];
       const Jz = JN[2] + fI[2];
@@ -213,6 +232,10 @@ const BilliardPhysics = (() => {
       const tI = cross(rI, fI), tC = cross(rC, fC);
       b.wx += (tI[0] + tC[0])/I; b.wy += (tI[1] + tC[1])/I; b.wz += (tI[2] + tC[2])/I;
     }
+    // 세게 박으면 고무가 공을 위로 튕겨 올림 (떠 있던 공이 쿠션에 맞아 과하게 솟구치지 않도록 상한)
+    const hop = s0 > (P.hopV ?? 99) ? (P.hopK || 0) * (s0 - P.hopV) : 0;
+    b.vz = Math.min(b.vz, Math.max(0, vz0) * 0.7 + hop) + (b.vz <= 0 ? 0 : 0);
+    if (b.vz < hop) b.vz = Math.max(b.vz, hop);
     if (b.vz > 0.05) b.air = true; else if (!b.air) b.vz = 0;
     b.still = false;
     ev.push({ t, type: 'cushion', i, side, speed: s0 });
@@ -246,7 +269,7 @@ const BilliardPhysics = (() => {
     const ev = [];
     const info = strike(P, B[cueIndex], shot);
     const frames = [], recEvery = Math.max(1, Math.round(1 / (P.recordHz * P.dt)));
-    const rec = t => { const f = new Float32Array(B.length * 8); B.forEach((b, k) => { f.set([b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.air ? 1 : 0], k * 8); }); frames.push(f); };
+    const rec = t => { const f = new Float32Array(B.length * 8); B.forEach((b, k) => { f.set([b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.off ? 2 : b.air ? 1 : 0], k * 8); }); frames.push(f); };
     rec(0);
     let t = 0, step = 0;
     const maxSteps = Math.round(P.maxTime / P.dt);
@@ -261,18 +284,22 @@ const BilliardPhysics = (() => {
       }
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
         const A = B[i], C = B[j];
-        if (A.still && C.still) continue;
+        if ((A.still && C.still) || A.off || C.off) continue;
         const dx = C.x - A.x, dy = C.y - A.y; if (dx*dx + dy*dy < 4 * P.R * P.R) ballBall(P, A, C, ev, t, i, j);
       }
       B.forEach((b, i) => {
         if (b.still) return;
-        if (b.z - P.R > 0.06) return; // flying high above the cushion
+        // 공 바닥이 쿠션 코보다 높으면 쿠션에 안 걸리고 넘어감 → 레일 높이보다 높게 완전히 넘어가면 장외
+        const over = b.z - P.R > P.cushionH;
+        if (over) { const out = b.x < -P.R || b.x > P.L + P.R || b.y < -P.R || b.y > P.W + P.R;
+          if (out && b.z - P.R > (P.railTop ?? 0.052) - 0.004) { b.off = true; b.still = true; b.air = false; b.vx = b.vy = b.vz = 0; ev.push({ t, type: 'offtable', i, speed: 0 }); return; }
+          if (!out) return; }
         const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH - b.z) / P.R));
         const lim = P.R * Math.sqrt(1 - sinT * sinT);
         SIDES.forEach((S, k) => { if (S.test(P, b, lim)) { S.fix(P, b, lim); cushion(P, b, S.n, ev, t, i, k); } });
         if (b.air && b.z <= P.R && b.vz < 0) land(P, b, ev, t, i);
       });
-      for (const b of B) { if (b.still) continue; if (moving(P, b)) any = true; else { b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; b.still = true; } }
+      for (const b of B) { if (b.still || b.off) continue; if (moving(P, b)) any = true; else { b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; b.still = true; } }
       if (step % recEvery === 0) rec(t);
       if (!any) break;
     }

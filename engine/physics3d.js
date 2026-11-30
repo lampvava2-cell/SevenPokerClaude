@@ -30,6 +30,9 @@ const BilliardPhysics = (() => {
     //  roll: 자연 구름 대비 추가 전진회전 비율, spin: 당점 회전 배율, mass/tipE: 유효 큐 질량·팁 반발
     strokes: { push: { mass: 0.66, tipE: 0.80, roll: 0.22, spin: 0.90 }, normal: { mass: 0.52, tipE: 0.78, roll: 0, spin: 1 }, snap: { mass: 0.44, tipE: 0.70, roll: -0.08, spin: 1.05 } },
     strokeFeel: 1.0,
+    // 직진성(아케이드): 밀어치기는 1적구·첫 쿠션 맞은 뒤에도 원래 진행 방향으로 더 나아가려 해 꺾이는 각이 작고, 끊어치기는 더 크게 꺾임
+    //  = 첫 공 충돌 / 첫 쿠션 직후, 충돌 전 진행 방향의 구름 회전을 (충돌 전 속도 × 값)만큼 더하거나(+) 뺌(-)
+    strokeStraight: { push: 0.3, normal: 0, snap: -0.25 },
     tipSpinEff: 0.9,      // 당점 회전 전달 효율 (1 = 이론값; 현장 체감에 맞춰 0.9)
     swerveK: 0.5,
     // --- 아케이드 현장감 보강 ---
@@ -113,6 +116,7 @@ const BilliardPhysics = (() => {
     if (ball.vz < 0) { const el = (shot.elev || 0) * 180 / Math.PI, k = Math.min(1, Math.max(0, (el - 6) / 12));
       const up = -ball.vz * P.eTable * (P.jumpK ?? 0) * (0.15 + 0.85 * k * k); ball.vz = up > 0.15 ? up : 0; }
     if (ball.vz > 0.05) ball.air = true;
+    ball.stk = (P.strokeStraight && P.strokeStraight[shot.stroke || 'normal'] || 0) * (P.strokeFeel ?? 1); ball.stkB = ball.stkC = false;
     ball.still = false;
     return { miscue, miscueProb: pm, squirtDeg: sq * 180 / Math.PI };
   }
@@ -164,6 +168,7 @@ const BilliardPhysics = (() => {
   }
 
   // ---------- ball-ball ----------
+  function straightKick(P, X, vx0, vy0, kind) { if (!X.stk || X[kind]) return; X[kind] = true; X.wx += X.stk * (-vy0 / P.R); X.wy += X.stk * (vx0 / P.R); }
   function ballBall(P, A, B, ev, t, i, j) {
     const { R, m } = P, I = 0.4 * m * R * R;
     let nx = B.x - A.x, ny = B.y - A.y, nz = B.z - A.z; const d = Math.hypot(nx, ny, nz);
@@ -175,6 +180,7 @@ const BilliardPhysics = (() => {
     const ov = (2 * R - d) / 2;
     A.x -= ov * nx; A.y -= ov * ny; B.x += ov * nx; B.y += ov * ny;
     if (vn <= 0) return;
+    const avx = A.vx, avy = A.vy, bvx = B.vx, bvy = B.vy;
     const Jn = (1 + P.eBall) / 2 * m * vn;
     // contact-point relative velocity: (vA - vB) + R (wA + wB) x n
     const wsum = [A.wx + B.wx, A.wy + B.wy, A.wz + B.wz];
@@ -192,6 +198,7 @@ const BilliardPhysics = (() => {
     const tB = cross([-R*nx, -R*ny, -R*nz], fA.map(k => -k));
     A.wx += tA[0]/I; A.wy += tA[1]/I; A.wz += tA[2]/I;
     B.wx += tB[0]/I; B.wy += tB[1]/I; B.wz += tB[2]/I;
+    straightKick(P, A, avx, avy, 'stkB'); straightKick(P, B, bvx, bvy, 'stkB');
     for (const X of [A, B]) { X.still = false; if (!X.air && X.vz > 0.05) X.air = true; else if (!X.air) X.vz = Math.max(0, X.vz); }
     ev.push({ t, type: 'ball', i, j, speed: vn, nx, ny });
   }
@@ -200,7 +207,7 @@ const BilliardPhysics = (() => {
   function cushion(P, b, n, ev, t, i, side) {
     const { R, m } = P, I = 0.4 * m * R * R;
     // 진입 법선 속도(대략)로 쿠션 눌림 깊이를 정해 접촉점을 높임
-    const vn0 = Math.max(0, b.vx * n[0] + b.vy * n[1]);
+    const vn0 = Math.max(0, b.vx * n[0] + b.vy * n[1]), cvx = b.vx, cvy = b.vy;
     const comp = Math.min(0.008, (P.cushComp || 0) * vn0);
     const sinT = Math.max(-0.95, Math.min(0.95, (P.cushionH + comp - b.z) / R));
     const cosT = Math.sqrt(1 - sinT * sinT);
@@ -261,6 +268,7 @@ const BilliardPhysics = (() => {
     if (revCap !== null) { const inc = Math.atan2(Math.abs(vtc), Math.max(1e-6, vn0)), head = Math.min(1, Math.max(0, (0.262 - inc) / 0.21)); // 15°→0, 3° 이하→1
       const vt1 = b.vx * tx + b.vy * ty, vn1 = Math.abs(b.vx * n[0] + b.vy * n[1]), lim = -Math.sign(vtc) * Math.max(revCap * Math.abs(vtc), (P.revHeadOn ?? 0.7) * head * vn1);
       if (Math.sign(vt1) !== Math.sign(vtc) && Math.abs(vt1) > Math.abs(lim)) { const d = lim - vt1; b.vx += d * tx; b.vy += d * ty; } }
+    straightKick(P, b, cvx, cvy, 'stkC');
     // 세게 박으면 고무가 공을 위로 튕겨 올림 (떠 있던 공이 쿠션에 맞아 과하게 솟구치지 않도록 상한)
     const hop = s0 > (P.hopV ?? 99) ? (P.hopK || 0) * (s0 - P.hopV) : 0;
     b.vz = Math.min(b.vz, Math.max(0, vz0) * 0.7 + hop) + (b.vz <= 0 ? 0 : 0);

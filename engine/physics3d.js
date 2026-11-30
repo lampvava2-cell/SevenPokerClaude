@@ -35,7 +35,8 @@ const BilliardPhysics = (() => {
     // --- 아케이드 현장감 보강 ---
     cushComp: 0.0016,     // 쿠션 눌림: 법선 속도 1m/s당 접촉점이 1.6mm 위로 (최대 8mm) → 세게 칠수록 '먹는' 느낌
     eSpeedK: 0.035,       // 세게 박을수록 쿠션 반발 감소 (1m/s 초과분당 3.5%)
-    slipGrip: 0.9,        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 증폭 → 역회전 시 각도가 확실히 섬
+    slipGrip: 0.9,
+    spinBiteV0: 0.25, spinBiteV1: 1.8, spinBiteMin: 0.15, // 쿠션 충돌 속도 0.25m/s 이하면 회전 효과 15%, 1.8m/s 이상이면 100%        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 증폭 → 역회전 시 각도가 확실히 섬
     hopV: 2.2, hopK: 0.11, // 쿠션 튐: 법선 속도 2.2m/s 초과분 × 0.11 만큼 위로 튐
     jumpK: 0.9,
     landSpinK: 0.9, landSpinMax: 0.6, landKick: 0.03, // 착지할 때 회전 손실·진로 꺾임           // 큐를 세워 세게 치면 슬레이트 반동으로 공이 뜸
@@ -211,6 +212,9 @@ const BilliardPhysics = (() => {
     const N = 600, dP = m * s0 / N * 1.0;
     let Wc = 0, Wr = 0, phase = 0, it = 0;
     const eC = Math.max(0.55, P.eCushion * (1 - (P.eSpeedK || 0) * Math.max(0, s0 - 1)));
+    // 느리게 박으면 좌우회전이 쿠션을 '쓸기만' 하고 각도를 거의 못 바꿈: 충돌 속도에 따라 회전이 쿠션에 걸리는 정도(g)를 줄임
+    const gS = Math.min(1, Math.max(P.spinBiteMin ?? 0.15, Math.pow(Math.max(0, (s0 - (P.spinBiteV0 ?? 0.25)) / ((P.spinBiteV1 ?? 1.8) - (P.spinBiteV0 ?? 0.25))), 0.9)));
+    const wz0 = b.wz; b.wz = wz0 * gS;
     const e2 = eC * eC;
     // 접촉점 미끄럼이 진입 속도보다 크면(역회전 등) 쿠션 마찰을 키움
     const u0 = cross([b.wx, b.wy, b.wz], rI); u0[0] += b.vx; u0[1] += b.vy; u0[2] += b.vz;
@@ -240,6 +244,8 @@ const BilliardPhysics = (() => {
       const tI = cross(rI, fI), tC = cross(rC, fC);
       b.wx += (tI[0] + tC[0])/I; b.wy += (tI[1] + tC[1])/I; b.wz += (tI[2] + tC[2])/I;
     }
+    // 쿠션에 걸리지 못한 회전은 쓸리면서 일부 소모(느릴수록 많이)되고 나머지는 그대로 남음
+    b.wz += (wz0 - wz0 * gS) * (1 - 0.5 * (1 - gS));
     // 세게 박으면 고무가 공을 위로 튕겨 올림 (떠 있던 공이 쿠션에 맞아 과하게 솟구치지 않도록 상한)
     const hop = s0 > (P.hopV ?? 99) ? (P.hopK || 0) * (s0 - P.hopV) : 0;
     b.vz = Math.min(b.vz, Math.max(0, vz0) * 0.7 + hop) + (b.vz <= 0 ? 0 : 0);

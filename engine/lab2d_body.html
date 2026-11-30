@@ -68,6 +68,8 @@
       </div>
     </section>
     <section class="tab" id="t-info" hidden>
+      <div class="row"><button type="button" id="copyShot" class="sm">샷 데이터 복사 (개발용)</button><span class="note" id="copyMsg"></span></div>
+      <textarea id="shotDump" readonly hidden aria-label="샷 데이터" style="width:100%;height:120px;font:11px monospace;background:#0f141b;color:var(--fg);border:1px solid var(--line);border-radius:6px"></textarea>
       <div class="kv" id="shotInfo"><span>아직 친 샷이 없습니다</span></div>
       <table class="ev"><tbody id="evList"></tbody></table>
     </section>

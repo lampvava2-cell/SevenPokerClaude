@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v2.9';
+const APP_VERSION = 'v3.0';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -447,7 +447,7 @@ function shoot() { if (play || st.edit) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   $('busy').hidden = false;
-  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; $('busy').hidden = true;
+  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; $('busy').hidden = true;
     if (last) prev = last; last = res; startPlay(res); snd('cue', shot.V); }, 20); }
 // 눈에 보이는 움직임이 끝나는 시점: 이후 모든 공이 최종 위치에서 2mm 이내
 function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
@@ -612,6 +612,20 @@ function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = n
   else if (flightActive()) draw(); // 장외로 날아가는 공 애니메이션
   else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
   requestAnimationFrame(frame); }
-buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION; $('total').onclick = () => { st.total = 0; $('total').textContent = '누적 0점'; }; $('themeBtn').textContent = themeName(themeIdx);
+buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION;
+/* 개발용: 방금 친 샷을 그대로 재현할 수 있는 데이터(JSON)를 복사 → 대화창에 붙여넣으면 엔진에서 똑같이 다시 쳐서 분석 */
+function shotData(res) { const r = (v, d = 4) => +(+v).toFixed(d), P = res.params, diff = {};
+  Object.keys(D).forEach(k => { if (typeof D[k] === 'number' && D[k] !== P[k]) diff[k] = P[k]; }); diff.R = P.R; diff.m = P.m;
+  return { app: APP_VERSION, mode: res.mode || 'three', params: diff,
+    before: (res.before || []).map((b, k) => ({ ball: NAMES[k], x: r(b.x, 6), y: r(b.y, 6), dia: [r(b.x / DL, 2), r(b.y / DW, 2)] })),
+    shot: { phiDeg: r(res.shot.phi * 180 / Math.PI, 6), V: r(res.shot.V, 5), powerPct: r(Math.pow(Math.max(0, (res.shot.V - 0.35) / 7.65), 1 / 1.6) * 100, 1), a: r(res.shot.a, 5), b: r(res.shot.b, 5),
+      elevDeg: r(res.shot.elev * 180 / Math.PI, 1), stroke: res.shot.stroke, roll: r(res.shot.roll ?? 1, 4), aimDia: res.aimDia },
+    result: { verdict: $('verdict').textContent, duration: r(res.duration, 2), miscue: !!res.strike.miscue, squirtDeg: r(res.strike.squirtDeg, 2),
+      events: res.events.filter(e => e.type !== 'land' || e.speed > 0.2).slice(0, 80).map(e => ({ t: r(e.t, 3), type: e.type, i: NAMES[e.i], j: e.j != null ? NAMES[e.j] : undefined, side: e.side != null ? RAILNAME[e.side] : undefined, speed: r(e.speed, 2), at: e.type === 'cushion' ? railPoint(res, e) : undefined })),
+      final: res.balls.map((b, k) => ({ ball: NAMES[k], x: r(b.x), y: r(b.y), dia: [r(b.x / DL, 2), r(b.y / DW, 2)], off: !!b.off })) } }; }
+$('copyShot').onclick = () => { if (!last) { $('copyMsg').textContent = '먼저 샷을 치세요'; return; }
+  const txt = 'CAROM_SHOT ' + JSON.stringify(shotData(last)); const ta = $('shotDump'); ta.value = txt; ta.hidden = false;
+  const done = ok => { $('copyMsg').textContent = ok ? '복사됨 — 대화창에 붙여넣으세요' : '아래 글을 길게 눌러 전체 복사하세요'; if (!ok) { ta.focus(); ta.select(); } };
+  try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); } }; $('total').onclick = () => { st.total = 0; $('total').textContent = '누적 0점'; }; $('themeBtn').textContent = themeName(themeIdx);
 $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme', themeIdx); } catch (e) {} draw(); };
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);

@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v2.0';
+const APP_VERSION = 'v2.1';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -453,9 +453,11 @@ function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
 // 공별로 회전·이동이 완전히 멈추는 시각 (프레임 간 자세 변화가 사라지는 마지막 시점)
 function ballStops(res) { const f = res.frames, n = f.length - 1, hz = params.recordHz;
   return Array.from({ length: f[0].length / 8 }, (_, k) => k).map(k => { const o = k * 8;
+    // 프레임 사이 회전값(쿼터니언) 성분 변화가 눈에 보이는 수준(약 0.15 rad/s 이상의 회전)일 때만 '도는 중'으로 봄
+    // (이전: 저장 정밀도 반올림 오차를 회전으로 오인해 멈춘 공도 끝까지 도는 것으로 계산됨)
     for (let i = n - 1; i >= 0; i--) { const A = f[i], B = f[i + 1];
-      const dq = Math.abs(A[o + 3] * B[o + 3] + A[o + 4] * B[o + 4] + A[o + 5] * B[o + 5] + A[o + 6] * B[o + 6]);
-      if (dq < 1 - 1e-9 || Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]) > 1e-6) return (i + 1) / hz; }
+      const dq = Math.max(Math.abs(A[o + 3] - B[o + 3]), Math.abs(A[o + 4] - B[o + 4]), Math.abs(A[o + 5] - B[o + 5]), Math.abs(A[o + 6] - B[o + 6]));
+      if (dq > 3e-4 || Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]) > 1e-5) return (i + 1) / hz; }
     return 0; }); }
 function startPlay(res) { $('offmsg').hidden = true; $('bouncemsg').hidden = true; $('shotname').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0 }; $('live').hidden = false; ui(); }
 $('shoot').onclick = shoot;

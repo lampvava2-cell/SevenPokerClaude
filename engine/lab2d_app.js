@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v3.2';
+const APP_VERSION = 'v3.3';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -152,8 +152,8 @@ function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s);
 function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
   n = Math.min(n, res.frames.length - 1);
-  const nb = res.frames[0].length / 8, pc = MODES[res.mode || 'three'].path, cols = pc.map((c, k) => `rgba(${c},${ghost ? (k ? .08 : .1) : (k ? .2 : .26)})`); // 보일 듯 말 듯 희미하게
-  for (let k = 0; k < nb; k++) { ctx.strokeStyle = cols[k]; ctx.lineWidth = ghost ? 0.003 : 0.0035; if (ghost) ctx.setLineDash([0.02, 0.012]);
+  const nb = res.frames[0].length / 8, pc = MODES[res.mode || 'three'].path, cols = pc.map((c, k) => `rgba(${c},${ghost ? (k ? .2 : .15) : (k ? .58 : .4)})`); // 은은하게 (빨강·주황은 파란 천에서 묻히므로 조금 더 진하게)
+  for (let k = 0; k < nb; k++) { ctx.strokeStyle = cols[k]; ctx.lineWidth = ghost ? 0.0035 : 0.0045; if (ghost) ctx.setLineDash([0.02, 0.012]);
     ctx.beginPath(); const f0 = res.frames[0]; ctx.moveTo(f0[k * 8], f0[k * 8 + 1]); for (let i = 1; i <= n; i++) { const f = res.frames[i]; ctx.lineTo(f[k * 8], f[k * 8 + 1]); } ctx.stroke(); ctx.setLineDash([]); }
   if (ghost) return;
   const tNow = n / params.recordHz; let c = 0;

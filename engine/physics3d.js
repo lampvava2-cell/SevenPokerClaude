@@ -35,7 +35,8 @@ const BilliardPhysics = (() => {
     // --- 아케이드 현장감 보강 ---
     cushComp: 0.0016,     // 쿠션 눌림: 법선 속도 1m/s당 접촉점이 1.6mm 위로 (최대 8mm) → 세게 칠수록 '먹는' 느낌
     eSpeedK: 0.035,       // 세게 박을수록 쿠션 반발 감소 (1m/s 초과분당 3.5%)
-    slipGrip: 0.3,        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 약간 증폭 (과하면 들어온 쪽으로 되튐)
+    slipGrip: 0.3,
+    revGrip0: 0.35, revGripSpeed: 0.35, revGripNormal: 0.4, revGripMin: 0.3, revGripMax: 1.0, // 역회전 쿠션 그립: 기본(천 미끄러움)+세기+직각도        // 역회전처럼 쿠션 미끄럼이 클 때 쿠션 마찰 약간 증폭 (과하면 들어온 쪽으로 되튐)
     hopV: 2.2, hopK: 0.11, // 쿠션 튐: 법선 속도 2.2m/s 초과분 × 0.11 만큼 위로 튐
     jumpK: 0.9,
     landSpinK: 0.9, landSpinMax: 0.6, landKick: 0.03, // 착지할 때 회전 손실·진로 꺾임           // 큐를 세워 세게 치면 슬레이트 반동으로 공이 뜸
@@ -215,7 +216,15 @@ const BilliardPhysics = (() => {
     // 접촉점 미끄럼이 진입 속도보다 크면(역회전 등) 쿠션 마찰을 키움
     const u0 = cross([b.wx, b.wy, b.wz], rI); u0[0] += b.vx; u0[1] += b.vy; u0[2] += b.vz;
     const un0 = dot(u0, rh), slip0 = Math.hypot(u0[0] - un0 * rh[0], u0[1] - un0 * rh[1], u0[2] - un0 * rh[2]);
-    const muC = P.muCushion * Math.min(2.2, 1 + (P.slipGrip || 0) * Math.max(0, slip0 / (s0 + 0.3) - 1));
+    // 역회전 판정: 접촉점 미끄럼이 공 중심의 쿠션 방향 속도보다 크면(회전이 진행과 반대로 쿠션을 긁음)
+    const vxy = Math.hypot(b.vx, b.vy), vtc = Math.abs(b.vx * -n[1] + b.vy * n[0]);
+    let muC;
+    if (slip0 > vtc + 0.05) {
+      // 역회전: 쿠션 천이 매끄러워 기본적으로 회전이 덜 먹힘.
+      //  세게 박을수록(탄성체 기여↑) / 쿠션에 직각에 가깝게 들어올수록 회전이 잘 걸림, 비스듬할수록 미끄러짐
+      const speedF = Math.min(1, Math.max(0, (vn0 - 0.5) / 2.5)), normF = vxy > 1e-6 ? vn0 / vxy : 1;
+      muC = P.muCushion * Math.min(P.revGripMax ?? 1.25, Math.max(P.revGripMin ?? 0.3, (P.revGrip0 ?? 0.35) + (P.revGripSpeed ?? 0.45) * speedF + (P.revGripNormal ?? 0.45) * normF * normF));
+    } else muC = P.muCushion * Math.min(2.2, 1 + (P.slipGrip || 0) * Math.max(0, slip0 / (s0 + 0.3) - 1));
     while (it++ < 20000) {
       const w = [b.wx, b.wy, b.wz], v = [b.vx, b.vy, b.vz];
       const uI = cross(w, rI); uI[0] += v[0]; uI[1] += v[1]; uI[2] += v[2];

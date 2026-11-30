@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v1.5';
+const APP_VERSION = 'v1.6';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -493,9 +493,16 @@ const nm2 = k => SHOT_NAMES[k][1] ? `${SHOT_NAMES[k][0]} (${SHOT_NAMES[k][1]})` 
 const isLong = s => s >= 2; // 2,3 = 아래·위 장쿠션 / 0,1 = 왼·오른 단쿠션
 function frameAtT(res, t) { return res.frames[Math.min(res.frames.length - 1, Math.max(0, Math.round(t * params.recordHz)))]; }
 // 수구 기준으로 제1적구 접촉 → 제2적구 접촉 사이의 쿠션 순서로 판별
-function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, before = [], after = [], hit = 0;
+const FLUKE_MSG = ['걍 재쑤빨 인듯', '근본없는 샷인듯', '어쩌다 득점', '족보없는 샷', '무근본 샷'];
+function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, before = [], after = [], hit = 0, kiss = false, reHit = 0;
   for (const e of ev) { if (e.type === 'cushion' && e.i === 0) { if (hit === 0) before.push(e); else if (hit === 1) after.push(e); }
-    if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (hit === 0) { firstObj = o; tObj = e.t; hit = 1; } else if (hit === 1 && o !== firstObj) { hit = 2; break; } } }
+    if (e.type === 'ball' && e.i !== 0 && e.j !== 0 && hit === 1) kiss = true;          // 적구끼리 부딪힘(키스)
+    if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (hit === 0) { firstObj = o; tObj = e.t; hit = 1; } else if (hit === 1 && o === firstObj) reHit++; else if (hit === 1 && o !== firstObj) { hit = 2; break; } } }
+  // 이도저도 아닌 우연 득점: 키스로 맞음 / 제1적구를 또 맞음 / 쿠션을 6번 이상 헤매다 맞음 / 단쿠션→단쿠션처럼 족보에 없는 순서
+  const seq = after.map(e => e.side), grandLike = seq.length >= 4 && new Set(seq.slice(0, 4)).size === 4;
+  const odd = !before.length && seq.length >= 2 && !isLong(seq[0]) && !isLong(seq[1]);
+  if (kiss || reHit || (seq.length + before.length >= 6 && !grandLike) || odd) {
+    if (!res.flukeMsg) res.flukeMsg = FLUKE_MSG[Math.floor(Math.random() * FLUKE_MSG.length)]; return [res.flukeMsg]; }
   const names = [];
   if (before.length) names.push(before.length >= 3 ? `빈쿠션 ${before.length}쿠션 (가라쿠)` : nm2('bank'));
   else { const all = after.map(e => e.side), alt = all.length >= 4 && all.slice(0, 4).every((s, i) => i === 0 || isLong(s) !== isLong(all[i - 1]));

@@ -114,4 +114,10 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}18%{transform:translate(-50%,-50%) scale(1.08);opacity:1}30%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
 #shotname.pop{animation:pop 3s ease-out forwards}
 @media (prefers-reduced-motion:reduce){#shotname.pop{animation:none}}
+#flash{position:absolute;pointer-events:none;border-radius:14px;border:3px solid rgba(255,230,140,0)}
+@keyframes flashGo{0%{border-color:rgba(255,230,140,0);box-shadow:0 0 0 0 rgba(255,220,120,0),inset 0 0 0 0 rgba(255,220,120,0)}
+  25%{border-color:rgba(255,240,170,1);box-shadow:0 0 28px 10px rgba(255,214,90,.85),inset 0 0 34px 8px rgba(255,214,90,.55)}
+  100%{border-color:rgba(255,230,140,0);box-shadow:0 0 60px 24px rgba(255,214,90,0),inset 0 0 40px 10px rgba(255,214,90,0)}}
+#flash.go{animation:flashGo .85s ease-out forwards}
+@media (prefers-reduced-motion:reduce){#flash.go{animation-duration:.01s}}
 </style>

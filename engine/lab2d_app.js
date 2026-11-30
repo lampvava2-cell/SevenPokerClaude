@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v2.1';
+const APP_VERSION = 'v2.2';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -560,6 +560,11 @@ function nearMiss(res, targets, needCush) { const ev = res.events; let tFirst = 
   if (!best || best.gap >= NEAR_GAP || best.gap < 0) return null;
   const cush = ev.filter(e => e.type === 'cushion' && e.i === 0 && e.t < best.t).length; if (cush < needCush) return null;
   return best; }
+// 득점 시 당구대 테두리가 한 번 번쩍임 (DOM 오버레이를 당구대 크기에 맞춰 놓고 CSS 애니메이션)
+function flashTable() { const el = $('flash'); const p1 = new DOMPoint(-RAIL, -RAIL).matrixTransform(M), p2 = new DOMPoint(L + RAIL, W + RAIL).matrixTransform(M);
+  const x = Math.min(p1.x, p2.x) / dpr, y = Math.min(p1.y, p2.y) / dpr, w = Math.abs(p2.x - p1.x) / dpr, h = Math.abs(p2.y - p1.y) / dpr;
+  Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  setTimeout(() => el.hidden = true, 900); }
 let shotNameTimer = 0;
 function showShotName(res, names) { const el = $('shotname'); el.innerHTML = names.map((n, i) => `<div class="${i ? 'sub' : ''}">${n}</div>`).join('');
   const c = new DOMPoint(L / 2, W * 0.5).matrixTransform(M); el.style.left = (c.x / dpr) + 'px'; el.style.top = (c.y / dpr) + 'px';
@@ -574,14 +579,14 @@ function showResult(res) { const off = res.events.find(e => e.type === 'offtable
   if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
   if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
     v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0]; showShotName(res, n); }
+    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0]; showShotName(res, n); flashTable(); }
     else if (!j.foul) { const nm = nearMiss(res, [2, 3], 0); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
       v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.four.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
     return showDetail(res); }
   const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
   v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-  if (j.ok) { const n = classify3(res); v.textContent = `득점 · ${n[0]} · 쿠션 ${j.at2}회`; showShotName(res, n); }
+  if (j.ok) { const n = classify3(res); v.textContent = `득점 · ${n[0]} · 쿠션 ${j.at2}회`; showShotName(res, n); flashTable(); }
   else { const nm = nearMiss(res, [1, 2], 3); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
     v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.three.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
   showDetail(res); }

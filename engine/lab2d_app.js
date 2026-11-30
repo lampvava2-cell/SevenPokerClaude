@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v1.6';
+const APP_VERSION = 'v1.7';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -485,40 +485,57 @@ function judge(res) { let cush = 0, hit = [], first = null, at2 = null;
   return { ok: hit.length === 2 && at2 >= 3, cush, at2, hit, first }; }
 /* ---------- 득점 샷 이름 (한국명 + 당구장 일본식 명칭) ----------
    일본식 명칭은 자료마다 조금씩 다름 → SHOT_NAMES 표만 고치면 표시가 바뀜 */
+// 참고: '당구(4구,3구) 용어 및 기술 총정리' (Focus Daily, 2021) — 한국 당구장 통용 명칭 기준
 const SHOT_NAMES = {
-  front: ['앞돌리기', '오마와시'], back: ['뒤돌리기', '우라마와시'], side: ['옆돌리기', '하코마와시'], corner: ['제각돌리기', '하코마와시'],
-  grand: ['대회전', '니주마와시'], bank: ['빈쿠션치기', '가라쿠'], cross: ['횡단샷', ''], double: ['더블레일', ''],
-  follow: ['밀어치기', '오시'], draw: ['끌어치기', '히끼'], four_bank: ['쿠션치기', '가라쿠'], four_plain: ['맞춰치기', ''] };
+  front: ['앞돌리기', '오마시'], back: ['뒤돌리기', '우라마시'], side: ['옆돌리기', '하꼬마시'], corner: ['제각돌리기', '하꼬마시'],
+  grand: ['대회전', '네지'], bank: ['빈쿠션', '가라꾸'], grandBank: ['대회전 빈쿠션', '네지 가라꾸'], hook: ['걸어치기', '히까끼'],
+  long: ['길게치기', '다데'], cross: ['횡단샷', '더블'], double: ['더블레일', ''], reverse: ['역회전', '접시'],
+  follow: ['밀어치기', '오시'], bigFollow: ['강하게 밀어치기', '황오시'], draw: ['끌어치기', '히끼'], thin: ['얇게치기', '나미'], masse: ['찍어치기', '맛세이'],
+  one: ['원쿠션', ''], two: ['투쿠션', ''], three: ['쓰리쿠션', ''], four_bank: ['쿠션치기', '가라꾸'], four_plain: ['맞춰치기', ''] };
 const nm2 = k => SHOT_NAMES[k][1] ? `${SHOT_NAMES[k][0]} (${SHOT_NAMES[k][1]})` : SHOT_NAMES[k][0];
 const isLong = s => s >= 2; // 2,3 = 아래·위 장쿠션 / 0,1 = 왼·오른 단쿠션
 function frameAtT(res, t) { return res.frames[Math.min(res.frames.length - 1, Math.max(0, Math.round(t * params.recordHz)))]; }
-// 수구 기준으로 제1적구 접촉 → 제2적구 접촉 사이의 쿠션 순서로 판별
+// 제1적구 접촉 두께(1=정면): 충돌 직전 수구 진행 방향과 두 공 중심선 사이 각도로 계산
+function hitThickness(res, e) { const f0 = frameAtT(res, e.t - 0.03), f1 = frameAtT(res, e.t - 0.004), vx = f1[0] - f0[0], vy = f1[1] - f0[1], v = Math.hypot(vx, vy); if (v < 1e-6) return 1;
+  const sign = e.i === 0 ? 1 : -1, nx = e.nx * sign, ny = e.ny * sign; return 1 - Math.abs((vx * ny - vy * nx) / v); }
+// 공통 덧붙임 이름: 찍어치기 / 얇게치기 / 밀어·끌어치기 / 역회전
+function extraNames(res, firstHit, railTurn) { const s = res.shot, out = [];
+  if (s.elev * 180 / Math.PI >= 35) out.push(nm2('masse'));
+  if (firstHit && hitThickness(res, firstHit) < 0.25) out.push(nm2('thin'));
+  if (s.b > 0.4 && s.V > 5) out.push(nm2('bigFollow')); else if (s.b > 0.25) out.push(nm2('follow')); else if (s.b < -0.25) out.push(nm2('draw'));
+  if (Math.abs(s.a) > 0.3 && railTurn && Math.sign(s.a) === Math.sign(railTurn)) out.push(nm2('reverse')); // 꺾이는 방향과 같은 쪽 당점 = 역회전
+  return out; }
+// 첫 쿠션에서 꺾인 방향(+왼쪽/반시계, -오른쪽/시계)
+function turnAt(res, e) { if (!e) return 0; const a = frameAtT(res, e.t - 0.05), b = frameAtT(res, e.t), c = frameAtT(res, e.t + 0.05);
+  return Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])); }
 const FLUKE_MSG = ['걍 재쑤빨 인듯', '근본없는 샷인듯', '어쩌다 득점', '족보없는 샷', '무근본 샷'];
-function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, before = [], after = [], hit = 0, kiss = false, reHit = 0;
+function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, firstHit = null, before = [], after = [], hit = 0, kiss = false, reHit = 0;
   for (const e of ev) { if (e.type === 'cushion' && e.i === 0) { if (hit === 0) before.push(e); else if (hit === 1) after.push(e); }
     if (e.type === 'ball' && e.i !== 0 && e.j !== 0 && hit === 1) kiss = true;          // 적구끼리 부딪힘(키스)
-    if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (hit === 0) { firstObj = o; tObj = e.t; hit = 1; } else if (hit === 1 && o === firstObj) reHit++; else if (hit === 1 && o !== firstObj) { hit = 2; break; } } }
-  // 이도저도 아닌 우연 득점: 키스로 맞음 / 제1적구를 또 맞음 / 쿠션을 6번 이상 헤매다 맞음 / 단쿠션→단쿠션처럼 족보에 없는 순서
-  const seq = after.map(e => e.side), grandLike = seq.length >= 4 && new Set(seq.slice(0, 4)).size === 4;
-  const odd = !before.length && seq.length >= 2 && !isLong(seq[0]) && !isLong(seq[1]);
-  if (kiss || reHit || (seq.length + before.length >= 6 && !grandLike) || odd) {
+    if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (hit === 0) { firstObj = o; tObj = e.t; firstHit = e; hit = 1; } else if (hit === 1 && o === firstObj) reHit++; else if (hit === 1 && o !== firstObj) { hit = 2; break; } } }
+  const seq = after.map(e => e.side), bseq = before.map(e => e.side), around = s => s.length >= 4 && new Set(s.slice(0, 4)).size === 4;
+  const longShot = !before.length && seq.length >= 2 && !isLong(seq[0]) && !isLong(seq[1]) && seq[0] !== seq[1]; // 단→반대편 단: 길게치기
+  const odd = !before.length && seq.length >= 2 && !isLong(seq[0]) && !isLong(seq[1]) && seq[0] === seq[1];
+  // 이도저도 아닌 우연 득점: 키스로 맞음 / 제1적구를 또 맞음 / 쿠션을 6번 이상 헤매다 맞음 / 족보에 없는 순서
+  if (kiss || reHit || (seq.length + before.length >= 6 && !around(seq) && !around(bseq)) || odd) {
     if (!res.flukeMsg) res.flukeMsg = FLUKE_MSG[Math.floor(Math.random() * FLUKE_MSG.length)]; return [res.flukeMsg]; }
-  const names = [];
-  if (before.length) names.push(before.length >= 3 ? `빈쿠션 ${before.length}쿠션 (가라쿠)` : nm2('bank'));
-  else { const all = after.map(e => e.side), alt = all.length >= 4 && all.slice(0, 4).every((s, i) => i === 0 || isLong(s) !== isLong(all[i - 1]));
-    const sidesSeen = new Set(all.slice(0, 4));
-    if (alt && sidesSeen.size === 4) names.push(nm2('grand'));
-    else if (all.length) { const s1 = all[0], s2 = all[1];
-      if (!isLong(s1)) names.push(all.length && s2 !== undefined && isLong(s2) && all.length <= 3 ? nm2('side') : nm2('corner'));
-      else if (s2 !== undefined && isLong(s2)) names.push(nm2(all.length >= 3 && isLong(all[2]) ? 'double' : 'cross'));
-      else { // 첫 쿠션이 장쿠션: 제1적구 '앞쪽' 장쿠션이면 앞돌리기, 적구 '뒤쪽(건너편)' 장쿠션이면 뒤돌리기
-        const f = frameAtT(res, tObj), cy = f[1], oy = f[firstObj * 8 + 1], railY = s1 === 3 ? W : 0;
-        const behind = (railY - cy) * (oy - cy) > 0 && Math.abs(railY - cy) > Math.abs(oy - cy);
-        names.push(nm2(behind ? 'back' : 'front')); } } }
-  const b = res.shot.b; if (b > 0.25) names.push(nm2('follow')); else if (b < -0.25) names.push(nm2('draw'));
-  return names; }
-function classify4(res) { const ev = res.events; let first = null; for (const e of ev) { if (e.type === 'cushion' && e.i === 0) { first = 'rail'; break; } if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { first = 'ball'; break; } }
-  const names = [nm2(first === 'rail' ? 'four_bank' : 'four_plain')]; const b = res.shot.b; if (b > 0.25) names.push(nm2('follow')); else if (b < -0.25) names.push(nm2('draw')); return names; }
+  let main;
+  if (before.length) main = around(bseq) ? 'grandBank' : before.length >= 3 ? 'bank' : 'hook';   // 쿠션 먼저: 1~2번 후 공 → 걸어치기, 3번 이상 → 빈쿠션
+  else if (around(seq)) main = 'grand';
+  else if (longShot) main = 'long';
+  else if (seq.length) { const s1 = seq[0], s2 = seq[1];
+    if (!isLong(s1)) main = s2 !== undefined && isLong(s2) && seq.length <= 3 ? 'side' : 'corner';
+    else if (s2 !== undefined && isLong(s2)) main = seq.length >= 3 && isLong(seq[2]) ? 'double' : 'cross';
+    else { // 첫 쿠션이 장쿠션: 제1적구 '앞쪽' 장쿠션이면 앞돌리기, 적구 '뒤쪽(건너편)' 장쿠션이면 뒤돌리기
+      const f = frameAtT(res, tObj), cy = f[1], oy = f[firstObj * 8 + 1], railY = s1 === 3 ? W : 0;
+      main = (railY - cy) * (oy - cy) > 0 && Math.abs(railY - cy) > Math.abs(oy - cy) ? 'back' : 'front'; } }
+  else main = 'cross';
+  return [nm2(main), ...extraNames(res, firstHit, turnAt(res, after[0] || before[0]))]; }
+function classify4(res) { const ev = res.events; let first = null, firstHit = null, cush = 0, reds = new Set();
+  for (const e of ev) { if (e.type === 'cushion' && e.i === 0 && reds.size < 2) { cush++; if (!first) first = 'rail'; }
+    if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!firstHit) firstHit = e; if (o !== 1) reds.add(o); } }
+  const main = first === 'rail' ? nm2('four_bank') : cush >= 3 ? nm2('three') : cush === 2 ? nm2('two') : cush === 1 ? nm2('one') : nm2('four_plain');
+  return [main, ...extraNames(res, firstHit, 0)]; }
 let shotNameTimer = 0;
 function showShotName(res, names) { const el = $('shotname'); el.innerHTML = names.map((n, i) => `<div class="${i ? 'sub' : ''}">${n}</div>`).join('');
   const c = new DOMPoint(L / 2, W * 0.5).matrixTransform(M); el.style.left = (c.x / dpr) + 'px'; el.style.top = (c.y / dpr) + 'px';

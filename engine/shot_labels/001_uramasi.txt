@@ -1,0 +1,3 @@
+# label: 뒤돌리기
+# note: 제작자 지정 (2026-11-30) — 앱은 앞돌리기로 판정했으나 실제는 우라마시
+CAROM_SHOT {"app":"v3.0","mode":"three","params":{"R":0.03075,"m":0.21},"before":[{"ball":"흰 공","x":0.612,"y":0.4596,"dia":[2,1.5]},{"ball":"주황","x":0.612,"y":0.612,"dia":[2,2]},{"ball":"빨강","x":1.836,"y":0.612,"dia":[6,2]}],"shot":{"phiDeg":8.524488,"V":4.38071,"powerPct":67,"a":0.404,"b":0,"elevDeg":5,"stroke":"normal","roll":0.5987,"aimDia":"오른쪽 단 2.44"},"result":{"verdict":"득점 +1점 · 앞돌리기 (오마시) · 쿠션 3회","duration":8.17,"miscue":false,"squirtDeg":0.37,"events":[],"final":[{"ball":"흰 공","x":0.0393,"y":0.742,"dia":[0.13,2.42],"off":false},{"ball":"주황","x":0.0476,"y":0.396,"dia":[0.16,1.29],"off":false},{"ball":"빨강","x":0.9769,"y":1.1719,"dia":[3.19,3.83],"off":false}]}}

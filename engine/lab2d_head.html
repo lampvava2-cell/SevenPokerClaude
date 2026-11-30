@@ -121,4 +121,8 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 #flash.go{animation:flashGo .85s ease-out forwards}
 @media (prefers-reduced-motion:reduce){#flash.go{animation-duration:.01s}}
 #total{color:var(--brass);font-weight:700;border-color:var(--brass)}
+/* 힘 게이지 60% 지점 '표준강도' 표시 (손잡이 폭 22px 보정) */
+.powwrap{position:relative;padding-bottom:12px}
+.stdmark{position:absolute;left:calc(11px + (100% - 22px) * .6);top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:9px;line-height:1;color:var(--fg);opacity:.85;pointer-events:none;white-space:nowrap}
+.stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 </style>

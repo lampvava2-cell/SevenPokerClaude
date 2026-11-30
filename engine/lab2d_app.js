@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v2.8';
+const APP_VERSION = 'v2.9';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -37,7 +37,7 @@ const DOTS = { three: ['#c33a2e', '#5a2508', '#f4f2ec'], four: ['#c33a2e', '#7a5
 let DOTCOL = DOTS.three;
 let COLORS = MODES.three.colors, NAMES = MODES.three.names;
 const RAILNAME = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션', '위 장쿠션'];
-const st = { total: 0, aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
+const st = { pathMode: 'on', total: 0, aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
 let balls = breakBalls(), play = null, last = null, prev = null, before = null;
 function breakBalls() {
   const P = params;
@@ -75,7 +75,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   for (let i = 0; i <= 8; i++) { diamond(i * DL, -dm); diamond(i * DL, W + dm); } for (let j = 0; j <= 4; j++) { diamond(-dm, j * DW); diamond(L + dm, j * DW); }
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
-  if (st.path && st.ghost && prev && !play) drawPaths(prev, prev.frames.length - 1, true);
+  if (st.path && st.pathMode === 'on' && st.ghost && prev && !play) drawPaths(prev, prev.frames.length - 1, true); // '직전샷만'이면 이전 샷 겹쳐보기 생략
   if (st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
   if (!play && st.guide) drawGuide();
   const bs = pos || balls.map(b => [b.x, b.y, b.z, 0, b.q]);
@@ -339,7 +339,10 @@ function ui() { drawThick(); const zs = zone('spin', Math.hypot(st.a, st.b)), zp
   $('shoot').disabled = !!play || st.edit; $('replay').disabled = !last || !!play; $('retry').disabled = !before || !!play; }
 const toggle = (id, key, after) => { $(id).onclick = e => { st[key] = !st[key]; e.currentTarget.setAttribute('aria-pressed', st[key]); after && after(); draw(); }; };
 $('aimModeBtn').onclick = () => { st.aimMode = st.aimMode === 'back' ? 'front' : 'back'; $('aimModeBtn').textContent = st.aimMode === 'back' ? '조준: 큐 쪽 터치' : '조준: 진행 쪽 터치'; };
-toggle('guideBtn', 'guide'); toggle('pathBtn', 'path', () => { $('pathBtn').textContent = st.path ? '궤적 켜짐' : '궤적 꺼짐'; $('ghostBtn').disabled = !st.path; }); toggle('ghostBtn', 'ghost'); toggle('numBtn', 'nums'); toggle('soundBtn', 'sound'); toggle('pSnap', 'snap');
+toggle('guideBtn', 'guide'); // 궤적 3단: 켜짐(이번 샷 + 이전 샷 겹쳐보기) → 직전샷만(가장 최근 샷 궤적만 남김) → 꺼짐
+$('pathBtn').onclick = () => { st.pathMode = { on: 'last', last: 'off', off: 'on' }[st.pathMode]; st.path = st.pathMode !== 'off';
+  $('pathBtn').textContent = { on: '궤적 켜짐', last: '궤적 직전샷만', off: '궤적 꺼짐' }[st.pathMode]; $('pathBtn').setAttribute('aria-pressed', st.path);
+  $('ghostBtn').disabled = st.pathMode !== 'on'; draw(); }; toggle('ghostBtn', 'ghost'); toggle('numBtn', 'nums'); toggle('soundBtn', 'sound'); toggle('pSnap', 'snap');
 $('rspeed').onclick = e => { st.rspeed = { 1: 0.5, 0.5: 0.25, 0.25: 0.1, 0.1: 2, 2: 4, 4: 1 }[st.rspeed]; e.currentTarget.textContent = st.rspeed + 'x'; if (play) play.speed = st.rspeed; };
 const DT_TITLE = { place: '공 배치', phys: '물리값', info: '샷 기록' };
 function openDrawer(t) { $('drawer').hidden = false; $('dTitle').textContent = DT_TITLE[t]; document.querySelectorAll('#drawer .tab').forEach(x => x.hidden = x.id !== 't-' + t);

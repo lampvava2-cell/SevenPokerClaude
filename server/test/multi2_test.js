@@ -6,7 +6,7 @@ gas.api({ op: 'post', type: 'match', d: { id: 'mBBB2', name: '4구 한판', mode
 gas.api({ op: 'post', type: 'comment', d: { id: 'c1', mid: 'mAAA1', by: 1, t: t + 2000, text: '1번 경기 글', k: 0 } });
 const pageOf = async (b, boot, who) => { const p = await (await b.newContext({ viewport: { width: 412, height: 880 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.errs = errs;
   await p.exposeFunction('__api', async req => gas.api(req));
-  await p.addInitScript(([boot, who]) => { if (who != null) localStorage.setItem('shotchat_me', who); window.__BOOT = boot;
+  await p.addInitScript(([boot, who]) => { window.__BOOT = boot;
     const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(req) { window.__api(req).then(ok, e => no && no(e)); } }; return o; };
     window.google = { script: { get run() { return mk(); } } }; }, [boot, who]);
   await p.goto('file:///home/user/SevenPokerClaude/engine/match_index.html'); await p.waitForTimeout(1200); return p; };

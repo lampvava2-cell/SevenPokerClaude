@@ -7,7 +7,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 0; i < 3; i++) { const ctx = await b.newContext({ viewport: { width: 412, height: 880 } }); const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(i + ' ' + e.message));
     await p.exposeFunction('__api', async req => { await sleep(150 + Math.random() * 400); if (down) throw new Error('down'); return gas.api(req); });
-    await p.addInitScript(who => { localStorage.setItem('shotchat_me', who);
+    await p.addInitScript(who => { window.__BOOT = { who: +who };
       const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(req) { window.__api(req).then(ok, e => no && no(e)); } }; return o; };
       window.google = { script: { get run() { return mk(); } } }; }, String(i));
     await p.goto(PAGE); pages.push(p); }

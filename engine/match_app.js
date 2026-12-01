@@ -34,12 +34,13 @@ function drawThumb(cvs, it, prog = 1, bold = false) { const res = simItem(it), r
   c.fillStyle = TH.diamond; for (let i = 0; i <= 8; i++) [-(CU + (RL - CU) / 2), W + CU + (RL - CU) / 2].forEach(y => { c.beginPath(); c.arc(i * DL, y, 0.012, 0, 7); c.fill(); });
   for (let j = 0; j <= 4; j++) [-(CU + (RL - CU) / 2), L + CU + (RL - CU) / 2].forEach(x => { c.beginPath(); c.arc(x, j * DW, 0.012, 0, 7); c.fill(); });
   const f = res.frames, n = Math.max(1, Math.floor((f.length - 1) * prog)), nb = f[0].length / 8, md = MODES[MT.mode], Rr = matchParams(MT).R;
-  for (let b = 0; b < nb; b++) { c.strokeStyle = `rgba(${md.path[b]},${bold ? 1 : b ? .75 : .9})`; c.lineWidth = bold ? (b ? 0.016 : 0.02) : b ? 0.008 : 0.01; c.beginPath(); c.moveTo(f[0][b * 8], f[0][b * 8 + 1]);
+  for (let b = 0; b < nb; b++) { c.strokeStyle = bold ? VIVID[MT.mode][b] : `rgba(${md.path[b]},${b ? .75 : .9})`; c.lineWidth = b ? 0.008 : 0.01; c.beginPath(); c.moveTo(f[0][b * 8], f[0][b * 8 + 1]);
     let moved = false; for (let i = 1; i <= n; i++) { if (f[i][b * 8 + 7] > 1.5) break; c.lineTo(f[i][b * 8], f[i][b * 8 + 1]); moved = moved || Math.abs(f[i][b * 8] - f[0][b * 8]) > 1e-4; } if (moved) c.stroke(); }
   c.lineWidth = 0.006; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(f[0][0], f[0][1], Rr * 1.15, 0, 7); c.stroke(); // 수구 출발 자리
   const fn = f[n]; for (let b = 0; b < nb; b++) { if (fn[b * 8 + 7] > 1.5) continue; const g = c.createRadialGradient(fn[b * 8] - Rr * .4, fn[b * 8 + 1] + Rr * .4, Rr * .1, fn[b * 8], fn[b * 8 + 1], Rr * 1.3);
     g.addColorStop(0, md.colors[b][0]); g.addColorStop(1, md.colors[b][1]); c.fillStyle = g; c.beginPath(); c.arc(fn[b * 8], fn[b * 8 + 1], Rr * 1.3, 0, 7); c.fill(); } }
-// 썸네일 안에서 바로 리플레이: 실제 진행 시간의 1.5배속, 궤적은 굵고 진하게
+// 썸네일 안에서 바로 리플레이: 실제 진행 시간의 1.5배속, 궤적은 원래 굵기 그대로 + 뚜렷한 원색
+const VIVID = { three: ['#ffffff', '#ff9a1f', '#ff2d2d'], four: ['#ffffff', '#ffe600', '#ff2d2d', '#ff7a5c'] };
 function replayThumb(cvs, it) { const res = simItem(it), tok = (cvs._tok = (cvs._tok || 0) + 1), t0 = performance.now(), dur = Math.max(1.2, res.duration / 1.5) * 1000;
   const step = now => { if (cvs._tok !== tok) return; const u = Math.min(1, (now - t0) / dur); drawThumb(cvs, it, u, true); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 function animateThumb(cvs, it) { const t0 = performance.now(), dur = 1400;

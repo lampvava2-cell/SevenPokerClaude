@@ -121,14 +121,20 @@ function choose(i, k) { who = i; key = k; store.set('shotchat_main_who', String(
   $('whoList').hidden = true; $('games').hidden = false; $('meLine').innerHTML = `나: <b class="p${i}">${NAMES[i]}</b>`; $('newGame').href = enterUrl('&new=1'); loadGames(); }
 $('chgWho').onclick = () => { $('games').hidden = true; $('whoList').hidden = false; $('pinBox').hidden = true; };
 async function loadGames() { const box = $('gList'); box.innerHTML = '<p class="muted">경기 목록을 불러오는 중…</p>';
-  try { const r = await (await fetch(MULTI_URL + '?op=list')).json(), ms = r.matches || [];
+  try { const r = await getList(), ms = r.matches || [];
     if (!ms.length) { box.innerHTML = '<p class="muted">아직 만든 경기가 없습니다. 아래 "새 경기 만들기"로 시작하세요.</p>'; return; }
     box.innerHTML = ms.map(m => { const done = m.winner != null, mode = m.mode === 'four' ? '4구' : '3쿠션';
       const sc = m.players.map((p, i) => `${i + 1}${esc(p.name)} ${m.scores[i]}/${p.target}`).join(' · ');
       const stt = done ? `🏆 ${m.winner + 1}${esc(m.players[m.winner].name)} 승리 · 경기 끝` : `진행 중 · ${m.turn + 1}${esc(m.players[m.turn].name)} 차례${m.turn === who ? ' (내 차례!)' : ''}`;
       return `<a class="g${done ? ' done' : ''}" href="${enterUrl('&m=' + encodeURIComponent(m.id))}"><span class="top"><span class="nm">${esc(m.name || mode + ' 경기')}</span><span class="md">${mode}</span></span>
         <span class="meta">개시 ${day(m.created)} · 샷 ${m.shots}개 · 마지막 활동 ${ago(m.lastT)}</span><span class="sc">${sc}</span><span class="st">${stt}</span></a>`; }).join('');
-  } catch (e) { box.innerHTML = '<p class="err">경기 목록을 불러오지 못했습니다. 인터넷 연결을 확인하고 멀티플레이를 다시 눌러 주세요.</p>'; } }
+  } catch (e) { box.innerHTML = `<p class="err">경기 목록을 불러오지 못했습니다.</p><p class="muted">인터넷이 연결돼 있는데도 계속 이러면, 서버(Apps Script)가 아직 예전 버전입니다 — 편집기에서 새 코드를 붙여 넣고 <b>배포 → 배포 관리 → ✏️ → 새 버전 → 배포</b>를 해 주세요.</p><button type="button" class="chg" id="retryList">다시 불러오기</button>`; $('retryList').onclick = loadGames; } }
+// 경기 목록 받기: <script> 태그 방식(JSONP) — 구글 서버가 다른 주소로 넘겨도 막히지 않음. 12초 안에 답이 없으면 실패
+function getList() { return new Promise((ok, no) => { const cb = '__list' + Date.now(), sc = document.createElement('script'); let done = false;
+  const end = e => { if (done) return; done = true; clearTimeout(t); delete window[cb]; sc.remove(); e ? no(e) : 0; };
+  window[cb] = r => { end(); r && r.ver ? ok(r) : no(new Error('old-server')); };
+  sc.onerror = () => end(new Error('load')); const t = setTimeout(() => end(new Error('timeout')), 12000);
+  sc.src = MULTI_URL + '?op=list&cb=' + cb + '&t=' + Date.now(); document.head.appendChild(sc); }); }
 const toggle = id => { const it = document.getElementById(id), b = it.querySelector('button'), open = !it.classList.contains('open');
   it.classList.toggle('open', open); b.setAttribute('aria-expanded', open); $(b.getAttribute('aria-controls')).hidden = !open;
   if (id === 'multi') { $('games').hidden = true; if (open && who != null) { $('whoList').hidden = true; $('games').hidden = false; loadGames(); } } };

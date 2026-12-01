@@ -13,7 +13,11 @@ var PIN_HASH = { '2': '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.op === 'list') return ContentService.createTextOutput(JSON.stringify({ matches: listMatches_() })).setMimeType(ContentService.MimeType.JSON);
+  if (p.op === 'list') {   // 메인 페이지용 경기 목록 (cb가 있으면 <script>로 받는 방식 — 다른 사이트에서도 막히지 않음)
+    var body = JSON.stringify({ ok: true, ver: 2, matches: listMatches_() });
+    if (p.cb && /^[A-Za-z_$][\w$.]{0,40}$/.test(p.cb)) return ContentService.createTextOutput(p.cb + '(' + body + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+    return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
+  }
   // 같은 이름 파일이 여러 개면 가장 최근에 바뀐 파일을 씀 (새 버전을 올리기만 하면 됨)
   var files = DriveApp.getFilesByName(GAME_FILE), best = null;
   while (files.hasNext()) { var f = files.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; }

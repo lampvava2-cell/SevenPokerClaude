@@ -1412,10 +1412,10 @@ function itemNode(it) { const d = document.createElement('div');
   const mine = it.by === me; d.className = 'msg' + (mine ? ' me' : '');
   const who = `<span class="who">${esc(MT.players[it.by].name)} · ${it.pending ? '지금 차례' : hhmm(it.t)}</span>`;
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
-  const s = it.sum, cms = it.comments || [], open = expanded.has(it.id), shown = open ? cms : cms.slice(-3);
+  const s = it.sum, cms = it.comments || [], shown = cms; // 댓글은 줄이지 않고 전부 보여줌
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
     <div class="res"><span class="pname p${it.by}">${esc(MT.players[it.by].name)}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
-    ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}${cms.length > 3 && !open ? `<button type="button" class="more">댓글 ${cms.length}개 모두 보기</button>` : ''}</div>` : ''}
+    ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
     <form class="rep" autocomplete="off"><input maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
   if (!it.pending) { const tb = d.querySelector('.thumb'); let tm = 0; tb.onclick = () => { if (tm) { clearTimeout(tm); tm = 0; openShot(it); return; }

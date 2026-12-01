@@ -3,6 +3,8 @@
    경기 기록 = 샷 '데이터'(배치 + 조준·힘·당점·스트로크·미스큐 난수). 엔진이 결정적이라 썸네일·리플레이는 각자 다시 계산해 그림.
    2단계에서 STORE만 구글 Apps Script 서버로 바꾸면 됨 (load/save/구독). */
 const MATCH_KEY = 'shotchat_v1';
+// 참가자마다 자기 다이 색으로 침: 1번 파랑(다이색깔01) · 2번 초록(02) · 3번 보라(06). 썸네일·플레이·리플레이 모두 그 색
+const PLAYER_THEME = [0, 1, 5], userTheme = themeIdx;
 const IDS = { three: ['w', 'o', 'r'], four: ['w', 'y', 'r', 'r2'] };
 const STORE = {
   load() { try { return JSON.parse(localStorage.getItem(MATCH_KEY) || 'null'); } catch (e) { return null; } },
@@ -28,7 +30,7 @@ function simItem(it) { if (it.pending) { const f = new Float32Array(it.before.le
 /* ---------- 썸네일: 당구대 + 공 궤적 + 멈춘 자리 ---------- */
 function drawThumb(cvs, it, prog = 1, bold = false) { const res = simItem(it), r = cvs.getBoundingClientRect(), dp = window.devicePixelRatio || 1;
   const w = Math.max(200, Math.round((r.width || 320) * dp)), RL = 0.125, CU = 0.045, k = w / (L + 2 * RL), h = Math.round((W + 2 * RL) * k);
-  if (cvs.width !== w) { cvs.width = w; cvs.height = h; } const c = cvs.getContext('2d'), TH = THEMES[themeIdx];
+  if (cvs.width !== w) { cvs.width = w; cvs.height = h; } const c = cvs.getContext('2d'), TH = THEMES[PLAYER_THEME[it.by]];
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = TH.wood; c.fillRect(0, 0, w, h);
   c.setTransform(k, 0, 0, -k, RL * k, h - RL * k);
   c.fillStyle = TH.cushion; c.fillRect(-CU, -CU, L + 2 * CU, W + 2 * CU); c.fillStyle = TH.cloth; c.fillRect(0, 0, L, W);
@@ -95,7 +97,7 @@ function renderFooter() { const myTurn = !MT.winner && MT.turn === me;
   $('waitMsg').textContent = MT.winner != null ? `${MT.players[MT.winner].name} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${MT.players[MT.turn].name} 차례입니다. 지금 치는 샷(맨 아래)에 미리 한마디 남길 수 있어요.`; }
 function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter();
   $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(p.name)}</option>`).join(''); }
-function showChat(animateNew) { view = 'chat'; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
+function showChat(animateNew) { view = 'chat'; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
 
 /* ---------- 경기 만들기 ---------- */
 let setupMode = 'three';
@@ -108,7 +110,7 @@ $('startBtn').onclick = () => { const players = [0, 1, 2].map(i => ({ name: ($('
   resCache.clear(); shownCount = 0; me = 0; STORE.save(MT); showChat(); };
 
 /* ---------- 내 차례: 실험실 화면에서 한 샷 ---------- */
-function loadTable(layout) { if (mode !== MT.mode) setMode(MT.mode); params = matchParams(MT); R = params.R; st.edit = false;
+function loadTable(layout, by) { themeIdx = PLAYER_THEME[by ?? MT.turn]; if (mode !== MT.mode) setMode(MT.mode); params = matchParams(MT); R = params.R; st.edit = false;
   balls = layout.map((p, k) => BP.makeBall(IDS[MT.mode][k], p.x, p.y, params)); last = null; prev = null; before = null; aimAt(2); buildPos(); ui(); draw(); }
 function turnChip() { const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${MT.players[MT.winner].name} 승리` : `${p.name} 차례 · ${MT.scores[MT.turn]}/${p.target}점`; }
 function enterPlay() { if (MT.winner != null || MT.turn !== me) return; view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
@@ -138,10 +140,10 @@ $('app').appendChild($('rvPanel'));
 function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `${MT.players[it.by].name}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
   const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(MT.players[c.by].name)}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
   $('rvList').scrollTop = $('rvList').scrollHeight; }
-function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before);
+function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by);
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${MT.players[it.by].name} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
   rvRender(); resize(); startPlay(res); }
-$('rvReplay').onclick = () => { if (play || !rvItem) return; loadTable(rvItem.before); last = simItem(rvItem); startPlay(last); };
+$('rvReplay').onclick = () => { if (play || !rvItem) return; loadTable(rvItem.before, rvItem.by); last = simItem(rvItem); startPlay(last); };
 $('rvBack').onclick = () => { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); };
 $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim(); if (!t || !rvItem) return; const it = addComment(rvItem.id, t); if (it) rvItem = it; $('rvIn').value = ''; rvRender(); };
 

@@ -1,6 +1,6 @@
 <style>
 /* 샷 채팅창: 카톡 단체방처럼 샷 썸네일·글이 아래로 쌓임. 당구장 어두운 톤 + 놋쇠색 강조 (실험실과 같은 토큰) */
-body.match #modeSeg, body.match #menu button[data-t="place"], body.match #menu button[data-t="phys"], body.match #retry, body.match #total { display: none !important; }
+body.match #modeSeg, body.match #themeBtn, body.match #menu button[data-t="place"], body.match #menu button[data-t="phys"], body.match #retry, body.match #total { display: none !important; }
 #mTurn { font-weight: 700; color: var(--brass); border-color: var(--brass); }
 #mBack { font-weight: 700; }
 #chat { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; }
@@ -29,11 +29,9 @@ body.match #modeSeg, body.match #menu button[data-t="place"], body.match #menu b
 .shot .res { display: grid; gap: 4px; font-size: 12px; align-content: center; justify-items: start; min-width: 0; }
 .tagx { font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
 .tagx.wait { color: var(--brass); }
-/* 참가자 색: 1 파랑 · 2 분홍 · 3 올리브 (색약에서도 구분되게 검증한 3색) — 카드·썸네일 테두리·이름표·점수판 */
-.p0 { --pc: #3d8ef0; } .p1 { --pc: #e6559c; } .p2 { --pc: #8aa823; }
-.shot.pc { border: 2px solid var(--pc); }
-.shot.pc .thumb { border: 3px solid var(--pc); }
-.shot.pend.pc { border: 2px dashed var(--pc); }
+/* 참가자 = 다이 색: 1 파랑 · 2 초록 · 3 보라 (썸네일 당구대 색 자체로 구분, 이름표·점수판도 같은 색) */
+.p0 { --pc: #2f78d0; } .p1 { --pc: #2f8a44; } .p2 { --pc: #7a52b3; }
+.shot.pend.pc { border: 1px dashed var(--brass); }
 .pname { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 13px; color: #fff; background: var(--pc); border-radius: 999px; padding: 1px 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl.pcb { border-top: 3px solid var(--pc); }
 .pl .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pc); margin-right: 5px; }

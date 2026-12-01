@@ -278,7 +278,9 @@ body.match #modeSeg, body.match #themeBtn, body.match #menu button[data-t="place
 #setup h1 { margin: 0; font-size: 20px; }
 #setup label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 #setup input { background: #0f141b; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; font-size: 15px; min-width: 0; }
-#setup .prow { display: grid; grid-template-columns: 1fr 6.5rem; gap: 8px; }
+#setup .prow { display: grid; grid-template-columns: 1fr 6.5rem; gap: 8px; align-items: end; }
+#setup .fixn { display: grid; gap: 6px; font-size: 13px; color: var(--muted); justify-items: start; }
+#setup .fixn .pname { font-size: 16px; padding: 6px 14px; }
 #setup .seg3 button[aria-pressed="true"] { background: var(--brass); color: var(--ink); }
 #startBtn { font-size: 16px; font-weight: 700; padding: 12px; background: var(--brass); color: var(--ink); border: 0; border-radius: 10px; }
 /* 샷 보기(리플레이 + 댓글) */
@@ -313,10 +315,10 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
     <p class="trial">시험판입니다. 이 폰 안에서 세 사람을 번갈아 고르며 칩니다. 서버 연결은 다음 단계에서 붙입니다.</p>
     <div><span class="lbl" style="font-size:13px;color:var(--muted)">종목</span>
       <div class="seg3" id="sMode" style="display:flex;gap:6px;margin-top:4px"><button type="button" class="chip" data-m="three" aria-pressed="true">3쿠션</button><button type="button" class="chip" data-m="four" aria-pressed="false">4구</button></div></div>
-    <div class="prow"><label>참가자 1 (첫 차례)<input id="sN0" lang="ko" value="aaa" maxlength="10"></label><label>목표 점수<input id="sT0" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
-    <div class="prow"><label>참가자 2<input id="sN1" lang="ko" value="bbb" maxlength="10"></label><label>목표 점수<input id="sT1" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
-    <div class="prow"><label>참가자 3<input id="sN2" lang="ko" value="ccc" maxlength="10"></label><label>목표 점수<input id="sT2" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
-    <p class="trial">순서는 입력한 순서대로입니다 (퀴즈로 순서 정하기는 다음 단계). 3쿠션 점수: 바로 맞히면 1점, 쿠션 1~2번 먼저 2점, 빈쿠션 3점. 4구: 빨강 둘 = 1점, 노란 공 맞히면 −1점.</p>
+    <div class="prow"><div class="fixn"><span>참가자 1 (첫 차례)</span><b class="pname p0" id="sN0">이디렉</b></div><label>목표 점수<input id="sT0" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
+    <div class="prow"><div class="fixn"><span>참가자 2</span><b class="pname p1" id="sN1">박도령</b></div><label>목표 점수<input id="sT1" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
+    <div class="prow"><div class="fixn"><span>참가자 3</span><b class="pname p2" id="sN2">김피디</b></div><label>목표 점수<input id="sT2" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
+    <p class="trial">순서는 이디렉 → 박도령 → 김피디 (퀴즈로 순서 정하기는 다음 단계). 3쿠션 점수: 바로 맞히면 1점, 쿠션 1~2번 먼저 2점, 빈쿠션 3점. 4구: 빨강 둘 = 1점, 노란 공 맞히면 −1점.</p>
     <button type="button" id="startBtn">경기 시작</button>
     <button type="button" class="chip" id="setupCancel" hidden>취소</button>
   </div>
@@ -1343,6 +1345,8 @@ document.addEventListener('pointerdown', () => { if (st.sound) { const C = audio
    경기 기록 = 샷 '데이터'(배치 + 조준·힘·당점·스트로크·미스큐 난수). 엔진이 결정적이라 썸네일·리플레이는 각자 다시 계산해 그림.
    2단계에서 STORE만 구글 Apps Script 서버로 바꾸면 됨 (load/save/구독). */
 const MATCH_KEY = 'shotchat_v1';
+// 친구 셋 전용 게임: 참가자 이름 고정 (다이 색도 사람에 붙음 — 이디렉 파랑 · 박도령 초록 · 김피디 보라)
+const FRIENDS = ['이디렉', '박도령', '김피디'];
 // 참가자마다 자기 다이 색으로 침: 1번 파랑(다이색깔01) · 2번 초록(02) · 3번 보라(06). 썸네일·플레이·리플레이 모두 그 색
 const PLAYER_THEME = [0, 1, 5], userTheme = themeIdx;
 const IDS = { three: ['w', 'o', 'r'], four: ['w', 'y', 'r', 'r2'] };
@@ -1477,7 +1481,7 @@ let setupMode = 'three';
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 function showSetup() { view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
 $('newMatch').onclick = showSetup; $('setupCancel').onclick = () => showChat();
-$('startBtn').onclick = () => { const players = [0, 1, 2].map(i => ({ name: ($('sN' + i).value.trim() || ['aaa', 'bbb', 'ccc'][i]).slice(0, 10), target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
+$('startBtn').onclick = () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
   MT = { id: 'm' + nowT(), mode: setupMode, engine: APP_VERSION, created: nowT(), players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [] };
   MT.layout = startLayout(MT); MT.items.push({ id: 's0', kind: 'sys', t: nowT(), text: `${MT.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${players.map(p => `${p.name}(${p.target})`).join(' → ')} · 첫 차례 ${players[0].name}` });
   resCache.clear(); shownCount = 0; me = 0; STORE.save(MT); showChat(); };

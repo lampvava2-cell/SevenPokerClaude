@@ -3,6 +3,8 @@
    경기 기록 = 샷 '데이터'(배치 + 조준·힘·당점·스트로크·미스큐 난수). 엔진이 결정적이라 썸네일·리플레이는 각자 다시 계산해 그림.
    2단계에서 STORE만 구글 Apps Script 서버로 바꾸면 됨 (load/save/구독). */
 const MATCH_KEY = 'shotchat_v1';
+// 친구 셋 전용 게임: 참가자 이름 고정 (다이 색도 사람에 붙음 — 이디렉 파랑 · 박도령 초록 · 김피디 보라)
+const FRIENDS = ['이디렉', '박도령', '김피디'];
 // 참가자마다 자기 다이 색으로 침: 1번 파랑(다이색깔01) · 2번 초록(02) · 3번 보라(06). 썸네일·플레이·리플레이 모두 그 색
 const PLAYER_THEME = [0, 1, 5], userTheme = themeIdx;
 const IDS = { three: ['w', 'o', 'r'], four: ['w', 'y', 'r', 'r2'] };
@@ -137,7 +139,7 @@ let setupMode = 'three';
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 function showSetup() { view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
 $('newMatch').onclick = showSetup; $('setupCancel').onclick = () => showChat();
-$('startBtn').onclick = () => { const players = [0, 1, 2].map(i => ({ name: ($('sN' + i).value.trim() || ['aaa', 'bbb', 'ccc'][i]).slice(0, 10), target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
+$('startBtn').onclick = () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
   MT = { id: 'm' + nowT(), mode: setupMode, engine: APP_VERSION, created: nowT(), players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [] };
   MT.layout = startLayout(MT); MT.items.push({ id: 's0', kind: 'sys', t: nowT(), text: `${MT.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${players.map(p => `${p.name}(${p.target})`).join(' → ')} · 첫 차례 ${players[0].name}` });
   resCache.clear(); shownCount = 0; me = 0; STORE.save(MT); showChat(); };

@@ -1,5 +1,5 @@
 /* ===================== 2D 물리 실험실 ===================== */
-const APP_VERSION = 'v4.8';
+const APP_VERSION = 'v4.9';
 // 당구대 색 10세트: 천 / 쿠션(공 맞는 부분) / 나무 테두리 / 다이아몬드 포인트
 const THEMES = [
   { cloth: '#1f62b4', cushion: '#17508f', wood: '#4e321d', diamond: '#efe6d2' }, // 01 대회용 블루
@@ -574,6 +574,8 @@ function classify3(res) { const ev = res.events; let firstObj = null, tObj = 0, 
 function classify4(res) { const ev = res.events; let first = null, firstHit = null, cush = 0, reds = new Set();
   for (const e of ev) { if (e.type === 'cushion' && e.i === 0 && reds.size < 2) { cush++; if (!first) first = 'rail'; }
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!firstHit) firstHit = e; if (o !== 1) reds.add(o); } }
+  // 4구 쓰리쿠션 이상: 3쿠션과 같은 기준으로 구질(앞/뒤돌리기 등)을 붙임 — 제작자 라벨 003(4구 우라마시)
+  if (first === 'ball' && cush >= 3) { const n3 = classify3(res); if (!FLUKE_MSG.includes(n3[0])) return [n3[0], nm2('three'), ...n3.slice(1)]; }
   const main = first === 'rail' ? nm2('four_bank') : cush >= 3 ? nm2('three') : cush === 2 ? nm2('two') : cush === 1 ? nm2('one') : nm2('four_plain');
   return [main, ...extraNames(res, firstHit, 0)]; }
 // 아깝게 놓친 샷: 제1적구를 맞힌 뒤 제2적구와 가장 가까웠던 틈이 2cm 미만 (3쿠션은 그때까지 쿠션 3회 이상)

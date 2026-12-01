@@ -182,7 +182,10 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   else if (sum.kind !== 'ok') { MT.turn = (MT.turn + 1) % 3; if (MT.turn === 0) MT.inning++; MT.items.push({ id: id + 't', kind: 'sys', t: nowT(), text: `${pn(by)} 턴 끝 → ${pn(MT.turn)} 차례` }); }
   STORE.save(MT); turnChip(); renderTalk(); saveOpts();
   if (MT.winner != null || MT.turn !== me) { $('verdict').textContent += MT.winner != null ? ' · 경기 끝' : ` · ${pn(MT.turn)} 차례로 넘어감`;
-    { const te = $('turnEnd'); te.innerHTML = MT.winner != null ? `<b>목표 달성!</b><span>경기가 끝났습니다. 샷 채팅창으로 이동합니다</span>` : `<b>득점 실패 하셨슴다</b><span>다음 선수(${esc(pn(MT.turn))}) 턴으로 넘어갑니다</span>`; te.hidden = false; }
+    { const te = $('turnEnd'); te.innerHTML = MT.winner != null ? `<b>목표 달성!</b><span>경기가 끝났습니다. 샷 채팅창으로 이동합니다</span>` : `<b>득점 실패 하셨슴다</b><span>다음 선수(${esc(pn(MT.turn))}) 턴으로 넘어갑니다</span>`; te.hidden = false;
+      // 다이 좌상단 모서리에 붙임 (가운데의 샷 이름·아깝다 문구와 안 겹치게)
+      const a = new DOMPoint(0, 0).matrixTransform(M), b = new DOMPoint(L, W).matrixTransform(M); const tx = Math.min(a.x, b.x) / dpr, tw = Math.abs(b.x - a.x) / dpr, tbB = $('topbar').getBoundingClientRect().bottom - $('view').getBoundingClientRect().top;
+      te.style.left = (tx + 6) + 'px'; te.style.top = Math.max(Math.min(a.y, b.y) / dpr + 6, tbB + 6) + 'px'; te.style.maxWidth = (tw - 12) + 'px'; }
     setTimeout(() => { if (view === 'play' && !play) showChat(true); }, 2200); } }; // 실패·경기 끝: 결과를 잠깐 보여준 뒤 샷 채팅창으로 자동 이동
 // 상단 바: 채팅으로 돌아가기 + 차례 표시
 { const tb = $('topbar'), back = document.createElement('button'); back.type = 'button'; back.className = 'chip'; back.id = 'mBack'; back.textContent = '← 샷 채팅창';

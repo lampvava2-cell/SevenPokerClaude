@@ -36,6 +36,31 @@ h1 { margin: 0; font-size: 1.7rem; letter-spacing: -.01em; }
 .who a small { font-weight: 400; opacity: .85; font-size: .82rem; }
 .who a.mine { box-shadow: 0 0 0 2px var(--brass) inset; }
 .p0 { background: var(--p0); } .p1 { background: var(--p1); } .p2 { background: var(--p2); }
+.pin { display: grid; gap: 8px; padding-top: 4px; }
+.pin label { color: var(--mut); font-size: .88rem; }
+.pinrow { display: flex; gap: 8px; }
+.pin input { flex: 1; min-width: 0; background: #0f141b; color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: inherit; font-size: 1.3rem; letter-spacing: .4em; text-align: center; }
+.pin button, .chg { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 0 18px; background: var(--brass); color: var(--ink); cursor: pointer; }
+.err { color: #e2675b; margin: 0; font-size: .88rem; }
+.games { display: grid; gap: 10px; padding: 0 16px 16px; }
+.games[hidden], .pin[hidden], .err[hidden] { display: none; }
+.ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ghead h2 { margin: 0; font-size: 1rem; }
+.chg { padding: 6px 12px; font-size: .82rem; background: transparent; color: var(--mut); border: 1px solid var(--line); }
+.me { margin: 0; font-size: .88rem; color: var(--mut); }
+.me b { color: #fff; border-radius: 999px; padding: 1px 9px; }
+.glist { display: grid; gap: 8px; }
+.muted { color: var(--mut); font-size: .88rem; margin: 0; }
+.g { display: grid; gap: 4px; padding: 12px 14px; border-radius: 10px; background: #0f141b; border: 1px solid var(--line); color: var(--fg); text-decoration: none; }
+.g:hover, .g:focus-visible { border-color: var(--brass); outline: none; }
+.g .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.g .nm { font-weight: 700; font-size: 1.02rem; overflow-wrap: anywhere; }
+.g .md { font-size: .78rem; color: var(--ink); background: var(--brass); border-radius: 999px; padding: 0 8px; font-weight: 700; white-space: nowrap; }
+.g .meta { font-size: .8rem; color: var(--mut); }
+.g .sc { font-size: .86rem; font-variant-numeric: tabular-nums; }
+.g .st { font-size: .84rem; font-weight: 700; color: var(--brass); }
+.g.done { opacity: .72; } .g.done .st { color: var(--mut); }
+.newg { display: block; text-align: center; padding: 12px; border-radius: 10px; border: 1px dashed var(--brass); color: var(--brass); text-decoration: none; font-weight: 700; }
 .soon { padding: 0 16px 16px; color: var(--mut); font-size: .88rem; }
 .soon[hidden] { display: none; }
 footer { color: var(--mut); font-size: .78rem; text-align: center; padding-top: 8px; }
@@ -53,13 +78,22 @@ footer { color: var(--mut); font-size: .78rem; text-align: center; padding-top: 
   </header>
   <nav class="menu" aria-label="메인 메뉴">
     <div class="item"><a href="practice.html"><span class="no">1</span><span><span class="t">혼자 연습하기</span><span class="d">3쿠션 · 4구 자유 연습</span></span><span class="arr">›</span></a></div>
-    <div class="item" id="multi"><button type="button" aria-expanded="false" aria-controls="whoList"><span class="no">2</span><span><span class="t">멀티플레이</span><span class="d">내 이름을 눌러 입장 — 잘못 골랐으면 여기서 다시 누르면 됨</span></span><span class="arr">›</span></button>
+    <div class="item" id="multi"><button type="button" aria-expanded="false" aria-controls="whoList"><span class="no">2</span><span><span class="t">멀티플레이</span><span class="d">내 이름 고르고 → 진행 중인 경기 골라 입장</span></span><span class="arr">›</span></button>
       <div class="who" id="whoList" hidden>
-        <p>나는…</p>
+        <p id="whoQ">나는…</p>
         <a class="p0" data-i="0" href="#">1이디렉 <small>파랑 다이</small></a>
         <a class="p1" data-i="1" href="#">2박도령 <small>초록 다이</small></a>
         <a class="p2" data-i="2" href="#">3김피디 <small>보라 다이</small></a>
-      </div></div>
+        <form class="pin" id="pinBox" hidden autocomplete="off"><label for="pinIn">3김피디 본인 확인 — 비밀번호 4자리</label>
+          <div class="pinrow"><input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-describedby="pinErr"><button type="submit">확인</button></div>
+          <p class="err" id="pinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
+      </div>
+      <section class="games" id="games" hidden aria-labelledby="gTitle">
+        <div class="ghead"><h2 id="gTitle">진행 중인 경기</h2><button type="button" class="chg" id="chgWho">사람 바꾸기</button></div>
+        <p class="me" id="meLine"></p>
+        <div id="gList" class="glist"><p class="muted">경기 목록을 불러오는 중…</p></div>
+        <a class="newg" id="newGame" href="#">+ 새 경기 만들기</a>
+      </section></div>
     <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="no">3</span><span><span class="t">옵션</span><span class="d">준비 중</span></span><span class="arr">›</span></button>
       <div class="soon" id="optBox" hidden>옵션에 넣을 항목은 정해지면 추가합니다.</div></div>
   </nav>
@@ -68,11 +102,36 @@ footer { color: var(--mut); font-size: .78rem; text-align: center; padding-top: 
 <script>
 // 멀티플레이 서버(구글 Apps Script 웹앱) 주소
 const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';
-let mine = null; try { mine = localStorage.getItem('shotchat_main_who'); } catch (e) {}
-document.querySelectorAll('.who a').forEach(a => { const i = a.dataset.i; a.href = MULTI_URL + '?who=' + i; if (i === mine) a.classList.add('mine');
-  a.addEventListener('click', () => { try { localStorage.setItem('shotchat_main_who', i); } catch (e) {} }); });
-const toggle = id => { const it = document.getElementById(id), b = it.querySelector('button'), box = it.querySelector('[hidden], .who, .soon'), open = !it.classList.contains('open');
-  it.classList.toggle('open', open); b.setAttribute('aria-expanded', open); it.querySelector(b.getAttribute('aria-controls') ? '#' + b.getAttribute('aria-controls') : '').hidden = !open; };
+const NAMES = ['1이디렉', '2박도령', '3김피디'], PIN_HASH = { 2: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };
+const $ = id => document.getElementById(id);
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+let who = null, key = '';
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const day = t => { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+const enterUrl = extra => MULTI_URL + '?who=' + who + (who === 2 ? '&k=' + key : '') + extra;
+// 사람 고르기 → (3김피디는 비밀번호) → 경기 목록
+document.querySelectorAll('.who a').forEach(a => { const i = +a.dataset.i; if (String(i) === store.get('shotchat_main_who')) a.classList.add('mine');
+  a.addEventListener('click', e => { e.preventDefault(); if (PIN_HASH[i]) { $('pinBox').hidden = false; $('pinErr').hidden = true; $('pinIn').value = ''; $('pinIn').focus(); return; } choose(i, ''); }); });
+$('pinBox').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('pinIn').value.trim());
+  if (h === PIN_HASH[2]) choose(2, h); else { $('pinErr').hidden = false; $('pinIn').value = ''; $('pinIn').focus(); } });
+function choose(i, k) { who = i; key = k; store.set('shotchat_main_who', String(i)); if (k) store.set('shotchat_main_k', k);
+  document.querySelectorAll('.who a').forEach(a => a.classList.toggle('mine', +a.dataset.i === i));
+  $('whoList').hidden = true; $('games').hidden = false; $('meLine').innerHTML = `나: <b class="p${i}">${NAMES[i]}</b>`; $('newGame').href = enterUrl('&new=1'); loadGames(); }
+$('chgWho').onclick = () => { $('games').hidden = true; $('whoList').hidden = false; $('pinBox').hidden = true; };
+async function loadGames() { const box = $('gList'); box.innerHTML = '<p class="muted">경기 목록을 불러오는 중…</p>';
+  try { const r = await (await fetch(MULTI_URL + '?op=list')).json(), ms = r.matches || [];
+    if (!ms.length) { box.innerHTML = '<p class="muted">아직 만든 경기가 없습니다. 아래 "새 경기 만들기"로 시작하세요.</p>'; return; }
+    box.innerHTML = ms.map(m => { const done = m.winner != null, mode = m.mode === 'four' ? '4구' : '3쿠션';
+      const sc = m.players.map((p, i) => `${i + 1}${esc(p.name)} ${m.scores[i]}/${p.target}`).join(' · ');
+      const stt = done ? `🏆 ${m.winner + 1}${esc(m.players[m.winner].name)} 승리 · 경기 끝` : `진행 중 · ${m.turn + 1}${esc(m.players[m.turn].name)} 차례${m.turn === who ? ' (내 차례!)' : ''}`;
+      return `<a class="g${done ? ' done' : ''}" href="${enterUrl('&m=' + encodeURIComponent(m.id))}"><span class="top"><span class="nm">${esc(m.name || mode + ' 경기')}</span><span class="md">${mode}</span></span>
+        <span class="meta">개시 ${day(m.created)} · 샷 ${m.shots}개 · 마지막 활동 ${ago(m.lastT)}</span><span class="sc">${sc}</span><span class="st">${stt}</span></a>`; }).join('');
+  } catch (e) { box.innerHTML = '<p class="err">경기 목록을 불러오지 못했습니다. 인터넷 연결을 확인하고 멀티플레이를 다시 눌러 주세요.</p>'; } }
+const toggle = id => { const it = document.getElementById(id), b = it.querySelector('button'), open = !it.classList.contains('open');
+  it.classList.toggle('open', open); b.setAttribute('aria-expanded', open); $(b.getAttribute('aria-controls')).hidden = !open;
+  if (id === 'multi') { $('games').hidden = true; if (open && who != null) { $('whoList').hidden = true; $('games').hidden = false; loadGames(); } } };
 document.querySelector('#multi > button').onclick = () => toggle('multi');
 document.querySelector('#opt > button').onclick = () => toggle('opt');
 </script>

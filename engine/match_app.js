@@ -25,7 +25,7 @@ function simItem(it) { if (resCache.has(it.id)) return resCache.get(it.id);
   const res = BP.simulate(P, bs, it.shot); res.shot = it.shot; res.mode = MT.mode; res.before = it.before; resCache.set(it.id, res); return res; }
 
 /* ---------- 썸네일: 당구대 + 공 궤적 + 멈춘 자리 ---------- */
-function drawThumb(cvs, it, prog = 1) { const res = simItem(it), r = cvs.getBoundingClientRect(), dp = window.devicePixelRatio || 1;
+function drawThumb(cvs, it, prog = 1, bold = false) { const res = simItem(it), r = cvs.getBoundingClientRect(), dp = window.devicePixelRatio || 1;
   const w = Math.max(200, Math.round((r.width || 320) * dp)), RL = 0.125, CU = 0.045, k = w / (L + 2 * RL), h = Math.round((W + 2 * RL) * k);
   if (cvs.width !== w) { cvs.width = w; cvs.height = h; } const c = cvs.getContext('2d'), TH = THEMES[themeIdx];
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = TH.wood; c.fillRect(0, 0, w, h);
@@ -34,11 +34,14 @@ function drawThumb(cvs, it, prog = 1) { const res = simItem(it), r = cvs.getBoun
   c.fillStyle = TH.diamond; for (let i = 0; i <= 8; i++) [-(CU + (RL - CU) / 2), W + CU + (RL - CU) / 2].forEach(y => { c.beginPath(); c.arc(i * DL, y, 0.012, 0, 7); c.fill(); });
   for (let j = 0; j <= 4; j++) [-(CU + (RL - CU) / 2), L + CU + (RL - CU) / 2].forEach(x => { c.beginPath(); c.arc(x, j * DW, 0.012, 0, 7); c.fill(); });
   const f = res.frames, n = Math.max(1, Math.floor((f.length - 1) * prog)), nb = f[0].length / 8, md = MODES[MT.mode], Rr = matchParams(MT).R;
-  for (let b = 0; b < nb; b++) { c.strokeStyle = `rgba(${md.path[b]},${b ? .75 : .9})`; c.lineWidth = b ? 0.008 : 0.01; c.beginPath(); c.moveTo(f[0][b * 8], f[0][b * 8 + 1]);
+  for (let b = 0; b < nb; b++) { c.strokeStyle = `rgba(${md.path[b]},${bold ? 1 : b ? .75 : .9})`; c.lineWidth = bold ? (b ? 0.016 : 0.02) : b ? 0.008 : 0.01; c.beginPath(); c.moveTo(f[0][b * 8], f[0][b * 8 + 1]);
     let moved = false; for (let i = 1; i <= n; i++) { if (f[i][b * 8 + 7] > 1.5) break; c.lineTo(f[i][b * 8], f[i][b * 8 + 1]); moved = moved || Math.abs(f[i][b * 8] - f[0][b * 8]) > 1e-4; } if (moved) c.stroke(); }
   c.lineWidth = 0.006; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(f[0][0], f[0][1], Rr * 1.15, 0, 7); c.stroke(); // 수구 출발 자리
   const fn = f[n]; for (let b = 0; b < nb; b++) { if (fn[b * 8 + 7] > 1.5) continue; const g = c.createRadialGradient(fn[b * 8] - Rr * .4, fn[b * 8 + 1] + Rr * .4, Rr * .1, fn[b * 8], fn[b * 8 + 1], Rr * 1.3);
     g.addColorStop(0, md.colors[b][0]); g.addColorStop(1, md.colors[b][1]); c.fillStyle = g; c.beginPath(); c.arc(fn[b * 8], fn[b * 8 + 1], Rr * 1.3, 0, 7); c.fill(); } }
+// 썸네일 안에서 바로 리플레이: 실제 진행 시간의 1.5배속, 궤적은 굵고 진하게
+function replayThumb(cvs, it) { const res = simItem(it), tok = (cvs._tok = (cvs._tok || 0) + 1), t0 = performance.now(), dur = Math.max(1.2, res.duration / 1.5) * 1000;
+  const step = now => { if (cvs._tok !== tok) return; const u = Math.min(1, (now - t0) / dur); drawThumb(cvs, it, u, true); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 function animateThumb(cvs, it) { const t0 = performance.now(), dur = 1400;
   const step = now => { const u = Math.min(1, (now - t0) / dur); drawThumb(cvs, it, 1 - Math.pow(1 - u, 2)); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 
@@ -65,11 +68,13 @@ function itemNode(it) { const d = document.createElement('div');
   const who = `<span class="who">${esc(MT.players[it.by].name)} · ${hhmm(it.t)}</span>`;
   if (it.kind === 'text') { d.innerHTML = who + `<div class="bub">${esc(it.text)}</div>`; return d; }
   const s = it.sum, cms = it.comments || [], open = expanded.has(it.id), shown = open ? cms : cms.slice(-3);
-  d.innerHTML = who + `<div class="shot"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 눌러서 리플레이"><canvas></canvas></button>
+  d.innerHTML = who + `<div class="shot"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
     <div class="res"><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}${cms.length > 3 && !open ? `<button type="button" class="more">댓글 ${cms.length}개 모두 보기</button>` : ''}</div>` : ''}
     <form class="rep" autocomplete="off"><input maxlength="120" placeholder="이 샷에 한마디" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
-  d.querySelector('.thumb').onclick = () => openShot(it);
+  // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
+  { const tb = d.querySelector('.thumb'); let tm = 0; tb.onclick = () => { if (tm) { clearTimeout(tm); tm = 0; openShot(it); return; }
+      tm = setTimeout(() => { tm = 0; replayThumb(tb.querySelector('canvas'), it); }, 280); }; tb.ondblclick = e => e.preventDefault(); }
   const mb = d.querySelector('.more'); if (mb) mb.onclick = () => { expanded.add(it.id); renderChat(); };
   d.querySelector('.rep').onsubmit = e => { e.preventDefault(); const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return; addComment(it.id, t); };
   return d; }

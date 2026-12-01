@@ -1,0 +1,142 @@
+
+/* ===================== 샷 채팅창 (멀티플레이 1단계 시험판: 서버 없이 이 기기 안에 저장) =====================
+   경기 기록 = 샷 '데이터'(배치 + 조준·힘·당점·스트로크·미스큐 난수). 엔진이 결정적이라 썸네일·리플레이는 각자 다시 계산해 그림.
+   2단계에서 STORE만 구글 Apps Script 서버로 바꾸면 됨 (load/save/구독). */
+const MATCH_KEY = 'shotchat_v1';
+const IDS = { three: ['w', 'o', 'r'], four: ['w', 'y', 'r', 'r2'] };
+const STORE = {
+  load() { try { return JSON.parse(localStorage.getItem(MATCH_KEY) || 'null'); } catch (e) { return null; } },
+  save(m) { try { localStorage.setItem(MATCH_KEY, JSON.stringify(m)); } catch (e) {} },
+  // 다른 사람이 올린 샷·글을 바로 받아보기 (지금은 같은 기기의 다른 탭, 2단계에선 서버 폴링)
+  subscribe(fn) { window.addEventListener('storage', e => { if (e.key === MATCH_KEY) fn(); }); } };
+let MT = null, me = 0, view = 'chat', rvItem = null;
+const resCache = new Map();
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nowT = () => Date.now();
+const hhmm = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const matchParams = m => Object.assign({}, D, BALL[m.mode]);
+function layoutOf(bs) { return bs.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) })); }
+function startLayout(m) { const P = matchParams(m);
+  if (m.mode === 'four') return [[2 * DL, 1.5 * DW], [7 * DL, 2 * DW], [6 * DL, 2 * DW], [2 * DL, 2 * DW]].map(([x, y]) => ({ x, y }));
+  return [{ x: L / 4, y: W / 2 - 0.1524 }, { x: L / 4, y: W / 2 }, { x: L * 3 / 4, y: W / 2 }]; }
+function simItem(it) { if (resCache.has(it.id)) return resCache.get(it.id);
+  const P = matchParams(MT), bs = it.before.map((p, k) => BP.makeBall(IDS[MT.mode][k], p.x, p.y, P));
+  const res = BP.simulate(P, bs, it.shot); res.shot = it.shot; res.mode = MT.mode; res.before = it.before; resCache.set(it.id, res); return res; }
+
+/* ---------- 썸네일: 당구대 + 공 궤적 + 멈춘 자리 ---------- */
+function drawThumb(cvs, it, prog = 1) { const res = simItem(it), r = cvs.getBoundingClientRect(), dp = window.devicePixelRatio || 1;
+  const w = Math.max(200, Math.round((r.width || 320) * dp)), RL = 0.125, CU = 0.045, k = w / (L + 2 * RL), h = Math.round((W + 2 * RL) * k);
+  if (cvs.width !== w) { cvs.width = w; cvs.height = h; } const c = cvs.getContext('2d'), TH = THEMES[themeIdx];
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = TH.wood; c.fillRect(0, 0, w, h);
+  c.setTransform(k, 0, 0, -k, RL * k, h - RL * k);
+  c.fillStyle = TH.cushion; c.fillRect(-CU, -CU, L + 2 * CU, W + 2 * CU); c.fillStyle = TH.cloth; c.fillRect(0, 0, L, W);
+  c.fillStyle = TH.diamond; for (let i = 0; i <= 8; i++) [-(CU + (RL - CU) / 2), W + CU + (RL - CU) / 2].forEach(y => { c.beginPath(); c.arc(i * DL, y, 0.012, 0, 7); c.fill(); });
+  for (let j = 0; j <= 4; j++) [-(CU + (RL - CU) / 2), L + CU + (RL - CU) / 2].forEach(x => { c.beginPath(); c.arc(x, j * DW, 0.012, 0, 7); c.fill(); });
+  const f = res.frames, n = Math.max(1, Math.floor((f.length - 1) * prog)), nb = f[0].length / 8, md = MODES[MT.mode], Rr = matchParams(MT).R;
+  for (let b = 0; b < nb; b++) { c.strokeStyle = `rgba(${md.path[b]},${b ? .75 : .9})`; c.lineWidth = b ? 0.008 : 0.01; c.beginPath(); c.moveTo(f[0][b * 8], f[0][b * 8 + 1]);
+    let moved = false; for (let i = 1; i <= n; i++) { if (f[i][b * 8 + 7] > 1.5) break; c.lineTo(f[i][b * 8], f[i][b * 8 + 1]); moved = moved || Math.abs(f[i][b * 8] - f[0][b * 8]) > 1e-4; } if (moved) c.stroke(); }
+  c.lineWidth = 0.006; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(f[0][0], f[0][1], Rr * 1.15, 0, 7); c.stroke(); // 수구 출발 자리
+  const fn = f[n]; for (let b = 0; b < nb; b++) { if (fn[b * 8 + 7] > 1.5) continue; const g = c.createRadialGradient(fn[b * 8] - Rr * .4, fn[b * 8 + 1] + Rr * .4, Rr * .1, fn[b * 8], fn[b * 8 + 1], Rr * 1.3);
+    g.addColorStop(0, md.colors[b][0]); g.addColorStop(1, md.colors[b][1]); c.fillStyle = g; c.beginPath(); c.arc(fn[b * 8], fn[b * 8 + 1], Rr * 1.3, 0, 7); c.fill(); } }
+function animateThumb(cvs, it) { const t0 = performance.now(), dur = 1400;
+  const step = now => { const u = Math.min(1, (now - t0) / dur); drawThumb(cvs, it, 1 - Math.pow(1 - u, 2)); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+
+/* ---------- 규칙: 한 샷의 결과 → 점수·턴 ---------- */
+function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable');
+  if (MT.mode === 'four') { const j = judge4(res);
+    if (j.foul) return { kind: 'foul', pts: -1, tag: '파울 −1', name: '노란 공 맞힘' };
+    if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
+    if (j.ok) { const n = classify4(res); return { kind: 'ok', pts: 1, tag: '득점 +1', name: n[0] }; }
+    return { kind: 'no', pts: 0, tag: '실패', name: j.n === 1 ? '빨강 하나만' : '빨강 못 맞힘' }; }
+  if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
+  const j = judge(res);
+  if (j.ok) { const n = classify3(res), p = points3(res); return { kind: 'ok', pts: p, tag: `득점 +${p}`, name: n[0] }; }
+  return { kind: 'no', pts: 0, tag: '실패', name: j.hit.length === 0 ? '적구 못 맞힘' : j.hit.length === 1 ? '제2적구 미스' : `쿠션 ${j.at2}회` }; }
+
+/* ---------- 샷 채팅창 그리기 ---------- */
+function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div class="pl${i === MT.turn && !MT.winner ? ' turn' : ''}"><b>${esc(p.name)}${i === me ? ' (나)' : ''}</b>
+  <span>${MT.scores[i]}<small> / ${p.target}</small></span><div class="bar"><i style="width:${Math.min(100, MT.scores[i] / p.target * 100)}%"></i></div>
+  <small>${MT.winner === i ? '🏆 승리' : i === MT.turn && !MT.winner ? '치는 중' : '대기'}</small></div>`).join('');
+  $('cTitle').textContent = `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
+function itemNode(it) { const d = document.createElement('div');
+  if (it.kind === 'sys') { d.className = 'sys' + (it.win ? ' win' : ''); d.textContent = it.text; return d; }
+  const mine = it.by === me; d.className = 'msg' + (mine ? ' me' : '');
+  const who = `<span class="who">${esc(MT.players[it.by].name)} · ${hhmm(it.t)}</span>`;
+  if (it.kind === 'text') { d.innerHTML = who + `<div class="bub">${esc(it.text)}</div>`; return d; }
+  const s = it.sum, cms = it.comments || [];
+  d.innerHTML = who + `<button type="button" class="shot" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 눌러서 리플레이"><canvas></canvas>
+    <div class="res"><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div>
+    ${cms.length ? `<div class="cm">${cms.slice(-3).map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}${cms.length > 3 ? `<div>댓글 ${cms.length}개 모두 보기</div>` : ''}</div>` : ''}</button>`;
+  d.querySelector('.shot').onclick = () => openShot(it);
+  return d; }
+const thumbObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const cv = e.target; thumbObs.unobserve(cv);
+  const it = MT.items.find(x => x.id === cv.dataset.id); if (!it) return; if (cv.dataset.anim) animateThumb(cv, it); else drawThumb(cv, it); }), { root: null, rootMargin: '200px' });
+let shownCount = 0;
+function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  feed.innerHTML = ''; MT.items.forEach((it, i) => { const n = itemNode(it); feed.appendChild(n); const cv = n.querySelector('canvas');
+    if (cv) { cv.dataset.id = it.id; if (animateNew && i >= shownCount) cv.dataset.anim = '1'; thumbObs.observe(cv); } });
+  shownCount = MT.items.length; if (atBottom || animateNew) feed.scrollTop = feed.scrollHeight; }
+function renderFooter() { const myTurn = !MT.winner && MT.turn === me;
+  $('goPlay').hidden = !myTurn; $('waitMsg').hidden = myTurn;
+  $('waitMsg').textContent = MT.winner != null ? `${MT.players[MT.winner].name} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${MT.players[MT.turn].name} 차례입니다. 기다리는 동안 샷을 눌러 다시 보고 한마디 남겨 보세요.`; }
+function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter();
+  $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(p.name)}</option>`).join(''); }
+function showChat(animateNew) { view = 'chat'; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
+
+/* ---------- 경기 만들기 ---------- */
+let setupMode = 'three';
+document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+function showSetup() { view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
+$('newMatch').onclick = showSetup; $('setupCancel').onclick = () => showChat();
+$('startBtn').onclick = () => { const players = [0, 1, 2].map(i => ({ name: ($('sN' + i).value.trim() || ['aaa', 'bbb', 'ccc'][i]).slice(0, 10), target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
+  MT = { id: 'm' + nowT(), mode: setupMode, engine: APP_VERSION, created: nowT(), players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [] };
+  MT.layout = startLayout(MT); MT.items.push({ id: 's0', kind: 'sys', t: nowT(), text: `${MT.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${players.map(p => `${p.name}(${p.target})`).join(' → ')} · 첫 차례 ${players[0].name}` });
+  resCache.clear(); shownCount = 0; me = 0; STORE.save(MT); showChat(); };
+
+/* ---------- 내 차례: 실험실 화면에서 한 샷 ---------- */
+function loadTable(layout) { if (mode !== MT.mode) setMode(MT.mode); params = matchParams(MT); R = params.R; st.edit = false;
+  balls = layout.map((p, k) => BP.makeBall(IDS[MT.mode][k], p.x, p.y, params)); last = null; prev = null; before = null; aimAt(2); buildPos(); ui(); draw(); }
+function turnChip() { const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${MT.players[MT.winner].name} 승리` : `${p.name} 차례 · ${MT.scores[MT.turn]}/${p.target}점`; }
+function enterPlay() { if (MT.winner != null || MT.turn !== me) return; view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
+  loadTable(MT.layout); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); }
+$('goPlay').onclick = enterPlay;
+window.canShoot = () => view === 'play' && MT && MT.winner == null && MT.turn === me;
+window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
+  const sum = scoreShot(res), by = MT.turn, id = 'x' + nowT() + Math.random().toString(36).slice(2, 6);
+  const it = { id, kind: 'shot', by, t: nowT(), inning: MT.inning, before: res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) })), shot: res.shot, sum, comments: [] };
+  resCache.set(id, Object.assign(res, { before: it.before })); MT.items.push(it);
+  MT.scores[by] = Math.max(0, MT.scores[by] + sum.pts); MT.layout = layoutOf(balls);
+  if (MT.scores[by] >= MT.players[by].target) { MT.winner = by; MT.items.push({ id: id + 'w', kind: 'sys', win: true, t: nowT(), text: `🏆 ${MT.players[by].name} 목표 ${MT.players[by].target}점 달성 — 승리! (마무리 세션은 다음 단계에서)` }); }
+  else if (sum.kind !== 'ok') { MT.turn = (MT.turn + 1) % 3; if (MT.turn === 0) MT.inning++; MT.items.push({ id: id + 't', kind: 'sys', t: nowT(), text: `${MT.players[by].name} 턴 끝 → ${MT.players[MT.turn].name} 차례` }); }
+  STORE.save(MT); turnChip();
+  if (MT.winner != null || MT.turn !== me) { $('verdict').textContent += MT.winner != null ? ' · 경기 끝' : ` · ${MT.players[MT.turn].name} 차례로 넘어감`; } };
+// 상단 바: 채팅으로 돌아가기 + 차례 표시
+{ const tb = $('topbar'), back = document.createElement('button'); back.type = 'button'; back.className = 'chip'; back.id = 'mBack'; back.textContent = '← 샷 채팅창';
+  const tc = document.createElement('span'); tc.className = 'chip'; tc.id = 'mTurn'; back.hidden = tc.hidden = true; tb.prepend(tc); tb.prepend(back);
+  back.onclick = () => { if (play) return; showChat(true); }; }
+const syncTopbar = () => { const on = view === 'play' || view === 'rv'; $('mBack').hidden = !on; $('mTurn').hidden = view !== 'play'; };
+
+/* ---------- 샷 보기: 리플레이 + 댓글 ---------- */
+$('app').appendChild($('rvPanel'));
+function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `${MT.players[it.by].name}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
+  const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(MT.players[c.by].name)}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
+  $('rvList').scrollTop = $('rvList').scrollHeight; }
+function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before);
+  const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${MT.players[it.by].name} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
+  rvRender(); resize(); startPlay(res); }
+$('rvReplay').onclick = () => { if (play || !rvItem) return; loadTable(rvItem.before); last = simItem(rvItem); startPlay(last); };
+$('rvBack').onclick = () => { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); };
+$('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim(); if (!t || !rvItem) return; MT = STORE.load() || MT;
+  const it = MT.items.find(x => x.id === rvItem.id); if (!it) return; (it.comments = it.comments || []).push({ by: me, text: t.slice(0, 120), t: nowT() }); rvItem = it; STORE.save(MT); $('rvIn').value = ''; rvRender(); };
+
+/* ---------- 글 보내기 / 보는 사람 바꾸기(시험판) / 실시간 반영 ---------- */
+$('sendForm').onsubmit = e => { e.preventDefault(); const t = $('sendIn').value.trim(); if (!t) return; MT = STORE.load() || MT;
+  MT.items.push({ id: 'c' + nowT(), kind: 'text', by: me, t: nowT(), text: t.slice(0, 200) }); STORE.save(MT); $('sendIn').value = ''; renderChat(); $('feed').scrollTop = $('feed').scrollHeight; };
+$('meSel').onchange = e => { me = +e.target.value; try { localStorage.setItem(MATCH_KEY + '_me', me); } catch (er) {} renderChat(); };
+STORE.subscribe(() => { const m = STORE.load(); if (!m) return; const grew = !MT || m.items.length > MT.items.length; MT = m; if (view === 'chat') renderChat(grew); else if (view === 'rv' && rvItem) { rvItem = MT.items.find(x => x.id === rvItem.id) || rvItem; rvRender(); } });
+const _ui = ui; setInterval(syncTopbar, 300);
+
+/* ---------- 시작 ---------- */
+try { me = Math.min(2, Math.max(0, +localStorage.getItem(MATCH_KEY + '_me') || 0)); } catch (e) {}
+MT = STORE.load(); if (MT && MT.engine !== APP_VERSION) MT.engineNote = true;
+if (MT) showChat(); else showSetup();

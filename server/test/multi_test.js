@@ -32,7 +32,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const sa = await sig(A), sb = await sig(B), sc = await sig(C);
   R.push(['세 폰 같은 상태', sa === sb && sb === sc, JSON.parse(sa).c]);
   R.push(['A 배지', await A.evaluate(() => $('netBadge').textContent)]);
-  R.push(['시트 줄 수', Object.values(gas.sheets)[0].getSheets()[0].rows.length - 1]);
+  R.push(['시트 탭', Object.values(gas.sheets)[0].getSheets().map(x => x.name + ':' + (x.rows.length - 1))]);
+  R.push(['목록(op=list)', JSON.parse(gas.doGet({ parameter: { op: 'list' } }).text).matches.map(m => [m.name, m.scores.join('-'), m.turn, m.shots])]);
   // 재계산 일치: 각 폰에서 샷을 다시 계산한 최종 배치 = 기록된 after
   R.push(['재계산 일치', await C.evaluate(() => MT.shots.map(it => { resCache.delete(it.id); const r = simItem(it), nx = MT.shots[it.k + 1]; const tgt = nx ? nx.before : MT.layout; return Math.max(...r.balls.map((bb, j) => bb.off ? 0 : Math.hypot(bb.x - tgt[j].x, bb.y - tgt[j].y))).toFixed(5); }))]);
   console.log(JSON.stringify(R, null, 1)); console.log('errors', errs); await b.close(); })();

@@ -18,30 +18,33 @@ const BACKEND = (window.google && google.script && google.script.run) ? {
   call: req => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(req)) } : {
   kind: 'local', poll: 1000,
   call: req => new Promise(ok => { let S; try { S = JSON.parse(localStorage.getItem(LOCAL_SRV) || 'null'); } catch (e) {}
-    S = S || { last: 0, cur: null, start: 1, shots: 0, rows: [] }; ok(srvHandle(S, req, () => { try { localStorage.setItem(LOCAL_SRV, JSON.stringify(S)); } catch (e) {} })); }) };
-// 서버 규칙 (Apps Script Code.gs의 api()와 똑같은 동작)
+    S = S || { matches: {} }; ok(srvHandle(S, req, () => { try { localStorage.setItem(LOCAL_SRV, JSON.stringify(S)); } catch (e) {} })); }) };
+// 서버 규칙 (Apps Script Code.gs의 api()와 똑같은 동작): 경기 여러 개, 경기마다 이벤트 줄
 function srvHandle(S, req, save) {
-  if (req.op === 'sync') { const from = req.mid === S.cur ? req.since : S.start - 1;
-    return { mid: S.cur, last: S.last, reset: req.mid !== S.cur, events: S.rows.filter(r => r.seq > from && r.seq >= S.start) }; }
-  if (req.op === 'post') { const d = req.d;
-    if (req.type !== 'match' && d.mid !== S.cur) return { ok: false, reason: 'old-match' };
-    if (req.type === 'shot' && d.k !== S.shots) return { ok: false, reason: 'stale' };
-    if (S.rows.some(r => r.seq >= S.start && r.d.id === d.id)) return { ok: true, dup: true };
-    const seq = ++S.last; S.rows.push({ seq, type: req.type, d });
-    if (req.type === 'match') { S.cur = d.id; S.start = seq; S.shots = 0; } if (req.type === 'shot') S.shots++;
-    save(); return { ok: true, seq }; }
+  if (req.op === 'list') return { matches: Object.values(S.matches).map(x => Object.assign({}, x.m, { last: undefined })).sort((a, b) => (b.lastT || 0) - (a.lastT || 0)) };
+  if (req.op === 'sync') { const x = S.matches[req.mid]; if (!x) return { ok: false, reason: 'no-match' };
+    return { mid: req.mid, last: x.m.last, events: x.rows.filter(r => r.seq > (req.since || 0)) }; }
+  if (req.op === 'post') { const d = req.d, type = req.type; let x;
+    if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0 }, rows: [] }; }
+    else { x = S.matches[d.mid]; if (!x) return { ok: false, reason: 'no-match' }; }
+    if (x.rows.some(r => r.d.id === d.id) && type !== 'match') return { ok: true, dup: true };
+    if (type === 'shot') { const m = x.m; if (d.k !== m.shots || m.winner != null) return { ok: false, reason: 'stale' };
+      m.scores[d.by] = Math.max(0, m.scores[d.by] + (d.sum.pts || 0)); m.shots++;
+      if (m.scores[d.by] >= m.players[d.by].target) m.winner = d.by; else if (d.sum.kind !== 'ok') m.turn = (m.turn + 1) % 3; }
+    const seq = ++x.m.last; x.rows.push({ seq, type, d }); x.m.lastT = d.t; save(); return { ok: true, seq }; }
   return { ok: false, reason: 'op' }; }
 const NET = { events: [], outbox: [], mid: null, last: 0, busy: false, online: true, onChange: null,
-  async sync() { if (this.busy) return; this.busy = true;
-    try { const r = await BACKEND.call({ op: 'sync', mid: this.mid, since: this.last });
-      if (r.reset) { this.events = []; this.mid = r.mid; } const before = this.events.length;
-      for (const e of r.events) if (e.seq > this.last || r.reset) this.events.push(e);
-      this.last = r.events.length ? Math.max(this.last * !r.reset, ...r.events.map(e => e.seq)) : (r.reset ? 0 : this.last);
+  open(mid) { this.mid = mid; this.events = []; this.outbox = []; this.last = 0; },
+  async sync() { if (this.busy || !this.mid) return; this.busy = true; const mid = this.mid;
+    try { const r = await BACKEND.call({ op: 'sync', mid, since: this.last }); if (mid !== this.mid) return;
+      if (r.ok === false) { this.online = true; netBadge(); return; } const before = this.events.length;
+      for (const e of r.events) if (e.seq > this.last) this.events.push(e);
+      if (r.events.length) this.last = Math.max(this.last, ...r.events.map(e => e.seq));
       const ids = new Set(this.events.map(e => e.d.id)); this.outbox = this.outbox.filter(o => !ids.has(o.d.id));
-      this.online = true; if (r.reset || this.events.length !== before) this.changed();
+      this.online = true; if (this.events.length !== before) this.changed(); else netBadge();
     } catch (e) { this.online = false; netBadge(); } finally { this.busy = false; } },
   // 보내기: 화면엔 바로 반영(미리 보기), 서버 확인 후 정식 기록으로
-  async post(type, d) { const o = { type, d }; this.outbox.push(o); this.changed();
+  async post(type, d) { if (type === 'match') this.open(d.id); const o = { type, d }; this.outbox.push(o); this.changed();
     for (let tries = 0; tries < 6; tries++) { try { const r = await BACKEND.call({ op: 'post', type, d });
         if (!r.ok) { this.outbox = this.outbox.filter(x => x !== o); this.changed(); return r; }
         await this.sync(); return r; } catch (e) { this.online = false; netBadge(); await new Promise(z => setTimeout(z, 1500 * (tries + 1))); } }
@@ -52,8 +55,8 @@ function netBadge() { const b = $('netBadge'); if (!b) return; const n = NET.out
 // 이벤트 목록 → 경기 상태 (점수·차례·이닝·배치·시스템 알림·샷별 한마디). 모든 폰이 같은 결과를 냄
 function fold(evs) { let m = null, cms = {}, seen = new Set();
   for (const e of evs) { const d = e.d; if (!d || seen.has(d.id)) continue; seen.add(d.id);
-    if (e.type === 'match') { m = { id: d.id, mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [] }; cms = {};
-      m.layout = startLayout(m); m.items.push({ id: d.id + 's', kind: 'sys', t: d.t, text: `${m.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${m.players.map((p, i) => `${i + 1}${p.name}(${p.target})`).join(' → ')} · 첫 차례 1${m.players[0].name}` }); continue; }
+    if (e.type === 'match') { m = { id: d.id, name: d.name || '', mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [] }; cms = {};
+      m.layout = startLayout(m); m.items.push({ id: d.id + 's', kind: 'sys', t: d.t, text: `${m.name ? '「' + m.name + '」 ' : ''}${m.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${m.players.map((p, i) => `${i + 1}${p.name}(${p.target})`).join(' → ')} · 첫 차례 1${m.players[0].name}` }); continue; }
     if (!m || d.mid !== m.id) continue;
     if (e.type === 'comment') { (cms[d.k] = cms[d.k] || []).push({ id: d.id, by: d.by, text: d.text, t: d.t }); continue; }
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;
@@ -134,7 +137,7 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
 function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div class="pl pcb p${i}${i === MT.turn && !MT.winner ? ' turn' : ''}"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b>
   <span>${MT.scores[i]}<small> / ${p.target}</small></span><div class="bar"><i style="width:${Math.min(100, MT.scores[i] / p.target * 100)}%"></i></div>
   <small>${MT.winner === i ? '🏆 승리' : i === MT.turn && !MT.winner ? '치는 중' : '대기'}</small></div>`).join('');
-  $('cTitle').textContent = `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
+  $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음
 function pendingItem() { return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: '치는 중', name: `${pn(MT.turn)}의 다음 샷` } }; }
 // 샷 방법 표시: 당점(공 그림 위 타점) · 스트로크 · 큐 기울기(큣대 각도 그림)
@@ -204,12 +207,14 @@ function showChat(animateNew) { document.body.classList.remove('try'); lockPlay(
 
 /* ---------- 경기 만들기 ---------- */
 let setupMode = 'three';
+const defaultName = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()} ${setupMode === 'four' ? '4구' : '3쿠션'}`; };
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-function showSetup() { view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
+function showSetup() { $('sName').placeholder = defaultName(); view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
 $('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
 $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
   $('startBtn').disabled = true; resCache.clear(); shownCount = 0;
-  const r = await NET.post('match', { id: uid('m'), mode: setupMode, engine: APP_VERSION, t: nowT(), players }); $('startBtn').disabled = false;
+  const nm = ($('sName').value.trim() || defaultName()).slice(0, 30);
+  const r = await NET.post('match', { id: uid('m'), name: nm, mode: setupMode, engine: APP_VERSION, t: nowT(), players }); $('startBtn').disabled = false;
   if (r && r.ok === false) { alertBox('경기를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'); return; } showChat(); };
 
 /* ---------- 내 차례: 실험실 화면에서 한 샷 ---------- */
@@ -285,21 +290,36 @@ NET.onChange = (old, m) => { if (!m) { if (view !== 'setup') showSetup(); return
   if (view === 'chat') { const f = $('feed'), y = f.scrollTop; renderChat(grew); if (!grew) f.scrollTop = y; }
   else if (view === 'rv' && rvItem) { rvItem = m.items.find(x => x.id === rvItem.id) || rvItem; rvRender(); } };
 // 실시간: 화면이 켜져 있는 동안 서버를 주기적으로 확인 (꺼져 있으면 쉼)
-let pollT = 0; async function pollLoop() { clearTimeout(pollT); if (document.visibilityState === 'visible') await NET.sync(); pollT = setTimeout(pollLoop, BACKEND.poll); }
+let pollT = 0; async function pollLoop() { clearTimeout(pollT);
+  if (document.visibilityState === 'visible') { if (NET.mid) await NET.sync(); else if (view === 'setup' && !BOOT.isNew) await joinLatest(); }
+  pollT = setTimeout(pollLoop, BACKEND.poll); }
+// 들어갈 경기가 아직 없을 때: 누가 경기를 만들면 그 경기로 바로 들어감
+async function joinLatest() { try { const r = await BACKEND.call({ op: 'list' }); const live = (r.matches || []).find(x => x.winner == null); if (live && !NET.mid) { NET.open(live.id); await NET.sync(); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollLoop(); });
 window.addEventListener('storage', e => { if (e.key === LOCAL_SRV) NET.sync(); });
 function alertBox(msg) { const b = $('alertBox'); b.textContent = msg; b.hidden = false; clearTimeout(b._t); b._t = setTimeout(() => b.hidden = true, 5000); }
 const _ui = ui; setInterval(syncTopbar, 300);
 
 /* ---------- 시작 ---------- */
+const BOOT = window.__BOOT || {};
 try { const v = localStorage.getItem('shotchat_me'); me = v == null ? -1 : Math.min(2, Math.max(0, +v)); } catch (e) { me = -1; }
 // 메인 페이지에서 이름을 골라 들어오면 그 사람으로 (잘못 골랐을 때도 메인 페이지에서 다시 고르면 됨)
-if (window.__WHO === 0 || window.__WHO === 1 || window.__WHO === 2) { me = window.__WHO; try { localStorage.setItem('shotchat_me', me); } catch (e) {} }
+if (BOOT.who === 0 || BOOT.who === 1 || BOOT.who === 2) { me = BOOT.who; try { localStorage.setItem('shotchat_me', me); } catch (e) {} }
 $('loopBtn').textContent = '리플레이 자동연속: ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
 function setMe(i) { me = i; try { localStorage.setItem('shotchat_me', i); } catch (e) {} $('whoBox').hidden = true; if (MT) renderChat(); }
-document.querySelectorAll('#whoBox button[data-i]').forEach(b => b.onclick = () => setMe(+b.dataset.i));
-// 실제 경기(서버)에서는 '나:' 바꾸기 없음 — 처음 '누구세요?'에서 고른 사람으로 고정. 서버 없는 미리보기에서만 시험용으로 보임
+// 3김피디 본인 확인 (비밀번호 4자리의 SHA-256만 비교)
+const PIN_HASH = { 2: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };
+async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+document.querySelectorAll('#whoBox button[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i;
+  if (!PIN_HASH[i]) return setMe(i); $('pinFor').value = i; $('pinRow').hidden = false; $('pinIn').value = ''; $('pinIn').focus(); });
+$('pinRow').onsubmit = async e => { e.preventDefault(); const i = +$('pinFor').value;
+  if (await sha256('shotchat-pin:' + $('pinIn').value.trim()) === PIN_HASH[i]) { $('pinRow').hidden = true; setMe(i); } else { $('pinErr').hidden = false; $('pinIn').value = ''; } };
+const HOME_URL = 'https://lampvava2-cell.github.io/SevenPokerClaude/';
+$('homeBtn').href = HOME_URL;
 if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
 (async () => { $('chat').hidden = false; $('feed').innerHTML = '<div class="sys">경기 기록을 불러오는 중…</div>'; netBadge();
-  await NET.sync(); if (me < 0) { me = 0; $('whoBox').hidden = false; }
+  if (me < 0) { me = 0; $('whoBox').hidden = false; }
+  let mid = BOOT.mid || null;
+  if (!mid && !BOOT.isNew) { try { const r = await BACKEND.call({ op: 'list' }); const live = (r.matches || []).find(x => x.winner == null) || (r.matches || [])[0]; if (live) mid = live.id; } catch (e) {} }
+  if (mid && !BOOT.isNew) { NET.open(mid); await NET.sync(); }
   if (MT) showChat(); else showSetup(); pollLoop(); })();

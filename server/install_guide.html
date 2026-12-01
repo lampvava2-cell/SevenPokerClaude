@@ -39,23 +39,29 @@ button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
       <div class="codebox"><button type="button" id="copy">코드 전체 복사</button><div id="msg" role="status"></div><pre id="code" tabindex="0">/* =====================================================================
    샷 채팅 당구 — 구글 Apps Script 서버
    - 게임 화면: 내 드라이브의 &#x27;shotchat_game.html&#x27; 파일을 그대로 내려줌 (게임을 고칠 땐 이 파일만 바꾸면 됨)
-   - 경기 기록: 처음 실행할 때 &#x27;샷채팅당구 기록&#x27; 구글 시트를 자동으로 만들고, 이벤트(경기 시작·샷·한마디)를 한 줄씩 쌓음
-   - 각 폰은 2~3초마다 api({op:&#x27;sync&#x27;})로 새 줄만 받아감
+   - 경기 기록: &#x27;샷채팅당구 기록&#x27; 구글 시트(처음 실행 때 자동 생성)
+       · matches 탭: 경기 목록 (경기마다 한 줄: 이름·종목·시작일·점수·차례·승자)
+       · m_&lt;경기ID&gt; 탭: 그 경기의 이벤트(경기 시작·샷·한마디)를 한 줄씩
+   - 여러 경기를 동시에 진행 가능. 각 폰은 2~3초마다 api({op:&#x27;sync&#x27;})로 자기 경기의 새 줄만 받아감
+   - 메인 페이지(GitHub)는 ?op=list 로 경기 목록을 받아감
    ===================================================================== */
 var GAME_FILE = &#x27;shotchat_game.html&#x27;;
-var SHEET_NAME = &#x27;events&#x27;;
+// 3김피디 본인 확인: 비밀번호의 SHA-256 (원문은 코드에 두지 않음)
+var PIN_HASH = { &#x27;2&#x27;: &#x27;57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1&#x27; };
 
 function doGet(e) {
+  var p = (e &amp;&amp; e.parameter) || {};
+  if (p.op === &#x27;list&#x27;) return ContentService.createTextOutput(JSON.stringify({ matches: listMatches_() })).setMimeType(ContentService.MimeType.JSON);
   // 같은 이름 파일이 여러 개면 가장 최근에 바뀐 파일을 씀 (새 버전을 올리기만 하면 됨)
   var files = DriveApp.getFilesByName(GAME_FILE), best = null;
   while (files.hasNext()) { var f = files.next(); if (!best || f.getLastUpdated() &gt; best.getLastUpdated()) best = f; }
-  if (!best) {
-    return HtmlService.createHtmlOutput(&#x27;&lt;p style=&quot;font:16px sans-serif;padding:20px&quot;&gt;게임 파일(&#x27; + GAME_FILE + &#x27;)이 내 드라이브에 없습니다. 파일을 드라이브에 올린 뒤 다시 열어 주세요.&lt;/p&gt;&#x27;);
-  }
-  var html = best.getBlob().getDataAsString(&#x27;UTF-8&#x27;);
-  // 메인 페이지의 &#x27;이름으로 입장&#x27; 링크(?who=0/1/2)로 들어오면 그 사람으로 고정
-  var who = e &amp;&amp; e.parameter &amp;&amp; e.parameter.who;
-  if (who === &#x27;0&#x27; || who === &#x27;1&#x27; || who === &#x27;2&#x27;) html = &#x27;&lt;script&gt;window.__WHO=&#x27; + who + &#x27;;&lt;/script&gt;&#x27; + html;
+  if (!best) return HtmlService.createHtmlOutput(&#x27;&lt;p style=&quot;font:16px sans-serif;padding:20px&quot;&gt;게임 파일(&#x27; + GAME_FILE + &#x27;)이 내 드라이브에 없습니다. 파일을 드라이브에 올린 뒤 다시 열어 주세요.&lt;/p&gt;&#x27;);
+  var html = best.getBlob().getDataAsString(&#x27;UTF-8&#x27;), pre = {};
+  // 메인 페이지에서 고른 사람(?who=0/1/2, 3김피디는 비밀번호 확인값 k 필요) · 경기(?m=경기ID) · 새 경기(?new=1)
+  if (p.who === &#x27;0&#x27; || p.who === &#x27;1&#x27; || (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;])) pre.who = +p.who;
+  if (p.m &amp;&amp; /^[a-z0-9]{4,40}$/i.test(p.m)) pre.mid = p.m;
+  if (p[&#x27;new&#x27;] === &#x27;1&#x27;) pre.isNew = true;
+  html = &#x27;&lt;script&gt;window.__BOOT=&#x27; + JSON.stringify(pre) + &#x27;;&lt;/script&gt;&#x27; + html;
   return HtmlService.createHtmlOutput(html)
     .setTitle(&#x27;샷 채팅 당구&#x27;)
     .addMetaTag(&#x27;viewport&#x27;, &#x27;width=device-width, initial-scale=1, viewport-fit=cover&#x27;)
@@ -64,72 +70,89 @@ function doGet(e) {
 
 // 처음 한 번 실행: 권한 허용 + 기록 시트 만들기 + 게임 파일 확인 (편집기에서 &#x27;setup&#x27; 선택 후 ▶ 실행)
 function setup() {
-  var sh = sheet_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext();
-  Logger.log(&#x27;기록 시트 준비됨: &#x27; + sh.getParent().getUrl());
+  var ss = ss_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext();
+  Logger.log(&#x27;기록 시트 준비됨: &#x27; + ss.getUrl());
   Logger.log(has ? &#x27;게임 파일 확인됨: &#x27; + GAME_FILE : &#x27;게임 파일이 아직 없습니다: &#x27; + GAME_FILE + &#x27; 을 내 드라이브에 올려 주세요&#x27;);
 }
 
 function props_() { return PropertiesService.getScriptProperties(); }
+function cache_() { return CacheService.getScriptCache(); }
 
-function sheet_() {
-  var p = props_(), id = p.getProperty(&#x27;SHEET_ID&#x27;), ss = null;
+function ss_() {
+  var p = props_(), id = p.getProperty(&#x27;SHEET_ID2&#x27;), ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
   if (!ss) {
     ss = SpreadsheetApp.create(&#x27;샷채팅당구 기록&#x27;);
-    var sh0 = ss.getSheets()[0]; sh0.setName(SHEET_NAME); sh0.appendRow([&#x27;seq&#x27;, &#x27;time&#x27;, &#x27;match&#x27;, &#x27;type&#x27;, &#x27;data&#x27;]);
-    p.setProperties({ SHEET_ID: ss.getId(), LAST: &#x27;0&#x27;, CUR: &#x27;&#x27;, START: &#x27;1&#x27;, SHOTS: &#x27;0&#x27; });
+    var sh = ss.getSheets()[0]; sh.setName(&#x27;matches&#x27;); sh.appendRow([&#x27;id&#x27;, &#x27;summary&#x27;]);
+    p.setProperty(&#x27;SHEET_ID2&#x27;, ss.getId());
   }
-  return ss.getSheetByName(SHEET_NAME);
+  return ss;
 }
 
-// 서버 상태(마지막 번호·현재 경기·시작 번호·샷 수): 자주 읽으므로 캐시에 먼저 둠
-function state_() {
-  var c = CacheService.getScriptCache(), v = c.get(&#x27;STATE&#x27;);
-  if (v) return JSON.parse(v);
-  var p = props_().getProperties();
-  var s = { last: +(p.LAST || 0), cur: p.CUR || null, start: +(p.START || 1), shots: +(p.SHOTS || 0) };
-  c.put(&#x27;STATE&#x27;, JSON.stringify(s), 21600); return s;
+// ----- 경기 목록 -----
+function listSheet_() { return ss_().getSheetByName(&#x27;matches&#x27;); }
+function listMatches_() {
+  var sh = listSheet_(), n = sh.getLastRow() - 1; if (n &lt;= 0) return [];
+  var rows = sh.getRange(2, 1, n, 2).getValues(), out = [];
+  for (var i = 0; i &lt; rows.length; i++) { if (rows[i][0]) { var m = JSON.parse(rows[i][1]); delete m.last; out.push(m); } }
+  out.sort(function (a, b) { return (b.lastT || 0) - (a.lastT || 0); });
+  return out;
 }
-function saveState_(s) {
-  props_().setProperties({ LAST: String(s.last), CUR: s.cur || &#x27;&#x27;, START: String(s.start), SHOTS: String(s.shots) });
-  CacheService.getScriptCache().put(&#x27;STATE&#x27;, JSON.stringify(s), 21600);
+function findMatch_(mid) {
+  var c = cache_(), r = c.get(&#x27;R_&#x27; + mid), sh = listSheet_();
+  if (r) { var v = sh.getRange(+r, 1, 1, 2).getValues()[0]; if (v[0] === mid) return { row: +r, m: JSON.parse(v[1]) }; }
+  var n = sh.getLastRow() - 1; if (n &lt;= 0) return null;
+  var ids = sh.getRange(2, 1, n, 1).getValues();
+  for (var i = 0; i &lt; ids.length; i++) if (ids[i][0] === mid) { c.put(&#x27;R_&#x27; + mid, String(i + 2), 21600); return { row: i + 2, m: JSON.parse(sh.getRange(i + 2, 2).getValue()) }; }
+  return null;
 }
+function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); cache_().put(&#x27;L_&#x27; + f.m.id, String(f.m.last), 21600); }
 
-// 화면(게임)에서 부르는 단 하나의 입구
+// ----- 화면(게임)에서 부르는 단 하나의 입구 -----
 function api(req) {
-  sheet_();
+  if (req.op === &#x27;list&#x27;) return { matches: listMatches_() };
   if (req.op === &#x27;sync&#x27;) return sync_(req);
   if (req.op === &#x27;post&#x27;) return post_(req);
   return { ok: false, reason: &#x27;op&#x27; };
 }
 
 function sync_(req) {
-  var s = state_(), reset = req.mid !== s.cur, from = reset ? s.start - 1 : Math.max(+req.since || 0, s.start - 1);
-  if (from &gt;= s.last) return { mid: s.cur, last: s.last, reset: reset, events: [] };   // 새 줄 없음: 시트를 읽지 않음
-  var n = s.last - from, rows = sheet_().getRange(from + 2, 1, n, 5).getValues(), out = [];
-  for (var i = 0; i &lt; rows.length; i++) {
-    var seq = +rows[i][0]; if (!seq || seq &lt;= from) continue;
-    out.push({ seq: seq, type: rows[i][3], d: JSON.parse(rows[i][4]) });
-  }
-  return { mid: s.cur, last: s.last, reset: reset, events: out };
+  var mid = req.mid; if (!mid) return { ok: false, reason: &#x27;no-match&#x27; };
+  var c = cache_(), last = c.get(&#x27;L_&#x27; + mid);
+  if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; last = f.m.last; c.put(&#x27;L_&#x27; + mid, String(last), 21600); }
+  last = +last; var from = +req.since || 0;
+  if (from &gt;= last) return { mid: mid, last: last, events: [] };   // 새 줄 없음: 시트를 읽지 않음
+  var rows = ss_().getSheetByName(&#x27;m_&#x27; + mid).getRange(from + 2, 1, last - from, 4).getValues(), out = [];
+  for (var i = 0; i &lt; rows.length; i++) { var seq = +rows[i][0]; if (seq &gt; from) out.push({ seq: seq, type: rows[i][2], d: JSON.parse(rows[i][3]) }); }
+  return { mid: mid, last: last, events: out };
 }
 
 function post_(req) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
-    var s = state_(), d = req.d || {}, type = req.type;
+    var d = req.d || {}, type = req.type, c = cache_();
     if ([&#x27;match&#x27;, &#x27;shot&#x27;, &#x27;comment&#x27;].indexOf(type) &lt; 0) return { ok: false, reason: &#x27;type&#x27; };
-    if (type !== &#x27;match&#x27; &amp;&amp; d.mid !== s.cur) return { ok: false, reason: &#x27;old-match&#x27; };
-    if (type === &#x27;shot&#x27; &amp;&amp; d.k !== s.shots) return { ok: false, reason: &#x27;stale&#x27; };
-    // 같은 글·샷이 두 번 오면(재전송) 한 번만 기록
-    var c = CacheService.getScriptCache(); if (c.get(&#x27;ID_&#x27; + d.id)) return { ok: true, dup: true };
-    var seq = s.last + 1, json = JSON.stringify(d);
-    if (json.length &gt; 45000) return { ok: false, reason: &#x27;too-big&#x27; };
-    sheet_().getRange(seq + 1, 1, 1, 5).setValues([[seq, new Date(), type === &#x27;match&#x27; ? d.id : d.mid, type, json]]);
-    s.last = seq;
-    if (type === &#x27;match&#x27;) { s.cur = d.id; s.start = seq; s.shots = 0; }
-    if (type === &#x27;shot&#x27;) s.shots++;
-    saveState_(s); c.put(&#x27;ID_&#x27; + d.id, &#x27;1&#x27;, 21600);
+    if (c.get(&#x27;ID_&#x27; + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
+    var json = JSON.stringify(d); if (json.length &gt; 45000) return { ok: false, reason: &#x27;too-big&#x27; };
+    var f;
+    if (type === &#x27;match&#x27;) {
+      if (!/^[a-z0-9]{4,40}$/i.test(d.id)) return { ok: false, reason: &#x27;id&#x27; };
+      var sh = ss_().insertSheet(&#x27;m_&#x27; + d.id); sh.appendRow([&#x27;seq&#x27;, &#x27;time&#x27;, &#x27;type&#x27;, &#x27;data&#x27;]);
+      var m = { id: d.id, name: d.name || &#x27;&#x27;, mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0 };
+      listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id);
+    } else {
+      f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; };
+      if (type === &#x27;shot&#x27;) {
+        if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: &#x27;stale&#x27; };
+        var by = d.by, pts = (d.sum &amp;&amp; d.sum.pts) || 0, mm = f.m;
+        mm.scores[by] = Math.max(0, mm.scores[by] + pts); mm.shots++;
+        if (mm.scores[by] &gt;= mm.players[by].target) mm.winner = by;
+        else if (!d.sum || d.sum.kind !== &#x27;ok&#x27;) mm.turn = (mm.turn + 1) % 3;
+      }
+    }
+    var seq = f.m.last + 1, mid = f.m.id;
+    ss_().getSheetByName(&#x27;m_&#x27; + mid).getRange(seq + 1, 1, 1, 4).setValues([[seq, new Date(), type, json]]);
+    f.m.last = seq; f.m.lastT = d.t || Date.now(); saveMatch_(f); c.put(&#x27;ID_&#x27; + d.id, &#x27;1&#x27;, 21600);
     return { ok: true, seq: seq };
   } finally { lock.releaseLock(); }
 }

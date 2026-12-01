@@ -1,0 +1,25 @@
+// 개발용: 경기 여러 개 동시 진행 · 목록 · ?m= 입장 · 3김피디 비밀번호 확인
+const { chromium } = require('playwright'), { makeGAS } = require('./gas_mock');
+const gas = makeGAS('<p>g</p>'), t = Date.now(), pl = [{ name: '이디렉', target: 5 }, { name: '박도령', target: 5 }, { name: '김피디', target: 5 }];
+gas.api({ op: 'post', type: 'match', d: { id: 'mAAA1', name: '1번 경기', mode: 'three', t, players: pl } });
+gas.api({ op: 'post', type: 'match', d: { id: 'mBBB2', name: '4구 한판', mode: 'four', t: t + 1000, players: pl } });
+gas.api({ op: 'post', type: 'comment', d: { id: 'c1', mid: 'mAAA1', by: 1, t: t + 2000, text: '1번 경기 글', k: 0 } });
+const pageOf = async (b, boot, who) => { const p = await (await b.newContext({ viewport: { width: 412, height: 880 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.errs = errs;
+  await p.exposeFunction('__api', async req => gas.api(req));
+  await p.addInitScript(([boot, who]) => { if (who != null) localStorage.setItem('shotchat_me', who); window.__BOOT = boot;
+    const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(req) { window.__api(req).then(ok, e => no && no(e)); } }; return o; };
+    window.google = { script: { get run() { return mk(); } } }; }, [boot, who]);
+  await p.goto('file:///home/user/SevenPokerClaude/engine/match_index.html'); await p.waitForTimeout(1200); return p; };
+(async () => { const b = await chromium.launch(), R = [];
+  R.push(['목록', gas.api({ op: 'list' }).matches.map(m => m.name)]);
+  const p1 = await pageOf(b, { mid: 'mBBB2', who: 0 }); R.push(['?m=4구 입장', await p1.evaluate(() => [MT.name, MT.mode, $('cTitle').textContent, me])]);
+  const p2 = await pageOf(b, { mid: 'mAAA1', who: 1 }); R.push(['?m=1번 입장', await p2.evaluate(() => [MT.name, MT.shots.length, MT.pendingComments.map(c => c.text)])]);
+  const p3 = await pageOf(b, {}); R.push(['m 없음 → 최근 진행 경기', await p3.evaluate(() => [MT && MT.name, $('whoBox').hidden])]);
+  await p3.click('#whoBox button[data-i="2"]'); await p3.fill('#pinIn', '1111'); await p3.click('#pinRow button'); await p3.waitForTimeout(300);
+  R.push(['틀린 비번', await p3.evaluate(() => [$('whoBox').hidden, $('pinErr').hidden])]);
+  await p3.fill('#pinIn', '2580'); await p3.click('#pinRow button'); await p3.waitForTimeout(300);
+  R.push(['맞는 비번', await p3.evaluate(() => [$('whoBox').hidden, me])]);
+  const p4 = await pageOf(b, { isNew: true, who: 1 }); R.push(['?new=1', await p4.evaluate(() => view)]);
+  R.push(['doGet who=2 비번없음', gas.doGet({ parameter: { who: '2' } }).html.slice(0, 40)]);
+  R.push(['doGet who=2 확인값', gas.doGet({ parameter: { who: '2', k: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1', m: 'mAAA1' } }).html.slice(0, 50)]);
+  console.log(JSON.stringify(R)); console.log('errors', [p1, p2, p3, p4].flatMap(p => p.errs)); await b.close(); })();

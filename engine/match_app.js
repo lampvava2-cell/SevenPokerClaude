@@ -296,6 +296,8 @@ try { const v = localStorage.getItem('shotchat_me'); me = v == null ? -1 : Math.
 $('loopBtn').textContent = '리플레이 자동연속: ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
 function setMe(i) { me = i; try { localStorage.setItem('shotchat_me', i); } catch (e) {} $('whoBox').hidden = true; if (MT) renderChat(); }
 document.querySelectorAll('#whoBox button[data-i]').forEach(b => b.onclick = () => setMe(+b.dataset.i));
+// 실제 경기(서버)에서는 '나:' 바꾸기 없음 — 처음 '누구세요?'에서 고른 사람으로 고정. 서버 없는 미리보기에서만 시험용으로 보임
+if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
 (async () => { $('chat').hidden = false; $('feed').innerHTML = '<div class="sys">경기 기록을 불러오는 중…</div>'; netBadge();
   await NET.sync(); if (me < 0) { me = 0; $('whoBox').hidden = false; }
   if (MT) showChat(); else showSetup(); pollLoop(); })();

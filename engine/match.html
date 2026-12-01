@@ -337,7 +337,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
   </div>
 </div>
 <div id="whoBox" hidden role="dialog" aria-label="누구세요">
-  <div class="box"><h1>누구세요?</h1><p class="trial">이 폰을 쓰는 사람을 골라 주세요. 한 번 고르면 기억합니다 (위쪽 '나:'에서 바꿀 수 있음).</p>
+  <div class="box"><h1>누구세요?</h1><p class="trial">이 폰을 쓰는 사람을 골라 주세요. 한 번 고르면 이 폰에 기억되고, 다음부터는 묻지 않습니다.</p>
     <button type="button" class="pname p0" data-i="0">1이디렉</button><button type="button" class="pname p1" data-i="1">2박도령</button><button type="button" class="pname p2" data-i="2">3김피디</button></div>
 </div>
 <div id="alertBox" hidden role="alert"></div>
@@ -1656,6 +1656,8 @@ try { const v = localStorage.getItem('shotchat_me'); me = v == null ? -1 : Math.
 $('loopBtn').textContent = '리플레이 자동연속: ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
 function setMe(i) { me = i; try { localStorage.setItem('shotchat_me', i); } catch (e) {} $('whoBox').hidden = true; if (MT) renderChat(); }
 document.querySelectorAll('#whoBox button[data-i]').forEach(b => b.onclick = () => setMe(+b.dataset.i));
+// 실제 경기(서버)에서는 '나:' 바꾸기 없음 — 처음 '누구세요?'에서 고른 사람으로 고정. 서버 없는 미리보기에서만 시험용으로 보임
+if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
 (async () => { $('chat').hidden = false; $('feed').innerHTML = '<div class="sys">경기 기록을 불러오는 중…</div>'; netBadge();
   await NET.sync(); if (me < 0) { me = 0; $('whoBox').hidden = false; }
   if (MT) showChat(); else showSetup(); pollLoop(); })();

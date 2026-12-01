@@ -109,6 +109,9 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   // 다시 그려도 쓰던 글·커서를 잃지 않게: 입력 중인 칸과 임시 글 보관
   const ae = document.activeElement, focusFor = keepFor || (ae && ae.dataset && ae.dataset.for), drafts = {};
   feed.querySelectorAll('.rep input').forEach(x => { if (x.value) drafts[x.dataset.for] = x.value; });
+  // 쓰는 도중 '치는 중' 샷이 완료되면: 쓰던 글·커서는 그 샷(방금 완료된 카드)에 그대로 남음 — 다음 샷 칸으로 넘어가지 않음
+  let focusTo = focusFor; const done = shownCount > 0 && MT.items.length > shownCount ? MT.items.slice(shownCount).find(x => x.kind === 'shot') : null;
+  if (done) { if (drafts.pending) { drafts[done.id] = drafts.pending; delete drafts.pending; } if (focusTo === 'pending') focusTo = done.id; }
   const seen = autoSeen(), firstNew = autoFrom == null ? MT.items.length : autoFrom;
   feed.innerHTML = ''; MT.items.forEach((it, i) => { const n = itemNode(it); if (!n) return; feed.appendChild(n); const cv = n.querySelector('canvas');
     if (cv) { cv.dataset.id = it.id; if (animateNew && i >= shownCount) cv.dataset.anim = '1';
@@ -119,7 +122,7 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   feed.querySelectorAll('.rep input').forEach(x => { if (drafts[x.dataset.for]) x.value = drafts[x.dataset.for]; });
   if (atBottom || animateNew) feed.scrollTop = feed.scrollHeight;
   // 커서는 늘 맨 아래 샷(치는 중 카드)의 한마디 칸에 — 다른 샷 칸에 쓰던 중이면 그 칸 유지
-  const keep = focusFor && feed.querySelector(`.rep input[data-for="${focusFor}"]`), ins = feed.querySelectorAll('.rep input'), tgt = keep || ins[ins.length - 1];
+  const keep = focusTo && feed.querySelector(`.rep input[data-for="${focusTo}"]`), ins = feed.querySelectorAll('.rep input'), tgt = keep || ins[ins.length - 1];
   const busy = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !focusFor && ae.offsetParent; // 다른 입력칸(이름 선택 등) 사용 중이면 뺏지 않음
   if (tgt && view === 'chat' && !busy) { tgt.focus({ preventScroll: true }); if (!keep || atBottom) feed.scrollTop = feed.scrollHeight; } }
 function renderFooter() { const myTurn = !MT.winner && MT.turn === me;

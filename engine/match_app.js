@@ -293,6 +293,8 @@ const _ui = ui; setInterval(syncTopbar, 300);
 
 /* ---------- 시작 ---------- */
 try { const v = localStorage.getItem('shotchat_me'); me = v == null ? -1 : Math.min(2, Math.max(0, +v)); } catch (e) { me = -1; }
+// 메인 페이지에서 이름을 골라 들어오면 그 사람으로 (잘못 골랐을 때도 메인 페이지에서 다시 고르면 됨)
+if (window.__WHO === 0 || window.__WHO === 1 || window.__WHO === 2) { me = window.__WHO; try { localStorage.setItem('shotchat_me', me); } catch (e) {} }
 $('loopBtn').textContent = '리플레이 자동연속: ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
 function setMe(i) { me = i; try { localStorage.setItem('shotchat_me', i); } catch (e) {} $('whoBox').hidden = true; if (MT) renderChat(); }
 document.querySelectorAll('#whoBox button[data-i]').forEach(b => b.onclick = () => setMe(+b.dataset.i));

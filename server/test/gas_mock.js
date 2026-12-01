@@ -16,5 +16,5 @@ function makeGAS(gameHtml) {
   const Logger = { log: m => logs.push(m) }, logs = [];
   const ctx = vm.createContext({ Logger, SpreadsheetApp, PropertiesService, CacheService, LockService, DriveApp, HtmlService, JSON, Math, Date, String });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'), ctx);
-  return { logs, setup: () => ctx.setup(), api: req => JSON.parse(JSON.stringify(ctx.api(JSON.parse(JSON.stringify(req))))), doGet: () => ctx.doGet(), sheets, P }; }
+  return { logs, setup: () => ctx.setup(), api: req => JSON.parse(JSON.stringify(ctx.api(JSON.parse(JSON.stringify(req))))), doGet: e => ctx.doGet(e), sheets, P }; }
 module.exports = { makeGAS };

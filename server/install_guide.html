@@ -45,7 +45,7 @@ button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
 var GAME_FILE = &#x27;shotchat_game.html&#x27;;
 var SHEET_NAME = &#x27;events&#x27;;
 
-function doGet() {
+function doGet(e) {
   // 같은 이름 파일이 여러 개면 가장 최근에 바뀐 파일을 씀 (새 버전을 올리기만 하면 됨)
   var files = DriveApp.getFilesByName(GAME_FILE), best = null;
   while (files.hasNext()) { var f = files.next(); if (!best || f.getLastUpdated() &gt; best.getLastUpdated()) best = f; }
@@ -53,6 +53,9 @@ function doGet() {
     return HtmlService.createHtmlOutput(&#x27;&lt;p style=&quot;font:16px sans-serif;padding:20px&quot;&gt;게임 파일(&#x27; + GAME_FILE + &#x27;)이 내 드라이브에 없습니다. 파일을 드라이브에 올린 뒤 다시 열어 주세요.&lt;/p&gt;&#x27;);
   }
   var html = best.getBlob().getDataAsString(&#x27;UTF-8&#x27;);
+  // 메인 페이지의 &#x27;이름으로 입장&#x27; 링크(?who=0/1/2)로 들어오면 그 사람으로 고정
+  var who = e &amp;&amp; e.parameter &amp;&amp; e.parameter.who;
+  if (who === &#x27;0&#x27; || who === &#x27;1&#x27; || who === &#x27;2&#x27;) html = &#x27;&lt;script&gt;window.__WHO=&#x27; + who + &#x27;;&lt;/script&gt;&#x27; + html;
   return HtmlService.createHtmlOutput(html)
     .setTitle(&#x27;샷 채팅 당구&#x27;)
     .addMetaTag(&#x27;viewport&#x27;, &#x27;width=device-width, initial-scale=1, viewport-fit=cover&#x27;)

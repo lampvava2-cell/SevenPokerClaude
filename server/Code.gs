@@ -7,7 +7,7 @@
 var GAME_FILE = 'shotchat_game.html';
 var SHEET_NAME = 'events';
 
-function doGet() {
+function doGet(e) {
   // 같은 이름 파일이 여러 개면 가장 최근에 바뀐 파일을 씀 (새 버전을 올리기만 하면 됨)
   var files = DriveApp.getFilesByName(GAME_FILE), best = null;
   while (files.hasNext()) { var f = files.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; }
@@ -15,6 +15,9 @@ function doGet() {
     return HtmlService.createHtmlOutput('<p style="font:16px sans-serif;padding:20px">게임 파일(' + GAME_FILE + ')이 내 드라이브에 없습니다. 파일을 드라이브에 올린 뒤 다시 열어 주세요.</p>');
   }
   var html = best.getBlob().getDataAsString('UTF-8');
+  // 메인 페이지의 '이름으로 입장' 링크(?who=0/1/2)로 들어오면 그 사람으로 고정
+  var who = e && e.parameter && e.parameter.who;
+  if (who === '0' || who === '1' || who === '2') html = '<script>window.__WHO=' + who + ';</script>' + html;
   return HtmlService.createHtmlOutput(html)
     .setTitle('샷 채팅 당구')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')

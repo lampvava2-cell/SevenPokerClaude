@@ -1,6 +1,8 @@
 <style>
 /* 샷 채팅창: 카톡 단체방처럼 샷 썸네일·글이 아래로 쌓임. 당구장 어두운 톤 + 놋쇠색 강조 (실험실과 같은 토큰) */
 body.match #modeSeg, body.match #themeBtn, body.match #menu button[data-t="place"], body.match #menu button[data-t="phys"], body.match #retry, body.match #total { display: none !important; }
+body.locked #shotRow button, body.locked #panel { pointer-events: none; }
+body.locked #shotRow button { opacity: .3; }
 #mTurn { font-weight: 700; color: var(--brass); border-color: var(--brass); }
 #mBack { font-weight: 700; }
 #chat { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; }

@@ -58,6 +58,10 @@ body.match #modeSeg, body.match #themeBtn, body.match #menu button[data-t="place
 #meSel { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 12px; }
 .trial { font-size: 11px; color: var(--muted); }
 @media (max-height: 500px) { #chat header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; gap: 5px; } .pl small, .pl .bar { display: none; } .pl span { font-size: 16px; } }
+/* 턴 종료 안내: 샷 채팅창으로 넘어가기 전 다이 바닥에 크게 */
+#turnEnd { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; text-align: center; background: rgba(10, 14, 20, .78); border: 1px solid var(--brass); border-radius: 12px; padding: 12px 18px; display: grid; gap: 4px; width: max-content; max-width: 86%; }
+#turnEnd b { font-size: 20px; color: #fff; }
+#turnEnd span { font-size: 15px; color: var(--brass); }
 /* 경기 만들기 */
 #setup { position: fixed; inset: 0; z-index: 31; background: var(--bg); overflow-y: auto; padding: calc(18px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); }
 #setup .box { max-width: 440px; margin: 0 auto; display: grid; gap: 14px; }

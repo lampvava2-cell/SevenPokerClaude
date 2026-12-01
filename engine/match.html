@@ -231,6 +231,9 @@ body.match #modeSeg, body.match #themeBtn, body.match #menu button[data-t="place
 .shot .thumb:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .shot canvas { display: block; width: 100%; aspect-ratio: 2.698 / 1.474; }
 .shot .res { display: grid; gap: 4px; font-size: 12px; align-content: center; justify-items: start; min-width: 0; }
+.shot .how { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+.shot .how .stk { font-weight: 700; color: var(--fg); background: #233040; border-radius: 4px; padding: 0 5px; }
+.shot .how .el { font-variant-numeric: tabular-nums; color: var(--fg); }
 .tagx { font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
 .tagx.wait { color: var(--brass); }
 /* 참가자 = 다이 색: 1 파랑 · 2 초록 · 3 보라 (썸네일 당구대 색 자체로 구분, 이름표·점수판도 같은 색) */
@@ -1396,6 +1399,14 @@ function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div c
   $('cTitle').textContent = `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음
 function pendingItem() { if (!MT.pendingComments) MT.pendingComments = []; return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: '치는 중', name: `${MT.players[MT.turn].name}의 다음 샷` } }; }
+// 샷 방법 표시: 당점(공 그림 위 타점) · 스트로크 · 큐 기울기(큣대 각도 그림)
+const STROKE_KO = { push: '밀어', normal: '보통', snap: '끊어' };
+function shotHow(sh) { const a = Math.max(-1, Math.min(1, sh.a || 0)), b = Math.max(-1, Math.min(1, sh.b || 0)), el = Math.round((sh.elev || 0) * 180 / Math.PI), r = 11;
+  const ang = Math.max(3, el) * Math.PI / 180, lx = 26 * Math.cos(ang), ly = 26 * Math.sin(ang);
+  return `<div class="how"><svg viewBox="-14 -14 28 28" width="30" height="30" aria-label="당점 좌우 ${a.toFixed(2)} 상하 ${b.toFixed(2)}" role="img"><circle r="${r}" fill="#f4f2ec" stroke="#9aa6b4" stroke-width="1"/>
+    <line x1="-${r}" y1="0" x2="${r}" y2="0" stroke="#c9ced6" stroke-width=".6"/><line x1="0" y1="-${r}" x2="0" y2="${r}" stroke="#c9ced6" stroke-width=".6"/><circle cx="${(a * r).toFixed(2)}" cy="${(-b * r).toFixed(2)}" r="3" fill="#d6332a"/></svg>
+    <span class="stk">${STROKE_KO[sh.stroke || 'normal']}</span>
+    <svg viewBox="0 0 34 22" width="34" height="22" aria-label="큐 기울기 ${el}도" role="img"><line x1="2" y1="20" x2="32" y2="20" stroke="#5b6878" stroke-width="1.5"/><circle cx="5" cy="16.5" r="3.5" fill="#f4f2ec"/><line x1="8" y1="17" x2="${(8 + lx).toFixed(1)}" y2="${(17 - ly).toFixed(1)}" stroke="#d6a54a" stroke-width="2" stroke-linecap="round"/></svg><span class="el">${el}°</span></div>`; }
 function itemNode(it) { const d = document.createElement('div');
   if (it.kind === 'sys') { d.className = 'sys' + (it.win ? ' win' : ''); d.textContent = it.text; return d; }
   const mine = it.by === me; d.className = 'msg' + (mine ? ' me' : '');
@@ -1403,7 +1414,7 @@ function itemNode(it) { const d = document.createElement('div');
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
   const s = it.sum, cms = it.comments || [], open = expanded.has(it.id), shown = open ? cms : cms.slice(-3);
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
-    <div class="res"><span class="pname p${it.by}">${esc(MT.players[it.by].name)}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div></div>
+    <div class="res"><span class="pname p${it.by}">${esc(MT.players[it.by].name)}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}${cms.length > 3 && !open ? `<button type="button" class="more">댓글 ${cms.length}개 모두 보기</button>` : ''}</div>` : ''}
     <form class="rep" autocomplete="off"><input maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글

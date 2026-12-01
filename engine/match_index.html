@@ -296,7 +296,10 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
 #rvList .c { background: #1d2630; border-radius: 8px; padding: 5px 9px; }
 #rvList .c b { margin-right: 6px; }
 #rvList .empty { color: var(--muted); font-size: 12px; }
-#rvBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#rvBtns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+#rvTry { background: var(--brass); color: var(--ink); font-weight: 700; border: 0; }
+body.try #retry { display: block !important; }
+body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 </style>
 <div id="chat" hidden>
   <header>
@@ -327,7 +330,7 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
 </div>
 <aside id="rvPanel" aria-label="샷 보기">
   <div id="rvHead"></div><div id="rvSub"></div>
-  <div id="rvBtns"><button type="button" id="rvReplay">다시 보기</button><button type="button" id="rvBack">채팅으로</button></div>
+  <div id="rvBtns"><button type="button" id="rvReplay">다시 보기</button><button type="button" id="rvTry">내가 쳐보기</button><button type="button" id="rvBack">채팅으로</button></div>
   <div id="rvList"></div>
   <form class="send" id="rvForm" autocomplete="off"><input id="rvIn" lang="ko" autocapitalize="off" autocorrect="off" placeholder="이 샷에 한마디" aria-label="댓글" maxlength="120"><button type="submit">남기기</button></form>
 </aside>
@@ -1477,7 +1480,15 @@ function renderFooter() { const myTurn = !MT.winner && MT.turn === me;
   $('waitMsg').textContent = MT.winner != null ? `${pn(MT.winner)} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${pn(MT.turn)} 차례입니다. 지금 치는 샷(맨 아래)에 미리 한마디 남길 수 있어요.`; }
 function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter();
   $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(pn(i))}</option>`).join(''); }
-function showChat(animateNew) { lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
+// 지나간 샷을 그 배치에서 내가 다시 쳐보기 (연습: 기록·점수·턴에 전혀 안 남음). 처음엔 원래 샷의 조준·힘·당점·스트로크·기울기 그대로
+function trySh(it) { if (play) return; view = 'try'; $('chat').hidden = true; document.body.classList.add('match', 'try'); document.body.classList.remove('rv'); lockPlay(false);
+  loadTable(it.before, it.by); const sh = it.shot; st.phi = sh.phi; st.a = sh.a; st.b = sh.b; st.elev = Math.round(sh.elev * 180 / Math.PI); $('elev').value = st.elev;
+  st.power = Math.min(1, Math.pow(Math.max(0, (sh.V - 0.35) / 7.65), 1 / 1.6)); $('pow').value = Math.round(st.power * 1000);
+  const sb = document.querySelector(`#strokeSeg button[data-s="${sh.stroke || 'normal'}"]`); if (sb) sb.click();
+  $('mTurn').textContent = `연습 · ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
+  drawSpin(); ui(); draw(); resize(); }
+$('rvTry').onclick = () => { if (rvItem) { if (play) { play = null; rollSound(0); $('live').hidden = true; } trySh(rvItem); } };
+function showChat(animateNew) { document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
 
 /* ---------- 경기 만들기 ---------- */
 let setupMode = 'three';
@@ -1518,7 +1529,7 @@ $('shotRow').addEventListener('click', e => { if (playLocked) { e.stopPropagatio
 function enterPlay() { if (MT.winner != null || MT.turn !== me) return; view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); }
 $('goPlay').onclick = enterPlay;
-window.canShoot = () => view === 'play' && MT && MT.winner == null && MT.turn === me;
+window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
   const sum = scoreShot(res), by = MT.turn, id = 'x' + nowT() + Math.random().toString(36).slice(2, 6);
   { const fr = STORE.load(); if (fr && fr.id === MT.id) MT.pendingComments = fr.pendingComments || []; } // 치는 동안 다른 사람이 남긴 글
@@ -1540,7 +1551,7 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
 { const tb = $('topbar'), back = document.createElement('button'); back.type = 'button'; back.className = 'chip'; back.id = 'mBack'; back.textContent = '← 샷 채팅창';
   const tc = document.createElement('span'); tc.className = 'chip'; tc.id = 'mTurn'; back.hidden = tc.hidden = true; tb.prepend(tc); tb.prepend(back);
   back.onclick = () => { if (play) return; showChat(true); }; }
-const syncTopbar = () => { const on = view === 'play' || view === 'rv'; $('mBack').hidden = !on; $('mTurn').hidden = view !== 'play'; };
+const syncTopbar = () => { const on = view === 'play' || view === 'rv' || view === 'try'; $('mBack').hidden = !on; $('mTurn').hidden = view !== 'play' && view !== 'try'; };
 
 /* ---------- 샷 보기: 리플레이 + 댓글 ---------- */
 $('app').appendChild($('rvPanel'));
@@ -1549,7 +1560,7 @@ $('app').appendChild($('rvPanel'));
 function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
   const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(pn(c.by))}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
   $('rvList').scrollTop = $('rvList').scrollHeight; }
-function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; // 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by);
+function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by);
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${pn(it.by)} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
   rvRender(); resize(); startPlay(res); }
 $('rvReplay').onclick = () => { if (play || !rvItem) return; loadTable(rvItem.before, rvItem.by); last = simItem(rvItem); startPlay(last); };

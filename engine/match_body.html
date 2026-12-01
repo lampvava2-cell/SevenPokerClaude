@@ -90,7 +90,10 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
 #rvList .c { background: #1d2630; border-radius: 8px; padding: 5px 9px; }
 #rvList .c b { margin-right: 6px; }
 #rvList .empty { color: var(--muted); font-size: 12px; }
-#rvBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#rvBtns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+#rvTry { background: var(--brass); color: var(--ink); font-weight: 700; border: 0; }
+body.try #retry { display: block !important; }
+body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 </style>
 <div id="chat" hidden>
   <header>
@@ -121,7 +124,7 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
 </div>
 <aside id="rvPanel" aria-label="샷 보기">
   <div id="rvHead"></div><div id="rvSub"></div>
-  <div id="rvBtns"><button type="button" id="rvReplay">다시 보기</button><button type="button" id="rvBack">채팅으로</button></div>
+  <div id="rvBtns"><button type="button" id="rvReplay">다시 보기</button><button type="button" id="rvTry">내가 쳐보기</button><button type="button" id="rvBack">채팅으로</button></div>
   <div id="rvList"></div>
   <form class="send" id="rvForm" autocomplete="off"><input id="rvIn" lang="ko" autocapitalize="off" autocorrect="off" placeholder="이 샷에 한마디" aria-label="댓글" maxlength="120"><button type="submit">남기기</button></form>
 </aside>

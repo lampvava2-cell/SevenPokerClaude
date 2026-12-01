@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>멀티플레이 안내</title>
+<meta name="theme-color" content="#0d1116">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* 슬라이드 쇼: 옆으로 넘기는 카드 한 장 = 한 단계. 위는 설명, 아래는 실제 화면 캡처. 당구장 어두운 톤 + 놋쇠색 */
+:root { --bg: #0d1116; --card: #161d26; --line: #2c3846; --fg: #e9eef4; --mut: #93a1b3; --brass: #d6a54a; --ink: #1b1408;
+  --f: "IBM Plex Sans KR", system-ui, sans-serif; --num: "Barlow Condensed", "IBM Plex Sans KR", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f); display: flex; flex-direction: column; overflow: hidden; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+header a { color: var(--mut); text-decoration: none; font-size: .9rem; }
+header b { font-size: 1rem; }
+.count { font-family: var(--num); color: var(--brass); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.deck { flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.deck::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; scroll-snap-align: start; overflow-y: auto; padding: 4px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.inner { max-width: 520px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.step { font-family: var(--num); color: var(--brass); font-size: 1rem; letter-spacing: .06em; }
+h2 { margin: 0; font-size: 1.45rem; line-height: 1.3; text-wrap: balance; }
+p { margin: 0; line-height: 1.6; color: #cfd7e1; }
+ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; line-height: 1.55; color: #cfd7e1; }
+b.k { color: var(--brass); }
+.chipx { display: inline-block; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 0 9px; font-size: .9em; white-space: nowrap; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+figure { margin: 0; display: grid; gap: 6px; }
+figure img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; background: #000; }
+figcaption { font-size: .82rem; color: var(--mut); text-align: center; }
+.big { font-size: 1.05rem; }
+.idea { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 8px; }
+.flow { display: grid; gap: 8px; }
+.flow div { display: grid; grid-template-columns: 2rem 1fr; gap: 10px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.flow i { font-style: normal; font-family: var(--num); font-size: 1.4rem; color: var(--brass); line-height: 1.2; text-align: center; }
+.p0 { color: #6aa6ff; } .p1 { color: #5cc07a; } .p2 { color: #b28ce8; }
+nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); background: #10151c; }
+nav button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; background: var(--card); color: var(--fg); }
+nav button.go { background: var(--brass); color: var(--ink); }
+nav button:disabled { opacity: .35; cursor: default; }
+nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.dots span.on { background: var(--brass); }
+@media (prefers-reduced-motion: reduce) { .deck { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header><a href="./">← 메인</a><b>멀티플레이 안내</b><span class="count" id="count">1 / 9</span></header>
+<main class="deck" id="deck" tabindex="0" aria-label="안내 슬라이드 (옆으로 넘기세요)">
+
+<section class="slide" aria-label="1"><div class="inner">
+  <span class="step">샷 채팅 당구 · 멀티플레이</span>
+  <h2>당구를 카톡 하듯이 칩니다</h2>
+  <div class="idea big"><p>세 사람이 <b class="k">동시에 접속할 필요가 없습니다.</b> 내 차례가 오면 한 샷 치고, 그 샷이 단톡방 메시지처럼 <b class="k">샷 채팅창</b>에 쌓입니다.</p></div>
+  <div class="flow">
+    <div><i>1</i><span>메인 페이지에서 <b>내 이름</b>을 누르고 경기에 들어갑니다.</span></div>
+    <div><i>2</i><span><b>샷 채팅창</b>에서 지금까지 친 샷과 대화를 봅니다.</span></div>
+    <div><i>3</i><span>내 차례면 <b>치러 가기</b> → 당구대 화면에서 한 샷.</span></div>
+    <div><i>4</i><span>득점하면 계속, 실패하면 자동으로 샷 채팅창으로 돌아가고 다음 사람 차례.</span></div>
+  </div>
+  <p>바쁘면 며칠 뒤에 쳐도 됩니다. 브라우저를 닫아도 기록은 그대로 남습니다.</p>
+  <p class="mut" style="color:var(--mut)">옆으로 넘기거나 아래 <b>다음</b>을 누르세요 →</p>
+</div></section>
+
+<section class="slide" aria-label="2"><div class="inner">
+  <span class="step">STEP 1 · 입장</span>
+  <h2>메인 페이지 → 멀티플레이 → 내 이름</h2>
+  <ul><li>다이 색이 곧 내 색입니다: <b class="p0">1이디렉 파랑</b> · <b class="p1">2박도령 초록</b> · <b class="p2">3김피디 보라</b></li>
+    <li>3김피디는 본인 확인 비밀번호 4자리를 넣어야 들어갑니다.</li>
+    <li>이름을 잘못 눌렀으면 그냥 메인 페이지로 돌아와 다시 고르면 됩니다.</li></ul>
+  <div class="shots"><figure><img src="guide/02_names.jpg" alt="멀티플레이를 펼치면 1이디렉 파랑, 2박도령 초록, 3김피디 보라 이름 버튼" loading="lazy"><figcaption>내 이름 누르기</figcaption></figure>
+    <figure><img src="guide/03_pin.jpg" alt="3김피디를 누르면 나오는 비밀번호 입력 칸" loading="lazy"><figcaption>3김피디는 비밀번호</figcaption></figure></div>
+</div></section>
+
+<section class="slide" aria-label="3"><div class="inner">
+  <span class="step">STEP 2 · 경기 고르기</span>
+  <h2>진행 중인 경기를 눌러 들어갑니다</h2>
+  <ul><li>경기마다 이름 · 종목 · 시작한 날 · 세 사람 점수 · <b class="k">지금 누구 차례</b>인지 보입니다. 내 차례면 <span class="chipx">(내 차례!)</span></li>
+    <li>여러 경기를 동시에 진행할 수 있습니다. 새로 하려면 <span class="chipx">+ 새 경기 만들기</span> → 종목 · 이름 · 각자 목표 점수.</li>
+    <li>목표 점수에 <b>먼저 닿은 사람이 승리</b>, 그 자리에서 경기 끝.</li></ul>
+  <div class="shots"><figure><img src="guide/05_list.jpg" alt="진행 중인 경기 목록 화면" loading="lazy"><figcaption>경기 목록</figcaption></figure>
+    <figure><img src="guide/04_new.jpg" alt="새 경기 만들기 화면: 종목, 게임 이름, 목표 점수" loading="lazy"><figcaption>새 경기 만들기</figcaption></figure></div>
+</div></section>
+
+<section class="slide" aria-label="4"><div class="inner">
+  <span class="step">STEP 3 · 샷 채팅창 보는 법</span>
+  <h2>한 장 = 누군가 친 한 샷</h2>
+  <ul><li>맨 위 점수판: 세 사람 점수 / 목표, 금색 테두리가 <b>지금 치는 사람</b>.</li>
+    <li>썸네일의 <b>다이 색</b>으로 누가 쳤는지 바로 압니다. 옆에 결과(<span class="chipx">득점 +1</span> <span class="chipx">실패</span>)와 구질 이름, 당점 · 밀어/보통/끊어 · 큐 기울기.</li>
+    <li>가운데 회색 줄: <span class="chipx">1이디렉 턴 끝 → 2박도령 차례</span></li>
+    <li>맨 아래 점선 카드 = <b>지금 치는 중인 샷</b>.</li></ul>
+  <div class="shots"><figure><img src="guide/11_chat_top.jpg" alt="샷 채팅창: 점수판과 샷 썸네일, 댓글" loading="lazy"><figcaption>샷 채팅창</figcaption></figure>
+    <figure><img src="guide/12_chat_bottom.jpg" alt="샷 채팅창 맨 아래 치는 중 카드와 내 차례 버튼" loading="lazy"><figcaption>맨 아래 '치는 중' 카드</figcaption></figure></div>
+</div></section>
+
+<section class="slide" aria-label="5"><div class="inner">
+  <span class="step">STEP 4 · 내 차례</span>
+  <h2>'내 차례 — 치러 가기' → 한 샷</h2>
+  <ul><li>내 차례면 맨 아래에 금색 <span class="chipx">내 차례 — 치러 가기</span> 버튼이 생깁니다.</li>
+    <li>당구대 화면은 <b>혼자 연습하기와 조작이 똑같습니다</b>. 조준 · 당점 · 두께 · 힘 정하고 <span class="chipx">샷</span>.</li>
+    <li>궤적 · 가이드 · 소리 같은 위쪽 설정은 내가 바꾼 그대로 다음 턴에도 유지.</li>
+    <li>아직 안 쳤으면 <span class="chipx">← 샷 채팅창</span>으로 나갔다가 와도 됩니다.</li></ul>
+  <div class="shots"><figure><img src="guide/06_play.jpg" alt="내 차례 당구대 화면" loading="lazy"><figcaption>내 다이에서 치기</figcaption></figure></div>
+</div></section>
+
+<section class="slide" aria-label="6"><div class="inner">
+  <span class="step">STEP 5 · 득점 / 실패</span>
+  <h2>득점하면 계속, 실패하면 자동 퇴장</h2>
+  <ul><li><b class="k">득점</b>: 그대로 당구대에 남아 이어서 칩니다. (3쿠션 점수: 바로 맞히면 1점 · 쿠션 1~2번 먼저 2점 · 빈쿠션 3점)</li>
+    <li><b class="k">실패</b>: "득점 실패 하셨슴다"가 뜨고 약 2초 뒤 <b>샷 채팅창으로 자동으로 나갑니다.</b> 이때는 리플레이 등 아무것도 못 누릅니다.</li>
+    <li>방금 샷을 다시 보고 싶으면 채팅창의 썸네일을 누르면 됩니다.</li></ul>
+  <div class="shots"><figure><img src="guide/07_score.jpg" alt="득점했을 때 화면" loading="lazy"><figcaption>득점 → 계속</figcaption></figure>
+    <figure><img src="guide/08_fail.jpg" alt="득점 실패 안내가 뜬 화면" loading="lazy"><figcaption>실패 → 채팅창으로</figcaption></figure></div>
+</div></section>
+
+<section class="slide" aria-label="7"><div class="inner">
+  <span class="step">STEP 6 · 한마디 (신경전)</span>
+  <h2>글은 언제나 '샷'에 남깁니다</h2>
+  <ul><li>샷 카드마다 <span class="chipx">이 샷에 한마디</span> 칸이 있습니다. 칭찬, 놀림, 훈수 모두 거기에. (따로 쓰는 단톡 입력창은 없습니다)</li>
+    <li>맨 아래 <b>'치는 중' 카드</b>에 쓰면, 지금 치려고 고민하는 사람의 <b class="k">다이 바닥에 실시간으로 투명하게</b> 뜹니다. ← 신경전 포인트</li>
+    <li>그 사람이 샷을 끝내면 그 글들은 그 샷의 댓글로 남습니다. (다이 바닥 글은 그 순간에만 보이고 리플레이엔 안 나옴)</li></ul>
+  <div class="shots"><figure><img src="guide/10_typing.jpg" alt="치는 중 카드에 한마디를 쓰는 화면" loading="lazy"><figcaption>보는 사람: 치는 중 카드에 쓰기</figcaption></figure>
+    <figure><img src="guide/09_talk.jpg" alt="치는 사람 다이 바닥에 투명하게 뜬 글" loading="lazy"><figcaption>치는 사람: 다이 바닥에 뜸</figcaption></figure></div>
+</div></section>
+
+<section class="slide" aria-label="8"><div class="inner">
+  <span class="step">STEP 7 · 다시 보기</span>
+  <h2>썸네일 한 번 / 두 번 누르기</h2>
+  <ul><li><b class="k">한 번</b>: 썸네일 안에서 바로 리플레이 (공 배치 1.5초 보여주고 재생).</li>
+    <li><b class="k">두 번</b>: 큰 당구대 화면에서 리플레이 + 댓글. 여기서 <span class="chipx">내가 쳐보기</span>를 누르면 그 배치에서 직접 쳐볼 수 있습니다. <b>점수·기록엔 안 남는 연습</b>입니다.</li>
+    <li>보고 있을 때 다른 사람이 샷을 끝내면, 새 썸네일이 <b>자동으로 한 번</b> 재생됩니다. 위쪽 <span class="chipx">자동연속 리플레이</span>를 켜면 계속 반복.</li></ul>
+  <div class="shots"><figure><img src="guide/13_replay.jpg" alt="두 번 눌러 들어간 리플레이 화면" loading="lazy"><figcaption>두 번 누르면 리플레이 화면</figcaption></figure>
+    <figure><img src="guide/14_try.jpg" alt="내가 쳐보기 연습 화면" loading="lazy"><figcaption>내가 쳐보기 (기록 안 남음)</figcaption></figure></div>
+</div></section>
+
+<section class="slide" aria-label="9"><div class="inner">
+  <span class="step">꿀팁</span>
+  <h2>이것만 알면 끝</h2>
+  <div class="flow">
+    <div><i>⌂</i><span><b>메인 페이지를 홈 화면에 추가</b>해 두세요 (크롬 ⋮ → 홈 화면에 추가). 들어갈 땐 늘 메인 페이지에서 내 이름으로.</span></div>
+    <div><i>●</i><span>위쪽 <span class="chipx">● 연결됨</span>이면 정상. <span class="chipx">끊김·재시도</span>면 인터넷을 확인하세요. 보낸 샷·글은 다시 연결되면 자동으로 올라갑니다.</span></div>
+    <div><i>⏳</i><span>내 차례가 아닐 땐 그냥 닫아도 됩니다. 언제 열어도 그때까지의 샷과 대화가 다 보입니다.</span></div>
+    <div><i>🌐</i><span>세 사람 모두 <b>크롬</b>으로 여는 것을 권합니다 (리플레이가 똑같이 보이도록).</span></div>
+    <div><i>🎱</i><span>당구 조작이 낯설면 메인의 <b>혼자 연습하기</b>로 먼저 손에 익히세요.</span></div>
+  </div>
+  <p style="text-align:center"><a href="./" style="color:var(--brass);font-weight:700">메인 페이지로 가기 →</a></p>
+</div></section>
+
+</main>
+<nav><button type="button" id="prev">이전</button><div class="dots" id="dots" aria-hidden="true"></div><button type="button" class="go" id="next">다음</button></nav>
+<script>
+const deck = document.getElementById('deck'), slides = [...deck.children], dots = document.getElementById('dots');
+slides.forEach(() => dots.appendChild(document.createElement('span')));
+const idx = () => Math.round(deck.scrollLeft / deck.clientWidth);
+function upd() { const i = idx(); document.getElementById('count').textContent = `${i + 1} / ${slides.length}`;
+  [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); document.getElementById('prev').disabled = i === 0;
+  const n = document.getElementById('next'); n.textContent = i === slides.length - 1 ? '처음으로' : '다음'; }
+const go = i => deck.scrollTo({ left: i * deck.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+document.getElementById('prev').onclick = () => go(Math.max(0, idx() - 1));
+document.getElementById('next').onclick = () => go(idx() === slides.length - 1 ? 0 : idx() + 1);
+deck.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
+deck.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(Math.min(slides.length - 1, idx() + 1)); if (e.key === 'ArrowLeft') go(Math.max(0, idx() - 1)); });
+addEventListener('resize', () => go(idx())); upd();
+</script>
+</body>
+</html>

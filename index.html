@@ -21,6 +21,7 @@ header { display: grid; gap: 4px; padding: 8px 2px 10px; }
 h1 { margin: 0; font-size: 1.7rem; letter-spacing: -.01em; }
 .sub { color: var(--mut); font-size: .92rem; margin: 0; }
 .menu { display: grid; gap: 12px; }
+.guide { justify-self: start; color: var(--brass); font-weight: 700; text-decoration: none; font-size: .92rem; border: 1px solid var(--brass); border-radius: 999px; padding: 6px 14px; margin-top: 6px; }
 .item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .item > a, .item > button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 2.4rem 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 16px; cursor: pointer; }
 .item > a:focus-visible, .item > button:focus-visible, .who a:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; }
@@ -75,6 +76,7 @@ footer { color: var(--mut); font-size: .78rem; text-align: center; padding-top: 
       <h1>샷 채팅 당구</h1>
     </div>
     <p class="sub">이디렉 · 박도령 · 김피디 셋이 카톡처럼 주고받으며 치는 당구</p>
+    <a class="guide" href="guide.html">처음이세요? 멀티플레이 안내 보기 →</a>
   </header>
   <nav class="menu" aria-label="메인 메뉴">
     <div class="item"><a href="practice.html"><span class="no">1</span><span><span class="t">혼자 연습하기</span><span class="d">3쿠션 · 4구 자유 연습</span></span><span class="arr">›</span></a></div>

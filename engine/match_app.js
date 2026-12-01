@@ -86,7 +86,7 @@ function itemNode(it) { const d = document.createElement('div');
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
     <div class="res"><span class="pname p${it.by}">${esc(MT.players[it.by].name)}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
-    <form class="rep" autocomplete="off"><input maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
+    <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
   if (!it.pending) { const tb = d.querySelector('.thumb'); let tm = 0; tb.onclick = () => { if (tm) { clearTimeout(tm); tm = 0; openShot(it); return; }
       tm = setTimeout(() => { tm = 0; replayThumb(tb.querySelector('canvas'), it); }, 280); }; tb.ondblclick = e => e.preventDefault(); }
@@ -106,7 +106,7 @@ function renderFooter() { const myTurn = !MT.winner && MT.turn === me;
   $('waitMsg').textContent = MT.winner != null ? `${MT.players[MT.winner].name} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${MT.players[MT.turn].name} 차례입니다. 지금 치는 샷(맨 아래)에 미리 한마디 남길 수 있어요.`; }
 function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter();
   $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(p.name)}</option>`).join(''); }
-function showChat(animateNew) { view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
+function showChat(animateNew) { if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
 
 /* ---------- 경기 만들기 ---------- */
 let setupMode = 'three';
@@ -130,8 +130,16 @@ function renderTalk() { const el = $('tableTalk'); if (!el) return; const cms = 
   el.innerHTML = cms.map(c => `<p><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</p>`).join(''); el.hidden = false;
   let fs = Math.max(14, Math.min(26, (x1 - x0) / 16)); el.style.fontSize = fs + 'px'; // 다 들어갈 때까지 글자를 줄임 (제한 없이 모두 표시)
   while (el.scrollHeight > el.clientHeight + 1 && fs > 7) { fs -= 0.5; el.style.fontSize = fs + 'px'; } }
+// 플레이어별 상단 옵션(궤적·조준·가이드·다이아 숫자·소리): 각자 바꾼 그대로 다음 턴에도 유지. 처음엔 궤적 꺼짐
+const OPT_KEYS = ['pathMode', 'aimMode', 'guide', 'nums', 'sound'];
+function optKey() { return MATCH_KEY + '_opts_' + (MT ? MT.players[me].name : me); }
+function saveOpts() { const o = {}; OPT_KEYS.forEach(k => o[k] = st[k]); try { localStorage.setItem(optKey(), JSON.stringify(o)); } catch (e) {} }
+function applyOpts() { let o = null; try { o = JSON.parse(localStorage.getItem(optKey()) || 'null'); } catch (e) {} o = Object.assign({ pathMode: 'off', aimMode: 'front', guide: true, nums: true, sound: true }, o || {});
+  for (let i = 0; i < 3 && st.pathMode !== o.pathMode; i++) $('pathBtn').click();
+  if (o.aimMode && st.aimMode !== o.aimMode) $('aimModeBtn').click();
+  [['guide', 'guideBtn'], ['nums', 'numBtn'], ['sound', 'soundBtn']].forEach(([k, id]) => { if (typeof o[k] === 'boolean' && st[k] !== o[k]) $(id).click(); }); }
 function enterPlay() { if (MT.winner != null || MT.turn !== me) return; view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
-  loadTable(MT.layout); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); }
+  applyOpts(); loadTable(MT.layout); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); }
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'play' && MT && MT.winner == null && MT.turn === me;
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
@@ -143,7 +151,7 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   MT.scores[by] = Math.max(0, MT.scores[by] + sum.pts); MT.layout = layoutOf(balls);
   if (MT.scores[by] >= MT.players[by].target) { MT.winner = by; MT.items.push({ id: id + 'w', kind: 'sys', win: true, t: nowT(), text: `🏆 ${MT.players[by].name} 목표 ${MT.players[by].target}점 달성 — 승리! (마무리 세션은 다음 단계에서)` }); }
   else if (sum.kind !== 'ok') { MT.turn = (MT.turn + 1) % 3; if (MT.turn === 0) MT.inning++; MT.items.push({ id: id + 't', kind: 'sys', t: nowT(), text: `${MT.players[by].name} 턴 끝 → ${MT.players[MT.turn].name} 차례` }); }
-  STORE.save(MT); turnChip(); renderTalk();
+  STORE.save(MT); turnChip(); renderTalk(); saveOpts();
   if (MT.winner != null || MT.turn !== me) { $('verdict').textContent += MT.winner != null ? ' · 경기 끝' : ` · ${MT.players[MT.turn].name} 차례로 넘어감`;
     { const te = $('turnEnd'); te.innerHTML = MT.winner != null ? `<b>목표 달성!</b><span>경기가 끝났습니다. 샷 채팅창으로 이동합니다</span>` : `<b>득점 실패 하셨슴다</b><span>다음 선수(${esc(MT.players[MT.turn].name)}) 턴으로 넘어갑니다</span>`; te.hidden = false; }
     setTimeout(() => { if (view === 'play' && !play) showChat(true); }, 2200); } }; // 실패·경기 끝: 결과를 잠깐 보여준 뒤 샷 채팅창으로 자동 이동

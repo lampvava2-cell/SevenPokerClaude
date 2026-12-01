@@ -107,9 +107,9 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
     <p class="trial">시험판입니다. 이 폰 안에서 세 사람을 번갈아 고르며 칩니다. 서버 연결은 다음 단계에서 붙입니다.</p>
     <div><span class="lbl" style="font-size:13px;color:var(--muted)">종목</span>
       <div class="seg3" id="sMode" style="display:flex;gap:6px;margin-top:4px"><button type="button" class="chip" data-m="three" aria-pressed="true">3쿠션</button><button type="button" class="chip" data-m="four" aria-pressed="false">4구</button></div></div>
-    <div class="prow"><label>참가자 1 (첫 차례)<input id="sN0" value="aaa" maxlength="10"></label><label>목표 점수<input id="sT0" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
-    <div class="prow"><label>참가자 2<input id="sN1" value="bbb" maxlength="10"></label><label>목표 점수<input id="sT1" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
-    <div class="prow"><label>참가자 3<input id="sN2" value="ccc" maxlength="10"></label><label>목표 점수<input id="sT2" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
+    <div class="prow"><label>참가자 1 (첫 차례)<input id="sN0" lang="ko" value="aaa" maxlength="10"></label><label>목표 점수<input id="sT0" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
+    <div class="prow"><label>참가자 2<input id="sN1" lang="ko" value="bbb" maxlength="10"></label><label>목표 점수<input id="sT1" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
+    <div class="prow"><label>참가자 3<input id="sN2" lang="ko" value="ccc" maxlength="10"></label><label>목표 점수<input id="sT2" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
     <p class="trial">순서는 입력한 순서대로입니다 (퀴즈로 순서 정하기는 다음 단계). 3쿠션 점수: 바로 맞히면 1점, 쿠션 1~2번 먼저 2점, 빈쿠션 3점. 4구: 빨강 둘 = 1점, 노란 공 맞히면 −1점.</p>
     <button type="button" id="startBtn">경기 시작</button>
     <button type="button" class="chip" id="setupCancel" hidden>취소</button>
@@ -119,5 +119,5 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
   <div id="rvHead"></div><div id="rvSub"></div>
   <div id="rvBtns"><button type="button" id="rvReplay">다시 보기</button><button type="button" id="rvBack">채팅으로</button></div>
   <div id="rvList"></div>
-  <form class="send" id="rvForm" autocomplete="off"><input id="rvIn" placeholder="이 샷에 한마디" aria-label="댓글" maxlength="120"><button type="submit">남기기</button></form>
+  <form class="send" id="rvForm" autocomplete="off"><input id="rvIn" lang="ko" autocapitalize="off" autocorrect="off" placeholder="이 샷에 한마디" aria-label="댓글" maxlength="120"><button type="submit">남기기</button></form>
 </aside>

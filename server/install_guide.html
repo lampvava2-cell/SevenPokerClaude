@@ -1,0 +1,153 @@
+<title>샷 채팅 당구 설치</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 단계 목록 한 줄 흐름: 당구장 어두운 톤 + 놋쇠색 단계 번호 */
+:root { --bg:#f4f5f1; --card:#fff; --fg:#1c211e; --mut:#5d665f; --line:#dde2dc; --acc:#9a6b1c; --code:#f0f1ec;
+  --f:"IBM Plex Sans KR",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#111512; --card:#1a201c; --fg:#e7ece8; --mut:#9aa59d; --line:#2b332e; --acc:#d6a54a; --code:#0d110e; color-scheme:dark } }
+:root[data-theme="dark"] { --bg:#111512; --card:#1a201c; --fg:#e7ece8; --mut:#9aa59d; --line:#2b332e; --acc:#d6a54a; --code:#0d110e; color-scheme:dark }
+body { background:var(--bg); color:var(--fg); font-family:var(--f); line-height:1.6; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); padding-block:20px 48px; }
+main { max-width:680px; margin:0 auto; display:grid; gap:16px; }
+h1 { font-size:1.5rem; margin:0; text-wrap:balance; }
+p { margin:0; }
+.mut { color:var(--mut); font-size:.92rem; }
+ol.steps { list-style:none; margin:0; padding:0; display:grid; gap:12px; counter-reset:s; }
+ol.steps > li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; display:grid; gap:8px; counter-increment:s; min-width:0; }
+ol.steps > li h2 { font-size:1.05rem; margin:0; display:flex; gap:10px; align-items:baseline; text-wrap:balance; }
+ol.steps > li h2::before { content:counter(s); font-family:var(--mono); color:var(--acc); font-size:1.1rem; }
+ul { margin:0; padding-left:1.2em; display:grid; gap:4px; }
+b.ui { background:var(--code); border:1px solid var(--line); border-radius:5px; padding:0 6px; font-weight:600; }
+.codebox { display:grid; gap:8px; min-width:0; }
+pre { margin:0; background:var(--code); border:1px solid var(--line); border-radius:8px; padding:10px; font:12px/1.5 var(--mono); max-height:260px; overflow:auto; white-space:pre; }
+button { font:inherit; font-weight:700; background:var(--acc); color:#fff; border:0; border-radius:999px; padding:10px 18px; cursor:pointer; justify-self:start; }
+button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
+#msg { font-size:.9rem; color:var(--acc); min-height:1.4em; }
+.warn { border-left:3px solid var(--acc); padding-left:10px; }
+</style>
+<main>
+  <header style="display:grid;gap:6px"><h1>샷 채팅 당구 설치</h1>
+    <p class="mut">이디렉 폰 하나로 한 번만 하면 됩니다. 이후 친구들은 카톡으로 받은 주소만 누르면 됩니다. 폰은 크롬에서 진행하세요.</p></header>
+  <ol class="steps">
+    <li><h2>게임 파일을 구글 드라이브에 올리기</h2>
+      <ul><li>대화창에 첨부한 <b class="ui">shotchat_game.html</b> 파일을 폰에 저장합니다.</li>
+        <li>구글 드라이브 앱 → <b class="ui">+</b> → <b class="ui">업로드</b> → 그 파일을 골라 <b>내 드라이브 맨 위</b>에 올립니다. 이름은 그대로 두세요.</li></ul></li>
+    <li><h2>Apps Script 프로젝트 만들기</h2>
+      <ul><li>크롬에서 <b class="ui">script.google.com</b> 을 엽니다. 메뉴(⋮)에서 <b class="ui">데스크톱 사이트</b>를 켜면 편합니다.</li>
+        <li><b class="ui">새 프로젝트</b> → 위쪽 제목을 <b class="ui">샷채팅당구</b>로 바꿉니다.</li>
+        <li>편집기에 있는 글(<code>function myFunction()</code> …)을 모두 지우고, 아래 코드를 붙여 넣은 뒤 💾 저장합니다.</li></ul>
+      <div class="codebox"><button type="button" id="copy">코드 전체 복사</button><div id="msg" role="status"></div><pre id="code" tabindex="0">/* =====================================================================
+   샷 채팅 당구 — 구글 Apps Script 서버
+   - 게임 화면: 내 드라이브의 &#x27;shotchat_game.html&#x27; 파일을 그대로 내려줌 (게임을 고칠 땐 이 파일만 바꾸면 됨)
+   - 경기 기록: 처음 실행할 때 &#x27;샷채팅당구 기록&#x27; 구글 시트를 자동으로 만들고, 이벤트(경기 시작·샷·한마디)를 한 줄씩 쌓음
+   - 각 폰은 2~3초마다 api({op:&#x27;sync&#x27;})로 새 줄만 받아감
+   ===================================================================== */
+var GAME_FILE = &#x27;shotchat_game.html&#x27;;
+var SHEET_NAME = &#x27;events&#x27;;
+
+function doGet() {
+  // 같은 이름 파일이 여러 개면 가장 최근에 바뀐 파일을 씀 (새 버전을 올리기만 하면 됨)
+  var files = DriveApp.getFilesByName(GAME_FILE), best = null;
+  while (files.hasNext()) { var f = files.next(); if (!best || f.getLastUpdated() &gt; best.getLastUpdated()) best = f; }
+  if (!best) {
+    return HtmlService.createHtmlOutput(&#x27;&lt;p style=&quot;font:16px sans-serif;padding:20px&quot;&gt;게임 파일(&#x27; + GAME_FILE + &#x27;)이 내 드라이브에 없습니다. 파일을 드라이브에 올린 뒤 다시 열어 주세요.&lt;/p&gt;&#x27;);
+  }
+  var html = best.getBlob().getDataAsString(&#x27;UTF-8&#x27;);
+  return HtmlService.createHtmlOutput(html)
+    .setTitle(&#x27;샷 채팅 당구&#x27;)
+    .addMetaTag(&#x27;viewport&#x27;, &#x27;width=device-width, initial-scale=1, viewport-fit=cover&#x27;)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+// 처음 한 번 실행: 권한 허용 + 기록 시트 만들기 + 게임 파일 확인 (편집기에서 &#x27;setup&#x27; 선택 후 ▶ 실행)
+function setup() {
+  var sh = sheet_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext();
+  Logger.log(&#x27;기록 시트 준비됨: &#x27; + sh.getParent().getUrl());
+  Logger.log(has ? &#x27;게임 파일 확인됨: &#x27; + GAME_FILE : &#x27;게임 파일이 아직 없습니다: &#x27; + GAME_FILE + &#x27; 을 내 드라이브에 올려 주세요&#x27;);
+}
+
+function props_() { return PropertiesService.getScriptProperties(); }
+
+function sheet_() {
+  var p = props_(), id = p.getProperty(&#x27;SHEET_ID&#x27;), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create(&#x27;샷채팅당구 기록&#x27;);
+    var sh0 = ss.getSheets()[0]; sh0.setName(SHEET_NAME); sh0.appendRow([&#x27;seq&#x27;, &#x27;time&#x27;, &#x27;match&#x27;, &#x27;type&#x27;, &#x27;data&#x27;]);
+    p.setProperties({ SHEET_ID: ss.getId(), LAST: &#x27;0&#x27;, CUR: &#x27;&#x27;, START: &#x27;1&#x27;, SHOTS: &#x27;0&#x27; });
+  }
+  return ss.getSheetByName(SHEET_NAME);
+}
+
+// 서버 상태(마지막 번호·현재 경기·시작 번호·샷 수): 자주 읽으므로 캐시에 먼저 둠
+function state_() {
+  var c = CacheService.getScriptCache(), v = c.get(&#x27;STATE&#x27;);
+  if (v) return JSON.parse(v);
+  var p = props_().getProperties();
+  var s = { last: +(p.LAST || 0), cur: p.CUR || null, start: +(p.START || 1), shots: +(p.SHOTS || 0) };
+  c.put(&#x27;STATE&#x27;, JSON.stringify(s), 21600); return s;
+}
+function saveState_(s) {
+  props_().setProperties({ LAST: String(s.last), CUR: s.cur || &#x27;&#x27;, START: String(s.start), SHOTS: String(s.shots) });
+  CacheService.getScriptCache().put(&#x27;STATE&#x27;, JSON.stringify(s), 21600);
+}
+
+// 화면(게임)에서 부르는 단 하나의 입구
+function api(req) {
+  sheet_();
+  if (req.op === &#x27;sync&#x27;) return sync_(req);
+  if (req.op === &#x27;post&#x27;) return post_(req);
+  return { ok: false, reason: &#x27;op&#x27; };
+}
+
+function sync_(req) {
+  var s = state_(), reset = req.mid !== s.cur, from = reset ? s.start - 1 : Math.max(+req.since || 0, s.start - 1);
+  if (from &gt;= s.last) return { mid: s.cur, last: s.last, reset: reset, events: [] };   // 새 줄 없음: 시트를 읽지 않음
+  var n = s.last - from, rows = sheet_().getRange(from + 2, 1, n, 5).getValues(), out = [];
+  for (var i = 0; i &lt; rows.length; i++) {
+    var seq = +rows[i][0]; if (!seq || seq &lt;= from) continue;
+    out.push({ seq: seq, type: rows[i][3], d: JSON.parse(rows[i][4]) });
+  }
+  return { mid: s.cur, last: s.last, reset: reset, events: out };
+}
+
+function post_(req) {
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var s = state_(), d = req.d || {}, type = req.type;
+    if ([&#x27;match&#x27;, &#x27;shot&#x27;, &#x27;comment&#x27;].indexOf(type) &lt; 0) return { ok: false, reason: &#x27;type&#x27; };
+    if (type !== &#x27;match&#x27; &amp;&amp; d.mid !== s.cur) return { ok: false, reason: &#x27;old-match&#x27; };
+    if (type === &#x27;shot&#x27; &amp;&amp; d.k !== s.shots) return { ok: false, reason: &#x27;stale&#x27; };
+    // 같은 글·샷이 두 번 오면(재전송) 한 번만 기록
+    var c = CacheService.getScriptCache(); if (c.get(&#x27;ID_&#x27; + d.id)) return { ok: true, dup: true };
+    var seq = s.last + 1, json = JSON.stringify(d);
+    if (json.length &gt; 45000) return { ok: false, reason: &#x27;too-big&#x27; };
+    sheet_().getRange(seq + 1, 1, 1, 5).setValues([[seq, new Date(), type === &#x27;match&#x27; ? d.id : d.mid, type, json]]);
+    s.last = seq;
+    if (type === &#x27;match&#x27;) { s.cur = d.id; s.start = seq; s.shots = 0; }
+    if (type === &#x27;shot&#x27;) s.shots++;
+    saveState_(s); c.put(&#x27;ID_&#x27; + d.id, &#x27;1&#x27;, 21600);
+    return { ok: true, seq: seq };
+  } finally { lock.releaseLock(); }
+}
+</pre></div></li>
+    <li><h2>처음 한 번 실행해서 권한 허용</h2>
+      <ul><li>위쪽 함수 선택칸에서 <b class="ui">setup</b>을 고르고 <b class="ui">▶ 실행</b>.</li>
+        <li><b class="ui">권한 검토</b> → 본인 구글 계정 선택 → "확인되지 않은 앱" 화면이 나오면 <b class="ui">고급</b> → <b class="ui">샷채팅당구(으)로 이동</b> → <b class="ui">허용</b>.</li>
+        <li>아래 실행 로그에 <b>기록 시트 준비됨</b>, <b>게임 파일 확인됨</b>이 나오면 성공입니다.</li></ul>
+      <p class="mut warn">내 드라이브와 시트만 쓰는 내 스크립트라서 나오는 기본 경고입니다. 내 드라이브에 '샷채팅당구 기록' 시트가 자동으로 생깁니다.</p></li>
+    <li><h2>웹 앱으로 배포</h2>
+      <ul><li>오른쪽 위 <b class="ui">배포</b> → <b class="ui">새 배포</b> → 톱니바퀴에서 <b class="ui">웹 앱</b> 선택.</li>
+        <li>실행 사용자: <b class="ui">나</b> · 액세스 권한: <b class="ui">모든 사용자</b> → <b class="ui">배포</b>.</li>
+        <li>나오는 <b>웹 앱 URL</b>(https://script.google.com/macros/s/…/exec)을 복사합니다.</li></ul></li>
+    <li><h2>카톡방에 주소 공유</h2>
+      <ul><li>세 사람 카톡방에 그 URL을 올립니다. 각자 열면 처음에 <b>누구세요?</b>가 나오고, 자기 이름을 한 번 고르면 됩니다.</li>
+        <li>폰 홈 화면에 추가해 두면 앱처럼 열 수 있습니다 (크롬 ⋮ → 홈 화면에 추가).</li></ul></li>
+  </ol>
+  <p class="mut warn">게임을 고친 새 버전이 나오면: 새 <b class="ui">shotchat_game.html</b>을 드라이브에 다시 올리기만 하면 됩니다(옛 파일은 지워도 되고 둬도 됨 — 가장 최근 파일을 씀). 주소와 경기 기록은 그대로입니다.</p>
+</main>
+<script>
+document.getElementById('copy').addEventListener('click', () => { const t = document.getElementById('code').textContent, m = document.getElementById('msg');
+  const sel = () => { const r = document.createRange(); r.selectNodeContents(document.getElementById('code')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); m.textContent = '코드가 선택됐습니다. 길게 눌러 복사하세요.'; };
+  try { navigator.clipboard.writeText(t).then(() => m.textContent = '복사됨 — Apps Script 편집기에 붙여 넣으세요.', sel); } catch (e) { sel(); } });
+</script>

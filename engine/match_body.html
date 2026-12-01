@@ -69,6 +69,13 @@ body.locked #shotRow button { opacity: .3; }
 #turnEnd { position: absolute; left: 8px; top: 60px; z-index: 6; pointer-events: none; text-align: center; background: rgba(10, 14, 20, .78); border: 1px solid var(--brass); border-radius: 12px; padding: 10px 14px; display: grid; gap: 4px; box-sizing: border-box; width: max-content; max-width: 80%; text-align: left; }
 #turnEnd b { font-size: clamp(15px, 4.6vw, 20px); color: #fff; }
 #turnEnd span { font-size: clamp(12px, 3.6vw, 15px); color: var(--brass); }
+#netBadge { font-size: 11px; color: var(--muted); }
+#netBadge.ok { color: var(--good); border-color: var(--good); } #netBadge.bad { color: var(--bad); border-color: var(--bad); }
+#whoBox { position: fixed; inset: 0; z-index: 40; background: rgba(8, 11, 15, .92); display: grid; place-items: center; padding: 20px; }
+#whoBox .box { display: grid; gap: 12px; max-width: 320px; width: 100%; text-align: center; }
+#whoBox h1 { margin: 0; font-size: 22px; }
+#whoBox .pname { justify-content: center; font-size: 18px; padding: 12px; border: 0; border-radius: 12px; max-width: none; }
+#alertBox { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: #3a1a17; color: #fff; border: 1px solid var(--bad); border-radius: 10px; padding: 10px 14px; font-size: 14px; max-width: 90%; }
 /* 경기 만들기 */
 #setup { position: fixed; inset: 0; z-index: 31; background: var(--bg); overflow-y: auto; padding: calc(18px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); }
 #setup .box { max-width: 440px; margin: 0 auto; display: grid; gap: 14px; }
@@ -99,7 +106,8 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 <div id="chat" hidden>
   <header>
     <div class="hrow"><h1 id="cTitle">샷 채팅창</h1>
-      <label class="trial">나: <select id="meSel" aria-label="누구로 볼지 (시험판)"></select></label>
+      <label class="trial">나: <select id="meSel" aria-label="나는 누구"></select></label>
+      <span class="chip" id="netBadge" role="status"></span>
       <button type="button" class="chip" id="loopBtn" aria-pressed="false">리플레이 자동연속: 끔</button>
       <button type="button" class="chip" id="newMatch">새 경기</button></div>
     <div class="board" id="board"></div>
@@ -113,7 +121,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 <div id="setup" hidden>
   <div class="box">
     <h1>새 경기 만들기</h1>
-    <p class="trial">시험판입니다. 이 폰 안에서 세 사람을 번갈아 고르며 칩니다. 서버 연결은 다음 단계에서 붙입니다.</p>
+    <p class="trial">새 경기를 시작하면 지금 진행 중인 경기는 끝나고, 세 사람 모두의 샷 채팅창이 새 경기로 바뀝니다.</p>
     <div><span class="lbl" style="font-size:13px;color:var(--muted)">종목</span>
       <div class="seg3" id="sMode" style="display:flex;gap:6px;margin-top:4px"><button type="button" class="chip" data-m="three" aria-pressed="true">3쿠션</button><button type="button" class="chip" data-m="four" aria-pressed="false">4구</button></div></div>
     <div class="prow"><div class="fixn"><span>참가자 1 (첫 차례)</span><b class="pname p0" id="sN0">1이디렉</b></div><label>목표 점수<input id="sT0" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
@@ -124,6 +132,11 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
     <button type="button" class="chip" id="setupCancel" hidden>취소</button>
   </div>
 </div>
+<div id="whoBox" hidden role="dialog" aria-label="누구세요">
+  <div class="box"><h1>누구세요?</h1><p class="trial">이 폰을 쓰는 사람을 골라 주세요. 한 번 고르면 기억합니다 (위쪽 '나:'에서 바꿀 수 있음).</p>
+    <button type="button" class="pname p0" data-i="0">1이디렉</button><button type="button" class="pname p1" data-i="1">2박도령</button><button type="button" class="pname p2" data-i="2">3김피디</button></div>
+</div>
+<div id="alertBox" hidden role="alert"></div>
 <aside id="rvPanel" aria-label="샷 보기">
   <div id="rvHead"></div><div id="rvSub"></div>
   <div id="rvBtns"><button type="button" id="rvReplay">다시 보기</button><button type="button" id="rvTry">내가 쳐보기</button><button type="button" id="rvBack">채팅으로</button></div>

@@ -58,6 +58,10 @@ body.match #modeSeg, body.match #themeBtn, body.match #menu button[data-t="place
 #meSel { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 12px; }
 .trial { font-size: 11px; color: var(--muted); }
 @media (max-height: 500px) { #chat header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; gap: 5px; } .pl small, .pl .bar { display: none; } .pl span { font-size: 16px; } }
+/* 다이 바닥 신경전 글: 투명한 글자로 테이블 위에 전부 */
+#tableTalk { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .2em; padding: 4%; box-sizing: border-box; text-align: center; }
+#tableTalk p { margin: 0; color: rgba(255, 255, 255, .34); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+#tableTalk b { color: rgba(255, 230, 160, .42); margin-right: .3em; }
 /* 턴 종료 안내: 샷 채팅창으로 넘어가기 전 다이 바닥에 크게 */
 #turnEnd { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; text-align: center; background: rgba(10, 14, 20, .78); border: 1px solid var(--brass); border-radius: 12px; padding: 12px 18px; display: grid; gap: 4px; width: max-content; max-width: 86%; }
 #turnEnd b { font-size: 20px; color: #fff; }

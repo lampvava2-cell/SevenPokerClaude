@@ -225,11 +225,11 @@ body.match #modeSeg, body.match #menu button[data-t="place"], body.match #menu b
 .msg .who { font-size: 11px; color: var(--muted); }
 .bub { background: #1d2630; border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .msg.me .bub { background: #3a2f17; border-color: #5c4a22; }
-.shot { background: #161d26; border: 1px solid var(--line); border-radius: 12px; width: min(100%, 300px); color: var(--fg); display: grid; gap: 6px; padding: 7px; }
-.shot .top { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 9px; align-items: center; }
-.shot .thumb { padding: 0; border: 0; background: none; border-radius: 6px; overflow: hidden; cursor: pointer; display: block; width: 120px; }
+.shot { background: #161d26; border: 1px solid var(--line); border-radius: 12px; width: min(100%, 390px); color: var(--fg); display: grid; gap: 6px; padding: 7px; }
+.shot .top { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 9px; align-items: center; }
+.shot .thumb { padding: 0; border: 0; background: none; border-radius: 6px; overflow: hidden; cursor: pointer; display: block; width: 100%; max-width: 240px; }
 .shot .thumb:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.shot canvas { display: block; width: 120px; aspect-ratio: 2.698 / 1.474; }
+.shot canvas { display: block; width: 100%; aspect-ratio: 2.698 / 1.474; }
 .shot .res { display: grid; gap: 4px; font-size: 12px; align-content: center; justify-items: start; min-width: 0; }
 .tagx { font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
 .tagx.ok { color: var(--good); } .tagx.no { color: var(--bad); } .tagx.foul { color: #e8a13a; }

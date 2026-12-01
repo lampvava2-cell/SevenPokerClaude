@@ -3,6 +3,7 @@
 body.match #modeSeg, body.match #themeBtn, body.match #menu button[data-t="place"], body.match #menu button[data-t="phys"], body.match #retry, body.match #total { display: none !important; }
 body.locked #shotRow button, body.locked #panel { pointer-events: none; }
 body.locked #shotRow button { opacity: .3; }
+#loopBtn[aria-pressed="true"] { color: var(--brass); border-color: var(--brass); font-weight: 700; }
 #mTurn { font-weight: 700; color: var(--brass); border-color: var(--brass); }
 #mBack { font-weight: 700; }
 #chat { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; }
@@ -99,6 +100,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
   <header>
     <div class="hrow"><h1 id="cTitle">샷 채팅창</h1>
       <label class="trial">나: <select id="meSel" aria-label="누구로 볼지 (시험판)"></select></label>
+      <button type="button" class="chip" id="loopBtn" aria-pressed="false">리플레이 자동연속: 끔</button>
       <button type="button" class="chip" id="newMatch">새 경기</button></div>
     <div class="board" id="board"></div>
   </header>

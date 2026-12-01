@@ -207,6 +207,7 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 body.match #modeSeg, body.match #themeBtn, body.match #menu button[data-t="place"], body.match #menu button[data-t="phys"], body.match #retry, body.match #total { display: none !important; }
 body.locked #shotRow button, body.locked #panel { pointer-events: none; }
 body.locked #shotRow button { opacity: .3; }
+#loopBtn[aria-pressed="true"] { color: var(--brass); border-color: var(--brass); font-weight: 700; }
 #mTurn { font-weight: 700; color: var(--brass); border-color: var(--brass); }
 #mBack { font-weight: 700; }
 #chat { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; }
@@ -303,6 +304,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
   <header>
     <div class="hrow"><h1 id="cTitle">샷 채팅창</h1>
       <label class="trial">나: <select id="meSel" aria-label="누구로 볼지 (시험판)"></select></label>
+      <button type="button" class="chip" id="loopBtn" aria-pressed="false">리플레이 자동연속: 끔</button>
       <button type="button" class="chip" id="newMatch">새 경기</button></div>
     <div class="board" id="board"></div>
   </header>
@@ -1396,7 +1398,16 @@ const THUMB_DELAY = 1500; // 샷 채팅창 썸네일 리플레이만: 친 순간
 const liveReplay = new Map(); // 진행 중인 썸네일 리플레이(샷 id → 시작 시각): 화면을 다시 그려도 이어서 재생
 function replayThumb(cvs, it, t0) { const res = simItem(it), tok = (cvs._tok = (cvs._tok || 0) + 1), dur = Math.max(1.2, res.duration / 1.5) * 1000;
   if (t0 == null) t0 = performance.now() + THUMB_DELAY; liveReplay.set(it.id, t0);
-  const step = now => { if (cvs._tok !== tok) return; const u = Math.max(0, Math.min(1, (now - t0) / dur)); drawThumb(cvs, it, u, true); if (u < 1) requestAnimationFrame(step); else liveReplay.delete(it.id); }; requestAnimationFrame(step); }
+  const step = now => { if (cvs._tok !== tok) return; const u = Math.max(0, Math.min(1, (now - t0) / dur)); drawThumb(cvs, it, u, true); if (u < 1) requestAnimationFrame(step);
+    else { liveReplay.delete(it.id); if (loopOn && cvs.isConnected && cvs._vis) setTimeout(() => { if (cvs._tok === tok && loopOn && cvs.isConnected && cvs._vis) replayThumb(cvs, it); }, 900); } }; requestAnimationFrame(step); }
+// 리플레이 자동연속: 켜면 화면에 보이는 모든 완료 샷 썸네일을 끝없이 반복 재생 (기본 끔, 기기별로 기억)
+let loopOn = false; try { loopOn = localStorage.getItem(MATCH_KEY + '_loop') === '1'; } catch (e) {}
+const loopObs = new IntersectionObserver(es => es.forEach(e => { const cv = e.target; cv._vis = e.isIntersecting; const it = MT && MT.items.find(x => x.id === cv.dataset.id);
+  if (!it || !loopOn) return; if (e.isIntersecting) { if (!liveReplay.has(it.id) || cv._tok == null) replayThumb(cv, it, liveReplay.get(it.id)); } else { cv._tok = (cv._tok || 0) + 1; liveReplay.delete(it.id); drawThumb(cv, it); } }), { threshold: 0.3 });
+function setLoop(on) { loopOn = on; try { localStorage.setItem(MATCH_KEY + '_loop', on ? '1' : '0'); } catch (e) {}
+  $('loopBtn').textContent = '리플레이 자동연속: ' + (on ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', on);
+  document.querySelectorAll('#feed .shot:not(.pend) canvas').forEach(cv => { const it = MT && MT.items.find(x => x.id === cv.dataset.id); if (!it) return;
+    if (on && cv._vis) replayThumb(cv, it); else if (!on) { cv._tok = (cv._tok || 0) + 1; liveReplay.delete(it.id); drawThumb(cv, it); } }); }
 // 다른 사람이 샷을 끝내면 채팅창 썸네일에서 처음 1번 자동 리플레이 (이미 본 샷은 다시 안 함)
 function seenKey() { return MATCH_KEY + '_seen_' + (MT ? MT.id + '_' + me : me); }
 function autoSeen() { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || '[]')); } catch (e) { return new Set(); } }
@@ -1464,7 +1475,7 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   feed.innerHTML = ''; MT.items.forEach((it, i) => { const n = itemNode(it); if (!n) return; feed.appendChild(n); const cv = n.querySelector('canvas');
     if (cv) { cv.dataset.id = it.id; if (animateNew && i >= shownCount) cv.dataset.anim = '1';
       if (it.kind === 'shot' && it.by !== me && !seen.has(it.id) && shownCount > 0 && i >= firstNew) cv.dataset.auto = '1';
-      thumbObs.observe(cv); } });
+      thumbObs.observe(cv); if (it.kind === 'shot') loopObs.observe(cv); } });
   if (MT.winner == null) { const n = itemNode(pendingItem()); feed.appendChild(n); drawThumb(n.querySelector('canvas'), pendingItem()); }
   shownCount = MT.items.length;
   feed.querySelectorAll('.rep input').forEach(x => { if (drafts[x.dataset.for]) x.value = drafts[x.dataset.for]; });
@@ -1492,7 +1503,7 @@ function showChat(animateNew) { document.body.classList.remove('try'); lockPlay(
 let setupMode = 'three';
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 function showSetup() { view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
-$('newMatch').onclick = showSetup; $('setupCancel').onclick = () => showChat();
+$('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
 $('startBtn').onclick = () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
   MT = { id: 'm' + nowT(), mode: setupMode, engine: APP_VERSION, created: nowT(), players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [] };
   MT.layout = startLayout(MT); MT.items.push({ id: 's0', kind: 'sys', t: nowT(), text: `${MT.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${players.map((p, i) => `${i + 1}${p.name}(${p.target})`).join(' → ')} · 첫 차례 1${players[0].name}` });
@@ -1574,5 +1585,6 @@ const _ui = ui; setInterval(syncTopbar, 300);
 /* ---------- 시작 ---------- */
 try { me = Math.min(2, Math.max(0, +localStorage.getItem(MATCH_KEY + '_me') || 0)); } catch (e) {}
 MT = STORE.load(); if (MT && MT.engine !== APP_VERSION) MT.engineNote = true;
+$('loopBtn').textContent = '리플레이 자동연속: ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
 if (MT) showChat(); else showSetup();
 </script>

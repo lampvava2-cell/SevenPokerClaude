@@ -9,7 +9,8 @@ const STORE = {
   save(m) { try { localStorage.setItem(MATCH_KEY, JSON.stringify(m)); } catch (e) {} },
   // 다른 사람이 올린 샷·글을 바로 받아보기 (지금은 같은 기기의 다른 탭, 2단계에선 서버 폴링)
   subscribe(fn) { window.addEventListener('storage', e => { if (e.key === MATCH_KEY) fn(); }); } };
-let MT = null, me = 0, view = 'chat', rvItem = null;
+let MT = null, me = 0, view = 'chat', rvItem = null; const expanded = new Set();
+function addComment(id, t) { MT = STORE.load() || MT; const it = MT.items.find(x => x.id === id); if (!it) return null; (it.comments = it.comments || []).push({ by: me, text: t.slice(0, 120), t: nowT() }); STORE.save(MT); if (view === 'chat') { const f = $('feed'), y = f.scrollTop; renderChat(); f.scrollTop = y; } return it; }
 const resCache = new Map();
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowT = () => Date.now();
@@ -63,11 +64,14 @@ function itemNode(it) { const d = document.createElement('div');
   const mine = it.by === me; d.className = 'msg' + (mine ? ' me' : '');
   const who = `<span class="who">${esc(MT.players[it.by].name)} · ${hhmm(it.t)}</span>`;
   if (it.kind === 'text') { d.innerHTML = who + `<div class="bub">${esc(it.text)}</div>`; return d; }
-  const s = it.sum, cms = it.comments || [];
-  d.innerHTML = who + `<button type="button" class="shot" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 눌러서 리플레이"><canvas></canvas>
-    <div class="res"><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div>
-    ${cms.length ? `<div class="cm">${cms.slice(-3).map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}${cms.length > 3 ? `<div>댓글 ${cms.length}개 모두 보기</div>` : ''}</div>` : ''}</button>`;
-  d.querySelector('.shot').onclick = () => openShot(it);
+  const s = it.sum, cms = it.comments || [], open = expanded.has(it.id), shown = open ? cms : cms.slice(-3);
+  d.innerHTML = who + `<div class="shot"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 눌러서 리플레이"><canvas></canvas></button>
+    <div class="res"><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div></div>
+    ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}${cms.length > 3 && !open ? `<button type="button" class="more">댓글 ${cms.length}개 모두 보기</button>` : ''}</div>` : ''}
+    <form class="rep" autocomplete="off"><input maxlength="120" placeholder="이 샷에 한마디" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
+  d.querySelector('.thumb').onclick = () => openShot(it);
+  const mb = d.querySelector('.more'); if (mb) mb.onclick = () => { expanded.add(it.id); renderChat(); };
+  d.querySelector('.rep').onsubmit = e => { e.preventDefault(); const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return; addComment(it.id, t); };
   return d; }
 const thumbObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const cv = e.target; thumbObs.unobserve(cv);
   const it = MT.items.find(x => x.id === cv.dataset.id); if (!it) return; if (cv.dataset.anim) animateThumb(cv, it); else drawThumb(cv, it); }), { root: null, rootMargin: '200px' });
@@ -109,7 +113,8 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   if (MT.scores[by] >= MT.players[by].target) { MT.winner = by; MT.items.push({ id: id + 'w', kind: 'sys', win: true, t: nowT(), text: `🏆 ${MT.players[by].name} 목표 ${MT.players[by].target}점 달성 — 승리! (마무리 세션은 다음 단계에서)` }); }
   else if (sum.kind !== 'ok') { MT.turn = (MT.turn + 1) % 3; if (MT.turn === 0) MT.inning++; MT.items.push({ id: id + 't', kind: 'sys', t: nowT(), text: `${MT.players[by].name} 턴 끝 → ${MT.players[MT.turn].name} 차례` }); }
   STORE.save(MT); turnChip();
-  if (MT.winner != null || MT.turn !== me) { $('verdict').textContent += MT.winner != null ? ' · 경기 끝' : ` · ${MT.players[MT.turn].name} 차례로 넘어감`; } };
+  if (MT.winner != null || MT.turn !== me) { $('verdict').textContent += MT.winner != null ? ' · 경기 끝' : ` · ${MT.players[MT.turn].name} 차례로 넘어감`;
+    setTimeout(() => { if (view === 'play' && !play) showChat(true); }, 2200); } }; // 실패·경기 끝: 결과를 잠깐 보여준 뒤 샷 채팅창으로 자동 이동
 // 상단 바: 채팅으로 돌아가기 + 차례 표시
 { const tb = $('topbar'), back = document.createElement('button'); back.type = 'button'; back.className = 'chip'; back.id = 'mBack'; back.textContent = '← 샷 채팅창';
   const tc = document.createElement('span'); tc.className = 'chip'; tc.id = 'mTurn'; back.hidden = tc.hidden = true; tb.prepend(tc); tb.prepend(back);
@@ -126,8 +131,7 @@ function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('chat').hi
   rvRender(); resize(); startPlay(res); }
 $('rvReplay').onclick = () => { if (play || !rvItem) return; loadTable(rvItem.before); last = simItem(rvItem); startPlay(last); };
 $('rvBack').onclick = () => { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); };
-$('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim(); if (!t || !rvItem) return; MT = STORE.load() || MT;
-  const it = MT.items.find(x => x.id === rvItem.id); if (!it) return; (it.comments = it.comments || []).push({ by: me, text: t.slice(0, 120), t: nowT() }); rvItem = it; STORE.save(MT); $('rvIn').value = ''; rvRender(); };
+$('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim(); if (!t || !rvItem) return; const it = addComment(rvItem.id, t); if (it) rvItem = it; $('rvIn').value = ''; rvRender(); };
 
 /* ---------- 글 보내기 / 보는 사람 바꾸기(시험판) / 실시간 반영 ---------- */
 $('sendForm').onsubmit = e => { e.preventDefault(); const t = $('sendIn').value.trim(); if (!t) return; MT = STORE.load() || MT;

@@ -86,21 +86,30 @@ function itemNode(it) { const d = document.createElement('div');
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
     <div class="res"><span class="pname p${it.by}">${esc(MT.players[it.by].name)}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
-    <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
+    <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
   if (!it.pending) { const tb = d.querySelector('.thumb'); let tm = 0; tb.onclick = () => { if (tm) { clearTimeout(tm); tm = 0; openShot(it); return; }
       tm = setTimeout(() => { tm = 0; replayThumb(tb.querySelector('canvas'), it); }, 280); }; tb.ondblclick = e => e.preventDefault(); }
   const mb = d.querySelector('.more'); if (mb) mb.onclick = () => { expanded.add(it.id); renderChat(); };
-  d.querySelector('.rep').onsubmit = e => { e.preventDefault(); const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return; addComment(it.id, t); };
+  d.querySelector('.rep').onsubmit = e => { e.preventDefault(); const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return; inp.value = ''; addComment(it.id, t); };
   return d; }
 const thumbObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const cv = e.target; thumbObs.unobserve(cv);
   const it = MT.items.find(x => x.id === cv.dataset.id); if (!it) return; if (cv.dataset.anim) animateThumb(cv, it); else drawThumb(cv, it); }), { root: null, rootMargin: '200px' });
 let shownCount = 0;
 function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  // 다시 그려도 쓰던 글·커서를 잃지 않게: 입력 중인 칸과 임시 글 보관
+  const ae = document.activeElement, focusFor = ae && ae.dataset && ae.dataset.for, drafts = {};
+  feed.querySelectorAll('.rep input').forEach(x => { if (x.value) drafts[x.dataset.for] = x.value; });
   feed.innerHTML = ''; MT.items.forEach((it, i) => { const n = itemNode(it); if (!n) return; feed.appendChild(n); const cv = n.querySelector('canvas');
     if (cv) { cv.dataset.id = it.id; if (animateNew && i >= shownCount) cv.dataset.anim = '1'; thumbObs.observe(cv); } });
   if (MT.winner == null) { const n = itemNode(pendingItem()); feed.appendChild(n); drawThumb(n.querySelector('canvas'), pendingItem()); }
-  shownCount = MT.items.length; if (atBottom || animateNew) feed.scrollTop = feed.scrollHeight; }
+  shownCount = MT.items.length;
+  feed.querySelectorAll('.rep input').forEach(x => { if (drafts[x.dataset.for]) x.value = drafts[x.dataset.for]; });
+  if (atBottom || animateNew) feed.scrollTop = feed.scrollHeight;
+  // 커서는 늘 맨 아래 샷(치는 중 카드)의 한마디 칸에 — 다른 샷 칸에 쓰던 중이면 그 칸 유지
+  const keep = focusFor && feed.querySelector(`.rep input[data-for="${focusFor}"]`), ins = feed.querySelectorAll('.rep input'), tgt = keep || ins[ins.length - 1];
+  const busy = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !focusFor && ae.offsetParent; // 다른 입력칸(이름 선택 등) 사용 중이면 뺏지 않음
+  if (tgt && view === 'chat' && !busy) { tgt.focus({ preventScroll: true }); if (!keep || atBottom) feed.scrollTop = feed.scrollHeight; } }
 function renderFooter() { const myTurn = !MT.winner && MT.turn === me;
   $('goPlay').hidden = !myTurn; $('waitMsg').hidden = myTurn;
   $('waitMsg').textContent = MT.winner != null ? `${MT.players[MT.winner].name} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${MT.players[MT.turn].name} 차례입니다. 지금 치는 샷(맨 아래)에 미리 한마디 남길 수 있어요.`; }

@@ -45,8 +45,14 @@ function drawThumb(cvs, it, prog = 1, bold = false) { const res = simItem(it), r
 // 썸네일 안에서 바로 리플레이: 실제 진행 시간의 1.5배속, 궤적은 원래 굵기 그대로 + 뚜렷한 원색
 const VIVID = { three: ['#ffffff', '#ff9a1f', '#ff2d2d'], four: ['#ffffff', '#ffe600', '#ff2d2d', '#ff7a5c'] };
 const THUMB_DELAY = 1500; // 샷 채팅창 썸네일 리플레이만: 친 순간의 공 배치를 1.5초 보여준 뒤 시작
-function replayThumb(cvs, it) { const res = simItem(it), tok = (cvs._tok = (cvs._tok || 0) + 1), t0 = performance.now() + THUMB_DELAY, dur = Math.max(1.2, res.duration / 1.5) * 1000;
-  const step = now => { if (cvs._tok !== tok) return; const u = Math.max(0, Math.min(1, (now - t0) / dur)); drawThumb(cvs, it, u, true); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+const liveReplay = new Map(); // 진행 중인 썸네일 리플레이(샷 id → 시작 시각): 화면을 다시 그려도 이어서 재생
+function replayThumb(cvs, it, t0) { const res = simItem(it), tok = (cvs._tok = (cvs._tok || 0) + 1), dur = Math.max(1.2, res.duration / 1.5) * 1000;
+  if (t0 == null) t0 = performance.now() + THUMB_DELAY; liveReplay.set(it.id, t0);
+  const step = now => { if (cvs._tok !== tok) return; const u = Math.max(0, Math.min(1, (now - t0) / dur)); drawThumb(cvs, it, u, true); if (u < 1) requestAnimationFrame(step); else liveReplay.delete(it.id); }; requestAnimationFrame(step); }
+// 다른 사람이 샷을 끝내면 채팅창 썸네일에서 처음 1번 자동 리플레이 (이미 본 샷은 다시 안 함)
+function seenKey() { return MATCH_KEY + '_seen_' + (MT ? MT.id + '_' + me : me); }
+function autoSeen() { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || '[]')); } catch (e) { return new Set(); } }
+function markSeen(id) { const s = autoSeen(); s.add(id); try { localStorage.setItem(seenKey(), JSON.stringify([...s].slice(-500))); } catch (e) {} }
 function animateThumb(cvs, it) { const t0 = performance.now(), dur = 1400;
   const step = now => { const u = Math.min(1, (now - t0) / dur); drawThumb(cvs, it, 1 - Math.pow(1 - u, 2)); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 
@@ -94,14 +100,20 @@ function itemNode(it) { const d = document.createElement('div');
   d.querySelector('.rep').onsubmit = e => { e.preventDefault(); const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return; inp.value = ''; keepFor = it.id; addComment(it.id, t); keepFor = null; };
   return d; }
 const thumbObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const cv = e.target; thumbObs.unobserve(cv);
-  const it = MT.items.find(x => x.id === cv.dataset.id); if (!it) return; if (cv.dataset.anim) animateThumb(cv, it); else drawThumb(cv, it); }), { root: null, rootMargin: '200px' });
-let shownCount = 0, keepFor = null; // 남기기 버튼으로 보낸 샷 칸에 커서 유지
+  const it = MT.items.find(x => x.id === cv.dataset.id); if (!it) return;
+  if (liveReplay.has(it.id)) replayThumb(cv, it, liveReplay.get(it.id));
+  else if (cv.dataset.auto) { markSeen(it.id); replayThumb(cv, it); }
+  else if (cv.dataset.anim) animateThumb(cv, it); else drawThumb(cv, it); }), { root: null, rootMargin: '0px', threshold: 0.6 });
+let shownCount = 0, keepFor = null, autoFrom = null; // 남기기 버튼으로 보낸 샷 칸에 커서 유지
 function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
   // 다시 그려도 쓰던 글·커서를 잃지 않게: 입력 중인 칸과 임시 글 보관
   const ae = document.activeElement, focusFor = keepFor || (ae && ae.dataset && ae.dataset.for), drafts = {};
   feed.querySelectorAll('.rep input').forEach(x => { if (x.value) drafts[x.dataset.for] = x.value; });
+  const seen = autoSeen(), firstNew = autoFrom == null ? MT.items.length : autoFrom;
   feed.innerHTML = ''; MT.items.forEach((it, i) => { const n = itemNode(it); if (!n) return; feed.appendChild(n); const cv = n.querySelector('canvas');
-    if (cv) { cv.dataset.id = it.id; if (animateNew && i >= shownCount) cv.dataset.anim = '1'; thumbObs.observe(cv); } });
+    if (cv) { cv.dataset.id = it.id; if (animateNew && i >= shownCount) cv.dataset.anim = '1';
+      if (it.kind === 'shot' && it.by !== me && !seen.has(it.id) && shownCount > 0 && i >= firstNew) cv.dataset.auto = '1';
+      thumbObs.observe(cv); } });
   if (MT.winner == null) { const n = itemNode(pendingItem()); feed.appendChild(n); drawThumb(n.querySelector('canvas'), pendingItem()); }
   shownCount = MT.items.length;
   feed.querySelectorAll('.rep input').forEach(x => { if (drafts[x.dataset.for]) x.value = drafts[x.dataset.for]; });
@@ -189,7 +201,7 @@ $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim
 /* ---------- 글 보내기 / 보는 사람 바꾸기(시험판) / 실시간 반영 ---------- */
 $('meSel').onchange = e => { me = +e.target.value; try { localStorage.setItem(MATCH_KEY + '_me', me); } catch (er) {} renderChat(); };
 STORE.subscribe(() => { const m = STORE.load(); if (!m) return; if (view === 'play' && MT && m.id === MT.id) { MT.pendingComments = m.pendingComments || []; renderTalk(); return; }
-  const grew = !MT || m.items.length > MT.items.length; MT = m; if (view === 'chat') renderChat(grew); else if (view === 'rv' && rvItem) { rvItem = MT.items.find(x => x.id === rvItem.id) || rvItem; rvRender(); } });
+  const grew = !MT || m.items.length > MT.items.length; if (grew && MT && m.id === MT.id) autoFrom = Math.min(autoFrom ?? 1e9, MT.items.length); MT = m; if (view === 'chat') renderChat(grew); else if (view === 'rv' && rvItem) { rvItem = MT.items.find(x => x.id === rvItem.id) || rvItem; rvRender(); } });
 const _ui = ui; setInterval(syncTopbar, 300);
 
 /* ---------- 시작 ---------- */

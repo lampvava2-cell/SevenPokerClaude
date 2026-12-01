@@ -51,7 +51,7 @@ const NET = { events: [], outbox: [], mid: null, last: 0, busy: false, online: t
     return { ok: false, reason: 'network' }; },
   changed() { const old = MT; MT = fold(this.events.concat(this.outbox.map(o => ({ seq: 1e12, type: o.type, d: o.d })))); netBadge(); if (this.onChange) this.onChange(old, MT); } };
 function netBadge() { const b = $('netBadge'); if (!b) return; const n = NET.outbox.length;
-  b.textContent = BACKEND.kind === 'local' ? '이 기기만 (서버 없음)' : !NET.online ? '연결 끊김 · 다시 시도 중' : n ? `보내는 중 ${n}` : '실시간 연결됨'; b.className = 'chip ' + (BACKEND.kind === 'local' ? '' : NET.online ? 'ok' : 'bad'); }
+  b.textContent = BACKEND.kind === 'local' ? '이 기기만' : !NET.online ? '끊김·재시도' : n ? `보내는 중 ${n}` : '● 연결됨'; b.className = 'chip ' + (BACKEND.kind === 'local' ? '' : NET.online ? 'ok' : 'bad'); }
 // 이벤트 목록 → 경기 상태 (점수·차례·이닝·배치·시스템 알림·샷별 한마디). 모든 폰이 같은 결과를 냄
 function fold(evs) { let m = null, cms = {}, seen = new Set();
   for (const e of evs) { const d = e.d; if (!d || seen.has(d.id)) continue; seen.add(d.id);
@@ -111,7 +111,7 @@ let loopOn = false; try { loopOn = localStorage.getItem(MATCH_KEY + '_loop') ===
 const loopObs = new IntersectionObserver(es => es.forEach(e => { const cv = e.target; cv._vis = e.isIntersecting; const it = MT && MT.items.find(x => x.id === cv.dataset.id);
   if (!it || !loopOn) return; if (e.isIntersecting) { if (!liveReplay.has(it.id) || cv._tok == null) replayThumb(cv, it, liveReplay.get(it.id)); } else { cv._tok = (cv._tok || 0) + 1; liveReplay.delete(it.id); drawThumb(cv, it); } }), { threshold: 0.3 });
 function setLoop(on) { loopOn = on; try { localStorage.setItem(MATCH_KEY + '_loop', on ? '1' : '0'); } catch (e) {}
-  $('loopBtn').textContent = '리플레이 자동연속: ' + (on ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', on);
+  $('loopBtn').textContent = '자동연속 리플레이 ' + (on ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', on);
   document.querySelectorAll('#feed .shot:not(.pend) canvas').forEach(cv => { const it = MT && MT.items.find(x => x.id === cv.dataset.id); if (!it) return;
     if (on && cv._vis) replayThumb(cv, it); else if (!on) { cv._tok = (cv._tok || 0) + 1; liveReplay.delete(it.id); drawThumb(cv, it); } }); }
 // 다른 사람이 샷을 끝내면 채팅창 썸네일에서 처음 1번 자동 리플레이 (이미 본 샷은 다시 안 함)
@@ -306,7 +306,7 @@ const BOOT = window.__BOOT || {};
 try { localStorage.removeItem('shotchat_me'); } catch (e) {}   // 예전 버전이 기억해 둔 사람은 지움
 me = (BOOT.who === 0 || BOOT.who === 1 || BOOT.who === 2) ? BOOT.who : -1;
 if (BACKEND.kind === 'local') { try { const v = sessionStorage.getItem('shotchat_me'); if (me < 0 && v != null) me = +v; } catch (e) {} }
-$('loopBtn').textContent = '리플레이 자동연속: ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
+$('loopBtn').textContent = '자동연속 리플레이 ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
 function setMe(i) { me = i; try { sessionStorage.setItem('shotchat_me', i); } catch (e) {} $('whoBox').hidden = true; if (MT) renderChat(); }
 // 3김피디 본인 확인 (비밀번호 4자리의 SHA-256만 비교)
 const PIN_HASH = { 2: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };

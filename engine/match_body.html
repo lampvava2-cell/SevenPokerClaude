@@ -8,8 +8,10 @@ body.locked #shotRow button { opacity: .3; }
 #mBack { font-weight: 700; }
 #chat { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; }
 #chat header { display: grid; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); background: #121820; border-bottom: 1px solid var(--line); }
-#chat .hrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-#chat h1 { font-size: 16px; margin: 0; flex: 1; min-width: 0; }
+#chat .hrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#chat .hrow > .chip, #chat .hrow > label { font-size: 12px; padding: 4px 10px; white-space: nowrap; }
+/* 경기 제목은 한 줄 전체를 쓰고(길면 …), 버튼들은 그 아래 한 줄로 */
+#chat h1 { font-size: 16px; margin: 0; flex: 1 1 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .pl { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; display: grid; gap: 2px; min-width: 0; }
 .pl.turn { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass) inset; }
@@ -114,7 +116,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
       <label class="trial">나: <select id="meSel" aria-label="나는 누구"></select></label>
       <a class="chip" id="homeBtn" target="_top" rel="noopener">← 메인</a>
       <span class="chip" id="netBadge" role="status"></span>
-      <button type="button" class="chip" id="loopBtn" aria-pressed="false">리플레이 자동연속: 끔</button>
+      <button type="button" class="chip" id="loopBtn" aria-pressed="false">자동연속 리플레이 끔</button>
       <button type="button" class="chip" id="newMatch">새 경기</button></div>
     <div class="board" id="board"></div>
   </header>

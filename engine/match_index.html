@@ -1476,9 +1476,11 @@ function renderTalk() { const el = $('tableTalk'); if (!el) return; const cms = 
   if (!cms.length) { el.hidden = true; el.innerHTML = ''; return; }
   const a = new DOMPoint(0, 0).matrixTransform(M), b = new DOMPoint(L, W).matrixTransform(M), x0 = Math.min(a.x, b.x) / dpr, x1 = Math.max(a.x, b.x) / dpr, y0 = Math.min(a.y, b.y) / dpr, y1 = Math.max(a.y, b.y) / dpr;
   Object.assign(el.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' });
-  el.innerHTML = cms.map(c => `<p><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</p>`).join(''); el.hidden = false;
-  let fs = Math.max(14, Math.min(26, (x1 - x0) / 16)); el.style.fontSize = fs + 'px'; // 다 들어갈 때까지 글자를 줄임 (제한 없이 모두 표시)
-  while (el.scrollHeight > el.clientHeight + 1 && fs > 7) { fs -= 0.5; el.style.fontSize = fs + 'px'; } }
+  const prevTop = el.scrollTop; el.innerHTML = cms.map(c => `<p><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</p>`).join(''); el.hidden = false;
+  el.style.fontSize = Math.max(14, Math.min(26, (x1 - x0) / 16)) + 'px'; // 글자 크기는 고정
+  // 다이를 넘치면 아래로 스크롤 — 오래된 글은 위로 밀려 사라지고 최신 글이 맨 아래
+  const over = el.scrollHeight > el.clientHeight + 1; el.style.justifyContent = over ? 'flex-start' : 'center';
+  if (over) { el.scrollTop = prevTop; el.scrollTo({ top: el.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
 // 플레이어별 상단 옵션(궤적·조준·가이드·다이아 숫자·소리): 각자 바꾼 그대로 다음 턴에도 유지. 처음엔 궤적 꺼짐
 const OPT_KEYS = ['pathMode', 'aimMode', 'guide', 'nums', 'sound'];
 function optKey() { return MATCH_KEY + '_opts_' + (MT ? MT.players[me].name : me); }

@@ -1498,7 +1498,7 @@ $('app').appendChild($('rvPanel'));
 function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `${MT.players[it.by].name}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
   const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(MT.players[c.by].name)}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
   $('rvList').scrollTop = $('rvList').scrollHeight; }
-function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by);
+function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; // 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by);
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${MT.players[it.by].name} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
   rvRender(); resize(); startPlay(res); }
 $('rvReplay').onclick = () => { if (play || !rvItem) return; loadTable(rvItem.before, rvItem.by); last = simItem(rvItem); startPlay(last); };

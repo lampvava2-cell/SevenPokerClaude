@@ -60,7 +60,7 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
   return { kind: 'no', pts: 0, tag: '실패', name: j.hit.length === 0 ? '적구 못 맞힘' : j.hit.length === 1 ? '제2적구 미스' : `쿠션 ${j.at2}회` }; }
 
 /* ---------- 샷 채팅창 그리기 ---------- */
-function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div class="pl${i === MT.turn && !MT.winner ? ' turn' : ''}"><b>${esc(p.name)}${i === me ? ' (나)' : ''}</b>
+function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div class="pl pcb p${i}${i === MT.turn && !MT.winner ? ' turn' : ''}"><b><i class="dot"></i>${esc(p.name)}${i === me ? ' (나)' : ''}</b>
   <span>${MT.scores[i]}<small> / ${p.target}</small></span><div class="bar"><i style="width:${Math.min(100, MT.scores[i] / p.target * 100)}%"></i></div>
   <small>${MT.winner === i ? '🏆 승리' : i === MT.turn && !MT.winner ? '치는 중' : '대기'}</small></div>`).join('');
   $('cTitle').textContent = `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
@@ -72,8 +72,8 @@ function itemNode(it) { const d = document.createElement('div');
   const who = `<span class="who">${esc(MT.players[it.by].name)} · ${it.pending ? '지금 차례' : hhmm(it.t)}</span>`;
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
   const s = it.sum, cms = it.comments || [], open = expanded.has(it.id), shown = open ? cms : cms.slice(-3);
-  d.innerHTML = who + `<div class="shot${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
-    <div class="res"><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div></div>
+  d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
+    <div class="res"><span class="pname p${it.by}">${esc(MT.players[it.by].name)}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}${cms.length > 3 && !open ? `<button type="button" class="more">댓글 ${cms.length}개 모두 보기</button>` : ''}</div>` : ''}
     <form class="rep" autocomplete="off"><input maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글

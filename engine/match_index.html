@@ -229,12 +229,20 @@ body.match #modeSeg, body.match #menu button[data-t="place"], body.match #menu b
 .msg.me .bub { background: #3a2f17; border-color: #5c4a22; }
 .shot { background: #161d26; border: 1px solid var(--line); border-radius: 12px; width: min(100%, 390px); color: var(--fg); display: grid; gap: 6px; padding: 7px; }
 .shot .top { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 9px; align-items: center; }
-.shot .thumb { padding: 0; border: 0; background: none; border-radius: 6px; overflow: hidden; cursor: pointer; display: block; width: 100%; max-width: 240px; }
+.shot .thumb { padding: 0; border: 0; box-sizing: border-box; background: none; border-radius: 6px; overflow: hidden; cursor: pointer; display: block; width: 100%; max-width: 240px; }
 .shot .thumb:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .shot canvas { display: block; width: 100%; aspect-ratio: 2.698 / 1.474; }
 .shot .res { display: grid; gap: 4px; font-size: 12px; align-content: center; justify-items: start; min-width: 0; }
 .tagx { font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
 .tagx.wait { color: var(--brass); }
+/* 참가자 색: 1 파랑 · 2 분홍 · 3 올리브 (색약에서도 구분되게 검증한 3색) — 카드·썸네일 테두리·이름표·점수판 */
+.p0 { --pc: #3d8ef0; } .p1 { --pc: #e6559c; } .p2 { --pc: #8aa823; }
+.shot.pc { border: 2px solid var(--pc); }
+.shot.pc .thumb { border: 3px solid var(--pc); }
+.shot.pend.pc { border: 2px dashed var(--pc); }
+.pname { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 13px; color: #fff; background: var(--pc); border-radius: 999px; padding: 1px 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl.pcb { border-top: 3px solid var(--pc); }
+.pl .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pc); margin-right: 5px; }
 .shot.pend { border-style: dashed; border-color: var(--brass); }
 .tagx.ok { color: var(--good); } .tagx.no { color: var(--bad); } .tagx.foul { color: #e8a13a; }
 .shot .nm { color: var(--fg); min-width: 0; }
@@ -1383,7 +1391,7 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
   return { kind: 'no', pts: 0, tag: '실패', name: j.hit.length === 0 ? '적구 못 맞힘' : j.hit.length === 1 ? '제2적구 미스' : `쿠션 ${j.at2}회` }; }
 
 /* ---------- 샷 채팅창 그리기 ---------- */
-function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div class="pl${i === MT.turn && !MT.winner ? ' turn' : ''}"><b>${esc(p.name)}${i === me ? ' (나)' : ''}</b>
+function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div class="pl pcb p${i}${i === MT.turn && !MT.winner ? ' turn' : ''}"><b><i class="dot"></i>${esc(p.name)}${i === me ? ' (나)' : ''}</b>
   <span>${MT.scores[i]}<small> / ${p.target}</small></span><div class="bar"><i style="width:${Math.min(100, MT.scores[i] / p.target * 100)}%"></i></div>
   <small>${MT.winner === i ? '🏆 승리' : i === MT.turn && !MT.winner ? '치는 중' : '대기'}</small></div>`).join('');
   $('cTitle').textContent = `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
@@ -1395,8 +1403,8 @@ function itemNode(it) { const d = document.createElement('div');
   const who = `<span class="who">${esc(MT.players[it.by].name)} · ${it.pending ? '지금 차례' : hhmm(it.t)}</span>`;
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
   const s = it.sum, cms = it.comments || [], open = expanded.has(it.id), shown = open ? cms : cms.slice(-3);
-  d.innerHTML = who + `<div class="shot${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
-    <div class="res"><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div></div>
+  d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(MT.players[it.by].name)}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
+    <div class="res"><span class="pname p${it.by}">${esc(MT.players[it.by].name)}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span></div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(MT.players[c.by].name)}</b> ${esc(c.text)}</div>`).join('')}${cms.length > 3 && !open ? `<button type="button" class="more">댓글 ${cms.length}개 모두 보기</button>` : ''}</div>` : ''}
     <form class="rep" autocomplete="off"><input maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글

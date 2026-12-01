@@ -28,6 +28,8 @@ body.match #modeSeg, body.match #menu button[data-t="place"], body.match #menu b
 .shot canvas { display: block; width: 100%; aspect-ratio: 2.698 / 1.474; }
 .shot .res { display: grid; gap: 4px; font-size: 12px; align-content: center; justify-items: start; min-width: 0; }
 .tagx { font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.tagx.wait { color: var(--brass); }
+.shot.pend { border-style: dashed; border-color: var(--brass); }
 .tagx.ok { color: var(--good); } .tagx.no { color: var(--bad); } .tagx.foul { color: #e8a13a; }
 .shot .nm { color: var(--fg); min-width: 0; }
 .shot .cm { display: grid; gap: 3px; font-size: 12px; color: var(--muted); padding: 0 2px; }
@@ -80,7 +82,6 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
   <footer>
     <button type="button" id="goPlay" hidden>내 차례 — 치러 가기</button>
     <div id="waitMsg" hidden></div>
-    <form class="send" id="sendForm" autocomplete="off"><input id="sendIn" placeholder="메시지 보내기" aria-label="메시지" maxlength="200"><button type="submit">보내기</button></form>
   </footer>
 </div>
 <div id="setup" hidden>

@@ -120,15 +120,24 @@ function api(req) {
   return { ok: false, reason: &#x27;op&#x27; };
 }
 
+// 접속 상태: 각 폰이 sync 때마다 &#x27;나는 지금 어디서 뭐 하는 중&#x27;을 알려 줌 (캐시에만 둠, 시트 안 씀)
+function presence_(c, mid, me) {
+  var now = Date.now();
+  if (me &amp;&amp; (me.who === 0 || me.who === 1 || me.who === 2) &amp;&amp; typeof me.s === &#x27;string&#x27;) c.put(&#x27;P_&#x27; + mid + &#x27;_&#x27; + me.who, JSON.stringify({ s: me.s.slice(0, 40), t: now }), 21600);
+  var all = c.getAll([&#x27;P_&#x27; + mid + &#x27;_0&#x27;, &#x27;P_&#x27; + mid + &#x27;_1&#x27;, &#x27;P_&#x27; + mid + &#x27;_2&#x27;]), out = {};
+  for (var i = 0; i &lt; 3; i++) { var v = all[&#x27;P_&#x27; + mid + &#x27;_&#x27; + i]; if (v) out[i] = JSON.parse(v); }
+  return { now: now, who: out };
+}
+
 function sync_(req) {
   var mid = req.mid; if (!mid) return { ok: false, reason: &#x27;no-match&#x27; };
-  var c = cache_(), last = c.get(&#x27;L_&#x27; + mid);
+  var c = cache_(), pres = presence_(c, mid, req.pres), last = c.get(&#x27;L_&#x27; + mid);
   if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; last = f.m.last; c.put(&#x27;L_&#x27; + mid, String(last), 21600); }
   last = +last; var from = +req.since || 0;
-  if (from &gt;= last) return { mid: mid, last: last, events: [] };   // 새 줄 없음: 시트를 읽지 않음
+  if (from &gt;= last) return { mid: mid, last: last, events: [], pres: pres };   // 새 줄 없음: 시트를 읽지 않음
   var rows = ss_().getSheetByName(&#x27;m_&#x27; + mid).getRange(from + 2, 1, last - from, 4).getValues(), out = [];
   for (var i = 0; i &lt; rows.length; i++) { var seq = +rows[i][0]; if (seq &gt; from) out.push({ seq: seq, type: rows[i][2], d: JSON.parse(rows[i][3]) }); }
-  return { mid: mid, last: last, events: out };
+  return { mid: mid, last: last, events: out, pres: pres };
 }
 
 function post_(req) {

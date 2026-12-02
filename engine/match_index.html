@@ -268,7 +268,7 @@ body.locked #shotRow button { opacity: .3; }
 .send button { border-radius: 999px; padding: 0 16px; font-weight: 700; }
 #meSel { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 12px; }
 .trial { font-size: 11px; color: var(--muted); }
-@media (max-height: 500px) { #chat header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; gap: 5px; } .pl small, .pl .bar { display: none; } .pl span { font-size: 16px; } }
+@media (max-height: 500px) { #chat header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; gap: 5px; } .pl .bar { display: none; } .pl span { font-size: 16px; } }
 /* 다이 바닥 신경전 글: 투명한 글자로 테이블 위에 전부 */
 #tableTalk { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .2em; padding: 4%; box-sizing: border-box; text-align: center; }
 #tableTalk p { margin: 0; color: rgba(255, 255, 255, .34); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
@@ -289,6 +289,15 @@ body.locked #shotRow button { opacity: .3; }
 #whoBox h1 { margin: 0; font-size: 22px; }
 #whoBox .pname { justify-content: center; font-size: 18px; padding: 12px; border: 0; border-radius: 12px; max-width: none; }
 #alertBox { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: #3a1a17; color: #fff; border: 1px solid var(--bad); border-radius: 10px; padding: 10px 14px; font-size: 14px; max-width: 90%; }
+/* 접속 상태 */
+.pl small.pres { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl small.pres::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #5b6878; }
+.pl small.pres.on { color: var(--fg); } .pl small.pres.on::before { background: var(--good); box-shadow: 0 0 6px var(--good); }
+#mWatch { position: absolute; left: max(6px, env(safe-area-inset-left, 0px)); bottom: 34px; z-index: 4; display: grid; gap: 3px; pointer-events: none; }
+#mWatch span { display: flex; align-items: center; gap: 6px; font-size: 11px; background: rgba(13, 17, 22, .78); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--muted); width: max-content; max-width: 70vw; }
+#mWatch span.on { color: var(--fg); }
+#mWatch i { width: 7px; height: 7px; border-radius: 50%; background: #5b6878; flex: none; }
+#mWatch span.on i { background: var(--good); }
 /* 경기 만들기 */
 #setup { position: fixed; inset: 0; z-index: 31; background: var(--bg); overflow-y: auto; padding: calc(18px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); }
 #setup .box { max-width: 440px; margin: 0 auto; display: grid; gap: 14px; }
@@ -1395,7 +1404,8 @@ const BACKEND = (window.google && google.script && google.script.run) ? {
 function srvHandle(S, req, save) {
   if (req.op === 'list') return { matches: Object.values(S.matches).map(x => Object.assign({}, x.m, { last: undefined })).sort((a, b) => (b.lastT || 0) - (a.lastT || 0)) };
   if (req.op === 'sync') { const x = S.matches[req.mid]; if (!x) return { ok: false, reason: 'no-match' };
-    return { mid: req.mid, last: x.m.last, events: x.rows.filter(r => r.seq > (req.since || 0)) }; }
+    const now = Date.now(), P = x.pres = x.pres || {}; if (req.pres && req.pres.who >= 0) { P[req.pres.who] = { s: req.pres.s, t: now }; save(); }
+    return { mid: req.mid, last: x.m.last, events: x.rows.filter(r => r.seq > (req.since || 0)), pres: { now, who: P } }; }
   if (req.op === 'post') { const d = req.d, type = req.type; let x;
     if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0 }, rows: [] }; }
     else { x = S.matches[d.mid]; if (!x) return { ok: false, reason: 'no-match' }; }
@@ -1405,10 +1415,25 @@ function srvHandle(S, req, save) {
       if (m.scores[d.by] >= m.players[d.by].target) m.winner = d.by; else if (d.sum.kind !== 'ok') m.turn = (m.turn + 1) % 3; }
     const seq = ++x.m.last; x.rows.push({ seq, type, d }); x.m.lastT = d.t; save(); return { ok: true, seq }; }
   return { ok: false, reason: 'op' }; }
+// ---- 접속 상태: 누가 어디서 뭘 하는 중인지 (sync 때마다 내 상태를 보내고 세 사람 상태를 받음) ----
+const PRES_TXT = { chat: '대기실(샷 채팅창)', typing: '한마디 쓰는 중', aim: '큐 조준 중', shoot: '샷 치는 중', review: '지난 샷 복습 중', try: '지난 샷 따라 쳐보는 중', setup: '새 경기 만드는 중', away: '화면 꺼둠' };
+const PRES_ON = 9000; // 9초 안에 소식이 있으면 접속 중으로 봄 (2.5초마다 확인)
+let PRES = { now: 0, got: 0, who: {} }, lastStatus = '';
+function myStatus() { if (document.visibilityState === 'hidden') return 'away';
+  if (view === 'play') return play ? 'shoot' : 'aim'; if (view === 'rv') return 'review' + (rvItem && rvItem.k != null ? ':' + rvItem.k : ''); if (view === 'try') return 'try' + (rvItem && rvItem.k != null ? ':' + rvItem.k : '');
+  if (view === 'setup') return 'setup'; const ae = document.activeElement; return ae && ae.dataset && ae.dataset.for && ae.value ? 'typing' : 'chat'; }
+function presOf(i) { const p = PRES.who[i]; if (!p) return { on: false, txt: '오프라인' }; const age = PRES.now - p.t + (Date.now() - PRES.got);
+  if (age > PRES_ON || p.s === 'away') { const m = Math.round(age / 60000); return { on: false, txt: '오프라인' + (age < 6 * 3600e3 ? ` · ${m < 1 ? '방금' : m < 60 ? m + '분 전' : Math.round(m / 60) + '시간 전'}` : '') }; }
+  const [k, n] = p.s.split(':'); return { on: true, txt: (PRES_TXT[k] || '접속 중') + (n != null && MT ? ` (${+n + 1}번째 샷)` : '') }; }
+function setPres(r) { const was = JSON.stringify(PRES.who); PRES = { now: r.now, got: Date.now(), who: r.who || {} }; if (JSON.stringify(PRES.who) !== was) presChanged(); }
+function presChanged() { if (!MT) return; if (view === 'chat') renderBoard(); if (view === 'play' || view === 'try' || view === 'rv') renderWatch(); }
+// 상태가 바뀌면 바로 한 번 알림 (다음 확인까지 기다리지 않게)
+setInterval(() => { const s = myStatus(); if (s !== lastStatus) { lastStatus = s; if (NET.mid) NET.sync(); } else if (MT) presChanged(); }, 700);
 const NET = { events: [], outbox: [], mid: null, last: 0, busy: false, online: true, onChange: null,
   open(mid) { this.mid = mid; this.events = []; this.outbox = []; this.last = 0; },
   async sync() { if (this.busy || !this.mid) return; this.busy = true; const mid = this.mid;
-    try { const r = await BACKEND.call({ op: 'sync', mid, since: this.last }); if (mid !== this.mid) return;
+    try { const r = await BACKEND.call({ op: 'sync', mid, since: this.last, pres: me >= 0 ? { who: me, s: myStatus() } : null }); if (mid !== this.mid) return;
+      if (r.pres) setPres(r.pres);
       if (r.ok === false) { this.online = true; netBadge(); return; } const before = this.events.length;
       for (const e of r.events) if (e.seq > this.last) this.events.push(e);
       if (r.events.length) this.last = Math.max(this.last, ...r.events.map(e => e.seq));
@@ -1508,7 +1533,7 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
 /* ---------- 샷 채팅창 그리기 ---------- */
 function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div class="pl pcb p${i}${i === MT.turn && !MT.winner ? ' turn' : ''}"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b>
   <span>${MT.scores[i]}<small> / ${p.target}</small></span><div class="bar"><i style="width:${Math.min(100, MT.scores[i] / p.target * 100)}%"></i></div>
-  <small>${MT.winner === i ? '🏆 승리' : i === MT.turn && !MT.winner ? '치는 중' : '대기'}</small></div>`).join('');
+  <small class="pres ${presOf(i).on ? 'on' : 'off'}">${MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : ''}${i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : presOf(i).txt}</small></div>`).join('');
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음
 function pendingItem() { return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: '치는 중', name: `${pn(MT.turn)}의 다음 샷` } }; }
@@ -1592,6 +1617,9 @@ $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name
 /* ---------- 내 차례: 실험실 화면에서 한 샷 ---------- */
 function loadTable(layout, by) { themeIdx = PLAYER_THEME[by ?? MT.turn]; if (mode !== MT.mode) setMode(MT.mode); params = matchParams(MT); R = params.R; st.edit = false;
   balls = layout.map((p, k) => BP.makeBall(IDS[MT.mode][k], p.x, p.y, params)); last = null; prev = null; before = null; aimAt(2); buildPos(); ui(); draw(); }
+// 치는 화면·복습 화면 위쪽: 다른 두 사람이 지금 뭘 하는지
+function renderWatch() { const el = $('mWatch'); if (!el || !MT) return; el.hidden = !(view === 'play' || view === 'try' || view === 'rv');
+  el.innerHTML = [0, 1, 2].filter(i => i !== me).map(i => { const p = presOf(i); return `<span class="${p.on ? 'on' : 'off'}"><i></i>${esc(pn(i))} ${esc(p.txt)}</span>`; }).join(''); }
 function turnChip() { const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례 · ${MT.scores[MT.turn]}/${p.target}점`; }
 // 치는 동안 다른 사람이 '치는 중' 카드에 남긴 글 → 치는 사람 다이 바닥에 투명 글자로 전부 표시 (신경전)
 function renderTalk() { const el = $('tableTalk'); if (!el) return; const cms = (view === 'play' && MT && MT.pendingComments) || [];
@@ -1635,8 +1663,9 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
 // 상단 바: 채팅으로 돌아가기 + 차례 표시
 { const tb = $('topbar'), back = document.createElement('button'); back.type = 'button'; back.className = 'chip'; back.id = 'mBack'; back.textContent = '← 샷 채팅창';
   const tc = document.createElement('span'); tc.className = 'chip'; tc.id = 'mTurn'; back.hidden = tc.hidden = true; tb.prepend(tc); tb.prepend(back);
+  const w = document.createElement('div'); w.id = 'mWatch'; w.hidden = true; w.setAttribute('aria-live', 'polite'); $('view').appendChild(w);
   back.onclick = () => { if (play) return; showChat(true); }; }
-const syncTopbar = () => { const on = view === 'play' || view === 'rv' || view === 'try'; $('mBack').hidden = !on; $('mTurn').hidden = view !== 'play' && view !== 'try'; };
+const syncTopbar = () => { renderWatch(); const on = view === 'play' || view === 'rv' || view === 'try'; $('mBack').hidden = !on; $('mTurn').hidden = view !== 'play' && view !== 'try'; };
 
 /* ---------- 샷 보기: 리플레이 + 댓글 ---------- */
 $('app').appendChild($('rvPanel'));
@@ -1667,7 +1696,7 @@ let pollT = 0; async function pollLoop() { clearTimeout(pollT);
   pollT = setTimeout(pollLoop, BACKEND.poll); }
 // 들어갈 경기가 아직 없을 때: 누가 경기를 만들면 그 경기로 바로 들어감
 async function joinLatest() { try { const r = await BACKEND.call({ op: 'list' }); const live = (r.matches || []).find(x => x.winner == null); if (live && !NET.mid) { NET.open(live.id); await NET.sync(); } } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollLoop(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollLoop(); else if (NET.mid) { lastStatus = 'away'; NET.busy = false; NET.sync(); } });
 window.addEventListener('storage', e => { if (e.key === LOCAL_SRV) NET.sync(); });
 function alertBox(msg) { const b = $('alertBox'); b.textContent = msg; b.hidden = false; clearTimeout(b._t); b._t = setTimeout(() => b.hidden = true, 5000); }
 const _ui = ui; setInterval(syncTopbar, 300);

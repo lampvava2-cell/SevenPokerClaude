@@ -83,6 +83,9 @@ body.locked #shotRow button { opacity: .3; }
 #whoBox h1 { margin: 0; font-size: 22px; }
 #whoBox .pname { justify-content: center; font-size: 18px; padding: 12px; border: 0; border-radius: 12px; max-width: none; }
 #alertBox { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: #3a1a17; color: #fff; border: 1px solid var(--bad); border-radius: 10px; padding: 10px 14px; font-size: 14px; max-width: 90%; }
+/* 샷 고유번호 */
+.who .sno { color: var(--brass); font-family: var(--f-num); font-size: 13px; letter-spacing: .02em; }
+.shot .res .sbig { font-family: var(--f-num); font-weight: 700; font-size: 22px; line-height: 1; color: var(--brass); font-variant-numeric: tabular-nums; }
 /* 접속 상태 */
 .pl small.pres { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl small.pres::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #5b6878; }

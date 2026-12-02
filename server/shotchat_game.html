@@ -287,6 +287,9 @@ body.locked #shotRow button { opacity: .3; }
 #whoBox h1 { margin: 0; font-size: 22px; }
 #whoBox .pname { justify-content: center; font-size: 18px; padding: 12px; border: 0; border-radius: 12px; max-width: none; }
 #alertBox { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: #3a1a17; color: #fff; border: 1px solid var(--bad); border-radius: 10px; padding: 10px 14px; font-size: 14px; max-width: 90%; }
+/* 샷 고유번호 */
+.who .sno { color: var(--brass); font-family: var(--f-num); font-size: 13px; letter-spacing: .02em; }
+.shot .res .sbig { font-family: var(--f-num); font-weight: 700; font-size: 22px; line-height: 1; color: var(--brass); font-variant-numeric: tabular-nums; }
 /* 접속 상태 */
 .pl small.pres { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl small.pres::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #5b6878; }
@@ -1422,7 +1425,7 @@ function myStatus() { if (document.visibilityState === 'hidden') return 'away';
   if (view === 'setup') return 'setup'; const ae = document.activeElement; return ae && ae.dataset && ae.dataset.for && ae.value ? 'typing' : 'chat'; }
 function presOf(i) { const p = PRES.who[i]; if (!p) return { on: false, txt: '오프라인' }; const age = PRES.now - p.t + (Date.now() - PRES.got);
   if (age > PRES_ON || p.s === 'away') { const m = Math.round(age / 60000); return { on: false, txt: '오프라인' + (age < 6 * 3600e3 ? ` · ${m < 1 ? '방금' : m < 60 ? m + '분 전' : Math.round(m / 60) + '시간 전'}` : '') }; }
-  const [k, n] = p.s.split(':'); return { on: true, txt: (PRES_TXT[k] || '접속 중') + (n != null && MT ? ` (${+n + 1}번째 샷)` : '') }; }
+  const [k, n] = p.s.split(':'); return { on: true, txt: (PRES_TXT[k] || '접속 중') + (n != null && MT ? ` (#${+n + 1} 샷)` : '') }; }
 function setPres(r) { const was = JSON.stringify(PRES.who); PRES = { now: r.now, got: Date.now(), who: r.who || {} }; if (JSON.stringify(PRES.who) !== was) presChanged(); }
 function presChanged() { if (!MT) return; if (view === 'chat') renderBoard(); if (view === 'play' || view === 'try' || view === 'rv') renderWatch(); }
 // 상태가 바뀌면 바로 한 번 알림 (다음 확인까지 기다리지 않게)
@@ -1546,11 +1549,12 @@ function shotHow(sh) { const a = Math.max(-1, Math.min(1, sh.a || 0)), b = Math.
 function itemNode(it) { const d = document.createElement('div');
   if (it.kind === 'sys') { d.className = 'sys' + (it.win ? ' win' : ''); d.textContent = it.text; return d; }
   const mine = it.by === me; d.className = 'msg' + (mine ? ' me' : '');
-  const who = `<span class="who">${esc(pn(it.by))} · ${it.pending ? '지금 차례' : hhmm(it.t)}</span>`;
+  const no = it.pending ? MT.shots.length + 1 : it.k + 1; // 샷 고유번호: 이 경기에서 몇 번째 샷인지 (#1부터)
+  const who = `<span class="who"><b class="sno">#${no}</b> ${esc(pn(it.by))} · ${it.pending ? '지금 차례' : hhmm(it.t)}</span>`;
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
   const s = it.sum, cms = it.comments || [], shown = cms; // 댓글은 줄이지 않고 전부 보여줌
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(pn(it.by))}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
-    <div class="res"><span class="pname p${it.by}">${esc(pn(it.by))}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
+    <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span><span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(pn(c.by))}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
     <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
@@ -1595,7 +1599,7 @@ function trySh(it) { if (play) return; view = 'try'; $('chat').hidden = true; do
   loadTable(it.before, it.by); const sh = it.shot; st.phi = sh.phi; st.a = sh.a; st.b = sh.b; st.elev = Math.round(sh.elev * 180 / Math.PI); $('elev').value = st.elev;
   st.power = Math.min(1, Math.pow(Math.max(0, (sh.V - 0.35) / 7.65), 1 / 1.6)); $('pow').value = Math.round(st.power * 1000);
   const sb = document.querySelector(`#strokeSeg button[data-s="${sh.stroke || 'normal'}"]`); if (sb) sb.click();
-  $('mTurn').textContent = `연습 · ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
+  $('mTurn').textContent = `연습 · #${it.k + 1} ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
   drawSpin(); ui(); draw(); resize(); }
 $('rvTry').onclick = () => { if (rvItem) { if (play) { play = null; rollSound(0); $('live').hidden = true; } trySh(rvItem); } };
 function showChat(animateNew) { document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
@@ -1669,7 +1673,7 @@ const syncTopbar = () => { renderWatch(); const on = view === 'play' || view ===
 $('app').appendChild($('rvPanel'));
 { const tt = document.createElement('div'); tt.id = 'tableTalk'; tt.hidden = true; tt.setAttribute('aria-live', 'polite'); $('view').appendChild(tt); window.addEventListener('resize', () => setTimeout(renderTalk, 60)); }
 { const te = document.createElement('div'); te.id = 'turnEnd'; te.hidden = true; te.setAttribute('role', 'status'); $('view').appendChild(te); }
-function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
+function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `#${it.k + 1} · ${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
   const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(pn(c.by))}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
   $('rvList').scrollTop = $('rvList').scrollHeight; }
 function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by);

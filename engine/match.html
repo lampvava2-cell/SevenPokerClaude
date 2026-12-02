@@ -287,6 +287,13 @@ body.locked #shotRow button { opacity: .3; }
 #whoBox h1 { margin: 0; font-size: 22px; }
 #whoBox .pname { justify-content: center; font-size: 18px; padding: 12px; border: 0; border-radius: 12px; max-width: none; }
 #alertBox { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: #3a1a17; color: #fff; border: 1px solid var(--bad); border-radius: 10px; padding: 10px 14px; font-size: 14px; max-width: 90%; }
+/* 뒤로가기 확인 */
+#leaveBox { position: fixed; inset: 0; z-index: 60; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
+#leaveBox .box { background: #161d26; border: 1px solid var(--brass); border-radius: 14px; padding: 18px; display: grid; gap: 16px; max-width: 320px; width: 100%; }
+#leaveBox p { margin: 0; font-size: 16px; font-weight: 700; text-align: center; line-height: 1.5; }
+#leaveBox .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#leaveBox button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+#leaveYes { background: var(--brass); color: var(--ink); border: 0; }
 /* 샷 고유번호 */
 .who .sno { color: var(--brass); font-family: var(--f-num); font-size: 13px; letter-spacing: .02em; }
 .shot .res .sbig { font-family: var(--f-num); font-weight: 700; font-size: 22px; line-height: 1; color: var(--brass); font-variant-numeric: tabular-nums; }
@@ -363,6 +370,10 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
     <form id="pinRow" hidden autocomplete="off"><input type="hidden" id="pinFor"><label class="trial">본인 확인 비밀번호 4자리<input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"></label><button type="submit">확인</button><p class="trial bad" id="pinErr" hidden>비밀번호가 맞지 않습니다.</p></form></div>
 </div>
 <div id="alertBox" hidden role="alert"></div>
+<div id="leaveBox" hidden role="dialog" aria-modal="true" aria-labelledby="leaveQ">
+  <div class="box"><p id="leaveQ">게임모드에서 벗어나서 메인메뉴로 나갈까요?</p>
+    <div class="btns"><button type="button" id="leaveNo">계속하기</button><button type="button" id="leaveYes">메인메뉴로</button></div></div>
+</div>
 <aside id="rvPanel" aria-label="샷 보기">
   <div id="rvHead"></div><div id="rvSub"></div>
   <div id="rvBtns"><button type="button" id="rvReplay">다시 보기</button><button type="button" id="rvTry">내가 쳐보기</button><button type="button" id="rvBack">채팅으로</button></div>
@@ -1719,6 +1730,20 @@ document.querySelectorAll('#whoBox button[data-i]').forEach(b => b.onclick = () 
 $('pinRow').onsubmit = async e => { e.preventDefault(); const i = +$('pinFor').value;
   if (await sha256('shotchat-pin:' + $('pinIn').value.trim()) === PIN_HASH[i]) { $('pinRow').hidden = true; setMe(i); } else { $('pinErr').hidden = false; $('pinIn').value = ''; } };
 const HOME_URL = 'https://lampvava2-cell.github.io/SevenPokerClaude/';
+// ---- 폰 '뒤로가기': 플레이·리플레이·쳐보기 → 대기실(샷 채팅창), 대기실 → '메인메뉴로 나갈까요?' 확인 ----
+// Apps Script 화면 안에서는 google.script.history, 그 밖에서는 브라우저 history로 '되돌아올 칸'을 하나 깔아 둠
+const HIST = (window.google && google.script && google.script.history) ? {
+  push: () => google.script.history.push({ g: Date.now() }), on: fn => google.script.history.setChangeHandler(fn) } : {
+  push: () => history.pushState({ g: Date.now() }, ''), on: fn => addEventListener('popstate', fn) };
+function onBack() { HIST.push();   // 다음 뒤로가기도 다시 여기로 오게
+  if (!$('leaveBox').hidden) { $('leaveBox').hidden = true; return; }
+  if (view === 'play') { if (play && !playLocked) return; if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(true); return; }   // 공이 굴러가는 중엔 무시
+  if (view === 'rv' || view === 'try') { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); return; }
+  if (view === 'setup' && MT) { showChat(); return; }
+  $('leaveBox').hidden = false; $('leaveYes').focus(); }
+$('leaveYes').onclick = () => { $('leaveBox').hidden = true; const a = document.createElement('a'); a.href = HOME_URL; a.target = '_top'; document.body.appendChild(a); a.click(); };
+$('leaveNo').onclick = () => { $('leaveBox').hidden = true; };
+try { HIST.push(); HIST.on(onBack); } catch (e) {}
 $('homeBtn').href = HOME_URL;
 if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
 (async () => { $('chat').hidden = false; $('feed').innerHTML = '<div class="sys">경기 기록을 불러오는 중…</div>'; netBadge();

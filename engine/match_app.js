@@ -337,6 +337,20 @@ document.querySelectorAll('#whoBox button[data-i]').forEach(b => b.onclick = () 
 $('pinRow').onsubmit = async e => { e.preventDefault(); const i = +$('pinFor').value;
   if (await sha256('shotchat-pin:' + $('pinIn').value.trim()) === PIN_HASH[i]) { $('pinRow').hidden = true; setMe(i); } else { $('pinErr').hidden = false; $('pinIn').value = ''; } };
 const HOME_URL = 'https://lampvava2-cell.github.io/SevenPokerClaude/';
+// ---- 폰 '뒤로가기': 플레이·리플레이·쳐보기 → 대기실(샷 채팅창), 대기실 → '메인메뉴로 나갈까요?' 확인 ----
+// Apps Script 화면 안에서는 google.script.history, 그 밖에서는 브라우저 history로 '되돌아올 칸'을 하나 깔아 둠
+const HIST = (window.google && google.script && google.script.history) ? {
+  push: () => google.script.history.push({ g: Date.now() }), on: fn => google.script.history.setChangeHandler(fn) } : {
+  push: () => history.pushState({ g: Date.now() }, ''), on: fn => addEventListener('popstate', fn) };
+function onBack() { HIST.push();   // 다음 뒤로가기도 다시 여기로 오게
+  if (!$('leaveBox').hidden) { $('leaveBox').hidden = true; return; }
+  if (view === 'play') { if (play && !playLocked) return; if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(true); return; }   // 공이 굴러가는 중엔 무시
+  if (view === 'rv' || view === 'try') { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); return; }
+  if (view === 'setup' && MT) { showChat(); return; }
+  $('leaveBox').hidden = false; $('leaveYes').focus(); }
+$('leaveYes').onclick = () => { $('leaveBox').hidden = true; const a = document.createElement('a'); a.href = HOME_URL; a.target = '_top'; document.body.appendChild(a); a.click(); };
+$('leaveNo').onclick = () => { $('leaveBox').hidden = true; };
+try { HIST.push(); HIST.on(onBack); } catch (e) {}
 $('homeBtn').href = HOME_URL;
 if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
 (async () => { $('chat').hidden = false; $('feed').innerHTML = '<div class="sys">경기 기록을 불러오는 중…</div>'; netBadge();

@@ -1,4 +1,4 @@
-<title>샷 채팅 당구 설치</title>
+<title>탑 당구장 설치</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -26,7 +26,7 @@ button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
 .warn { border-left:3px solid var(--acc); padding-left:10px; }
 </style>
 <main>
-  <header style="display:grid;gap:6px"><h1>샷 채팅 당구 설치</h1>
+  <header style="display:grid;gap:6px"><h1>탑 당구장 설치</h1>
     <p class="mut">이디렉 폰 하나로 한 번만 하면 됩니다. 이후 친구들은 카톡으로 받은 주소만 누르면 됩니다. 폰은 크롬에서 진행하세요.</p></header>
   <ol class="steps">
     <li><h2>게임 파일을 구글 드라이브에 올리기</h2>
@@ -37,7 +37,7 @@ button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
         <li><b class="ui">새 프로젝트</b> → 위쪽 제목을 <b class="ui">샷채팅당구</b>로 바꿉니다.</li>
         <li>편집기에 있는 글(<code>function myFunction()</code> …)을 모두 지우고, 아래 코드를 붙여 넣은 뒤 💾 저장합니다.</li></ul>
       <div class="codebox"><button type="button" id="copy">코드 전체 복사</button><div id="msg" role="status"></div><pre id="code" tabindex="0">/* =====================================================================
-   샷 채팅 당구 — 구글 Apps Script 서버
+   탑 당구장 — 구글 Apps Script 서버
    - 게임 화면: 내 드라이브의 &#x27;shotchat_game.html&#x27; 파일을 그대로 내려줌 (게임을 고칠 땐 이 파일만 바꾸면 됨)
    - 경기 기록: &#x27;샷채팅당구 기록&#x27; 구글 시트(처음 실행 때 자동 생성)
        · matches 탭: 경기 목록 (경기마다 한 줄: 이름·종목·시작일·점수·차례·승자)
@@ -75,7 +75,7 @@ function doGet(e) {
   if (p[&#x27;new&#x27;] === &#x27;1&#x27;) pre.isNew = true;
   html = &#x27;&lt;script&gt;window.__BOOT=&#x27; + JSON.stringify(pre) + &#x27;;&lt;/script&gt;&#x27; + html;
   return HtmlService.createHtmlOutput(html)
-    .setTitle(&#x27;샷 채팅 당구&#x27;)
+    .setTitle(&#x27;탑 당구장&#x27;)
     .addMetaTag(&#x27;viewport&#x27;, &#x27;width=device-width, initial-scale=1, viewport-fit=cover&#x27;)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

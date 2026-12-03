@@ -1,5 +1,5 @@
 /* =====================================================================
-   샷 채팅 당구 — 구글 Apps Script 서버
+   탑 당구장 — 구글 Apps Script 서버
    - 게임 화면: 내 드라이브의 'shotchat_game.html' 파일을 그대로 내려줌 (게임을 고칠 땐 이 파일만 바꾸면 됨)
    - 경기 기록: '샷채팅당구 기록' 구글 시트(처음 실행 때 자동 생성)
        · matches 탭: 경기 목록 (경기마다 한 줄: 이름·종목·시작일·점수·차례·승자)
@@ -37,7 +37,7 @@ function doGet(e) {
   if (p['new'] === '1') pre.isNew = true;
   html = '<script>window.__BOOT=' + JSON.stringify(pre) + ';</script>' + html;
   return HtmlService.createHtmlOutput(html)
-    .setTitle('샷 채팅 당구')
+    .setTitle('탑 당구장')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

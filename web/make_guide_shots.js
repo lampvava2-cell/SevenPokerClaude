@@ -6,7 +6,7 @@ const VP = { width: 400, height: 860 }, shot = (p, name, clip) => p.screenshot({
 (async () => { const b = await chromium.launch();
   const mk = async (boot) => { const ctx = await b.newContext({ viewport: VP, deviceScaleFactor: 2 }); const p = await ctx.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
     await p.exposeFunction('__api', async req => { await sleep(80); return gas.api(req); });
-    await p.addInitScript(boot => { window.__BOOT = boot; const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(r) { window.__api(r).then(ok, e => no && no(e)); } }; return o; };
+    await p.addInitScript(boot => { window.__BOOT = boot; addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#ruleBox{display:none!important}'; document.head.appendChild(st); }); const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(r) { window.__api(r).then(ok, e => no && no(e)); } }; return o; };
       window.google = { script: { get run() { return mk(); } } }; }, boot); return p; };
   // 1) 메인 페이지
   const m = await (await b.newContext({ viewport: VP, deviceScaleFactor: 2 })).newPage();
@@ -26,14 +26,17 @@ const VP = { width: 400, height: 860 }, shot = (p, name, clip) => p.screenshot({
   await A.click('#goPlay'); await sleep(500); await shot(A, '06_play');
   const s = lab.shot; await A.evaluate(s => { st.sound = false; st.phi = s.phiDeg * Math.PI / 180; st.power = s.powerPct / 100; st.a = s.a; st.b = s.b; st.elev = s.elevDeg; st.stroke = s.stroke; const R0 = Math.random; Math.random = () => s.roll; setTimeout(() => Math.random = R0, 50); shoot(); }, s);
   await A.waitForFunction(() => !play && last && !last.fresh, null, { timeout: 40000 }); await sleep(300); await shot(A, '07_score');
-  await A.evaluate(() => { window.__n = MT.shots.length; st.sound = false; st.power = 0.4; st.a = 0.3; st.phi += 0.9; shoot(); }); await A.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(400); await shot(A, '08_fail');
+  await A.evaluate(() => { window.__n = MT.shots.length; st.sound = false; st.power = 0.4; st.a = 0.3; st.phi += 0.9; shoot(); }); await A.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(700); await shot(A, '08_chance');
+  await sleep(3000); await A.evaluate(() => { window.__n = MT.shots.length; st.sound = false; st.power = 0.4; st.a = -0.3; st.phi += 2.1; shoot(); }); await A.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(400); await shot(A, '08_fail');
   await sleep(3500);
   // 박도령 차례: 치러 들어가 고민 중 → 김피디·이디렉이 치는 중 카드에 한마디
   await B.click('#goPlay'); await sleep(500);
   for (const [P, t] of [[C, '고민하지 말고 우라마시 쳐라'], [A, '손 떨리는 거 다 보인다 ㅋㅋ'], [C, '어차피 못 넣음']]) { const f = P.locator('.shot.pend .rep input'); await f.fill(t); await f.press('Enter'); await sleep(700); }
   await sleep(3200); await shot(B, '09_talk');
   await shot(C, '10_typing');
-  await B.evaluate(() => { window.__n = MT.shots.length; st.sound = false; st.power = 0.45; st.phi += 0.4; shoot(); }); await B.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(4500);
+  await B.evaluate(() => { window.__n = MT.shots.length; st.sound = false; st.power = 0.45; st.phi += 0.4; shoot(); }); await B.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(1500);
+  for (let t = 0; t < 2 && await B.evaluate(() => MT.turn === 1 && view === 'play'); t++) { await sleep(2500); await B.evaluate(() => { window.__n = MT.shots.length; st.sound = false; st.power = 0.45; st.phi += 1.7; shoot(); }); await B.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(1500); }
+  await sleep(4000);
   // 지나간 샷에 댓글 주고받기
   for (const [P, t] of [[A, '박도령 오늘 왜 이래'], [B, '다이가 기울었음']]) { const f = P.locator('.shot:not(.pend) .rep input').last(); await f.fill(t); await f.press('Enter'); await sleep(800); }
   await sleep(3000); await C.evaluate(() => $('feed').scrollTop = 0); await sleep(600); await shot(C, '11_chat_top');

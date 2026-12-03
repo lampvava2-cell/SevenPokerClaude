@@ -165,7 +165,7 @@ function animateThumb(cvs, it) { const t0 = performance.now(), dur = 1400;
 /* ---------- 규칙: 한 샷의 결과 → 점수·턴 ---------- */
 function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable');
   if (MT.mode === 'four') { const j = judge4(res);
-    if (j.foul) return { kind: 'foul', pts: -1, tag: '파울 −1', name: '노란 공 맞힘' };
+    if (j.foul) return { kind: 'foul', pts: -1, tag: '파울 −1', name: `${tableCue ? '흰' : '노란'} 공(상대 수구) 맞힘` };
     if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
     if (j.ok) { const n = classify4(res); return { kind: 'ok', pts: 1, tag: '득점 +1', name: n[0] }; }
     return { kind: 'no', pts: 0, tag: '실패', name: j.n === 1 ? '빨강 하나만' : '빨강 못 맞힘' }; }

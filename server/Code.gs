@@ -13,8 +13,16 @@ var PIN_HASH = { '2': '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.op === 'list') {   // 메인 페이지용 경기 목록 (cb가 있으면 <script>로 받는 방식 — 다른 사이트에서도 막히지 않음)
-    var body = JSON.stringify({ ok: true, ver: 2, matches: listMatches_() });
+  // 메인 페이지·알림용 작은 요청들 (cb가 있으면 <script>로 받는 방식 — 다른 사이트에서도 막히지 않음)
+  var r = null, okWho = p.who === '0' || p.who === '1' || (p.who === '2' && p.k === PIN_HASH['2']);
+  if (p.op === 'list') r = { ok: true, ver: 2, matches: listMatches_() };
+  if (p.op === 'vapid') r = { ok: true, key: vapid_().pub };
+  if (p.op === 'mine') r = { ok: true, matches: listMatches_().filter(function (m) { return m.winner == null && String(m.turn) === p.who; }) };
+  if (p.op === 'sub') r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: 'who' };
+  if (p.op === 'unsub') r = unsubscribe_(p.endpoint);
+  if (p.op === 'testpush') r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: 'who' };
+  if (r) {
+    var body = JSON.stringify(r);
     if (p.cb && /^[A-Za-z_$][\w$.]{0,40}$/.test(p.cb)) return ContentService.createTextOutput(p.cb + '(' + body + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
     return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
   }
@@ -36,7 +44,7 @@ function doGet(e) {
 
 // 처음 한 번 실행: 권한 허용 + 기록 시트 만들기 + 게임 파일 확인 (편집기에서 'setup' 선택 후 ▶ 실행)
 function setup() {
-  var ss = ss_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext();
+  var ss = ss_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext(); vapid_(); try { UrlFetchApp.fetch('https://fcm.googleapis.com', { muteHttpExceptions: true }); } catch (e) {}   // 알림 열쇠 준비 + 외부 연결 권한 허용
   Logger.log('기록 시트 준비됨: ' + ss.getUrl());
   Logger.log(has ? '게임 파일 확인됨: ' + GAME_FILE : '게임 파일이 아직 없습니다: ' + GAME_FILE + ' 을 내 드라이브에 올려 주세요');
 }
@@ -109,25 +117,124 @@ function post_(req) {
     if (['match', 'shot', 'comment'].indexOf(type) < 0) return { ok: false, reason: 'type' };
     if (c.get('ID_' + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
     var json = JSON.stringify(d); if (json.length > 45000) return { ok: false, reason: 'too-big' };
-    var f;
+    var f, notify = null;
     if (type === 'match') {
       if (!/^[a-z0-9]{4,40}$/i.test(d.id)) return { ok: false, reason: 'id' };
       var sh = ss_().insertSheet('m_' + d.id); sh.appendRow(['seq', 'time', 'type', 'data']);
       var m = { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0 };
-      listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id);
+      listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' };
       if (type === 'shot') {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
         var by = d.by, pts = (d.sum && d.sum.pts) || 0, mm = f.m;
         mm.scores[by] = Math.max(0, mm.scores[by] + pts); mm.shots++;
+        mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
         if (mm.scores[by] >= mm.players[by].target) mm.winner = by;
-        else if (!d.sum || d.sum.kind !== 'ok') mm.turn = (mm.turn + 1) % 3;
+        else if (!d.sum || d.sum.kind !== 'ok') { mm.turn = (mm.turn + 1) % 3; notify = mm.turn; }
       }
     }
     var seq = f.m.last + 1, mid = f.m.id;
     ss_().getSheetByName('m_' + mid).getRange(seq + 1, 1, 1, 4).setValues([[seq, new Date(), type, json]]);
     f.m.last = seq; f.m.lastT = d.t || Date.now(); saveMatch_(f); c.put('ID_' + d.id, '1', 21600);
-    return { ok: true, seq: seq };
+    var res = { ok: true, seq: seq };
   } finally { lock.releaseLock(); }
+  // 차례가 넘어가면 다음 사람에게 '내 차례' 알림 (그 사람이 지금 게임을 보고 있지 않을 때만)
+  if (notify != null) { try { if (!isOnline_(f.m.id, notify)) pushTo_(notify); } catch (e) {} }
+  return res;
+}
+
+/* =====================================================================
+   '내 차례' 폰 알림 (웹 푸시)
+   - 메인 페이지에서 '알림 받기'를 누른 폰의 알림 주소를 PUSH_<사람번호> 스크립트 속성에 저장
+   - 차례가 오면 그 주소로 내용 없는 신호를 보냄 → 폰의 알림 담당(sw.js)이 깨어나 '내 차례' 알림을 띄움
+   - 크롬 알림 서버가 요구하는 서명(VAPID, P-256 ES256)을 아래에서 직접 계산. 열쇠는 처음 쓸 때 서버가 만들어 스크립트 속성에만 보관
+   ===================================================================== */
+function isOnline_(mid, who) {
+  var v = cache_().get('P_' + mid + '_' + who); if (!v) return false; v = JSON.parse(v);
+  return v.s !== 'away' && Date.now() - v.t < 15000;
+}
+function subscribe_(who, subJson) {
+  var sub; try { sub = JSON.parse(subJson); } catch (e) { return { ok: false, reason: 'sub' }; }
+  if (!sub || !/^https:\/\//.test(sub.endpoint || '')) return { ok: false, reason: 'sub' };
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var key = 'PUSH_' + who, list = JSON.parse(props_().getProperty(key) || '[]').filter(function (x) { return x.endpoint !== sub.endpoint; });
+    list.push({ endpoint: sub.endpoint, t: Date.now() }); props_().setProperty(key, JSON.stringify(list.slice(-5))); }
+  finally { lock.releaseLock(); }
+  return { ok: true };
+}
+function unsubscribe_(endpoint) {
+  for (var i = 0; i < 3; i++) { var key = 'PUSH_' + i, list = JSON.parse(props_().getProperty(key) || '[]'), nl = list.filter(function (x) { return x.endpoint !== endpoint; });
+    if (nl.length !== list.length) props_().setProperty(key, JSON.stringify(nl)); }
+  return { ok: true };
+}
+function pushTo_(who) {
+  var key = 'PUSH_' + who, list = JSON.parse(props_().getProperty(key) || '[]'), keep = [], sent = 0;
+  for (var i = 0; i < list.length; i++) {
+    var code = sendPush_(list[i].endpoint);
+    if (code === 404 || code === 410) continue;                       // 더 이상 없는 알림 주소는 지움
+    keep.push(list[i]); if (code >= 200 && code < 300) sent++;
+  }
+  if (keep.length !== list.length) props_().setProperty(key, JSON.stringify(keep));
+  return sent;
+}
+function sendPush_(endpoint) {
+  var aud = (endpoint.match(/^https:\/\/[^\/]+/) || [''])[0], v = vapid_();
+  var jwt = vapidJwt_(aud, v);
+  var resp = UrlFetchApp.fetch(endpoint, { method: 'post', payload: '', muteHttpExceptions: true,
+    headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + jwt + ', k=' + v.pub } });
+  return resp.getResponseCode();
+}
+
+// ---- P-256 ECDSA (ES256) — BigInt로 직접 계산 ----
+var EC_ = (function () {
+  var P = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+      N = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+      GX = BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+      GY = BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
+  function md(a, m) { a %= m; return a < 0n ? a + m : a; }
+  function inv(a, m) { var t = 0n, nt = 1n, r = m, nr = md(a, m); while (nr !== 0n) { var q = r / nr, x = t - q * nt; t = nt; nt = x; x = r - q * nr; r = nr; nr = x; } return md(t, m); }
+  // 야코비안 좌표 (X, Y, Z), 무한원점은 Z = 0
+  function dbl(p1) { if (p1[2] === 0n || p1[1] === 0n) return [0n, 1n, 0n];
+    var X = p1[0], Y = p1[1], Z = p1[2], YY = md(Y * Y, P), S = md(4n * X * YY, P), ZZ = md(Z * Z, P), M = md(3n * (X - ZZ) * (X + ZZ), P);
+    var X3 = md(M * M - 2n * S, P), Y3 = md(M * (S - X3) - 8n * YY * YY, P), Z3 = md(2n * Y * Z, P); return [X3, Y3, Z3]; }
+  function add(p1, p2) { if (p1[2] === 0n) return p2; if (p2[2] === 0n) return p1;
+    var Z1Z1 = md(p1[2] * p1[2], P), Z2Z2 = md(p2[2] * p2[2], P), U1 = md(p1[0] * Z2Z2, P), U2 = md(p2[0] * Z1Z1, P),
+        S1 = md(p1[1] * p2[2] * Z2Z2, P), S2 = md(p2[1] * p1[2] * Z1Z1, P);
+    if (U1 === U2) return S1 === S2 ? dbl(p1) : [0n, 1n, 0n];
+    var H = md(U2 - U1, P), R = md(S2 - S1, P), HH = md(H * H, P), HHH = md(H * HH, P), V = md(U1 * HH, P);
+    var X3 = md(R * R - HHH - 2n * V, P), Y3 = md(R * (V - X3) - S1 * HHH, P), Z3 = md(p1[2] * p2[2] * H, P); return [X3, Y3, Z3]; }
+  function mul(k, pt) { var r = [0n, 1n, 0n], q = [pt[0], pt[1], 1n]; while (k > 0n) { if (k & 1n) r = add(r, q); q = dbl(q); k >>= 1n; } return r; }
+  function aff(p1) { var zi = inv(p1[2], P), zi2 = md(zi * zi, P); return [md(p1[0] * zi2, P), md(p1[1] * zi2 * zi, P)]; }
+  function b2i(b) { var h = ''; for (var i = 0; i < b.length; i++) h += ('0' + (b[i] & 255).toString(16)).slice(-2); return BigInt('0x' + (h || '0')); }
+  function i2b(x) { var h = x.toString(16); while (h.length < 64) h = '0' + h; var b = []; for (var i = 0; i < 64; i += 2) { var v = parseInt(h.substr(i, 2), 16); b.push(v > 127 ? v - 256 : v); } return b; }
+  function sha(b) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, b); }
+  function hmac(key, data) { return Utilities.computeHmacSha256Signature(data, key); }
+  // RFC 6979: 같은 메시지·열쇠면 늘 같은 k (난수 품질에 기대지 않음)
+  function nonce(d, h1) { var x = i2b(d), h = i2b(md(b2i(h1), N)), V = [], K = [], i;
+    for (i = 0; i < 32; i++) { V.push(1); K.push(0); }
+    K = hmac(K, V.concat([0], x, h)); V = hmac(K, V); K = hmac(K, V.concat([1], x, h)); V = hmac(K, V);
+    while (true) { V = hmac(K, V); var k = b2i(V); if (k > 0n && k < N) return k; K = hmac(K, V.concat([0])); V = hmac(K, V); } }
+  function sign(msgBytes, d) { var h1 = sha(msgBytes), z = md(b2i(h1), N), k = nonce(d, h1), R = aff(mul(k, [GX, GY])), r = md(R[0], N);
+    var s2 = md(inv(k, N) * (z + r * d), N); return i2b(r).concat(i2b(s2)); }
+  function pubOf(d) { var Q = aff(mul(d, [GX, GY])); return [4].concat(i2b(Q[0]), i2b(Q[1])); }
+  function newKey() { var seed = [], i; for (i = 0; i < 4; i++) seed = seed.concat(sha(Utilities.newBlob(Utilities.getUuid() + Date.now() + i).getBytes())); return md(b2i(sha(seed)), N - 1n) + 1n; }
+  return { sign: sign, pubOf: pubOf, newKey: newKey, i2b: i2b, b2i: b2i };
+})();
+function b64u_(bytes) { return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, ''); }
+function strBytes_(s) { var b = []; for (var i = 0; i < s.length; i++) b.push(s.charCodeAt(i)); return b; }
+// 알림 열쇠: 처음 한 번 만들어 스크립트 속성에만 보관 (공개키만 밖으로 나감)
+function vapid_() {
+  var p = props_(), d = p.getProperty('VAPID_D');
+  if (!d) { d = EC_.newKey().toString(16); p.setProperty('VAPID_D', d); }
+  var dd = BigInt('0x' + d), pub = p.getProperty('VAPID_PUB');
+  if (!pub) { pub = b64u_(EC_.pubOf(dd)); p.setProperty('VAPID_PUB', pub); }
+  return { d: dd, pub: pub };
+}
+function vapidJwt_(aud, v) {
+  var c = cache_(), ck = 'JWT_' + aud, hit = c.get(ck); if (hit) return hit;
+  var head = b64u_(strBytes_(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))),
+      body = b64u_(strBytes_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://lampvava2-cell.github.io/SevenPokerClaude/' })));
+  var jwt = head + '.' + body + '.' + b64u_(EC_.sign(strBytes_(head + '.' + body), v.d));
+  c.put(ck, jwt, 6 * 3600); return jwt;
 }

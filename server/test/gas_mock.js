@@ -17,8 +17,13 @@ function makeGAS(gameHtml) {
   const LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
   const DriveApp = { getFilesByName: () => { let done = !gameHtml; return { hasNext: () => !done, next() { done = true; return { getLastUpdated: () => new Date(), getBlob: () => ({ getDataAsString: () => gameHtml }) }; } }; } };
   const HtmlService = { createHtmlOutput: h => { const o = { html: h, setTitle() { return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; } }; return o; }, XFrameOptionsMode: { ALLOWALL: 1 } };
+  const nc = require('crypto'), toBuf = v => typeof v === 'string' ? Buffer.from(v, 'utf8') : Buffer.from(v.map(x => x & 255)), toSigned = b => [...b].map(x => x > 127 ? x - 256 : x);
+  const Utilities = { DigestAlgorithm: { SHA_256: 'sha256' }, computeDigest: (alg, v) => toSigned(nc.createHash(alg).update(toBuf(v)).digest()),
+    computeHmacSha256Signature: (v, k) => toSigned(nc.createHmac('sha256', toBuf(k)).update(toBuf(v)).digest()),
+    base64EncodeWebSafe: b => toBuf(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'), getUuid: () => nc.randomUUID(), newBlob: str => ({ getBytes: () => toSigned(Buffer.from(String(str), 'utf8')) }) };
+  const fetches = []; let pushCode = 201; const UrlFetchApp = { fetch: (url, o) => { fetches.push({ url, o }); return { getResponseCode: () => typeof pushCode === 'function' ? pushCode(url) : pushCode }; } };
   const Logger = { log: m => logs.push(m) }, logs = [];
-  const ctx = vm.createContext({ Logger, ContentService, SpreadsheetApp, PropertiesService, CacheService, LockService, DriveApp, HtmlService, JSON, Math, Date, String });
+  const ctx = vm.createContext({ BigInt, Utilities, UrlFetchApp, Logger, ContentService, SpreadsheetApp, PropertiesService, CacheService, LockService, DriveApp, HtmlService, JSON, Math, Date, String });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'), ctx);
-  return { logs, setup: () => ctx.setup(), api: req => JSON.parse(JSON.stringify(ctx.api(JSON.parse(JSON.stringify(req))))), doGet: e => ctx.doGet(e), sheets, P }; }
+  return { fetches, setPushCode: f => pushCode = f, ctx, logs, setup: () => ctx.setup(), api: req => JSON.parse(JSON.stringify(ctx.api(JSON.parse(JSON.stringify(req))))), doGet: e => ctx.doGet(e), sheets, P }; }
 module.exports = { makeGAS };

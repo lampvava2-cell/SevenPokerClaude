@@ -367,11 +367,18 @@ function applyOpts() { let o = null; try { o = JSON.parse(localStorage.getItem(o
 let playLocked = false;
 function lockPlay(on) { playLocked = on; document.body.classList.toggle('locked', on); }
 $('shotRow').addEventListener('click', e => { if (playLocked) { e.stopPropagation(); e.preventDefault(); } }, true);
-// 스키드 마크: 내가 치는 화면에서만 보이고, 같은 턴(1·2회차) 동안만 다이에 남음. 턴이 바뀌면 지움
+// 스키드 마크(멀티): 자국이 생긴 샷부터 10샷 동안 다이에 남음 → 다음 사람들 다이에도 같은 자리에 보임. 치는 화면에서만 그림(리플레이·쳐보기엔 없음)
+// 자국 모양은 '경기 id + 샷 번호'로 정한 씨앗 난수로 만들어 세 폰이 똑같이 그림 (게임 결과와는 무관)
 window.skidVisible = () => view === 'play';
-let skidTurn = '';
-const turnKey = () => { if (!MT) return ''; let k = MT.shots.length; while (k > 0 && MT.shots[k - 1].by === MT.turn) k--; return `${MT.id}|${k}`; };   // 이번 턴의 첫 샷 번호
-function enterPlay() { if (MT.winner != null || MT.turn !== me) return; if (turnKey() !== skidTurn) { clearSkids(); skidTurn = turnKey(); } view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
+const SKID_KEEP = 10;
+function seedRnd(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function syncSkids() { if (!MT) { skids = []; return; } const n = MT.shots.length, live = skids.filter(s => s.k >= n);
+  skids = []; for (let k = Math.max(0, n - SKID_KEEP); k < n; k++) { const it = MT.shots[k], c = it.before[it.cue || 0]; if (!c || !it.shot) continue;
+    const s = makeSkid(c.x, c.y, it.shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; skids.push(s); } }
+  skids.push(...live); }
+window.skidLive = shot => { if (!MT) return; const k = MT.shots.length, s = makeSkid(balls[0].x, balls[0].y, shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; skids.push(s); } };
+function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); }
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
@@ -413,7 +420,7 @@ $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim
 
 /* ---------- 글 보내기 / 보는 사람 바꾸기(시험판) / 실시간 반영 ---------- */
 $('meSel').onchange = e => setMe(+e.target.value);
-NET.onChange = (old, m) => { if (old && m && old.id === m.id && old.rules < 2 && m.rules >= 2) setTimeout(ruleIntro, 300); if (!m) { if (view !== 'setup') showSetup(); return; }
+NET.onChange = (old, m) => { if (view === 'play') { syncSkids(); draw(); } if (old && m && old.id === m.id && old.rules < 2 && m.rules >= 2) setTimeout(ruleIntro, 300); if (!m) { if (view !== 'setup') showSetup(); return; }
   if (old && old.id !== m.id) { resCache.clear(); shownCount = 0; autoFrom = null; if (view !== 'chat' && view !== 'setup') { if (play) { play = null; rollSound(0); } } if (view !== 'setup') showChat(); return; }
   if (view === 'setup' && !old) { showChat(); return; }
   if (view === 'play') { renderTalk(); return; }

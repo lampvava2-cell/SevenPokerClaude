@@ -180,20 +180,8 @@ body.try #retry { display: block !important; }
 body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 
 /* 초크바르기 */
-#chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
-#chalkBtn.on { animation: neonChip 1.2s linear infinite; }
 #cupChip { color: #ffd68a; border-color: #b8873a; font-weight: 700; }
-@keyframes neonChip { 0% { box-shadow: 0 0 8px #ff3df0; } 33% { box-shadow: 0 0 8px #3dffb8; } 66% { box-shadow: 0 0 8px #ffe83d; } 100% { box-shadow: 0 0 8px #ff3df0; } }
 .abn .chk { margin-left: 6px; font-size: 11px; color: #cfe3ff; white-space: nowrap; }
-#chalkAsk { position: fixed; inset: 0; z-index: 70; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
-#chalkAsk[hidden], #chalkFx[hidden], #cupFx[hidden] { display: none; }
-#chalkAsk .box { background: #161d26; border: 1px solid #4d8fe0; border-radius: 14px; padding: 18px; display: grid; gap: 14px; max-width: 320px; width: 100%; }
-#chalkAsk p { margin: 0; font-size: 16px; font-weight: 700; text-align: center; line-height: 1.5; }
-#chalkAsk small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 6px; }
-#chalkAsk .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#chalkAsk .btns.one { grid-template-columns: 1fr; }
-#chalkAsk button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
-#chalkYes { background: #4d8fe0; color: #fff; border: 0; }
 .fx { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; overflow: auto;
   background: radial-gradient(circle at 50% 35%, #1d3a6e 0%, #0b1220 60%, #05080d 100%); }
 #cupFx { background: radial-gradient(circle at 50% 35%, #6b3f1a 0%, #24140a 60%, #0d0804 100%); }
@@ -266,10 +254,6 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
   <div class="box"><p id="leaveQ">게임모드에서 벗어나서 메인메뉴로 나갈까요?</p>
     <div class="btns"><button type="button" id="leaveNo">계속하기</button><button type="button" id="leaveYes">메인메뉴로</button></div></div>
 </div>
-<div id="chalkAsk" hidden role="dialog" aria-modal="true" aria-labelledby="chalkQ">
-  <div class="box"><p id="chalkQ">초크바르기 하시겠어요?</p>
-    <div class="btns" id="chalkBtns"><button type="button" id="chalkNo">NO</button><button type="button" id="chalkYes">YES</button></div></div>
-</div>
 <div id="chalkFx" class="fx" hidden role="dialog" aria-modal="true" aria-labelledby="chalkFxH">
   <div class="box">
     <svg class="art" viewBox="0 0 320 220" role="img" aria-label="큐 끝에 초크를 바르는 그림">
@@ -288,8 +272,8 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
       <li>이번 턴이 끝날 때까지 큐가 <b>형광빛</b>으로 빛나요</li>
       <li><b>미스큐 0%</b> — 틱사그리 걱정 끝</li>
       <li>공이 <b>다이 바닥에 착 붙어서</b> 굴러가요 (튀거나 장외 없음)</li>
-      <li>득점하면 점수 <b>× 1.5</b> (빈쿠션 3점 → 4.5점)</li>
-      <li>득점하면 <b>☕ 다방커피 이용권 1장</b> 획득!</li>
+      <li>득점하면 점수 <b>× 1.5</b> (빈쿠션 3점 → 4.5점) — <b>2회차 득점도 똑같이 ×1.5</b></li>
+      <li>득점할 <b>때마다 ☕ 다방커피 이용권 1장</b>씩 획득!</li>
       <li>턴이 다음 사람에게 넘어가면 효과는 끝 (얻은 점수·이용권은 그대로)</li>
     </ul>
     <button type="button" id="chalkFxOk">숙지완료</button>

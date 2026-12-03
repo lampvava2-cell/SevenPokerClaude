@@ -1,3 +1,4 @@
+window.IS_MATCH = true;   // 실험실(lab2d_app.js)의 1인 연습 전용 동작 끄기
 
 /* ===================== 샷 채팅창 (멀티플레이) =====================
    경기 기록 = 이벤트 목록(경기 시작 · 샷 · 한마디). 서버(구글 Apps Script + 시트)에 한 줄씩 쌓이고, 각 폰은 2~3초마다 새 줄만 받아옴.
@@ -38,18 +39,18 @@ function srvHandle(S, req, save) {
     const seq = ++x.m.last; x.rows.push({ seq, type, d }); x.m.lastT = d.t; save(); return { ok: true, seq }; }
   return { ok: false, reason: 'op' }; }
 // ---- 초크바르기 규칙 (서버 Code.gs 와 똑같이): 모두 초크 1개로 시작(예전 경기는 업데이트 시점부터 1개씩)
-// 한 턴에 3점 낼 때마다 초크 +1. 1회차일 때만 사용 가능 → 그 턴 동안 득점 ×1.5 + 첫 득점 때 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
+// 한 턴에 3점 낼 때마다 초크 +1. 1회차일 때만 사용 가능 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5) + 득점할 때마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
 function chalkInit(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
 function chalkUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
-  if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.cupGot = false; return null; }
+  if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; return null; }
 function chalkGain(m, d) { const ok = d.sum && d.sum.kind === 'ok'; let pts = (d.sum && d.sum.pts) || 0;   // 이 샷으로 실제 더해지는 점수
-  if (ok && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2; if (ok && m.boost === d.by) pts = pts * 1.5; return pts; }
+  if (ok && m.boost === d.by) pts = pts * 1.5; else if (ok && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2; return pts; }
 function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d), ok = d.sum && d.sum.kind === 'ok', out = { pts, cup: false, gain: 0 };
   m.scores[by] = Math.max(0, m.scores[by] + pts);
-  if (ok && m.boost === by && !m.cupGot) { m.cups[by]++; m.cupGot = true; out.cup = true; }
+  if (ok && m.boost === by) { m.cups[by]++; out.cup = true; }
   if (d.cv && pts > 0) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; out.gain++; } }
   return out; }
-function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.cupGot = false; }
+function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.tno = (m.tno || 0) + 1; }
 // ---- 접속 상태: 누가 어디서 뭘 하는 중인지 (sync 때마다 내 상태를 보내고 세 사람 상태를 받음) ----
 const PRES_TXT = { chat: '대기실(샷 채팅창)', typing: '한마디 쓰는 중', aim: '큐 조준 중', shoot: '샷 치는 중', review: '지난 샷 복습 중', try: '지난 샷 따라 쳐보는 중', setup: '새 경기 만드는 중', away: '화면 꺼둠' };
 const PRES_ON = 9000; // 9초 안에 소식이 있으면 접속 중으로 봄 (2.5초마다 확인)
@@ -109,7 +110,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
       if (cr.gain) m.items.push({ id: d.id + 'g', kind: 'sys', t: d.t, text: `🧊 ${nm(by)} 이번 턴 ${fmtPt(m.tp)}점 → 초크 +${cr.gain} (보유 ${m.chalks[by]}개)` });
       if (m.scores[by] >= m.players[by].target) { m.winner = by; m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
       else if (d.sum.kind !== 'ok') {
-        if (m.rules >= 2 && m.chance === 1) { m.chance = 2; m.items.push({ id: d.id + 'c', kind: 'sys', t: d.t, text: `${nm(by)} 1회차 실패 → 2회차 기회 (득점하면 점수 ½)` }); }
+        if (m.rules >= 2 && m.chance === 1) { m.chance = 2; m.items.push({ id: d.id + 'c', kind: 'sys', t: d.t, text: `${nm(by)} 1회차 실패 → 2회차 기회 (${m.boost === by ? '초크 효과로 득점하면 그대로 ×1.5' : '득점하면 점수 ½'})` }); }
         else { m.chance = 1; m.turn = (m.turn + 1) % 3; chalkTurnEnd(m); if (m.turn === 0) m.inning++; if (m.cueAlt) m.cue ^= 1; m.items.push({ id: d.id + 't', kind: 'sys', t: d.t, text: `${nm(by)} ${m.rules >= 2 ? '2회차 실패 · ' : ''}턴 끝 → ${nm(m.turn)} 차례${m.cueAlt ? ` (수구 ${CUE_NM[m.mode][m.cue]})` : ''}` }); } } } }
   if (m) m.pendingComments = (cms[m.shots.length] = cms[m.shots.length] || []);
   return m; }
@@ -260,7 +261,7 @@ function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.targ
   abFlush();
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음
-function pendingItem() { return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, cue: curCue(), t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: MT.rules >= 2 ? (MT.chance === 2 ? '치는 중 · 2회차' : '치는 중 · 1회차') : '치는 중', name: `${pn(MT.turn)}의 다음 샷${MT.rules >= 2 && MT.chance === 2 ? ' (득점 시 ½점)' : ''}` } }; }
+function pendingItem() { return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, cue: curCue(), t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: MT.rules >= 2 ? (MT.chance === 2 ? '치는 중 · 2회차' : '치는 중 · 1회차') : '치는 중', name: `${pn(MT.turn)}의 다음 샷${MT.rules >= 2 && MT.chance === 2 ? (MT.boost === MT.turn ? ' (초크 ×1.5)' : ' (득점 시 ½점)') : ''}` } }; }
 // 샷 방법 표시: 당점(공 그림 위 타점) · 스트로크 · 큐 기울기(큣대 각도 그림)
 const STROKE_KO = { push: '밀어', normal: '보통', snap: '끊어' };
 function shotHow(sh) { const a = Math.max(-1, Math.min(1, sh.a || 0)), b = Math.max(-1, Math.min(1, sh.b || 0)), el = Math.round((sh.elev || 0) * 180 / Math.PI), r = 11;
@@ -360,7 +361,7 @@ function placeTE() { const te = $('turnEnd'), a = new DOMPoint(0, 0).matrixTrans
 function resetShotSetup() { st.a = 0; st.b = 0; st.elev = 5; $('elev').value = 5; st.power = 0.38; $('pow').value = 380; st.tgtMode = 'auto';
   const nb = document.querySelector('#strokeSeg button[data-s="normal"]'); if (nb && st.stroke !== 'normal') nb.click();
   last = null; prev = null; before = null; aimAt(2); drawSpin(); ui(); draw(); }
-function turnChip() { const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차(½점)' : ' · 1회차') : ''}${MT.cueAlt ? ' · 수구 ' + CUE_NM[MT.mode][MT.cue] : ''}${MT.boost === MT.turn && MT.winner == null ? ' · 🧊초크 ×1.5' : ''} · ${fmtPt(MT.scores[MT.turn])}/${p.target}점`; }
+function turnChip() { const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? (MT.boost === MT.turn ? ' · 2회차' : ' · 2회차(½점)') : ' · 1회차') : ''}${MT.cueAlt ? ' · 수구 ' + CUE_NM[MT.mode][MT.cue] : ''}${MT.boost === MT.turn && MT.winner == null ? ' · 🧊초크 ×1.5' : ''} · ${fmtPt(MT.scores[MT.turn])}/${p.target}점`; }
 // 치는 동안 다른 사람이 '치는 중' 카드에 남긴 글 → 치는 사람 다이 바닥에 투명 글자로 전부 표시 (신경전)
 function renderTalk() { const el = $('tableTalk'); if (!el) return; const cms = (view === 'play' && MT && MT.pendingComments) || [];
   if (!cms.length) { el.hidden = true; el.innerHTML = ''; return; }
@@ -399,7 +400,7 @@ function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkid
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
-  const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn; if (sum.kind === 'ok' && MT.rules >= 2 && chance === 2) sum.tag = `득점 +${fmtPt(sum.pts / 2 * (bst ? 1.5 : 1))} (2회차 ½${bst ? ' · 초크 ×1.5' : ''})`; else if (sum.kind === 'ok' && bst) sum.tag = `득점 +${fmtPt(sum.pts * 1.5)} (초크 ×1.5)`; else if (MT.rules >= 2 && chance === 2 && sum.kind !== 'ok') sum.tag += ' (2회차)';
+  const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn; if (sum.kind === 'ok' && bst) sum.tag = `득점 +${fmtPt(sum.pts * 1.5)} (초크 ×1.5${chance === 2 ? ' · 2회차' : ''})`; else if (sum.kind === 'ok' && MT.rules >= 2 && chance === 2) sum.tag = `득점 +${fmtPt(sum.pts / 2)} (2회차 ½)`; else if (MT.rules >= 2 && chance === 2 && sum.kind !== 'ok') sum.tag += ' (2회차)';
   const by = MT.turn, id = uid('s'), k = MT.shots.length, before = permL(res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) })), tableCue);
   resCache.set(id, Object.assign(res, { before, cm: cuePerm(tableCue, before.length) }));
   const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll }; if (res.shot.boost) shot.boost = 1;
@@ -438,13 +439,13 @@ $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim
 $('meSel').onchange = e => setMe(+e.target.value);
 
 /* ---------- 초크바르기 ---------- */
-// 다이 나무틀 위 초크 = 치는 사람이 가진 초크 개수만큼 (사람마다 정해진 자리, 늘어도 기존 초크는 그 자리 그대로)
+// 다이 나무틀 위 초크 = 치는 사람이 가진 초크 개수만큼. 자리는 턴마다 새로 랜덤(세 폰 같게 씨앗 난수), 한 턴 안에서 개수가 바뀌어도 남은 초크는 그 자리 그대로
 let chalkRailKey = '';
-function syncChalkRail(by) { if (!MT) return; const n = Math.max(0, Math.min(12, ((MT.chalks || [1, 1, 1])[by]) | 0)), key = MT.id + ':' + by + ':' + n; if (key === chalkRailKey) return;
-  chalkRailKey = key; chalks = makeChalks(seedRnd(MT.id + ':chalk:' + by), 12).slice(0, n); }
+function syncChalkRail(by) { if (!MT) return; const n = Math.max(0, Math.min(12, ((MT.chalks || [1, 1, 1])[by]) | 0)), seed = MT.id + ':chalk:' + by + ':' + (MT.tno || 0), key = seed + ':' + n; if (key === chalkRailKey) return;
+  chalkRailKey = key; chalks = makeChalks(seedRnd(seed), 12).slice(0, n); }
 const boostOn = () => !!(MT && view === 'play' && MT.winner == null && MT.turn === me && MT.boost === me);
 window.cueNeon = boostOn; window.shotBoost = boostOn;
-{ const tb = $('topbar'), b = document.createElement('button'), c = document.createElement('span'); b.type = 'button'; b.className = 'chip'; b.id = 'chalkBtn'; b.hidden = true;
+{ const b = $('chalkBtn'), c = document.createElement('span'); b.hidden = true;
   c.className = 'chip'; c.id = 'cupChip'; c.hidden = true; const t = $('mTurn'); t.after(b); b.after(c); b.onclick = () => chalkAsk(); }
 function chalkUI() { const b = $('chalkBtn'), c = $('cupChip'), on = view === 'play' && MT; b.hidden = c.hidden = !on; if (!on) return;
   const n = (MT.chalks || [])[me] || 0; b.textContent = boostOn() ? '🧊 초크 ON' : `🧊 초크바르기 (${n})`; b.classList.toggle('on', boostOn());

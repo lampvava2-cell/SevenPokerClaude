@@ -130,6 +130,19 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .cmark i{display:block;width:2px;height:14px;background:#8fd0ff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 .cmark.lo i{height:24px}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
+/* 초크바르기 버튼·확인창 (연습·멀티 공용) */
+#chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
+#chalkBtn.on { animation: neonChip 1.2s linear infinite; }
+@keyframes neonChip { 0% { box-shadow: 0 0 8px #ff3df0; } 33% { box-shadow: 0 0 8px #3dffb8; } 66% { box-shadow: 0 0 8px #ffe83d; } 100% { box-shadow: 0 0 8px #ff3df0; } }
+#chalkAsk { position: fixed; inset: 0; z-index: 70; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
+#chalkAsk[hidden] { display: none; }
+#chalkAsk .box { background: #161d26; border: 1px solid #4d8fe0; border-radius: 14px; padding: 18px; display: grid; gap: 14px; max-width: 320px; width: 100%; }
+#chalkAsk p { margin: 0; font-size: 16px; font-weight: 700; text-align: center; line-height: 1.5; }
+#chalkAsk small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 6px; }
+#chalkAsk .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#chalkAsk .btns.one { grid-template-columns: 1fr; }
+#chalkAsk button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+#chalkYes { background: #4d8fe0; color: #fff; border: 0; }
 </style>
 <div id="app">
   <div id="view">
@@ -206,6 +219,10 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
       <table class="ev"><tbody id="evList"></tbody></table>
     </section>
   </div>
+</div>
+<div id="chalkAsk" hidden role="dialog" aria-modal="true" aria-labelledby="chalkQ">
+  <div class="box"><p id="chalkQ">초크바르기 하시겠어요?</p>
+    <div class="btns" id="chalkBtns"><button type="button" id="chalkNo">NO</button><button type="button" id="chalkYes">YES</button></div></div>
 </div>
 <style>
 /* 샷 채팅창: 카톡 단체방처럼 샷 썸네일·글이 아래로 쌓임. 당구장 어두운 톤 + 놋쇠색 강조 (실험실과 같은 토큰) */
@@ -389,20 +406,8 @@ body.try #retry { display: block !important; }
 body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 
 /* 초크바르기 */
-#chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
-#chalkBtn.on { animation: neonChip 1.2s linear infinite; }
 #cupChip { color: #ffd68a; border-color: #b8873a; font-weight: 700; }
-@keyframes neonChip { 0% { box-shadow: 0 0 8px #ff3df0; } 33% { box-shadow: 0 0 8px #3dffb8; } 66% { box-shadow: 0 0 8px #ffe83d; } 100% { box-shadow: 0 0 8px #ff3df0; } }
 .abn .chk { margin-left: 6px; font-size: 11px; color: #cfe3ff; white-space: nowrap; }
-#chalkAsk { position: fixed; inset: 0; z-index: 70; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
-#chalkAsk[hidden], #chalkFx[hidden], #cupFx[hidden] { display: none; }
-#chalkAsk .box { background: #161d26; border: 1px solid #4d8fe0; border-radius: 14px; padding: 18px; display: grid; gap: 14px; max-width: 320px; width: 100%; }
-#chalkAsk p { margin: 0; font-size: 16px; font-weight: 700; text-align: center; line-height: 1.5; }
-#chalkAsk small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 6px; }
-#chalkAsk .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#chalkAsk .btns.one { grid-template-columns: 1fr; }
-#chalkAsk button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
-#chalkYes { background: #4d8fe0; color: #fff; border: 0; }
 .fx { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; overflow: auto;
   background: radial-gradient(circle at 50% 35%, #1d3a6e 0%, #0b1220 60%, #05080d 100%); }
 #cupFx { background: radial-gradient(circle at 50% 35%, #6b3f1a 0%, #24140a 60%, #0d0804 100%); }
@@ -475,10 +480,6 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
   <div class="box"><p id="leaveQ">게임모드에서 벗어나서 메인메뉴로 나갈까요?</p>
     <div class="btns"><button type="button" id="leaveNo">계속하기</button><button type="button" id="leaveYes">메인메뉴로</button></div></div>
 </div>
-<div id="chalkAsk" hidden role="dialog" aria-modal="true" aria-labelledby="chalkQ">
-  <div class="box"><p id="chalkQ">초크바르기 하시겠어요?</p>
-    <div class="btns" id="chalkBtns"><button type="button" id="chalkNo">NO</button><button type="button" id="chalkYes">YES</button></div></div>
-</div>
 <div id="chalkFx" class="fx" hidden role="dialog" aria-modal="true" aria-labelledby="chalkFxH">
   <div class="box">
     <svg class="art" viewBox="0 0 320 220" role="img" aria-label="큐 끝에 초크를 바르는 그림">
@@ -497,8 +498,8 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
       <li>이번 턴이 끝날 때까지 큐가 <b>형광빛</b>으로 빛나요</li>
       <li><b>미스큐 0%</b> — 틱사그리 걱정 끝</li>
       <li>공이 <b>다이 바닥에 착 붙어서</b> 굴러가요 (튀거나 장외 없음)</li>
-      <li>득점하면 점수 <b>× 1.5</b> (빈쿠션 3점 → 4.5점)</li>
-      <li>득점하면 <b>☕ 다방커피 이용권 1장</b> 획득!</li>
+      <li>득점하면 점수 <b>× 1.5</b> (빈쿠션 3점 → 4.5점) — <b>2회차 득점도 똑같이 ×1.5</b></li>
+      <li>득점할 <b>때마다 ☕ 다방커피 이용권 1장</b>씩 획득!</li>
       <li>턴이 다음 사람에게 넘어가면 효과는 끝 (얻은 점수·이용권은 그대로)</li>
     </ul>
     <button type="button" id="chalkFxOk">숙지완료</button>
@@ -1071,8 +1072,7 @@ function makeChalks(rnd, n = 3) { const out = [], h = CHALK_S / 2, per = 2 * (L 
       if (out.some(o => Math.hypot(o.x - p.x, o.y - p.y) < CHALK_S * 1.15)) continue; c = p; }
     if (c) { c.rot = rnd() * Math.PI * 2; c.wear = 0.15 + 0.7 * rnd(); c.sz = 0.92 + 0.12 * rnd(); c.dust = Array.from({ length: 4 + Math.floor(rnd() * 6) }, () => [(rnd() - 0.5) * 0.07, (rnd() - 0.5) * 0.07, 0.001 + 0.003 * rnd()]); out.push(c); } }
   return out; }
-let chalks = (() => { try { const v = JSON.parse(localStorage.getItem('chalks_v4') || 'null'); if (Array.isArray(v) && v.length === 3) return v; } catch (e) {}
-  const v = makeChalks(Math.random); try { localStorage.setItem('chalks_v4', JSON.stringify(v)); } catch (e) {} return v; })();
+let chalks = makeChalks(Math.random, 1);   // 1인 연습: 초크는 늘 1개 (써도 안 없어짐), 자리는 들어올 때마다 랜덤
 function drawChalks() { const h = CHALK_S / 2; for (const c of chalks) { ctx.save(); ctx.translate(c.x, c.y);
     ctx.fillStyle = 'rgba(160,200,255,.10)'; for (const d of c.dust) { ctx.beginPath(); ctx.arc(d[0], d[1], d[2], 0, 7); ctx.fill(); }   // 주변에 흩어진 초크 가루
     ctx.rotate(c.rot); ctx.scale(c.sz || 1, c.sz || 1);
@@ -1419,11 +1419,26 @@ function drawSkids() { if (!skids.length || (window.skidVisible && !window.skidV
       ctx.strokeStyle = g; ctx.lineWidth = t.w; ctx.beginPath(); ctx.moveTo(x0 + nx * t.off, y0 + ny * t.off); ctx.lineTo(ex + nx * t.off, ey + ny * t.off); ctx.stroke(); } }
   ctx.restore(); }
 // 초크바르기 샷: 미스큐 없음 + 공이 다이에 붙어 다님(점프·장외 없음). 리플레이도 같은 조건으로 다시 계산
+// ---- 1인 연습 초크바르기: 이벤트 화면 없이 바로 적용, 다음 1샷 동안만 (미스큐 0·점프 없음·득점 ×1.5, 커피 쿠폰 없음). 멀티에선 match_app.js 가 대신함
+let pBoost = false;
+window.cueNeon = () => pBoost; window.shotBoost = () => pBoost;
+{ const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'chalkBtn'; $('modeSeg').after(b); b.onclick = () => pChalkAsk(); }
+function pChalkUI() { const b = $('chalkBtn'); if (window.IS_MATCH) return; b.textContent = pBoost ? '🧊 초크 ON (1샷)' : '🧊 초크바르기 (1)'; b.classList.toggle('on', pBoost); }
+function pChalkAsk() { if (window.IS_MATCH || play) return; const q = $('chalkQ');
+  if (pBoost) { q.textContent = '이미 초크를 발랐어요. 다음 1샷 동안 효과가 있어요.'; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; }
+  else { q.innerHTML = '초크바르기 하시겠어요?<small>연습 모드: 다음 1샷 동안 미스큐 0 · 점프 없음 · 득점 ×1.5 (초크는 안 줄어요)</small>'; $('chalkBtns').className = 'btns'; $('chalkNo').textContent = 'NO'; $('chalkYes').hidden = false; }
+  $('chalkAsk').hidden = false; }
+$('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
+$('chalkYes').onclick = () => { $('chalkAsk').hidden = true; pBoost = true; pChalkUI(); draw(); };
+$('view').addEventListener('pointerdown', e => { if (window.IS_MATCH || play || e.target !== cv || !chalks.length) return;
+  const p = toWorld(e); if (chalks.some(c => Math.hypot(c.x - p.x, c.y - p.y) < CHALK_S * 0.95)) { e.stopPropagation(); e.preventDefault(); pChalkAsk(); } }, true);
+pChalkUI();
 const simParams = shot => shot && shot.boost ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
 function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
+  if (!window.IS_MATCH && pBoost) { pBoost = false; pChalkUI(); }   // 연습: 1샷 쓰면 효과 끝 (초크는 그대로 1개)
   maybeSkid(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true;
@@ -1566,14 +1581,14 @@ function showResult(res) { const off = res.events.find(e => e.type === 'offtable
   if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
   if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
     v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0]; showShotName(res, n); flashTable(); }
+    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0] + (!window.IS_MATCH && res.shot && res.shot.boost ? ' · +1.5점 (초크 ×1.5)' : ''); showShotName(res, n); flashTable(); }
     else if (!j.foul) { const nm = nearMiss(res, [2, 3], 0); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
       v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.four.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
     return showDetail(res); }
   const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
   v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-  if (j.ok) { const n = classify3(res), pts = points3(res); v.textContent = `득점 +${pts}점 · ${n[0]} · 쿠션 ${j.at2}회`;
+  if (j.ok) { const n = classify3(res), bx = !window.IS_MATCH && res.shot && res.shot.boost, pts = points3(res) * (bx ? 1.5 : 1); v.textContent = `득점 +${pts}점${bx ? ' (초크 ×1.5)' : ''} · ${n[0]} · 쿠션 ${j.at2}회`;
     if (!res.counted) { res.counted = true; st.total += pts; } $('total').textContent = `누적 ${st.total}점`; showShotName(res, [`+${pts}점`, ...n]); flashTable(); }
   else { const nm = nearMiss(res, [1, 2], 3); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
     v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.three.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
@@ -1612,6 +1627,7 @@ $('copyShot').onclick = () => { if (!last) { $('copyMsg').textContent = '먼저 
 $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme', themeIdx); } catch (e) {} draw(); };
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);
 setTimeout(cushMarks, 600);
+window.IS_MATCH = true;   // 실험실(lab2d_app.js)의 1인 연습 전용 동작 끄기
 
 /* ===================== 샷 채팅창 (멀티플레이) =====================
    경기 기록 = 이벤트 목록(경기 시작 · 샷 · 한마디). 서버(구글 Apps Script + 시트)에 한 줄씩 쌓이고, 각 폰은 2~3초마다 새 줄만 받아옴.
@@ -1652,18 +1668,18 @@ function srvHandle(S, req, save) {
     const seq = ++x.m.last; x.rows.push({ seq, type, d }); x.m.lastT = d.t; save(); return { ok: true, seq }; }
   return { ok: false, reason: 'op' }; }
 // ---- 초크바르기 규칙 (서버 Code.gs 와 똑같이): 모두 초크 1개로 시작(예전 경기는 업데이트 시점부터 1개씩)
-// 한 턴에 3점 낼 때마다 초크 +1. 1회차일 때만 사용 가능 → 그 턴 동안 득점 ×1.5 + 첫 득점 때 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
+// 한 턴에 3점 낼 때마다 초크 +1. 1회차일 때만 사용 가능 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5) + 득점할 때마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
 function chalkInit(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
 function chalkUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
-  if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.cupGot = false; return null; }
+  if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; return null; }
 function chalkGain(m, d) { const ok = d.sum && d.sum.kind === 'ok'; let pts = (d.sum && d.sum.pts) || 0;   // 이 샷으로 실제 더해지는 점수
-  if (ok && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2; if (ok && m.boost === d.by) pts = pts * 1.5; return pts; }
+  if (ok && m.boost === d.by) pts = pts * 1.5; else if (ok && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2; return pts; }
 function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d), ok = d.sum && d.sum.kind === 'ok', out = { pts, cup: false, gain: 0 };
   m.scores[by] = Math.max(0, m.scores[by] + pts);
-  if (ok && m.boost === by && !m.cupGot) { m.cups[by]++; m.cupGot = true; out.cup = true; }
+  if (ok && m.boost === by) { m.cups[by]++; out.cup = true; }
   if (d.cv && pts > 0) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; out.gain++; } }
   return out; }
-function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.cupGot = false; }
+function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.tno = (m.tno || 0) + 1; }
 // ---- 접속 상태: 누가 어디서 뭘 하는 중인지 (sync 때마다 내 상태를 보내고 세 사람 상태를 받음) ----
 const PRES_TXT = { chat: '대기실(샷 채팅창)', typing: '한마디 쓰는 중', aim: '큐 조준 중', shoot: '샷 치는 중', review: '지난 샷 복습 중', try: '지난 샷 따라 쳐보는 중', setup: '새 경기 만드는 중', away: '화면 꺼둠' };
 const PRES_ON = 9000; // 9초 안에 소식이 있으면 접속 중으로 봄 (2.5초마다 확인)
@@ -1723,7 +1739,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
       if (cr.gain) m.items.push({ id: d.id + 'g', kind: 'sys', t: d.t, text: `🧊 ${nm(by)} 이번 턴 ${fmtPt(m.tp)}점 → 초크 +${cr.gain} (보유 ${m.chalks[by]}개)` });
       if (m.scores[by] >= m.players[by].target) { m.winner = by; m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
       else if (d.sum.kind !== 'ok') {
-        if (m.rules >= 2 && m.chance === 1) { m.chance = 2; m.items.push({ id: d.id + 'c', kind: 'sys', t: d.t, text: `${nm(by)} 1회차 실패 → 2회차 기회 (득점하면 점수 ½)` }); }
+        if (m.rules >= 2 && m.chance === 1) { m.chance = 2; m.items.push({ id: d.id + 'c', kind: 'sys', t: d.t, text: `${nm(by)} 1회차 실패 → 2회차 기회 (${m.boost === by ? '초크 효과로 득점하면 그대로 ×1.5' : '득점하면 점수 ½'})` }); }
         else { m.chance = 1; m.turn = (m.turn + 1) % 3; chalkTurnEnd(m); if (m.turn === 0) m.inning++; if (m.cueAlt) m.cue ^= 1; m.items.push({ id: d.id + 't', kind: 'sys', t: d.t, text: `${nm(by)} ${m.rules >= 2 ? '2회차 실패 · ' : ''}턴 끝 → ${nm(m.turn)} 차례${m.cueAlt ? ` (수구 ${CUE_NM[m.mode][m.cue]})` : ''}` }); } } } }
   if (m) m.pendingComments = (cms[m.shots.length] = cms[m.shots.length] || []);
   return m; }
@@ -1874,7 +1890,7 @@ function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.targ
   abFlush();
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음
-function pendingItem() { return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, cue: curCue(), t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: MT.rules >= 2 ? (MT.chance === 2 ? '치는 중 · 2회차' : '치는 중 · 1회차') : '치는 중', name: `${pn(MT.turn)}의 다음 샷${MT.rules >= 2 && MT.chance === 2 ? ' (득점 시 ½점)' : ''}` } }; }
+function pendingItem() { return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, cue: curCue(), t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: MT.rules >= 2 ? (MT.chance === 2 ? '치는 중 · 2회차' : '치는 중 · 1회차') : '치는 중', name: `${pn(MT.turn)}의 다음 샷${MT.rules >= 2 && MT.chance === 2 ? (MT.boost === MT.turn ? ' (초크 ×1.5)' : ' (득점 시 ½점)') : ''}` } }; }
 // 샷 방법 표시: 당점(공 그림 위 타점) · 스트로크 · 큐 기울기(큣대 각도 그림)
 const STROKE_KO = { push: '밀어', normal: '보통', snap: '끊어' };
 function shotHow(sh) { const a = Math.max(-1, Math.min(1, sh.a || 0)), b = Math.max(-1, Math.min(1, sh.b || 0)), el = Math.round((sh.elev || 0) * 180 / Math.PI), r = 11;
@@ -1974,7 +1990,7 @@ function placeTE() { const te = $('turnEnd'), a = new DOMPoint(0, 0).matrixTrans
 function resetShotSetup() { st.a = 0; st.b = 0; st.elev = 5; $('elev').value = 5; st.power = 0.38; $('pow').value = 380; st.tgtMode = 'auto';
   const nb = document.querySelector('#strokeSeg button[data-s="normal"]'); if (nb && st.stroke !== 'normal') nb.click();
   last = null; prev = null; before = null; aimAt(2); drawSpin(); ui(); draw(); }
-function turnChip() { const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차(½점)' : ' · 1회차') : ''}${MT.cueAlt ? ' · 수구 ' + CUE_NM[MT.mode][MT.cue] : ''}${MT.boost === MT.turn && MT.winner == null ? ' · 🧊초크 ×1.5' : ''} · ${fmtPt(MT.scores[MT.turn])}/${p.target}점`; }
+function turnChip() { const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? (MT.boost === MT.turn ? ' · 2회차' : ' · 2회차(½점)') : ' · 1회차') : ''}${MT.cueAlt ? ' · 수구 ' + CUE_NM[MT.mode][MT.cue] : ''}${MT.boost === MT.turn && MT.winner == null ? ' · 🧊초크 ×1.5' : ''} · ${fmtPt(MT.scores[MT.turn])}/${p.target}점`; }
 // 치는 동안 다른 사람이 '치는 중' 카드에 남긴 글 → 치는 사람 다이 바닥에 투명 글자로 전부 표시 (신경전)
 function renderTalk() { const el = $('tableTalk'); if (!el) return; const cms = (view === 'play' && MT && MT.pendingComments) || [];
   if (!cms.length) { el.hidden = true; el.innerHTML = ''; return; }
@@ -2013,7 +2029,7 @@ function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkid
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
-  const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn; if (sum.kind === 'ok' && MT.rules >= 2 && chance === 2) sum.tag = `득점 +${fmtPt(sum.pts / 2 * (bst ? 1.5 : 1))} (2회차 ½${bst ? ' · 초크 ×1.5' : ''})`; else if (sum.kind === 'ok' && bst) sum.tag = `득점 +${fmtPt(sum.pts * 1.5)} (초크 ×1.5)`; else if (MT.rules >= 2 && chance === 2 && sum.kind !== 'ok') sum.tag += ' (2회차)';
+  const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn; if (sum.kind === 'ok' && bst) sum.tag = `득점 +${fmtPt(sum.pts * 1.5)} (초크 ×1.5${chance === 2 ? ' · 2회차' : ''})`; else if (sum.kind === 'ok' && MT.rules >= 2 && chance === 2) sum.tag = `득점 +${fmtPt(sum.pts / 2)} (2회차 ½)`; else if (MT.rules >= 2 && chance === 2 && sum.kind !== 'ok') sum.tag += ' (2회차)';
   const by = MT.turn, id = uid('s'), k = MT.shots.length, before = permL(res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) })), tableCue);
   resCache.set(id, Object.assign(res, { before, cm: cuePerm(tableCue, before.length) }));
   const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll }; if (res.shot.boost) shot.boost = 1;
@@ -2052,13 +2068,13 @@ $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim
 $('meSel').onchange = e => setMe(+e.target.value);
 
 /* ---------- 초크바르기 ---------- */
-// 다이 나무틀 위 초크 = 치는 사람이 가진 초크 개수만큼 (사람마다 정해진 자리, 늘어도 기존 초크는 그 자리 그대로)
+// 다이 나무틀 위 초크 = 치는 사람이 가진 초크 개수만큼. 자리는 턴마다 새로 랜덤(세 폰 같게 씨앗 난수), 한 턴 안에서 개수가 바뀌어도 남은 초크는 그 자리 그대로
 let chalkRailKey = '';
-function syncChalkRail(by) { if (!MT) return; const n = Math.max(0, Math.min(12, ((MT.chalks || [1, 1, 1])[by]) | 0)), key = MT.id + ':' + by + ':' + n; if (key === chalkRailKey) return;
-  chalkRailKey = key; chalks = makeChalks(seedRnd(MT.id + ':chalk:' + by), 12).slice(0, n); }
+function syncChalkRail(by) { if (!MT) return; const n = Math.max(0, Math.min(12, ((MT.chalks || [1, 1, 1])[by]) | 0)), seed = MT.id + ':chalk:' + by + ':' + (MT.tno || 0), key = seed + ':' + n; if (key === chalkRailKey) return;
+  chalkRailKey = key; chalks = makeChalks(seedRnd(seed), 12).slice(0, n); }
 const boostOn = () => !!(MT && view === 'play' && MT.winner == null && MT.turn === me && MT.boost === me);
 window.cueNeon = boostOn; window.shotBoost = boostOn;
-{ const tb = $('topbar'), b = document.createElement('button'), c = document.createElement('span'); b.type = 'button'; b.className = 'chip'; b.id = 'chalkBtn'; b.hidden = true;
+{ const b = $('chalkBtn'), c = document.createElement('span'); b.hidden = true;
   c.className = 'chip'; c.id = 'cupChip'; c.hidden = true; const t = $('mTurn'); t.after(b); b.after(c); b.onclick = () => chalkAsk(); }
 function chalkUI() { const b = $('chalkBtn'), c = $('cupChip'), on = view === 'play' && MT; b.hidden = c.hidden = !on; if (!on) return;
   const n = (MT.chalks || [])[me] || 0; b.textContent = boostOn() ? '🧊 초크 ON' : `🧊 초크바르기 (${n})`; b.classList.toggle('on', boostOn());

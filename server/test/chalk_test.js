@@ -28,11 +28,21 @@ const { chromium } = require('playwright'); const sleep = ms => new Promise(r =>
   const r = await p.evaluate(() => { const L0 = MT.layout, ev = [], mk = (type, d) => ev.push({ seq: ev.length + 1, type, d });
     mk('match', { id: 'tst', name: 't', mode: 'three', t: 1, players: [{ name: '이디렉', target: 30 }, { name: '박도령', target: 30 }, { name: '김피디', target: 30 }], rules: 2, cueAlt: true });
     let k = 0; const shot = (by, kind, pts, extra) => mk('shot', Object.assign({ id: 's' + k, mid: 'tst', by, t: 2, k: k++, chance: 1, cv: 1, cue: 0, before: L0, shot: { phi: 0, V: 1, a: 0, b: 0, elev: 0, stroke: 'normal' }, sum: { kind, pts, tag: '', name: '' }, after: L0 }, extra));
-    mk('chalk', { id: 'k1', mid: 'tst', by: 0, t: 2, k: 0 }); shot(0, 'ok', 3); shot(0, 'ok', 1); shot(0, 'fail', 0); shot(0, 'ok', 2);   // 4.5 + 1.5 + (2회차 2×½×1.5=1.5)
+    mk('chalk', { id: 'k1', mid: 'tst', by: 0, t: 2, k: 0 }); shot(0, 'ok', 3); shot(0, 'ok', 1); shot(0, 'fail', 0); shot(0, 'ok', 2);   // 4.5 + 1.5 + 2회차도 ×1.5 → 3 = 9, 쿠폰 3장
     const a = fold(ev); const s1 = { scores: a.scores.slice(), chalks: a.chalks.slice(), cups: a.cups.slice(), boost: a.boost };
-    shot(0, 'fail', 0); shot(0, 'fail', 0);   // 턴 끝
+    const tn0 = a.tno || 0; shot(0, 'fail', 0); shot(0, 'fail', 0);   // 턴 끝
     mk('chalk', { id: 'k2', mid: 'tst', by: 1, t: 2, k: k }); shot(1, 'fail', 0); mk('chalk', { id: 'k3', mid: 'tst', by: 1, t: 2, k: k });   // 2회차 사용 → 무시
-    const c = fold(ev); return { s1, s2: { scores: c.scores, chalks: c.chalks, cups: c.cups, boost: c.boost, turn: c.turn, chance: c.chance }, sys: c.items.filter(i => i.kind === 'sys').map(i => i.text) }; });
+    const c = fold(ev); return { s1, s2: { scores: c.scores, chalks: c.chalks, cups: c.cups, boost: c.boost, turn: c.turn, chance: c.chance, tno: [tn0, c.tno] }, sys: c.items.filter(i => i.kind === 'sys').map(i => i.text) }; });
   console.log(JSON.stringify(r, null, 1));
   console.log('fmt', await p.evaluate(() => [4.5, 0.75, 2.25].map(fmtPt).join(',')));
+  // 1인 연습 모드
+  const q = await (await b.newContext({ viewport: { width: 412, height: 880 } })).newPage(); q.on('pageerror', e => errs.push('연습 ' + e.message));
+  await q.goto('file:///home/user/SevenPokerClaude/engine/index.html'); await sleep(800);
+  console.log('연습 시작', await q.evaluate(() => ({ rail: chalks.length, btn: $('chalkBtn').textContent, neon: cueNeon() })));
+  const qp = await q.evaluate(() => { const c = chalks[0], z = new DOMPoint(c.x, c.y).matrixTransform(M), r = cv.getBoundingClientRect(); return { x: r.left + z.x / dpr, y: r.top + z.y / dpr }; });
+  await q.mouse.click(qp.x, qp.y); await sleep(300); console.log('연습 초크 탭', await q.evaluate(() => $('chalkQ').textContent));
+  await q.click('#chalkYes'); await sleep(300); console.log('연습 적용', await q.evaluate(() => ({ fx: !!document.getElementById('chalkFx'), neon: cueNeon(), btn: $('chalkBtn').textContent, rail: chalks.length })));
+  await q.screenshot({ path: out + '/ck_prac.png' });
+  await q.evaluate(() => { st.sound = false; st.power = 0.3; shoot(); }); await sleep(300);
+  console.log('연습 1샷 뒤', await q.evaluate(() => ({ neon: cueNeon(), btn: $('chalkBtn').textContent, rail: chalks.length, boostShot: last && last.shot && last.shot.boost })));
   console.log('errors', errs); await b.close(); })();

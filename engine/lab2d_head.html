@@ -130,4 +130,17 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .cmark i{display:block;width:2px;height:14px;background:#8fd0ff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 .cmark.lo i{height:24px}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
+/* 초크바르기 버튼·확인창 (연습·멀티 공용) */
+#chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
+#chalkBtn.on { animation: neonChip 1.2s linear infinite; }
+@keyframes neonChip { 0% { box-shadow: 0 0 8px #ff3df0; } 33% { box-shadow: 0 0 8px #3dffb8; } 66% { box-shadow: 0 0 8px #ffe83d; } 100% { box-shadow: 0 0 8px #ff3df0; } }
+#chalkAsk { position: fixed; inset: 0; z-index: 70; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
+#chalkAsk[hidden] { display: none; }
+#chalkAsk .box { background: #161d26; border: 1px solid #4d8fe0; border-radius: 14px; padding: 18px; display: grid; gap: 14px; max-width: 320px; width: 100%; }
+#chalkAsk p { margin: 0; font-size: 16px; font-weight: 700; text-align: center; line-height: 1.5; }
+#chalkAsk small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 6px; }
+#chalkAsk .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#chalkAsk .btns.one { grid-template-columns: 1fr; }
+#chalkAsk button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+#chalkYes { background: #4d8fe0; color: #fff; border: 0; }
 </style>

@@ -1624,8 +1624,11 @@ function abSpring(row, hit) { const inW = row.querySelector('.abin').offsetWidth
   row.querySelectorAll('.bd').forEach(e => { if (!e.animate) return; const x = parseFloat(e.style.left) * inW / 100; if (x < x0 - 0.5) return;
     if (hit.length === 1 && hit[0].classList.contains('t') !== e.classList.contains('t') && x < x0 + bw - 0.5) return;   // ½알: 반대쪽 반쪽은 제외
     const r = (rail - x) / bw, d = Math.min(r * bw * 0.16, bw * 2.2), sx = 1 - Math.min(0.18, 0.18 * r / 6);
-    e.animate([{ transform: 'none' }, { transform: `translateX(${d}px) scaleX(${sx})`, offset: 0.16 }, { transform: `translateX(${-d * 0.45}px) scaleX(${2 - sx})`, offset: 0.38 },
-      { transform: `translateX(${d * 0.2}px)`, offset: 0.58 }, { transform: `translateX(${-d * 0.08}px)`, offset: 0.78 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' }); }); }
+    // 크게 한 번 눌렸다 펴진 뒤 → 빠르고 작은 떨림으로 금방 잦아듦
+    const T = (dx, s1) => `translateX(${dx}px)` + (s1 ? ` scaleX(${s1})` : '');
+    e.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: T(d, sx), offset: 0.3, easing: 'cubic-bezier(.5,0,.5,1)' },
+      { transform: T(-d * 0.14), offset: 0.55, easing: 'ease-in-out' }, { transform: T(d * 0.05), offset: 0.67, easing: 'ease-in-out' },
+      { transform: T(-d * 0.018), offset: 0.77, easing: 'ease-in-out' }, { transform: 'none', offset: 0.86 }, { transform: 'none' }], { duration: 560 }); }); }
 // 알이 반대편 무리에 닿을 때 '딱' (플라스틱 주판알 부딪는 소리, 짧고 작게)
 function abClick(dt) { dt = dt || 0; if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t0 = C.currentTime + dt, j = 1 + (Math.random() - 0.5) * 0.08;

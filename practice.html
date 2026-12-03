@@ -279,6 +279,7 @@ const BilliardPhysics = (() => {
   //  - 힘만: 큐 4.5m/s 초과부터, 최대 힘(8m/s) 정중앙 약 12%
   //  - 둘 다 극단: 힘이 셀수록 당점 위험 구간이 안쪽으로 넓어지고(최대 0.06R) 당점 확률도 최대 2.2배
   function miscueProb(P, off, V) {
+    if (P.noMiscue) return 0;   // 초크바르기: 미스큐 없음
     const f = Math.min(1, Math.max(0, ((V ?? 0) - 4.5) / 3.5));
     const s = P.miscue - 0.12 - 0.06 * f;
     const ps = off <= s ? 0 : Math.min(0.97, 0.95 * Math.pow(Math.min(1, (off - s) / (0.92 - s)), 1.4) * (1 + 1.2 * f));
@@ -517,6 +518,8 @@ const BilliardPhysics = (() => {
     const B = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
     const ev = [];
     const info = strike(P, B[cueIndex], shot);
+    const glue = !!P.glue, stick = b => { if (b.air || b.vz) { b.air = false; b.vz = 0; b.z = P.R; } };   // 초크바르기: 공이 늘 다이 바닥에 붙음(점프·장외 없음)
+    if (glue) B.forEach(stick);
     const frames = [], recEvery = Math.max(1, Math.round(1 / (P.recordHz * P.dt)));
     const rec = t => { const f = new Float32Array(B.length * 8); B.forEach((b, k) => { f.set([b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.off ? 2 : b.air ? 1 : 0], k * 8); }); frames.push(f); };
     rec(0);
@@ -527,6 +530,7 @@ const BilliardPhysics = (() => {
       let any = false;
       for (const b of B) {
         if (b.still) continue;
+        if (glue) stick(b);
         cloth(P, b, P.dt);
         b.x += b.vx * P.dt; b.y += b.vy * P.dt; if (b.air) b.z += b.vz * P.dt;
         rotate(b, P.dt);
@@ -738,11 +742,11 @@ function drawDots(cx, cy, r, q, col) { ctx.save(); ctx.beginPath(); ctx.arc(cx, 
 // ---- 레일(나무틀) 위 초크 3개: 장식용. 한 번 정해지면 자리를 안 바꾸고 없어지지도 않음 ----
 // 연습: 처음 한 번 무작위로 정해 이 기기에 저장 / 멀티: 경기 id로 정해 세 폰에서 같은 자리 (경기 내내 고정)
 const CHALK_S = 0.04;
-function makeChalks(rnd) { const out = [], h = CHALK_S / 2, per = 2 * (L + W), lo = CUSH + h * 0.75, hi = RAIL - h * 0.55;   // 다이 쪽 끝 ~ 나무틀 바깥 끝까지
+function makeChalks(rnd, n = 3) { const out = [], h = CHALK_S / 2, per = 2 * (L + W), lo = CUSH + h * 0.75, hi = RAIL - h * 0.55;   // 다이 쪽 끝 ~ 나무틀 바깥 끝까지
   const at = t => { t = ((t % per) + per) % per; const off = lo + (hi - lo) * rnd();
     if (t < L) return { x: t, y: -off }; if (t < L + W) return { x: L + off, y: t - L }; if (t < 2 * L + W) return { x: 2 * L + W - t, y: W + off }; return { x: -off, y: per - t }; };
   const first = rnd() * per;
-  for (let i = 0; i < 3; i++) { let c = null;
+  for (let i = 0; i < n; i++) { let c = null;
     for (let tries = 0; tries < 60 && !c; tries++) { const p = at(i && rnd() < 0.5 ? first + (rnd() - 0.5) * 0.3 : rnd() * per);   // 절반쯤은 첫 초크 근처에 옹기종기
       if (out.some(o => Math.hypot(o.x - p.x, o.y - p.y) < CHALK_S * 1.15)) continue; c = p; }
     if (c) { c.rot = rnd() * Math.PI * 2; c.wear = 0.15 + 0.7 * rnd(); c.sz = 0.92 + 0.12 * rnd(); c.dust = Array.from({ length: 4 + Math.floor(rnd() * 6) }, () => [(rnd() - 0.5) * 0.07, (rnd() - 0.5) * 0.07, 0.001 + 0.003 * rnd()]); out.push(c); } }
@@ -792,6 +796,11 @@ function drawGuide() { const c = balls[0];
   if (r.hit && r.hit.type === 'ball') { const b = balls[r.hit.i]; let nx = b.x - ex, ny = b.y - ey; const m = Math.hypot(nx, ny); ctx.strokeStyle = 'rgba(214,165,74,.85)'; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + nx / m * 0.25, b.y + ny / m * 0.25); ctx.stroke(); } }
 function drawCue() { const c = balls[0], dx = Math.cos(st.phi), dy = Math.sin(st.phi), g = R + 0.015 + st.power * 0.12, sx0 = c.x - dx * g, sy0 = c.y - dy * g, sx1 = c.x - dx * (g + 1.2), sy1 = c.y - dy * (g + 1.2);
   const lg = ctx.createLinearGradient(sx0, sy0, sx1, sy1); lg.addColorStop(0, '#e9eef2'); lg.addColorStop(0.015, '#d9b77a'); lg.addColorStop(0.62, '#a8763c'); lg.addColorStop(0.64, '#2a1a10'); lg.addColorStop(1, '#1a100a');
+  if (window.cueNeon && window.cueNeon()) { const hue = (performance.now() / 6) % 360, ng = ctx.createLinearGradient(sx0, sy0, sx1, sy1);   // 초크바르기: 형광 무지개 큐
+    for (let k = 0; k <= 6; k++) ng.addColorStop(k / 6, `hsl(${(hue + k * 60) % 360},100%,62%)`); ctx.save(); ctx.lineCap = 'round';
+    ctx.shadowColor = `hsl(${hue},100%,60%)`; ctx.shadowBlur = 28 * dpr; ctx.strokeStyle = ng; ctx.globalAlpha = 0.55; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.shadowBlur = 14 * dpr; for (let k = 0; k < 6; k++) { const f0 = k / 6, f1 = (k + 1) / 6; ctx.lineWidth = 0.012 + 0.012 * f0; ctx.beginPath(); ctx.moveTo(sx0 + (sx1 - sx0) * f0, sy0 + (sy1 - sy0) * f0); ctx.lineTo(sx0 + (sx1 - sx0) * f1, sy0 + (sy1 - sy0) * f1); ctx.stroke(); }
+    ctx.restore(); return; }
   ctx.strokeStyle = lg; ctx.lineCap = 'round'; for (let k = 0; k < 6; k++) { const f0 = k / 6, f1 = (k + 1) / 6; ctx.lineWidth = 0.011 + 0.012 * f0; ctx.beginPath(); ctx.moveTo(sx0 + (sx1 - sx0) * f0, sy0 + (sy1 - sy0) * f0); ctx.lineTo(sx0 + (sx1 - sx0) * f1, sy0 + (sy1 - sy0) * f1); ctx.stroke(); } ctx.lineCap = 'butt'; }
 
 /* ---------- input ---------- */
@@ -1089,12 +1098,15 @@ function drawSkids() { if (!skids.length || (window.skidVisible && !window.skidV
       g.addColorStop(0, `rgba(205,232,255,${t.a0 * fa})`); g.addColorStop(0.65, `rgba(170,210,255,${t.a0 * 0.7 * fa})`); g.addColorStop(1, 'rgba(160,200,255,0)');
       ctx.strokeStyle = g; ctx.lineWidth = t.w; ctx.beginPath(); ctx.moveTo(x0 + nx * t.off, y0 + ny * t.off); ctx.lineTo(ex + nx * t.off, ey + ny * t.off); ctx.stroke(); } }
   ctx.restore(); }
+// 초크바르기 샷: 미스큐 없음 + 공이 다이에 붙어 다님(점프·장외 없음). 리플레이도 같은 조건으로 다시 계산
+const simParams = shot => shot && shot.boost ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
 function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
+  if (window.shotBoost && window.shotBoost()) shot.boost = 1;
   maybeSkid(shot);
   $('busy').hidden = false;
-  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true;
+  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true;
     if (last) prev = last; last = res; startPlay(res); snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); }, 20); }
 // 눈에 보이는 움직임이 끝나는 시점: 이후 모든 공이 최종 위치에서 2mm 이내
 function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
@@ -1259,6 +1271,7 @@ let lastT = performance.now();
 let blinkT = 0;
 function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (play) stepPlay(dt);
   else if (flightActive()) draw(); // 장외로 날아가는 공 애니메이션
+  else if (window.cueNeon && window.cueNeon() && now - blinkT > 50 && !drag) { blinkT = now; draw(); } // 형광 큐 색 바뀜
   else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
   requestAnimationFrame(frame); }
 buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION;

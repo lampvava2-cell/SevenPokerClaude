@@ -18,6 +18,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 이디렉(A) 샷 실패
   await A.click('#goPlay'); await A.waitForTimeout(300);
   await A.evaluate(() => { st.sound = false; st.power = 0.4; st.phi += 0.5; shoot(); }); await A.waitForFunction(() => !play && last && !last.fresh, null, { timeout: 30000 });
+  await sleep(500); R.push(['1회차 실패 → 2회차', await A.evaluate(() => [view, MT.turn, MT.chance])]);
+  await A.evaluate(() => { window.__n = MT.shots.length; st.sound = false; st.power = 0.4; st.phi += 0.7; shoot(); }); await A.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 30000 });
   await sleep(4000);
   R.push(['샷 전달', await C.evaluate(() => [MT.shots.length, MT.turn, liveReplay.size > 0 || [...autoSeen()].length > 0])]);
   // 박도령(B) 플레이 진입, 김피디(C)가 치는 중 카드에 도발

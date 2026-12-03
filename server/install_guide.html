@@ -160,17 +160,19 @@ function post_(req) {
     if (type === &#x27;match&#x27;) {
       if (!/^[a-z0-9]{4,40}$/i.test(d.id)) return { ok: false, reason: &#x27;id&#x27; };
       var sh = ss_().insertSheet(&#x27;m_&#x27; + d.id); sh.appendRow([&#x27;seq&#x27;, &#x27;time&#x27;, &#x27;type&#x27;, &#x27;data&#x27;]);
-      var m = { id: d.id, name: d.name || &#x27;&#x27;, mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0 };
+      var m = { id: d.id, name: d.name || &#x27;&#x27;, mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; };
       if (type === &#x27;shot&#x27;) {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: &#x27;stale&#x27; };
-        var by = d.by, pts = (d.sum &amp;&amp; d.sum.pts) || 0, mm = f.m;
+        var by = d.by, pts = (d.sum &amp;&amp; d.sum.pts) || 0, mm = f.m, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, two = (mm.rules || 1) &gt;= 2;
+        // 규칙 2: 한 턴에 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 2회차
+        if (ok &amp;&amp; two &amp;&amp; (mm.chance || 1) === 2) pts = pts / 2;
         mm.scores[by] = Math.max(0, mm.scores[by] + pts); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum &amp;&amp; d.sum.tag) || &#x27;&#x27;, name: (d.sum &amp;&amp; d.sum.name) || &#x27;&#x27; };
         if (mm.scores[by] &gt;= mm.players[by].target) mm.winner = by;
-        else if (!d.sum || d.sum.kind !== &#x27;ok&#x27;) { mm.turn = (mm.turn + 1) % 3; notify = mm.turn; }
+        else if (!ok) { if (two &amp;&amp; (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; notify = mm.turn; } }
       }
     }
     var seq = f.m.last + 1, mid = f.m.id;

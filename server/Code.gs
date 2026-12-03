@@ -122,17 +122,19 @@ function post_(req) {
     if (type === 'match') {
       if (!/^[a-z0-9]{4,40}$/i.test(d.id)) return { ok: false, reason: 'id' };
       var sh = ss_().insertSheet('m_' + d.id); sh.appendRow(['seq', 'time', 'type', 'data']);
-      var m = { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0 };
+      var m = { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' };
       if (type === 'shot') {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
-        var by = d.by, pts = (d.sum && d.sum.pts) || 0, mm = f.m;
+        var by = d.by, pts = (d.sum && d.sum.pts) || 0, mm = f.m, ok = d.sum && d.sum.kind === 'ok', two = (mm.rules || 1) >= 2;
+        // 규칙 2: 한 턴에 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 2회차
+        if (ok && two && (mm.chance || 1) === 2) pts = pts / 2;
         mm.scores[by] = Math.max(0, mm.scores[by] + pts); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
         if (mm.scores[by] >= mm.players[by].target) mm.winner = by;
-        else if (!d.sum || d.sum.kind !== 'ok') { mm.turn = (mm.turn + 1) % 3; notify = mm.turn; }
+        else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; notify = mm.turn; } }
       }
     }
     var seq = f.m.last + 1, mid = f.m.id;

@@ -60,7 +60,7 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
     <div><i>1</i><span>메인 페이지에서 <b>내 이름</b>을 누르고 경기에 들어갑니다.</span></div>
     <div><i>2</i><span><b>샷 채팅창</b>에서 지금까지 친 샷과 대화를 봅니다.</span></div>
     <div><i>3</i><span>내 차례면 <b>치러 가기</b> → 당구대 화면에서 한 샷.</span></div>
-    <div><i>4</i><span>득점하면 계속, 실패하면 자동으로 샷 채팅창으로 돌아가고 다음 사람 차례.</span></div>
+    <div><i>4</i><span>득점하면 계속. 한 턴에 <b>기회 2번</b> — 두 번째도 실패하면 샷 채팅창으로 돌아가고 다음 사람 차례.</span></div>
   </div>
   <p>바쁘면 며칠 뒤에 쳐도 됩니다. 브라우저를 닫아도 기록은 그대로 남습니다.</p>
   <p class="mut" style="color:var(--mut)">옆으로 넘기거나 아래 <b>다음</b>을 누르세요 →</p>
@@ -109,9 +109,10 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 
 <section class="slide" aria-label="6"><div class="inner">
   <span class="step">STEP 5 · 득점 / 실패</span>
-  <h2>득점하면 계속, 실패하면 자동 퇴장</h2>
+  <h2>한 턴에 기회 2번 · 득점하면 계속</h2>
   <ul><li><b class="k">득점</b>: 그대로 당구대에 남아 이어서 칩니다. (3쿠션 점수: 바로 맞히면 1점 · 쿠션 1~2번 먼저 2점 · 빈쿠션 3점)</li>
-    <li><b class="k">실패</b>: "득점 실패 하셨슴다"가 뜨고 약 2초 뒤 <b>샷 채팅창으로 자동으로 나갑니다.</b> 이때는 리플레이 등 아무것도 못 누릅니다.</li>
+    <li><b class="k">1회차 실패</b>: "2회차 기회!"가 뜨고 <b>한 번 더</b> 칠 수 있습니다. 단, 2회차부터 득점하면 <b>점수가 ½</b> (그래서 0.5점이 생길 수 있어요).</li>
+    <li><b class="k">2회차 실패</b>: "득점 실패 하셨슴다"가 뜨고 약 2초 뒤 <b>샷 채팅창으로 자동으로 나가며</b> 다음 사람 차례. 이때는 리플레이 등 아무것도 못 누릅니다.</li>
     <li>방금 샷을 다시 보고 싶으면 채팅창의 썸네일을 누르면 됩니다.</li></ul>
   <div class="shots"><figure><img src="guide/07_score.jpg" alt="득점했을 때 화면" loading="lazy"><figcaption>득점 → 계속</figcaption></figure>
     <figure><img src="guide/08_fail.jpg" alt="득점 실패 안내가 뜬 화면" loading="lazy"><figcaption>실패 → 채팅창으로</figcaption></figure></div>

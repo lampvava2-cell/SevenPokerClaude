@@ -367,15 +367,15 @@ function applyOpts() { let o = null; try { o = JSON.parse(localStorage.getItem(o
 let playLocked = false;
 function lockPlay(on) { playLocked = on; document.body.classList.toggle('locked', on); }
 $('shotRow').addEventListener('click', e => { if (playLocked) { e.stopPropagation(); e.preventDefault(); } }, true);
-// 스키드 마크(멀티): 자국이 생긴 샷부터 10샷 동안 다이에 남음 → 다음 사람들 다이에도 같은 자리에 보임. 치는 화면에서만 그림(리플레이·쳐보기엔 없음)
+// 스키드 마크(멀티): 자국이 생긴 샷부터 매 샷마다 조금씩 옅어지다가 15샷째에 완전히 사라짐 → 다음 사람들 다이에도 같은 자리에 보임. 치는 화면에서만 그림(리플레이·쳐보기엔 없음)
 // 자국 모양은 '경기 id + 샷 번호'로 정한 씨앗 난수로 만들어 세 폰이 똑같이 그림 (게임 결과와는 무관)
 window.skidVisible = () => view === 'play';
-const SKID_KEEP = 10;
+const SKID_KEEP = 15;
 function seedRnd(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function syncSkids() { if (!MT) { skids = []; return; } const n = MT.shots.length, live = skids.filter(s => s.k >= n);
   skids = []; for (let k = Math.max(0, n - SKID_KEEP); k < n; k++) { const it = MT.shots[k], c = it.before[it.cue || 0]; if (!c || !it.shot) continue;
-    const s = makeSkid(c.x, c.y, it.shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; skids.push(s); } }
+    const s = makeSkid(c.x, c.y, it.shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; s.fade = Math.max(0, 1 - (n - k) / SKID_KEEP); skids.push(s); } }
   skids.push(...live); }
 window.skidLive = shot => { if (!MT) return; const k = MT.shots.length, s = makeSkid(balls[0].x, balls[0].y, shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; skids.push(s); } };
 function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');

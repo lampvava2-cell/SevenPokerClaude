@@ -74,7 +74,7 @@ let delShown = false;
 function matchDeleted() { if (delShown) return; delShown = true; clearTimeout(pollT); NET.mid = null;
   $('leaveQ').textContent = '이 경기는 삭제되었습니다. 메인메뉴로 나갑니다.'; $('leaveNo').hidden = true; $('leaveBox').hidden = false; }
 function netBadge() { const b = $('netBadge'); if (!b) return; const n = NET.outbox.length;
-  b.textContent = BACKEND.kind === 'local' ? '이 기기만' : !NET.online ? '끊김·재시도' : n ? `보내는 중 ${n}` : '● 연결됨'; b.className = 'chip ' + (BACKEND.kind === 'local' ? '' : NET.online ? 'ok' : 'bad'); }
+  b.textContent = BACKEND.kind === 'local' ? '이 기기만' : !NET.online ? '끊김·재시도' : n ? `보내는 중 ${n}` : '●'; b.title = b.textContent === '●' ? '서버 연결됨' : ''; b.className = 'chip ' + (BACKEND.kind === 'local' ? '' : NET.online ? 'ok' : 'bad'); }
 // 한 샷으로 실제 더해지는 점수 (2회차 득점은 절반, 파울 감점은 그대로)
 function shotGain(m, sum) { return sum.kind === 'ok' && m.rules >= 2 && m.chance === 2 ? sum.pts / 2 : sum.pts; }
 const fmtPt = v => (Math.round(v * 2) / 2).toString();
@@ -142,7 +142,7 @@ let loopOn = false; try { loopOn = localStorage.getItem(MATCH_KEY + '_loop') ===
 const loopObs = new IntersectionObserver(es => es.forEach(e => { const cv = e.target; cv._vis = e.isIntersecting; const it = MT && MT.items.find(x => x.id === cv.dataset.id);
   if (!it || !loopOn) return; if (e.isIntersecting) { if (!liveReplay.has(it.id) || cv._tok == null) replayThumb(cv, it, liveReplay.get(it.id)); } else { cv._tok = (cv._tok || 0) + 1; liveReplay.delete(it.id); drawThumb(cv, it); } }), { threshold: 0.3 });
 function setLoop(on) { loopOn = on; try { localStorage.setItem(MATCH_KEY + '_loop', on ? '1' : '0'); } catch (e) {}
-  $('loopBtn').textContent = '자동연속 리플레이 ' + (on ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', on);
+  $('loopBtn').textContent = '🔁 반복 ' + (on ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', on);
   document.querySelectorAll('#feed .shot:not(.pend) canvas').forEach(cv => { const it = MT && MT.items.find(x => x.id === cv.dataset.id); if (!it) return;
     if (on && cv._vis) replayThumb(cv, it); else if (!on) { cv._tok = (cv._tok || 0) + 1; liveReplay.delete(it.id); drawThumb(cv, it); } }); }
 // 다른 사람이 샷을 끝내면 채팅창 썸네일에서 처음 1번 자동 리플레이 (이미 본 샷은 다시 안 함)
@@ -236,7 +236,7 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   if (tgt && view === 'chat' && !busy) { tgt.focus({ preventScroll: true }); if (!keep || atBottom) feed.scrollTop = feed.scrollHeight; } }
 function renderFooter() { const myTurn = !MT.winner && MT.turn === me;
   $('goPlay').hidden = !myTurn; $('waitMsg').hidden = myTurn;
-  $('waitMsg').textContent = MT.winner != null ? `${pn(MT.winner)} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${pn(MT.turn)} 차례입니다${MT.rules >= 2 ? (MT.chance === 2 ? ' (2회차 · 득점 시 ½점)' : ' (1회차 · 실패해도 한 번 더)') : ''}. 지금 치는 샷(맨 아래)에 미리 한마디 남길 수 있어요.`; }
+  $('waitMsg').textContent = MT.winner != null ? `${pn(MT.winner)} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차(득점 시 ½점)' : ' · 1회차(실패해도 한 번 더)') : ''} · 맨 아래 샷에 미리 한마디 가능`; }
 function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter();
   $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(pn(i))}</option>`).join(''); }
 // 지나간 샷을 그 배치에서 내가 다시 쳐보기 (연습: 기록·점수·턴에 전혀 안 남음). 처음엔 원래 샷의 조준·힘·당점·스트로크·기울기 그대로
@@ -367,7 +367,7 @@ const BOOT = window.__BOOT || {};
 try { localStorage.removeItem('shotchat_me'); } catch (e) {}   // 예전 버전이 기억해 둔 사람은 지움
 me = (BOOT.who === 0 || BOOT.who === 1 || BOOT.who === 2) ? BOOT.who : -1;
 if (BACKEND.kind === 'local') { try { const v = sessionStorage.getItem('shotchat_me'); if (me < 0 && v != null) me = +v; } catch (e) {} }
-$('loopBtn').textContent = '자동연속 리플레이 ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
+$('loopBtn').textContent = '🔁 반복 ' + (loopOn ? '켬' : '끔'); $('loopBtn').setAttribute('aria-pressed', loopOn);
 function setMe(i) { me = i; try { sessionStorage.setItem('shotchat_me', i); } catch (e) {} $('whoBox').hidden = true; if (MT) renderChat(); }
 // 3김피디 본인 확인 (비밀번호 4자리의 SHA-256만 비교)
 const PIN_HASH = { 2: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };

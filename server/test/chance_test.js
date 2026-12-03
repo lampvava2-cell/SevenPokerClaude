@@ -9,7 +9,7 @@ const S = (k, by, kind, pts) => g.api({ op: 'post', type: 'shot', d: { id: 'sC' 
 const sm = g.api({ op: 'list' }).matches[0]; console.log('서버 요약', sm.scores, '차례', sm.turn, '기회', sm.chance, '알림 보낸 횟수', g.fetches.length);
 (async () => { const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 400, height: 860 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.exposeFunction('__api', async r => g.api(r));
-  await p.addInitScript(() => { window.__BOOT = { who: 2, mid: 'mCHANCE1' }; const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(r) { window.__api(r).then(ok, e => no && no(e)); } }; return o; }; window.google = { script: { get run() { return mk(); } } }; });
+  await p.addInitScript(() => { window.__BOOT = { who: 2, mid: 'mCHANCE1' }; try { localStorage.setItem('shotchat_rule2_mCHANCE1_2', '1'); } catch (e) {} const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(r) { window.__api(r).then(ok, e => no && no(e)); } }; return o; }; window.google = { script: { get run() { return mk(); } } }; });
   await p.goto('file:///home/user/SevenPokerClaude/engine/match_index.html'); await sleep(1500);
   console.log('화면 계산', await p.evaluate(() => [MT.scores, MT.turn, MT.chance, MT.items.filter(i => i.kind === 'sys').map(i => i.text).slice(1)]));
   // 김피디 차례: 실제로 쳐서 1회차 실패 → 2회차 안내, 화면에 남는지

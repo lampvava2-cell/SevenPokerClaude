@@ -191,22 +191,46 @@ function abSpring(row, hit) { const inW = row.querySelector('.abin').offsetWidth
 function abClick(dt) { dt = dt || 0; if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t0 = C.currentTime + dt, j = 1 + (Math.random() - 0.5) * 0.08;
   burst(t0, 0.007, 0.22, 'bandpass', 3200 * j, 1.4, 0.12); tone(t0, 2100 * j, 0.018, 0.13, 0.12); tone(t0, 950 * j, 0.03, 0.08, 0.15); }
-function abFlush() { const bd = $('board'); if (!bd || !bd.offsetParent) return; [...bd.children].forEach(r => { if (r._want != null && r._shown !== r._want) abMove(r, true); }); }
+function abFlush() { const bd = $('board'); if (!bd || !bd.offsetParent) return; [...bd.children].forEach(r => { if (r._want != null && r._shown !== r._want) (abStyle === 'txt' ? abtMove : abMove)(r, true); }); }
 // 점수판: 당구장 벽 주판식 — 한 사람당 한 줄, 알은 늘 30개(왼쪽부터 흰5·빨5 반복).
 // 시작: 목표치만큼 알이 왼쪽에 몰리고 나머지는 오른쪽. 득점하면 그만큼 오른쪽으로 이동. ½점은 알을 위아래로 2등분해 위쪽 반만 이동.
 const ABN = 30, ABW = 100 / (ABN / 0.72);
 function abHalf(tg, s, j, top) { const t = Math.min(ABN, tg), sc = Math.max(0, Math.min(t, s)), k = Math.floor(sc + 1e-9), half = sc - k > 1e-9,
     R = ABN - t + k + (top && half ? 1 : 0); return j >= ABN - R ? 100 - (ABN - j) * ABW : j * ABW; }
-function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me;
+// ===== [주판알구현텍스트 ver1] — 글자(●◓◒─)만으로 그리는 가벼운 점수판. 이동은 한 칸씩 글자 위치만 바꿈 =====
+// 칸: 왼쪽 무리 + 빈 막대(─) + 오른쪽 무리 = 30알 + 빈칸 ABT_GAP. ½점: 위쪽 반(◓)은 오른쪽, 아래쪽 반(◒)은 왼쪽에 남음.
+const ABT_GAP = 10, ABT_N = ABN + ABT_GAP;
+function abtCell(tg, s, j, top) { const t = Math.min(ABN, tg), sc = Math.max(0, Math.min(t, s)), k = Math.floor(sc + 1e-9), half = sc - k > 1e-9,
+    R = ABN - t + k + (top && half ? 1 : 0); return j >= ABN - R ? ABT_N - (ABN - j) : j; }
+function abtDraw(row) { const T = row._pt, B = row._pb, cells = Array(ABT_N).fill(null), hit = row._hitFrom ?? 1e9;
+  for (let j = 0; j < ABN; j++) { const col = Math.floor(j / 5) % 2 ? 'r' : 'w';
+    if (T[j] === B[j]) cells[T[j]] = [col, '●']; else { cells[T[j]] = [col, '◓']; cells[B[j]] = [col, '◒']; } }
+  row.querySelector('.abt').innerHTML = cells.map((c, x) => c ? `<b class="${c[0]}${x >= hit ? ' h' : ''}">${c[1]}</b>` : '<u>─</u>').join(''); }
+function abtMove(row, anim) { const want = row._want, tg = row._tg; clearInterval(row._iv); clearTimeout(row._tm); row._shown = want; row._hitFrom = null;
+  const tT = [], tB = []; for (let j = 0; j < ABN; j++) { tT[j] = abtCell(tg, want, j, true); tB[j] = abtCell(tg, want, j, false); }
+  if (!anim || !row._pt) { row._pt = tT; row._pb = tB; abtDraw(row); return; }
+  const js = []; for (let j = ABN - 1; j >= 0; j--) if (row._pt[j] !== tT[j] || row._pb[j] !== tB[j]) js.push(j);
+  const next = i => { if (i >= js.length) { row._hitFrom = null; abtDraw(row); return; } const j = js[i];
+    row._iv = setInterval(() => { let moving = false;
+      if (row._pt[j] !== tT[j]) { row._pt[j] += Math.sign(tT[j] - row._pt[j]); moving = true; }
+      if (row._pb[j] !== tB[j]) { row._pb[j] += Math.sign(tB[j] - row._pb[j]); moving = true; }
+      if (!moving || (row._pt[j] === tT[j] && row._pb[j] === tB[j])) { clearInterval(row._iv); abClick(0); row._hitFrom = Math.min(tT[j], tB[j]); abtDraw(row);
+        row._tm = setTimeout(() => { row._hitFrom = null; abtDraw(row); row._tm = setTimeout(() => next(i + 1), 120); }, 160); return; }
+      abtDraw(row); }, 28); };
+  next(0); }
+// 점수판 방식: 'gfx' = [주판알구현그래픽 ver1], 'txt' = [주판알구현텍스트 ver1]. 점수판을 누르면 바뀜(기기별 기억)
+let abStyle = (() => { try { return localStorage.getItem('shotchat_abstyle') || 'gfx'; } catch (e) { return 'gfx'; } })();
+function setAbStyle(v) { abStyle = v; try { localStorage.setItem('shotchat_abstyle', v); } catch (e) {} $('board').dataset.sig = ''; renderBoard(); }
+function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me + '|' + abStyle;
   if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = MT.players.map((p, i) => `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small></div>
-    <div class="abf"><div class="abrod"></div><div class="abin">${Array.from({ length: ABN }, (_, j) => ['t', 'b'].map(h => `<i class="bd ${h} ${Math.floor(j / 5) % 2 ? 'r' : 'w'}" style="width:${ABW}%;left:${abHalf(p.target, 0, j, h === 't').toFixed(3)}%"></i>`).join('')).join('')}</div></div>
+    ${abStyle === 'txt' ? '<div class="abt"></div>' : `<div class="abf"><div class="abrod"></div><div class="abin">${Array.from({ length: ABN }, (_, j) => ['t', 'b'].map(h => `<i class="bd ${h} ${Math.floor(j / 5) % 2 ? 'r' : 'w'}" style="width:${ABW}%;left:${abHalf(p.target, 0, j, h === 't').toFixed(3)}%"></i>`).join('')).join('')}</div></div>`}
     <div class="abs"><span></span><small> / ${p.target}</small></div></div>`).join(''); }
   MT.players.forEach((p, i) => { const row = bd.children[i], pr = presOf(i);
     row.classList.toggle('turn', i === MT.turn && MT.winner == null); row.classList.toggle('won', MT.winner === i);
     row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]);
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
     ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
-    row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) abMove(row, false); });
+    row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) (abStyle === 'txt' ? abtMove : abMove)(row, false); });
   abFlush();
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음
@@ -282,7 +306,7 @@ let setupMode = 'three';
 const defaultName = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()} ${setupMode === 'four' ? '4구' : '3쿠션'}`; };
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 function showSetup() { $('sName').placeholder = defaultName(); view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
-$('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
+$('board').onclick = () => setAbStyle(abStyle === 'txt' ? 'gfx' : 'txt'); $('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
 $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(30, +$('sT' + i).value || 10)) }));
   $('startBtn').disabled = true; $('gloadMsg').textContent = '새 경기를 만드는 중…'; $('gload').hidden = false; resCache.clear(); shownCount = 0;
   const nm = ($('sName').value.trim() || defaultName()).slice(0, 30);

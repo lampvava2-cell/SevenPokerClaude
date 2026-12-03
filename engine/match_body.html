@@ -29,6 +29,12 @@ body.locked #shotRow button { opacity: .3; }
 .abf .bd.t { top: 4px; border-radius: 2px 2px 0 0; background-position: 0 0 !important; } .abf .bd.b { bottom: 4px; border-radius: 0 0 2px 2px; background-position: 0 100% !important; }
 .abf .bd.r { background: linear-gradient(#ff9a8a, #d8261c 35%, #a5130c 75%, #6e0905); }
 .abf .bd.w { background: linear-gradient(#ffffff, #f1efe8 35%, #cfcac0 75%, #8f8a80); }
+/* [주판알구현텍스트 ver1] */
+.abt { display: flex; font: 700 13px/1 ui-monospace, Menlo, Consolas, monospace; background: #24160d; border-radius: 3px; padding: 3px 2px; overflow: hidden; }
+.abt b, .abt u { flex: 1 1 0; min-width: 0; text-align: center; text-decoration: none; font-weight: 700; }
+.abt u { color: #7d7d7d; } .abt b.w { color: #f2efe6; } .abt b.r { color: #e0322a; }
+.abt b.h { transform: translateX(1px); filter: brightness(1.35); }
+.board { cursor: pointer; }
 .abs { text-align: right; white-space: nowrap; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
 .abs span { font-size: 15px; } .abs small { color: var(--muted); font-size: 9.5px; }
 

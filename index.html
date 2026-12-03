@@ -160,10 +160,14 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
   <footer><button type="button" class="inst" id="instBtn" hidden>📲 바탕화면에 아이콘 만들기</button><span id="instHint">바탕화면에 아이콘을 만들려면: 크롬 ⋮ → 홈 화면에 추가</span></footer>
 </main>
 <script>
-// 배경 사진: GitHub gh-pages 브랜치의 bg 폴더에 main-bg.jpg (또는 .png / .webp)를 올리면 자동으로 씀. 같은 이름으로 덮어쓰면 교체됨
-(() => { const v = Math.floor(Date.now() / 300000), names = ['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp'];
+// 배경 사진: GitHub gh-pages 브랜치의 bg 폴더에 main-bg-01.jpg ~ main-bg-10.jpg 를 올리면 열 때마다 그중 하나를 무작위로 씀
+// (있는 번호만 골라 씀 — 일부만 올려도 됨. 하나도 없으면 예전 이름 main-bg.jpg/.png/.webp, 그것도 없으면 그림 배경)
+(() => { const v = Math.floor(Date.now() / 300000), nums = Array.from({ length: 10 }, (_, i) => 'bg/main-bg-' + String(i + 1).padStart(2, '0') + '.jpg');
+  for (let i = nums.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [nums[i], nums[j]] = [nums[j], nums[i]]; }
+  const names = nums.concat(['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp']);
   const tryNext = i => { if (i >= names.length) return; const u = names[i] + '?v=' + v, im = new Image();
-    im.onload = () => { document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); }; im.onerror = () => tryNext(i + 1); im.src = u; };
+    im.onload = () => { document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
+    im.onerror = () => tryNext(i + 1); im.src = u; };
   tryNext(0); })();
 // 멀티플레이 서버(구글 Apps Script 웹앱) 주소
 const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';

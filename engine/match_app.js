@@ -367,7 +367,11 @@ function applyOpts() { let o = null; try { o = JSON.parse(localStorage.getItem(o
 let playLocked = false;
 function lockPlay(on) { playLocked = on; document.body.classList.toggle('locked', on); }
 $('shotRow').addEventListener('click', e => { if (playLocked) { e.stopPropagation(); e.preventDefault(); } }, true);
-function enterPlay() { if (MT.winner != null || MT.turn !== me) return; view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
+// 스키드 마크: 내가 치는 화면에서만 보이고, 같은 턴(1·2회차) 동안만 다이에 남음. 턴이 바뀌면 지움
+window.skidVisible = () => view === 'play';
+let skidTurn = '';
+const turnKey = () => { if (!MT) return ''; let k = MT.shots.length; while (k > 0 && MT.shots[k - 1].by === MT.turn) k--; return `${MT.id}|${k}`; };   // 이번 턴의 첫 샷 번호
+function enterPlay() { if (MT.winner != null || MT.turn !== me) return; if (turnKey() !== skidTurn) { clearSkids(); skidTurn = turnKey(); } view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); }
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);

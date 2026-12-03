@@ -886,6 +886,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   for (let i = 0; i <= 8; i++) { diamond(i * DL, -dm); diamond(i * DL, W + dm); } for (let j = 0; j <= 4; j++) { diamond(-dm, j * DW); diamond(L + dm, j * DW); }
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
+  drawSkids();
   if (st.path && st.pathMode === 'on' && prev && !play) drawPaths(prev, prev.frames.length - 1, true); // '궤적 켜짐'만 이전 샷을 점선으로 겹쳐 보여줌 ('직전샷만'이 기본)
   if (st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
   if (!play && st.guide) drawGuide();
@@ -1173,7 +1174,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; clearSkids(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -1279,9 +1280,27 @@ function rollSound(sum) { if (!AU.ctx) return; const on = st.sound ? 1 : 0, t = 
   else AU.roll.gain.setTargetAtTime(on * Math.min(0.22, sum * 0.045), t, 0.05); }
 
 /* ---------- shot / playback ---------- */
+// ---- 초크 스키드 마크 (눈요기 효과, 게임 결과엔 영향 없음) ----
+// 하단 당점을 주황 구간(중심에서 0.40R) 이상 주면 큐 끝이 다이 바닥을 쓸며 파란 초크 자국이 일자로 남음. 아래로 갈수록 잘 생김(약 20% → 95%).
+// 물리 계산용 난수(roll)와는 따로 뽑음. 다이에 남은 자국은 그 턴이 끝나면 지움(멀티: 턴 종료·리플레이 화면엔 안 보임)
+let skids = [];
+const SKID_RNG = () => (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 : Math.random();
+function maybeSkid(shot) { if (window.skidVisible && !window.skidVisible()) return; const d = -shot.b, z0 = ZONES.spin[0], z1 = params.miscue || 0.6; if (d < z0) return;
+  const pr = Math.min(0.95, 0.2 + 0.75 * Math.min(1, (d - z0) / Math.max(0.05, z1 - z0))); if (SKID_RNG() >= pr) return;
+  const c = balls[0], len = 0.08 + 0.08 * Math.min(1, shot.V / 5) + 0.04 * SKID_RNG(), strands = [];
+  for (let k = 0; k < 5; k++) strands.push({ off: (SKID_RNG() - 0.5) * 0.012, a0: 0.3 + 0.4 * SKID_RNG(), cut: 0.6 + 0.4 * SKID_RNG(), w: 0.004 + 0.004 * SKID_RNG() });
+  skids.push({ x: c.x, y: c.y, phi: shot.phi + (SKID_RNG() - 0.5) * 0.02, len, strands }); if (skids.length > 12) skids.shift(); }
+function clearSkids() { skids = []; }
+function drawSkids() { if (!skids.length || (window.skidVisible && !window.skidVisible())) return; ctx.save(); ctx.lineCap = 'round';
+  for (const s of skids) { const dx = Math.cos(s.phi), dy = Math.sin(s.phi), nx = -dy, ny = dx, x0 = s.x - dx * R * 0.6, y0 = s.y - dy * R * 0.6;
+    for (const t of s.strands) { const ex = x0 + dx * s.len * t.cut, ey = y0 + dy * s.len * t.cut, g = ctx.createLinearGradient(x0, y0, ex, ey);
+      g.addColorStop(0, `rgba(205,232,255,${t.a0})`); g.addColorStop(0.65, `rgba(170,210,255,${t.a0 * 0.7})`); g.addColorStop(1, 'rgba(160,200,255,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = t.w; ctx.beginPath(); ctx.moveTo(x0 + nx * t.off, y0 + ny * t.off); ctx.lineTo(ex + nx * t.off, ey + ny * t.off); ctx.stroke(); } }
+  ctx.restore(); }
 function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
+  maybeSkid(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(params, before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true;
     if (last) prev = last; last = res; startPlay(res); snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); }, 20); }
@@ -1837,7 +1856,11 @@ function applyOpts() { let o = null; try { o = JSON.parse(localStorage.getItem(o
 let playLocked = false;
 function lockPlay(on) { playLocked = on; document.body.classList.toggle('locked', on); }
 $('shotRow').addEventListener('click', e => { if (playLocked) { e.stopPropagation(); e.preventDefault(); } }, true);
-function enterPlay() { if (MT.winner != null || MT.turn !== me) return; view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
+// 스키드 마크: 내가 치는 화면에서만 보이고, 같은 턴(1·2회차) 동안만 다이에 남음. 턴이 바뀌면 지움
+window.skidVisible = () => view === 'play';
+let skidTurn = '';
+const turnKey = () => { if (!MT) return ''; let k = MT.shots.length; while (k > 0 && MT.shots[k - 1].by === MT.turn) k--; return `${MT.id}|${k}`; };   // 이번 턴의 첫 샷 번호
+function enterPlay() { if (MT.winner != null || MT.turn !== me) return; if (turnKey() !== skidTurn) { clearSkids(); skidTurn = turnKey(); } view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); }
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);

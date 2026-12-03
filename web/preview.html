@@ -136,6 +136,7 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .soon[hidden] { display: none; }
 footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 @media (prefers-reduced-motion: reduce) { .logo, h1, .sub, .guide { animation: none; } .arr { transition: none; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -161,8 +162,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
   <div id="chromeBar" role="alert" hidden><span>이 화면은 <b>크롬</b>에서 열어야 내 차례 알림 등이 제대로 동작합니다.</span><a id="toChrome" href="#">크롬으로 열기</a></div>
   <header>
     <img class="logo" src="icons/app2-512.png" width="132" height="132" alt="탑 당구장 아이콘">
-    <h1>탑 당구장</h1>
-    <p class="sub">이디렉 · 박도령 · 김피디의 카톡 같은 당구장</p>
+    <h1 class="sr">탑 당구장</h1>
     <a class="guide" href="guide.html">📖 사용방법 →</a>
   </header>
   <div class="spacer"></div>

@@ -1457,7 +1457,7 @@ const NET = { events: [], outbox: [], mid: null, last: 0, busy: false, online: t
   async sync() { if (this.busy || !this.mid) return; this.busy = true; const mid = this.mid;
     try { const r = await BACKEND.call({ op: 'sync', mid, since: this.last, pres: me >= 0 ? { who: me, s: myStatus() } : null }); if (mid !== this.mid) return;
       if (r.pres) setPres(r.pres);
-      if (r.ok === false) { this.online = true; netBadge(); return; }
+      if (r.ok === false) { this.online = true; if (r.reason === 'no-match' && MT) matchDeleted(); else netBadge(); return; }
       if (r.deleted) { this.online = true; matchDeleted(); return; } const before = this.events.length;
       for (const e of r.events) if (e.seq > this.last) this.events.push(e);
       if (r.events.length) this.last = Math.max(this.last, ...r.events.map(e => e.seq));
@@ -1695,7 +1695,7 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   const by = MT.turn, id = uid('s'), k = MT.shots.length, before = res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) }));
   resCache.set(id, Object.assign(res, { before }));
   const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll };
-  NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, before, shot, sum, after: layoutOf(balls) }).then(r => { if (r && r.reason === 'deleted') matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
+  NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, before, shot, sum, after: layoutOf(balls) }).then(r => { if (r && (r.reason === 'deleted' || r.reason === 'no-match')) matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
   turnChip(); renderTalk(); saveOpts();
   if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 공이 멈춘 자리에서 2회차 (샷 구성은 처음부터 다시)
     setTimeout(() => { if (view === 'play' && !play) resetShotSetup(); }, 1200);

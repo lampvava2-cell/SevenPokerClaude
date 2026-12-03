@@ -20,7 +20,7 @@ function doGet(e) {
   if (p.op === 'mine') r = { ok: true, matches: listMatches_().filter(function (m) { return m.winner == null && String(m.turn) === p.who; }) };
   if (p.op === 'sub') r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: 'who' };
   if (p.op === 'unsub') r = unsubscribe_(p.endpoint);
-  if (p.op === 'delete') r = okWho ? deleteMatch_(p.m, +p.who) : { ok: false, reason: 'who' };
+  if (p.op === 'delete') r = (p.who === '2' && p.k === PIN_HASH['2']) ? deleteMatch_(p.m, 2) : { ok: false, reason: 'who' };   // 삭제는 3김피디(비밀번호 확인)만
   if (p.op === 'testpush') r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: 'who' };
   if (r) {
     var body = JSON.stringify(r);
@@ -82,11 +82,14 @@ function findMatch_(mid) {
   for (var i = 0; i < ids.length; i++) if (ids[i][0] === mid) { c.put('R_' + mid, String(i + 2), 21600); return { row: i + 2, m: JSON.parse(sh.getRange(i + 2, 2).getValue()) }; }
   return null;
 }
-// 경기 삭제: 목록에서만 숨김 (시트의 기록 탭은 그대로 남김 — 실수로 지워도 matches 탭에서 "hidden":true 를 지우면 되살아남)
+// 경기 삭제 (3김피디만): 시트에서 완전히 지움 — matches 탭의 그 줄 + 그 경기 기록 탭(m_경기ID). 되살릴 수 없음
 function deleteMatch_(mid, who) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try { var f = findMatch_(mid); if (!f) return { ok: false, reason: 'no-match' };
-    f.m.hidden = true; f.m.deletedBy = who; f.m.deletedAt = Date.now(); saveMatch_(f); cache_().put('DEL_' + mid, '1', 21600); return { ok: true }; }
+    listSheet_().deleteRow(f.row);
+    var ss = ss_(), sh = ss.getSheetByName('m_' + mid); if (sh) ss.deleteSheet(sh);
+    var c = cache_(); c.put('DEL_' + mid, '1', 21600); c.remove('R_' + mid); c.remove('L_' + mid);
+    return { ok: true }; }
   finally { lock.releaseLock(); }
 }
 function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); cache_().put('L_' + f.m.id, String(f.m.last), 21600); }

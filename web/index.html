@@ -29,6 +29,11 @@ body { background: transparent !important; }
 /* 제작자가 GitHub의 bg 폴더에 올린 사진(main-bg.jpg)이 있으면 그 사진을 배경으로 (글이 잘 보이게 위아래를 살짝 어둡게) */
 #photo { position: fixed; inset: 0 0 auto 0; height: 50vh; z-index: -1; background-size: cover; background-position: center; display: none; }
 #photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 45%, rgba(0,0,0,.1) 80%, rgba(0,0,0,.25) 100%); }
+/* 크롬이 아닌 브라우저(삼성 인터넷·카톡 안 브라우저 등)로 열었을 때 위쪽 안내 띠 */
+#chromeBar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; display: grid; gap: 8px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: rgba(20, 28, 40, .92); color: #fff; font-size: .9rem; line-height: 1.45; box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+#chromeBar[hidden] { display: none; }
+#chromeBar b { color: #ffd98a; }
+#chromeBar a { justify-self: start; background: linear-gradient(180deg, #f2d37f, #c8942f); color: #2a1a02; font-weight: 700; text-decoration: none; padding: 9px 16px; border-radius: 10px; }
 /* 감상 화면: 메뉴를 고르면 1초 동안 배경 사진 원본 전체를 아무것도 가리지 않고 보여준 뒤 다음 단계로 */
 #gallery { position: fixed; inset: 0; z-index: 100; background: #000 center / contain no-repeat; opacity: 0; pointer-events: none; transition: opacity .25s; }
 #gallery.on { opacity: 1; pointer-events: auto; }
@@ -124,6 +129,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
   <rect width="400" height="860" fill="rgba(255,255,255,.08)"/>
 </svg>
 <main>
+  <div id="chromeBar" role="alert" hidden><span>이 화면은 <b>크롬</b>에서 열어야 바탕화면 아이콘·내 차례 알림이 제대로 동작합니다. 아이콘도 크롬에서 만들어야 누를 때마다 크롬으로 열립니다.</span><a id="toChrome" href="#">크롬으로 열기</a></div>
   <header>
     <img class="logo" src="icons/app2-512.png" width="132" height="132" alt="탑 당구장 아이콘">
     <h1>탑 당구장</h1>
@@ -239,6 +245,14 @@ function getList() { return new Promise((ok, no) => { const cb = '__list' + Date
 const toggle = id => { const it = document.getElementById(id), b = it.querySelector('button'), open = !it.classList.contains('open');
   it.classList.toggle('open', open); b.setAttribute('aria-expanded', open); $(b.getAttribute('aria-controls')).hidden = !open;
   if (id === 'multi') { $('games').hidden = true; if (open && who != null) { $('whoList').hidden = true; $('games').hidden = false; loadGames(); notiRender(); } } };
+// ---- 크롬 고정: 안드로이드에서 크롬이 아닌 브라우저로 열면 안내 + '크롬으로 열기'(크롬을 지정해 다시 열기). 아이콘 만들기는 크롬에서만 ----
+(() => { const ua = navigator.userAgent, android = /Android/i.test(ua);
+  const chrome = /Chrome\/\d+/.test(ua) && !/SamsungBrowser|EdgA|OPR|Whale|NAVER|KAKAOTALK|DaumApps|Instagram|FBAN|FBAV|Line\/|; wv\)|Version\/[\d.]+ Chrome/i.test(ua);
+  const standalone = matchMedia('(display-mode: standalone)').matches;
+  if (!android || chrome || standalone) return;
+  const bar = document.getElementById('chromeBar'), url = location.href.replace(/^https?:\/\//, '');
+  document.getElementById('toChrome').href = 'intent://' + url + '#Intent;scheme=https;package=com.android.chrome;end';
+  bar.hidden = false; document.getElementById('instHint').textContent = '바탕화면 아이콘은 크롬에서 열었을 때 만들 수 있어요 (위의 "크롬으로 열기")'; })();
 // 사진 감상 1초 후 진행 (사진이 없으면 바로 진행)
 function showcase(next) { const g = document.getElementById('gallery'); if (!document.body.classList.contains('has-photo')) return next();
   g.classList.add('on'); setTimeout(() => { next(); setTimeout(() => g.classList.remove('on'), 150); }, 1250); }

@@ -1059,9 +1059,9 @@ function maybeSkid(shot) { if (window.skidVisible && !window.skidVisible()) retu
   const s = makeSkid(balls[0].x, balls[0].y, shot, SKID_RNG); if (s) { skids.push(s); if (skids.length > 12) skids.shift(); } }
 function clearSkids() { skids = []; }
 function drawSkids() { if (!skids.length || (window.skidVisible && !window.skidVisible())) return; ctx.save(); ctx.lineCap = 'round';
-  for (const s of skids) { const dx = Math.cos(s.phi), dy = Math.sin(s.phi), nx = -dy, ny = dx, x0 = s.x - dx * R * 0.6, y0 = s.y - dy * R * 0.6;
+  for (const s of skids) { const fa = s.fade ?? 1; if (fa <= 0) continue; const dx = Math.cos(s.phi), dy = Math.sin(s.phi), nx = -dy, ny = dx, x0 = s.x - dx * R * 0.6, y0 = s.y - dy * R * 0.6;
     for (const t of s.strands) { const ex = x0 + dx * s.len * t.cut, ey = y0 + dy * s.len * t.cut, g = ctx.createLinearGradient(x0, y0, ex, ey);
-      g.addColorStop(0, `rgba(205,232,255,${t.a0})`); g.addColorStop(0.65, `rgba(170,210,255,${t.a0 * 0.7})`); g.addColorStop(1, 'rgba(160,200,255,0)');
+      g.addColorStop(0, `rgba(205,232,255,${t.a0 * fa})`); g.addColorStop(0.65, `rgba(170,210,255,${t.a0 * 0.7 * fa})`); g.addColorStop(1, 'rgba(160,200,255,0)');
       ctx.strokeStyle = g; ctx.lineWidth = t.w; ctx.beginPath(); ctx.moveTo(x0 + nx * t.off, y0 + ny * t.off); ctx.lineTo(ex + nx * t.off, ey + ny * t.off); ctx.stroke(); } }
   ctx.restore(); }
 function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();

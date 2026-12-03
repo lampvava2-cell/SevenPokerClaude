@@ -124,6 +124,11 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 /* 힘 게이지 60% 지점 '표준강도' 표시 (손잡이 폭 22px 보정) */
 .powwrap{position:relative;padding-bottom:12px}
 .stdmark{position:absolute;left:calc(11px + (100% - 22px) * .6);top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:9px;line-height:1;color:var(--fg);opacity:.85;pointer-events:none;white-space:nowrap}
+/* 단쿠션1·장쿠션1: 중앙 당점·보통 스트로크로 공이 쿠션에 붙은 상태에서 반대편 쿠션까지 수직으로 딱 닿는 힘 */
+.powwrap{padding-bottom:22px}
+.cmark{position:absolute;left:calc(11px + (100% - 22px) * var(--p,0));top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:9px;line-height:1;color:#bfe3ff;pointer-events:none;white-space:nowrap}
+.cmark i{display:block;width:2px;height:14px;background:#8fd0ff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
+.cmark.lo i{height:24px}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 </style>
 <div id="app">
@@ -156,7 +161,7 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
       <div class="col"><div id="spinPad" role="slider" aria-label="당점 패드: 문질러서 당점 이동" tabindex="0"><b id="spinTxt" class="num">중앙</b><span>여기를 문질러 당점 이동</span></div>
         <div class="g5" id="spinBtns"><button type="button" class="sm" data-da="-1" data-db="0" aria-label="당점 왼쪽">◀</button><button type="button" class="sm" data-da="0" data-db="1" aria-label="당점 위">▲</button><button id="spinReset" type="button" class="sm" aria-label="당점 중앙">●</button><button type="button" class="sm" data-da="0" data-db="-1" aria-label="당점 아래">▼</button><button type="button" class="sm" data-da="1" data-db="0" aria-label="당점 오른쪽">▶</button></div></div></div>
     <div class="elevRow"><span class="lbl">기울기</span><input id="elev" type="range" min="3" max="75" step="1" value="5" aria-label="큐 기울기"><span class="num" id="elevTxt"></span></div>
-    <div><div class="row"><span class="lbl">힘 <span id="strokeSeg" class="seg3"><button type="button" class="sm chipbtn" data-s="push" aria-pressed="false">밀어</button><button type="button" class="sm chipbtn" data-s="normal" aria-pressed="true">보통</button><button type="button" class="sm chipbtn" data-s="snap" aria-pressed="false">끊어</button></span></span><span class="num" id="powTxt"></span></div><div class="powwrap"><input id="pow" type="range" min="0" max="1000" step="1" value="380" aria-label="힘"><span class="stdmark" aria-hidden="true"><i></i>표준강도</span></div></div>
+    <div><div class="row"><span class="lbl">힘 <span id="strokeSeg" class="seg3"><button type="button" class="sm chipbtn" data-s="push" aria-pressed="false">밀어</button><button type="button" class="sm chipbtn" data-s="normal" aria-pressed="true">보통</button><button type="button" class="sm chipbtn" data-s="snap" aria-pressed="false">끊어</button></span></span><span class="num" id="powTxt"></span></div><div class="powwrap"><input id="pow" type="range" min="0" max="1000" step="1" value="380" aria-label="힘"><span class="stdmark" aria-hidden="true"><i></i>표준강도</span><span class="cmark" id="cmShort" aria-hidden="true" hidden><i></i>단쿠션1</span><span class="cmark lo" id="cmLong" aria-hidden="true" hidden><i></i>장쿠션1</span></div></div>
     <div id="thick"><div class="row"><span class="lbl">두께 · 1적구 <button type="button" id="tgt" class="sm chipbtn">빨강</button></span><span class="num" id="thkTxt"></span></div>
       <div class="thkrow"><button type="button" class="sm" data-k="-1" aria-label="두께 왼쪽으로">‹</button><canvas id="thk" width="400" height="96" aria-label="두께 조절: 좌우로 끌기"></canvas><button type="button" class="sm" data-k="1" aria-label="두께 오른쪽으로">›</button></div></div>
     <div><div class="row"><span class="lbl">각도</span><span class="num" id="angTxt"></span></div>
@@ -841,6 +846,17 @@ function breakBalls() {
   return [BP.makeBall('w', L / 4, W / 2 - 0.1524, P), BP.makeBall('o', L / 4, W / 2, P), BP.makeBall('r', L * 3 / 4, W / 2, P)]; }
 const OBJ = () => balls.map((b, i) => i).filter(i => i > 0);
 const cueSpeed = p => 0.35 + 7.65 * Math.pow(p, 1.6);
+// 힘 게이지 기준 표시 2개 — 단쿠션1: 장쿠션에 붙은 공을 반대편 장쿠션까지(테이블 폭) / 장쿠션1: 단쿠션에 붙은 공을 반대편 단쿠션까지(테이블 길이)
+// 중앙 당점·보통 스트로크·5°로 수직으로 쳤을 때 '딱 닿는' 힘을 물리엔진으로 이분탐색(종목별 한 번만, 화면이 한가할 때)
+const CUSH_MARK = {};
+function cushMarks() { const md = mode; if (CUSH_MARK[md]) return placeCushMarks(CUSH_MARK[md]);
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { if (CUSH_MARK[md]) return; const P = Object.assign({}, D, BALL[md]), r0 = P.R;
+    const reach = (pw, horiz) => { const bs = [horiz ? BP.makeBall('w', r0 + 0.002, W / 2, P) : BP.makeBall('w', L / 2, r0 + 0.002, P)];
+      return BP.simulate(P, bs, { phi: horiz ? 0 : Math.PI / 2, V: cueSpeed(pw), a: 0, b: 0, elev: 5 * Math.PI / 180, stroke: 'normal', roll: 0.5 }).events.some(e => e.type === 'cushion' && e.i === 0); };
+    const find = horiz => { let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (reach(m, horiz)) hi = m; else lo = m; } return hi; };
+    CUSH_MARK[md] = { short: find(false), long: find(true) }; if (mode === md) placeCushMarks(CUSH_MARK[md]); }); }
+function placeCushMarks(c) { const s = $('cmShort'), l = $('cmLong'); if (!s || !l) return; s.style.setProperty('--p', c.short); l.style.setProperty('--p', c.long); s.hidden = l.hidden = false;
+  s.title = `단쿠션1길이 ${Math.round(c.short * 100)}%`; l.title = `장쿠션1길이 ${Math.round(c.long * 100)}%`; }
 function aimAt(i) { const c = balls[0], o = balls[i]; st.phi = Math.atan2(o.y - c.y, o.x - c.x); }
 aimAt(2);
 const dia = v => (v).toFixed(2);
@@ -1157,7 +1173,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -1451,6 +1467,7 @@ $('copyShot').onclick = () => { if (!last) { $('copyMsg').textContent = '먼저 
   try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); } }; $('total').onclick = () => { st.total = 0; $('total').textContent = '누적 0점'; }; $('themeBtn').textContent = themeName(themeIdx);
 $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme', themeIdx); } catch (e) {} draw(); };
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);
+setTimeout(cushMarks, 600);
 
 /* ===================== 샷 채팅창 (멀티플레이) =====================
    경기 기록 = 이벤트 목록(경기 시작 · 샷 · 한마디). 서버(구글 Apps Script + 시트)에 한 줄씩 쌓이고, 각 폰은 2~3초마다 새 줄만 받아옴.

@@ -124,5 +124,10 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 /* 힘 게이지 60% 지점 '표준강도' 표시 (손잡이 폭 22px 보정) */
 .powwrap{position:relative;padding-bottom:12px}
 .stdmark{position:absolute;left:calc(11px + (100% - 22px) * .6);top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:9px;line-height:1;color:var(--fg);opacity:.85;pointer-events:none;white-space:nowrap}
+/* 단쿠션1·장쿠션1: 중앙 당점·보통 스트로크로 공이 쿠션에 붙은 상태에서 반대편 쿠션까지 수직으로 딱 닿는 힘 */
+.powwrap{padding-bottom:22px}
+.cmark{position:absolute;left:calc(11px + (100% - 22px) * var(--p,0));top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:9px;line-height:1;color:#bfe3ff;pointer-events:none;white-space:nowrap}
+.cmark i{display:block;width:2px;height:14px;background:#8fd0ff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
+.cmark.lo i{height:24px}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 </style>

@@ -46,6 +46,17 @@ function breakBalls() {
   return [BP.makeBall('w', L / 4, W / 2 - 0.1524, P), BP.makeBall('o', L / 4, W / 2, P), BP.makeBall('r', L * 3 / 4, W / 2, P)]; }
 const OBJ = () => balls.map((b, i) => i).filter(i => i > 0);
 const cueSpeed = p => 0.35 + 7.65 * Math.pow(p, 1.6);
+// 힘 게이지 기준 표시 2개 — 단쿠션1: 장쿠션에 붙은 공을 반대편 장쿠션까지(테이블 폭) / 장쿠션1: 단쿠션에 붙은 공을 반대편 단쿠션까지(테이블 길이)
+// 중앙 당점·보통 스트로크·5°로 수직으로 쳤을 때 '딱 닿는' 힘을 물리엔진으로 이분탐색(종목별 한 번만, 화면이 한가할 때)
+const CUSH_MARK = {};
+function cushMarks() { const md = mode; if (CUSH_MARK[md]) return placeCushMarks(CUSH_MARK[md]);
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { if (CUSH_MARK[md]) return; const P = Object.assign({}, D, BALL[md]), r0 = P.R;
+    const reach = (pw, horiz) => { const bs = [horiz ? BP.makeBall('w', r0 + 0.002, W / 2, P) : BP.makeBall('w', L / 2, r0 + 0.002, P)];
+      return BP.simulate(P, bs, { phi: horiz ? 0 : Math.PI / 2, V: cueSpeed(pw), a: 0, b: 0, elev: 5 * Math.PI / 180, stroke: 'normal', roll: 0.5 }).events.some(e => e.type === 'cushion' && e.i === 0); };
+    const find = horiz => { let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (reach(m, horiz)) hi = m; else lo = m; } return hi; };
+    CUSH_MARK[md] = { short: find(false), long: find(true) }; if (mode === md) placeCushMarks(CUSH_MARK[md]); }); }
+function placeCushMarks(c) { const s = $('cmShort'), l = $('cmLong'); if (!s || !l) return; s.style.setProperty('--p', c.short); l.style.setProperty('--p', c.long); s.hidden = l.hidden = false;
+  s.title = `단쿠션1길이 ${Math.round(c.short * 100)}%`; l.title = `장쿠션1길이 ${Math.round(c.long * 100)}%`; }
 function aimAt(i) { const c = balls[0], o = balls[i]; st.phi = Math.atan2(o.y - c.y, o.x - c.x); }
 aimAt(2);
 const dia = v => (v).toFixed(2);
@@ -362,7 +373,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -656,3 +667,4 @@ $('copyShot').onclick = () => { if (!last) { $('copyMsg').textContent = '먼저 
   try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); } }; $('total').onclick = () => { st.total = 0; $('total').textContent = '누적 0점'; }; $('themeBtn').textContent = themeName(themeIdx);
 $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme', themeIdx); } catch (e) {} draw(); };
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);
+setTimeout(cushMarks, 600);

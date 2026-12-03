@@ -21,6 +21,10 @@ body { color: var(--ink); font-family: var(--f); line-height: 1.5; background: #
   padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 /* 배경: 창가 빛이 드는 당구장 (그림으로 그림 — 사진은 제작자가 따로 주면 교체) */
 #bg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; }
+/* 제작자가 GitHub의 bg 폴더에 올린 사진(main-bg.jpg)이 있으면 그 사진을 배경으로 (글이 잘 보이게 위아래를 살짝 어둡게) */
+#photo { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; display: none; }
+#photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 35%, rgba(0,0,0,.05) 55%, rgba(0,0,0,.35) 100%); }
+body.has-photo #bg { display: none; } body.has-photo #photo { display: block; }
 main { max-width: 480px; margin: 0 auto; display: grid; gap: 16px; min-height: calc(100vh - 44px); grid-template-rows: auto 1fr auto auto; }
 header { display: grid; justify-items: center; text-align: center; gap: 12px; padding-top: 18px; }
 .logo { width: 132px; height: 132px; border-radius: 32px; box-shadow: 0 16px 36px rgba(20, 30, 45, .45), 0 0 0 1px rgba(255, 220, 140, .5); animation: rise .7s ease-out both; }
@@ -93,6 +97,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 </style>
 </head>
 <body>
+<div id="photo" aria-hidden="true"></div>
 <svg id="bg" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset=".45" stop-color="#dfe6ee"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
     <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6edf4"/></linearGradient>
@@ -143,6 +148,11 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
   <footer><button type="button" class="inst" id="instBtn" hidden>📲 바탕화면에 아이콘 만들기</button><span id="instHint">바탕화면에 아이콘을 만들려면: 크롬 ⋮ → 홈 화면에 추가</span></footer>
 </main>
 <script>
+// 배경 사진: GitHub gh-pages 브랜치의 bg 폴더에 main-bg.jpg (또는 .png / .webp)를 올리면 자동으로 씀. 같은 이름으로 덮어쓰면 교체됨
+(() => { const v = Math.floor(Date.now() / 300000), names = ['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp'];
+  const tryNext = i => { if (i >= names.length) return; const u = names[i] + '?v=' + v, im = new Image();
+    im.onload = () => { document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); }; im.onerror = () => tryNext(i + 1); im.src = u; };
+  tryNext(0); })();
 // 멀티플레이 서버(구글 Apps Script 웹앱) 주소
 const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';
 const NAMES = ['1이디렉', '2박도령', '3김피디'], PIN_HASH = { 2: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };

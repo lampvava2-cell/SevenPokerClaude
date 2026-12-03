@@ -12,7 +12,25 @@ body.locked #shotRow button { opacity: .3; }
 #chat .hrow > .chip, #chat .hrow > label { font-size: 12px; padding: 4px 10px; white-space: nowrap; }
 /* 경기 제목은 한 줄 전체를 쓰고(길면 …), 버튼들은 그 아래 한 줄로 */
 #chat h1 { font-size: 16px; margin: 0; flex: 1 1 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.board { display: grid; gap: 4px; }
+/* 주판식 점수판 (한 사람 한 줄) */
+.abr { display: grid; grid-template-columns: 92px minmax(0, 1fr) 52px; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--pc); border-radius: 7px; padding: 3px 6px; }
+.abr.turn { border-color: var(--brass); border-left-color: var(--pc); box-shadow: 0 0 0 1px var(--brass) inset; }
+.abn { display: grid; min-width: 0; line-height: 1.15; }
+.abn b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abn small.pres { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.abn small.pres::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #5b6878; }
+.abn small.pres.on { color: var(--fg); } .abn small.pres.on::before { background: var(--good); box-shadow: 0 0 5px var(--good); }
+.abr .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); margin-right: 4px; }
+.abf { position: relative; height: 22px; border-radius: 4px; background: linear-gradient(#3a2418, #22140c); box-shadow: inset 0 0 0 2px #6b4a32, inset 0 2px 4px rgba(0,0,0,.7); padding: 0 5px; }
+.abin { position: absolute; inset: 0 5px; }
+.abrod { position: absolute; left: 3px; right: 3px; top: 50%; height: 2px; margin-top: -1px; background: linear-gradient(#e8e8e8, #8a8a8a); border-radius: 1px; }
+.abf .bd { position: absolute; top: 4px; bottom: 4px; border-radius: 2px; transition: left .6s cubic-bezier(.3,1.3,.5,1); box-shadow: inset -1px 0 0 rgba(0,0,0,.45); }
+.abf .bd.r { background: linear-gradient(#ff9a8a, #d8261c 35%, #a5130c 75%, #6e0905); }
+.abf .bd.w { background: linear-gradient(#ffffff, #f1efe8 35%, #cfcac0 75%, #8f8a80); }
+.abs { text-align: right; white-space: nowrap; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.abs span { font-size: 17px; } .abs small { color: var(--muted); font-size: 10.5px; }
+
 .pl { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; display: grid; gap: 2px; min-width: 0; }
 .pl.turn { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass) inset; }
 .pl b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -62,7 +80,7 @@ body.locked #shotRow button { opacity: .3; }
 .send button { border-radius: 999px; padding: 0 16px; font-weight: 700; }
 #meSel { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 12px; }
 .trial { font-size: 11px; color: var(--muted); }
-@media (max-height: 500px) { #chat header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; gap: 5px; } .pl .bar { display: none; } .pl span { font-size: 16px; } }
+@media (max-height: 500px) { .abn small.pres { display: none; } .abf { height: 16px; } #chat header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; gap: 5px; } .pl .bar { display: none; } .pl span { font-size: 16px; } }
 /* 다이 바닥 신경전 글: 투명한 글자로 테이블 위에 전부 */
 #tableTalk { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .2em; padding: 4%; box-sizing: border-box; text-align: center; }
 #tableTalk p { margin: 0; color: rgba(255, 255, 255, .34); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }

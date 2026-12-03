@@ -9,7 +9,7 @@ gas.api({ op: 'post', type: 'shot', d: { id: 'sPRES1', mid: 'mPRES1', by: 0, t: 
     await p.addInitScript(who => { window.__BOOT = { who, mid: 'mPRES1' }; const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(r) { window.__api(r).then(ok, e => no && no(e)); } }; return o; };
       window.google = { script: { get run() { return mk(); } } }; }, who);
     await p.goto('file:///home/user/SevenPokerClaude/engine/match_index.html'); await sleep(1200); return p; };
-  const A = await mk(0), B = await mk(1), C = await mk(2); const board = p => p.evaluate(() => [...document.querySelectorAll('.pl small.pres')].map(x => x.textContent));
+  const A = await mk(0), B = await mk(1), C = await mk(2); const board = p => p.evaluate(() => [...document.querySelectorAll('.abn small.pres')].map(x => x.textContent));
   await B.click('#goPlay'); await C.dblclick('.shot:not(.pend) .thumb'); await sleep(3500);
   console.log('A 보는 판:', await board(A)); console.log('B 치는 화면:', await B.evaluate(() => $('mWatch').innerText.replace(/\n/g, ' | ')));
   await C.click('#rvBack'); await sleep(300); await C.locator('.shot.pend .rep input').fill('빨리 쳐'); await sleep(3500); console.log('C 쓰는 중:', (await board(A))[2]);

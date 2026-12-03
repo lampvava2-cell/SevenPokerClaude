@@ -165,9 +165,20 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
   return { kind: 'no', pts: 0, tag: '실패', name: j.hit.length === 0 ? '적구 못 맞힘' : j.hit.length === 1 ? '제2적구 미스' : `쿠션 ${j.at2}회` }; }
 
 /* ---------- 샷 채팅창 그리기 ---------- */
-function renderBoard() { $('board').innerHTML = MT.players.map((p, i) => `<div class="pl pcb p${i}${i === MT.turn && !MT.winner ? ' turn' : ''}"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b>
-  <span>${fmtPt(MT.scores[i])}<small> / ${p.target}</small></span><div class="bar"><i style="width:${Math.min(100, MT.scores[i] / p.target * 100)}%"></i></div>
-  <small class="pres ${presOf(i).on ? 'on' : 'off'}">${MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : ''}${i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : presOf(i).txt}</small></div>`).join('');
+// 점수판: 당구장 벽 주판식 — 한 사람당 한 줄. 목표치만큼 알을 왼쪽에 모아두고 득점한 만큼 오른쪽으로 옮김 (½점은 알 하나가 반만 이동)
+function beadPos(n, s, j) { const bw = 100 / (n / 0.62), k = Math.min(n, Math.floor(s + 1e-9)), f = Math.min(1, Math.max(0, s - k)), L = j * bw, Rr = 100 - (n - j) * bw;
+  if (j >= n - k) return Rr; if (f > 0 && j === n - k - 1) return L + f * (Rr - L); return L; }
+function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me;
+  if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = MT.players.map((p, i) => { const n = p.target, bw = 100 / (n / 0.62);
+    return `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small></div>
+    <div class="abf"><div class="abrod"></div><div class="abin">${Array.from({ length: n }, (_, j) => `<i class="bd ${Math.floor((n - 1 - j) / 5) % 2 ? 'w' : 'r'}" style="width:${bw}%;left:${beadPos(n, 0, j)}%"></i>`).join('')}</div></div>
+    <div class="abs"><span></span><small> / ${n}</small></div></div>`; }).join(''); }
+  MT.players.forEach((p, i) => { const row = bd.children[i], s = Math.min(MT.scores[i], p.target), pr = presOf(i);
+    row.classList.toggle('turn', i === MT.turn && MT.winner == null); row.classList.toggle('won', MT.winner === i);
+    row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]);
+    const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
+    ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
+    row.querySelectorAll('.bd').forEach((e, j) => { const v = beadPos(p.target, s, j) + '%'; if (e.style.left !== v) e.style.left = v; }); });
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음
 function pendingItem() { return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: MT.rules >= 2 ? (MT.chance === 2 ? '치는 중 · 2회차' : '치는 중 · 1회차') : '치는 중', name: `${pn(MT.turn)}의 다음 샷${MT.rules >= 2 && MT.chance === 2 ? ' (득점 시 ½점)' : ''}` } }; }

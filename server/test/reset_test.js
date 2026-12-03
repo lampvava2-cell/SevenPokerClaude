@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'), { makeGAS } = require('./gas_mock'), sleep = ms => new Promise(r => setTimeout(r, ms));
+const g = makeGAS('<p/>'), pl = [{ name: '이디렉', target: 10 }, { name: '박도령', target: 10 }, { name: '김피디', target: 10 }];
+g.api({ op: 'post', type: 'match', d: { id: 'mRESET01', name: '리셋 시험', mode: 'three', t: Date.now(), players: pl, rules: 2 } });
+(async () => { const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 400, height: 860 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.exposeFunction('__api', async r => g.api(r));
+  await p.addInitScript(() => { window.__BOOT = { who: 0, mid: 'mRESET01' }; const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(r) { window.__api(r).then(ok, e => no && no(e)); } }; return o; }; window.google = { script: { get run() { return mk(); } } }; });
+  await p.goto('file:///home/user/SevenPokerClaude/engine/match_index.html'); await sleep(1200); await p.click('#goPlay'); await sleep(300);
+  const b4 = await p.evaluate(() => { document.querySelector('#strokeSeg button[data-s="push"]').click(); st.a = .4; st.b = .3; st.power = .7; st.elev = 20; st.phi += 1.3; window.__n = MT.shots.length; st.sound = false; const bs = balls.map(x => [x.x.toFixed(3), x.y.toFixed(3)]); shoot(); return bs; });
+  await p.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(1600);
+  console.log('2회차 상태', await p.evaluate(() => ({ view, chance: MT.chance, a: st.a, b: st.b, power: st.power, elev: st.elev, stroke: st.stroke, last: !!last, balls: balls.map(x => [x.x.toFixed(3), x.y.toFixed(3)]) })), '1회차 시작 배치', b4);
+  console.log('errors', errs); await b.close(); })();

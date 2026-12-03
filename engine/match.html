@@ -1644,6 +1644,10 @@ function renderWatch() { const el = $('mWatch'); if (!el || !MT) return; el.hidd
 // 안내 상자를 다이 좌상단 모서리에 붙임 (가운데의 샷 이름·아깝다 문구와 안 겹치게)
 function placeTE() { const te = $('turnEnd'), a = new DOMPoint(0, 0).matrixTransform(M), b = new DOMPoint(L, W).matrixTransform(M), tx = Math.min(a.x, b.x) / dpr, tw = Math.abs(b.x - a.x) / dpr, tbB = $('topbar').getBoundingClientRect().bottom - $('view').getBoundingClientRect().top;
   te.style.left = (tx + 6) + 'px'; te.style.top = Math.max(Math.min(a.y, b.y) / dpr + 6, tbB + 6) + 'px'; te.style.maxWidth = (tw - 12) + 'px'; }
+// 샷 구성 초기화: 조준·당점·힘·스트로크·큐 기울기를 기본값으로, 직전 샷 궤적·리플레이도 지움 → 2회차·새 턴은 본인이 처음부터 다시 구성
+function resetShotSetup() { st.a = 0; st.b = 0; st.elev = 5; $('elev').value = 5; st.power = 0.38; $('pow').value = 380; st.tgtMode = 'auto';
+  const nb = document.querySelector('#strokeSeg button[data-s="normal"]'); if (nb && st.stroke !== 'normal') nb.click();
+  last = null; prev = null; before = null; aimAt(2); drawSpin(); ui(); draw(); }
 function turnChip() { const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차(½점)' : ' · 1회차') : ''} · ${fmtPt(MT.scores[MT.turn])}/${p.target}점`; }
 // 치는 동안 다른 사람이 '치는 중' 카드에 남긴 글 → 치는 사람 다이 바닥에 투명 글자로 전부 표시 (신경전)
 function renderTalk() { const el = $('tableTalk'); if (!el) return; const cms = (view === 'play' && MT && MT.pendingComments) || [];
@@ -1668,7 +1672,7 @@ let playLocked = false;
 function lockPlay(on) { playLocked = on; document.body.classList.toggle('locked', on); }
 $('shotRow').addEventListener('click', e => { if (playLocked) { e.stopPropagation(); e.preventDefault(); } }, true);
 function enterPlay() { if (MT.winner != null || MT.turn !== me) return; view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
-  lockPlay(false); applyOpts(); loadTable(MT.layout); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); }
+  lockPlay(false); applyOpts(); loadTable(MT.layout); resetShotSetup(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); }
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
@@ -1678,7 +1682,8 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll };
   NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, before, shot, sum, after: layoutOf(balls) }).then(r => { if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
   turnChip(); renderTalk(); saveOpts();
-  if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 같은 자리에서 2회차
+  if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 공이 멈춘 자리에서 2회차 (샷 구성은 처음부터 다시)
+    setTimeout(() => { if (view === 'play' && !play) resetShotSetup(); }, 1200);
     $('verdict').textContent += ' · 2회차 기회!'; const te = $('turnEnd'); te.innerHTML = `<b>1회차 실패 — 2회차 기회!</b><span>한 번 더 칠 수 있어요. 이번에 득점하면 점수는 ½</span>`; te.hidden = false; placeTE(); setTimeout(() => { if (view === 'play' && !playLocked) te.hidden = true; }, 3500); }
   if (MT.winner != null || MT.turn !== me) { $('verdict').textContent += MT.winner != null ? ' · 경기 끝' : ` · ${pn(MT.turn)} 차례로 넘어감`;
     { const te = $('turnEnd'); te.innerHTML = MT.winner != null ? `<b>목표 달성!</b><span>경기가 끝났습니다. 샷 채팅창으로 이동합니다</span>` : `<b>득점 실패 하셨슴다</b><span>다음 선수(${esc(pn(MT.turn))}) 턴으로 넘어갑니다</span>`; te.hidden = false;

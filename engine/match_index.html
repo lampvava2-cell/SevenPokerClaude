@@ -1434,6 +1434,7 @@ function srvHandle(S, req, save) {
     if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 }, rows: [] }; }
     else { x = S.matches[d.mid]; if (!x) return { ok: false, reason: 'no-match' }; }
     if (x.rows.some(r => r.d.id === d.id) && type !== 'match') return { ok: true, dup: true };
+    if (type === 'rules') { if ((x.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; x.m.rules = 2; x.m.chance = 1; }
     if (type === 'shot') { const m = x.m; if (d.k !== m.shots || m.winner != null) return { ok: false, reason: 'stale' };
       const half = d.sum.kind === 'ok' && (m.rules || 1) >= 2 && (m.chance || 1) === 2; m.scores[d.by] = Math.max(0, m.scores[d.by] + (half ? d.sum.pts / 2 : (d.sum.pts || 0))); m.shots++;
       if (m.scores[d.by] >= m.players[d.by].target) m.winner = d.by;
@@ -1488,6 +1489,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
     if (e.type === 'match') { m = { id: d.id, name: d.name || '', mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [], rules: d.rules || 1, chance: 1 }; cms = {};
       m.layout = startLayout(m); m.items.push({ id: d.id + 's', kind: 'sys', t: d.t, text: `${m.name ? '「' + m.name + '」 ' : ''}${m.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${m.players.map((p, i) => `${i + 1}${p.name}(${p.target})`).join(' → ')} · 첫 차례 1${m.players[0].name}` }); continue; }
     if (!m || d.mid !== m.id) continue;
+    if (e.type === 'rules') { if (m.rules < 2) { m.rules = d.rules || 2; m.chance = 1; m.items.push({ id: d.id + 'r', kind: 'sys', t: d.t, text: '📢 이 경기도 지금부터 한 턴에 기회 2번 (2회차 득점은 ½점)' }); } continue; }
     if (e.type === 'comment') { (cms[d.k] = cms[d.k] || []).push({ id: d.id, by: d.by, text: d.text, t: d.t }); continue; }
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;
       const it = { id: d.id, kind: 'shot', by, t: d.t, k: d.k, inning: m.inning, before: d.before, shot: d.shot, sum: d.sum, comments: (cms[d.k] = cms[d.k] || []) };

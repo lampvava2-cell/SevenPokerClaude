@@ -59,6 +59,7 @@ function doGet(e) {
   if (p.op === &#x27;sub&#x27;) r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: &#x27;who&#x27; };
   if (p.op === &#x27;unsub&#x27;) r = unsubscribe_(p.endpoint);
   if (p.op === &#x27;delete&#x27;) r = (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;]) ? deleteMatch_(p.m, 2) : { ok: false, reason: &#x27;who&#x27; };   // 삭제는 3김피디(비밀번호 확인)만
+  if (p.op === &#x27;rules&#x27;) r = (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;] &amp;&amp; p.m) ? post_({ type: &#x27;rules&#x27;, d: { id: &#x27;r&#x27; + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: &#x27;who&#x27; };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
   if (p.op === &#x27;testpush&#x27;) r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: &#x27;who&#x27; };
   if (r) {
     var body = JSON.stringify(r);
@@ -165,7 +166,7 @@ function post_(req) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var d = req.d || {}, type = req.type, c = cache_();
-    if ([&#x27;match&#x27;, &#x27;shot&#x27;, &#x27;comment&#x27;].indexOf(type) &lt; 0) return { ok: false, reason: &#x27;type&#x27; };
+    if ([&#x27;match&#x27;, &#x27;shot&#x27;, &#x27;comment&#x27;, &#x27;rules&#x27;].indexOf(type) &lt; 0) return { ok: false, reason: &#x27;type&#x27; };
     if (c.get(&#x27;ID_&#x27; + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
     var json = JSON.stringify(d); if (json.length &gt; 45000) return { ok: false, reason: &#x27;too-big&#x27; };
     var f, notify = null;
@@ -176,6 +177,7 @@ function post_(req) {
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { ok: false, reason: &#x27;deleted&#x27; };
+      if (type === &#x27;rules&#x27;) { if ((f.m.rules || 1) &gt;= 2) return { ok: false, reason: &#x27;already&#x27; }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
       if (type === &#x27;shot&#x27;) {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: &#x27;stale&#x27; };
         var by = d.by, pts = (d.sum &amp;&amp; d.sum.pts) || 0, mm = f.m, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, two = (mm.rules || 1) &gt;= 2;

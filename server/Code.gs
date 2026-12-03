@@ -21,6 +21,7 @@ function doGet(e) {
   if (p.op === 'sub') r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: 'who' };
   if (p.op === 'unsub') r = unsubscribe_(p.endpoint);
   if (p.op === 'delete') r = (p.who === '2' && p.k === PIN_HASH['2']) ? deleteMatch_(p.m, 2) : { ok: false, reason: 'who' };   // 삭제는 3김피디(비밀번호 확인)만
+  if (p.op === 'rules') r = (p.who === '2' && p.k === PIN_HASH['2'] && p.m) ? post_({ type: 'rules', d: { id: 'r' + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: 'who' };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
   if (p.op === 'testpush') r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: 'who' };
   if (r) {
     var body = JSON.stringify(r);
@@ -127,7 +128,7 @@ function post_(req) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var d = req.d || {}, type = req.type, c = cache_();
-    if (['match', 'shot', 'comment'].indexOf(type) < 0) return { ok: false, reason: 'type' };
+    if (['match', 'shot', 'comment', 'rules'].indexOf(type) < 0) return { ok: false, reason: 'type' };
     if (c.get('ID_' + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
     var json = JSON.stringify(d); if (json.length > 45000) return { ok: false, reason: 'too-big' };
     var f, notify = null;
@@ -138,6 +139,7 @@ function post_(req) {
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' }; if (f.m.hidden) return { ok: false, reason: 'deleted' };
+      if (type === 'rules') { if ((f.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
       if (type === 'shot') {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
         var by = d.by, pts = (d.sum && d.sum.pts) || 0, mm = f.m, ok = d.sum && d.sum.kind === 'ok', two = (mm.rules || 1) >= 2;

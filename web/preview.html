@@ -158,7 +158,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
   <rect width="400" height="860" fill="rgba(255,255,255,.08)"/>
 </svg>
 <main>
-  <div id="chromeBar" role="alert" hidden><span>이 화면은 <b>크롬</b>에서 열어야 바탕화면 아이콘·내 차례 알림이 제대로 동작합니다. 아이콘도 크롬에서 만들어야 누를 때마다 크롬으로 열립니다.</span><a id="toChrome" href="#">크롬으로 열기</a></div>
+  <div id="chromeBar" role="alert" hidden><span>이 화면은 <b>크롬</b>에서 열어야 내 차례 알림 등이 제대로 동작합니다.</span><a id="toChrome" href="#">크롬으로 열기</a></div>
   <header>
     <img class="logo" src="icons/app2-512.png" width="132" height="132" alt="탑 당구장 아이콘">
     <h1>탑 당구장</h1>
@@ -192,7 +192,6 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
     <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">준비 중</span></span><span class="arr">›</span></button>
       <div class="soon" id="optBox" hidden>옵션에 넣을 항목은 정해지면 추가합니다.</div></div>
   </nav>
-  <footer><button type="button" class="inst" id="instBtn" hidden>📲 바탕화면에 아이콘 만들기</button><span id="instHint">바탕화면에 아이콘을 만들려면: 크롬 ⋮ → 홈 화면에 추가</span></footer>
 </main>
 <script>
 // 배경 사진: GitHub gh-pages 브랜치의 bg 폴더에 main-bg-01.jpg ~ main-bg-10.jpg 를 올리면 열 때마다 그중 하나를 무작위로 씀
@@ -262,10 +261,6 @@ $('notiBtn').onclick = async () => { const btn = $('notiBtn'), msg = $('notiMsg'
   } catch (e) { btn.disabled = false; btn.textContent = btnTxt; msg.textContent = '알림을 켜지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (서버가 예전 버전이면 새 버전 배포가 필요합니다)'; return; }
   finally { if (btn.disabled) { btn.disabled = false; await notiRender(); } } };
 $('notiTest').onclick = async () => { $('notiTest').disabled = true; $('notiTest').innerHTML = '<span class="spin"></span>보내는 중…'; try { const r = await jsonp({ op: 'testpush', who, k: key }); $('notiMsg').textContent = r && r.sent ? '시험 알림을 보냈습니다. 몇 초 안에 폰 알림이 오면 성공입니다.' : '시험 알림을 보내지 못했습니다. 알림을 껐다 다시 켜 보세요.'; } catch (e) { $('notiMsg').textContent = '서버에 연결하지 못했습니다.'; } $('notiTest').disabled = false; $('notiTest').textContent = '시험 알림 보내기'; };
-// ---- 바탕화면 아이콘 만들기 ----
-let instEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; $('instBtn').hidden = false; $('instHint').hidden = true; });
-$('instBtn').onclick = async () => { if (!instEv) return; instEv.prompt(); await instEv.userChoice; instEv = null; $('instBtn').hidden = true; };
-addEventListener('appinstalled', () => { $('instBtn').hidden = true; $('instHint').textContent = '바탕화면 아이콘이 만들어졌습니다.'; $('instHint').hidden = false; });
 function getList() { return new Promise((ok, no) => { const cb = '__list' + Date.now(), sc = document.createElement('script'); let done = false;
   const end = e => { if (done) return; done = true; clearTimeout(t); delete window[cb]; sc.remove(); e ? no(e) : 0; };
   window[cb] = r => { end(); r && r.ver ? ok(r) : no(new Error('old-server')); };
@@ -281,7 +276,7 @@ const toggle = id => { const it = document.getElementById(id), b = it.querySelec
   if (!android || chrome || standalone) return;
   const bar = document.getElementById('chromeBar'), url = location.href.replace(/^https?:\/\//, '');
   document.getElementById('toChrome').href = 'intent://' + url + '#Intent;scheme=https;package=com.android.chrome;end';
-  bar.hidden = false; document.getElementById('instHint').textContent = '바탕화면 아이콘은 크롬에서 열었을 때 만들 수 있어요 (위의 "크롬으로 열기")'; })();
+  bar.hidden = false; })();
 // 진행 중인 예전 경기에 2회차 규칙 적용 (3김피디만): 지금부터 적용, 지난 기록은 그대로
 document.addEventListener('click', async e => { const b = e.target.closest('.grule'); if (!b) return; e.preventDefault();
   b.disabled = true; b.innerHTML = '<span class="spin"></span>적용 중…';

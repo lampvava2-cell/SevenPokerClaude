@@ -29,6 +29,10 @@ body { background: transparent !important; }
 /* 제작자가 GitHub의 bg 폴더에 올린 사진(main-bg.jpg)이 있으면 그 사진을 배경으로 (글이 잘 보이게 위아래를 살짝 어둡게) */
 #photo { position: fixed; inset: 0 0 auto 0; height: 50vh; z-index: -1; background-size: cover; background-position: center; display: none; }
 #photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 45%, rgba(0,0,0,.1) 80%, rgba(0,0,0,.25) 100%); }
+/* 감상 화면: 메뉴를 고르면 1초 동안 배경 사진 원본 전체를 아무것도 가리지 않고 보여준 뒤 다음 단계로 */
+#gallery { position: fixed; inset: 0; z-index: 100; background: #000 center / contain no-repeat; opacity: 0; pointer-events: none; transition: opacity .25s; }
+#gallery.on { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { #gallery { transition: none; } }
 body.has-photo #bg { display: none; } body.has-photo #photo { display: block; }
 main { max-width: 480px; margin: 0 auto; display: grid; gap: 16px; min-height: calc(100vh - 44px); grid-template-rows: auto 1fr auto auto; }
 header { display: grid; justify-items: center; text-align: center; gap: 12px; padding-top: 18px; }
@@ -104,6 +108,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 </head>
 <body>
 <div id="photo" aria-hidden="true"></div>
+<div id="gallery" aria-hidden="true"></div>
 <div id="felt" aria-hidden="true"></div>
 <svg id="bg" viewBox="0 0 400 430" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset=".45" stop-color="#dfe6ee"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
@@ -158,7 +163,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 // 배경 사진: GitHub gh-pages 브랜치의 bg 폴더에 main-bg.jpg (또는 .png / .webp)를 올리면 자동으로 씀. 같은 이름으로 덮어쓰면 교체됨
 (() => { const v = Math.floor(Date.now() / 300000), names = ['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp'];
   const tryNext = i => { if (i >= names.length) return; const u = names[i] + '?v=' + v, im = new Image();
-    im.onload = () => { document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); }; im.onerror = () => tryNext(i + 1); im.src = u; };
+    im.onload = () => { document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); }; im.onerror = () => tryNext(i + 1); im.src = u; };
   tryNext(0); })();
 // 멀티플레이 서버(구글 Apps Script 웹앱) 주소
 const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';
@@ -230,7 +235,11 @@ function getList() { return new Promise((ok, no) => { const cb = '__list' + Date
 const toggle = id => { const it = document.getElementById(id), b = it.querySelector('button'), open = !it.classList.contains('open');
   it.classList.toggle('open', open); b.setAttribute('aria-expanded', open); $(b.getAttribute('aria-controls')).hidden = !open;
   if (id === 'multi') { $('games').hidden = true; if (open && who != null) { $('whoList').hidden = true; $('games').hidden = false; loadGames(); notiRender(); } } };
-document.querySelector('#multi > button').onclick = () => toggle('multi');
+// 사진 감상 1초 후 진행 (사진이 없으면 바로 진행)
+function showcase(next) { const g = document.getElementById('gallery'); if (!document.body.classList.contains('has-photo')) return next();
+  g.classList.add('on'); setTimeout(() => { next(); setTimeout(() => g.classList.remove('on'), 150); }, 1250); }
+document.querySelector('a[href="practice.html"]').addEventListener('click', e => { if (!document.body.classList.contains('has-photo')) return; e.preventDefault(); const href = e.currentTarget.href; showcase(() => location.href = href); });
+document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
 document.querySelector('#opt > button').onclick = () => toggle('opt');
 </script>
 </body>

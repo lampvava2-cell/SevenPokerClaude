@@ -1,6 +1,6 @@
 {
- "name": "샷 채팅 당구",
- "short_name": "샷채팅당구",
+ "name": "탑 당구장",
+ "short_name": "탑 당구장",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

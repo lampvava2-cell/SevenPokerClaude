@@ -237,9 +237,9 @@ document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setu
 function showSetup() { $('sName').placeholder = defaultName(); view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
 $('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
 $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
-  $('startBtn').disabled = true; resCache.clear(); shownCount = 0;
+  $('startBtn').disabled = true; $('gloadMsg').textContent = '새 경기를 만드는 중…'; $('gload').hidden = false; resCache.clear(); shownCount = 0;
   const nm = ($('sName').value.trim() || defaultName()).slice(0, 30);
-  const r = await NET.post('match', { id: uid('m'), name: nm, mode: setupMode, engine: APP_VERSION, t: nowT(), players, rules: 2 }); $('startBtn').disabled = false;
+  const r = await NET.post('match', { id: uid('m'), name: nm, mode: setupMode, engine: APP_VERSION, t: nowT(), players, rules: 2 }); $('startBtn').disabled = false; $('gload').hidden = true;
   if (r && r.ok === false) { alertBox('경기를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'); return; } showChat(); };
 
 /* ---------- 내 차례: 실험실 화면에서 한 샷 ---------- */
@@ -375,4 +375,4 @@ if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
   let mid = BOOT.mid || null;
   if (!mid && !BOOT.isNew) { try { const r = await BACKEND.call({ op: 'list' }); const live = (r.matches || []).find(x => x.winner == null) || (r.matches || [])[0]; if (live) mid = live.id; } catch (e) {} }
   if (mid && !BOOT.isNew) { NET.open(mid); await NET.sync(); }
-  if (MT) showChat(); else showSetup(); pollLoop(); })();
+  $('gload').hidden = true; if (MT) showChat(); else showSetup(); pollLoop(); })();

@@ -34,6 +34,18 @@ body { background: transparent !important; }
 #chromeBar[hidden] { display: none; }
 #chromeBar b { color: #ffd98a; }
 #chromeBar a { justify-self: start; background: linear-gradient(180deg, #f2d37f, #c8942f); color: #2a1a02; font-weight: 700; text-decoration: none; padding: 9px 16px; border-radius: 10px; }
+/* 진행 중 표시: 돌아가는 큐볼 + 안내 문구 (화면 넘어가는 중 · 목록 불러오는 중 등) */
+.spin { width: 22px; height: 22px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff, #dcdfdb 55%, #a3aaa5); position: relative; animation: roll 0.9s linear infinite; }
+.spin::after { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #d6332a; top: 4px; left: 4px; }
+@keyframes roll { to { transform: rotate(360deg); } }
+.loadrow { display: flex; align-items: center; gap: 10px; color: var(--ink2); font-size: .9rem; padding: 6px 2px; }
+#loading { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; background: rgba(6, 14, 10, .55); backdrop-filter: blur(2px); }
+#loading[hidden] { display: none; }
+#loading .box { display: grid; justify-items: center; gap: 14px; padding: 22px 26px; border-radius: 18px; background: rgba(14, 24, 20, .9); color: #fff; border: 1px solid rgba(232, 196, 106, .4); box-shadow: 0 12px 30px rgba(0,0,0,.45); text-align: center; max-width: 80vw; }
+#loading .spin { width: 44px; height: 44px; } #loading .spin::after { width: 12px; height: 12px; top: 8px; left: 8px; }
+#loading small { color: #b9c6bf; }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.5s; } }
+button .spin { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; margin-right: 6px; } button .spin::after { width: 4px; height: 4px; top: 3px; left: 3px; }
 /* 감상 화면: 메뉴를 고르면 1초 동안 배경 사진 원본 전체를 아무것도 가리지 않고 보여준 뒤 다음 단계로 */
 #gallery { position: fixed; inset: 0; z-index: 100; background: #000 center / contain no-repeat; opacity: 0; pointer-events: none; transition: opacity .25s; }
 #gallery.on { opacity: 1; pointer-events: auto; }
@@ -114,6 +126,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 <body>
 <div id="photo" aria-hidden="true"></div>
 <div id="gallery" aria-hidden="true"></div>
+<div id="loading" role="status" aria-live="polite" hidden><div class="box"><span class="spin"></span><b id="loadMsg">여는 중…</b><small id="loadSub"></small></div></div>
 <div id="felt" aria-hidden="true"></div>
 <svg id="bg" viewBox="0 0 400 430" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset=".45" stop-color="#dfe6ee"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
@@ -195,7 +208,7 @@ function choose(i, k) { who = i; key = k; store.set('shotchat_main_who', String(
   document.querySelectorAll('.who a').forEach(a => a.classList.toggle('mine', +a.dataset.i === i));
   $('whoList').hidden = true; $('games').hidden = false; $('meLine').innerHTML = `나: <b class="p${i}">${NAMES[i]}</b>`; $('newGame').href = enterUrl('&new=1'); loadGames(); notiRender(); }
 $('chgWho').onclick = () => { $('games').hidden = true; $('whoList').hidden = false; $('pinBox').hidden = true; };
-async function loadGames() { const box = $('gList'); box.innerHTML = '<p class="muted">경기 목록을 불러오는 중…</p>';
+async function loadGames() { const box = $('gList'); box.innerHTML = '<div class="loadrow"><span class="spin"></span>경기 목록을 불러오는 중…</div>';
   try { const r = await getList(), ms = r.matches || [];
     if (!ms.length) { box.innerHTML = '<p class="muted">아직 만든 경기가 없습니다. 아래 "새 경기 만들기"로 시작하세요.</p>'; return; }
     box.innerHTML = ms.map(m => { const done = m.winner != null, mode = m.mode === 'four' ? '4구' : '3쿠션';
@@ -221,7 +234,7 @@ async function notiRender() { const btn = $('notiBtn'), msg = $('notiMsg');
   const reg = await swReady, sub = await reg.pushManager.getSubscription(), m = await readMe(), on = !!sub && m && m.who === who;
   btn.hidden = false; btn.classList.toggle('on', on); btn.textContent = on ? `🔔 알림 켜짐 (${NAMES[who]}) — 끄기` : `🔔 이 폰에 '내 차례' 알림 받기`; $('notiTest').hidden = !on;
   msg.textContent = on ? '내 차례가 되면 이 폰으로 알림이 옵니다. 게임을 꺼 놓아도 됩니다.' : sub && m ? `지금 이 폰은 ${NAMES[m.who]} 알림을 받는 중입니다. 누르면 ${NAMES[who]}(으)로 바꿉니다.` : '게임을 꺼 놓아도 내 차례가 되면 폰 알림으로 알려 줍니다. (내 차례일 때만)'; }
-$('notiBtn').onclick = async () => { const btn = $('notiBtn'), msg = $('notiMsg'); btn.disabled = true;
+$('notiBtn').onclick = async () => { const btn = $('notiBtn'), msg = $('notiMsg'); btn.disabled = true; const btnTxt = btn.textContent; btn.innerHTML = '<span class="spin"></span>알림 설정 중…';
   try { const reg = await swReady, old = await reg.pushManager.getSubscription(), m = await readMe();
     if (old && m && m.who === who) { await jsonp({ op: 'unsub', endpoint: old.endpoint }).catch(() => {}); await old.unsubscribe(); await saveMe(null); return; }   // 끄기
     if (await Notification.requestPermission() !== 'granted') return;
@@ -230,9 +243,9 @@ $('notiBtn').onclick = async () => { const btn = $('notiBtn'), msg = $('notiMsg'
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(v.key) });
     const r = await jsonp({ op: 'sub', who, k: key, sub: JSON.stringify({ endpoint: sub.endpoint }) }); if (!r || !r.ok) throw new Error('sub');
     await saveMe({ who, k: key });
-  } catch (e) { msg.textContent = '알림을 켜지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (서버가 예전 버전이면 새 버전 배포가 필요합니다)'; btn.disabled = false; return; }
-  btn.disabled = false; notiRender(); };
-$('notiTest').onclick = async () => { $('notiTest').disabled = true; try { const r = await jsonp({ op: 'testpush', who, k: key }); $('notiMsg').textContent = r && r.sent ? '시험 알림을 보냈습니다. 몇 초 안에 폰 알림이 오면 성공입니다.' : '시험 알림을 보내지 못했습니다. 알림을 껐다 다시 켜 보세요.'; } catch (e) { $('notiMsg').textContent = '서버에 연결하지 못했습니다.'; } $('notiTest').disabled = false; };
+  } catch (e) { btn.disabled = false; btn.textContent = btnTxt; msg.textContent = '알림을 켜지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (서버가 예전 버전이면 새 버전 배포가 필요합니다)'; return; }
+  finally { if (btn.disabled) { btn.disabled = false; await notiRender(); } } };
+$('notiTest').onclick = async () => { $('notiTest').disabled = true; $('notiTest').innerHTML = '<span class="spin"></span>보내는 중…'; try { const r = await jsonp({ op: 'testpush', who, k: key }); $('notiMsg').textContent = r && r.sent ? '시험 알림을 보냈습니다. 몇 초 안에 폰 알림이 오면 성공입니다.' : '시험 알림을 보내지 못했습니다. 알림을 껐다 다시 켜 보세요.'; } catch (e) { $('notiMsg').textContent = '서버에 연결하지 못했습니다.'; } $('notiTest').disabled = false; $('notiTest').textContent = '시험 알림 보내기'; };
 // ---- 바탕화면 아이콘 만들기 ----
 let instEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; $('instBtn').hidden = false; $('instHint').hidden = true; });
 $('instBtn').onclick = async () => { if (!instEv) return; instEv.prompt(); await instEv.userChoice; instEv = null; $('instBtn').hidden = true; };
@@ -253,10 +266,18 @@ const toggle = id => { const it = document.getElementById(id), b = it.querySelec
   const bar = document.getElementById('chromeBar'), url = location.href.replace(/^https?:\/\//, '');
   document.getElementById('toChrome').href = 'intent://' + url + '#Intent;scheme=https;package=com.android.chrome;end';
   bar.hidden = false; document.getElementById('instHint').textContent = '바탕화면 아이콘은 크롬에서 열었을 때 만들 수 있어요 (위의 "크롬으로 열기")'; })();
+// 진행 중 표시: 다른 화면으로 넘어가는 동안 (뒤로 돌아오면 자동으로 닫힘)
+function busy(msg, sub) { $('loadMsg').textContent = msg; $('loadSub').textContent = sub || ''; $('loading').hidden = false; }
+addEventListener('pageshow', () => { $('loading').hidden = true; });
+// 경기 입장·새 경기·연습장으로 가는 링크를 누르면 바로 진행 중 표시 (구글 서버라 화면이 뜨는 데 몇 초 걸릴 수 있음)
+document.addEventListener('click', e => { const a = e.target.closest('a.g, a#newGame, a[href="practice.html"]'); if (!a || e.defaultPrevented) return;
+  if (a.matches('a.g')) busy('경기 화면을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요');
+  else if (a.id === 'newGame') busy('새 경기 화면을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요');
+  else busy('연습장을 여는 중…'); });
 // 사진 감상 1초 후 진행 (사진이 없으면 바로 진행)
 function showcase(next) { const g = document.getElementById('gallery'); if (!document.body.classList.contains('has-photo')) return next();
   g.classList.add('on'); setTimeout(() => { next(); setTimeout(() => g.classList.remove('on'), 150); }, 1250); }
-document.querySelector('a[href="practice.html"]').addEventListener('click', e => { if (!document.body.classList.contains('has-photo')) return; e.preventDefault(); const href = e.currentTarget.href; showcase(() => location.href = href); });
+document.querySelector('a[href="practice.html"]').addEventListener('click', e => { if (!document.body.classList.contains('has-photo')) return; e.preventDefault(); const href = e.currentTarget.href; showcase(() => { busy('연습장을 여는 중…'); location.href = href; }); });
 document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
 document.querySelector('#opt > button').onclick = () => toggle('opt');
 </script>

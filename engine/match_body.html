@@ -83,6 +83,15 @@ body.locked #shotRow button { opacity: .3; }
 #whoBox h1 { margin: 0; font-size: 22px; }
 #whoBox .pname { justify-content: center; font-size: 18px; padding: 12px; border: 0; border-radius: 12px; max-width: none; }
 #alertBox { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; background: #3a1a17; color: #fff; border: 1px solid var(--bad); border-radius: 10px; padding: 10px 14px; font-size: 14px; max-width: 90%; }
+/* 진행 중 표시 (처음 불러오기 · 경기 만들기) */
+#gload { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(6, 10, 14, .6); }
+#gload[hidden] { display: none; }
+#gload .box { display: grid; justify-items: center; gap: 12px; padding: 20px 24px; border-radius: 16px; background: #161d26; border: 1px solid var(--brass); color: var(--fg); text-align: center; }
+#gload small { color: var(--muted); }
+.gspin { width: 42px; height: 42px; border-radius: 50%; position: relative; background: radial-gradient(circle at 35% 30%, #fff, #dcdfdb 55%, #a3aaa5); animation: groll .9s linear infinite; }
+.gspin::after { content: ""; position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #d6332a; top: 8px; left: 8px; }
+@keyframes groll { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gspin { animation-duration: 2.5s; } }
 /* 뒤로가기 확인 */
 #leaveBox { position: fixed; inset: 0; z-index: 60; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
 #leaveBox .box { background: #161d26; border: 1px solid var(--brass); border-radius: 14px; padding: 18px; display: grid; gap: 16px; max-width: 320px; width: 100%; }
@@ -166,6 +175,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
     <form id="pinRow" hidden autocomplete="off"><input type="hidden" id="pinFor"><label class="trial">본인 확인 비밀번호 4자리<input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"></label><button type="submit">확인</button><p class="trial bad" id="pinErr" hidden>비밀번호가 맞지 않습니다.</p></form></div>
 </div>
 <div id="alertBox" hidden role="alert"></div>
+<div id="gload" role="status" aria-live="polite"><div class="box"><span class="gspin"></span><b id="gloadMsg">경기 기록을 불러오는 중…</b><small>잠시만 기다려 주세요</small></div></div>
 <div id="leaveBox" hidden role="dialog" aria-modal="true" aria-labelledby="leaveQ">
   <div class="box"><p id="leaveQ">게임모드에서 벗어나서 메인메뉴로 나갈까요?</p>
     <div class="btns"><button type="button" id="leaveNo">계속하기</button><button type="button" id="leaveYes">메인메뉴로</button></div></div>

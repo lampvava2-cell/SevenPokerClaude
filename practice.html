@@ -648,6 +648,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   for (let i = 1; i < 8; i++) { ctx.moveTo(i * DL, 0); ctx.lineTo(i * DL, W); } for (let j = 1; j < 4; j++) { ctx.moveTo(0, j * DW); ctx.lineTo(L, j * DW); } ctx.stroke();
   const dm = CUSH + (RAIL - CUSH) / 2; ctx.fillStyle = TH.diamond;
   for (let i = 0; i <= 8; i++) { diamond(i * DL, -dm); diamond(i * DL, W + dm); } for (let j = 0; j <= 4; j++) { diamond(-dm, j * DW); diamond(L + dm, j * DW); }
+  drawChalks();
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
   drawSkids();
@@ -734,6 +735,32 @@ function drawDots(cx, cy, r, q, col) { ctx.save(); ctx.beginPath(); ctx.arc(cx, 
     const px = cx + v[0] * r, py = cy + v[1] * r, rad = Math.hypot(v[0], v[1]), ang = Math.atan2(v[1], v[0]), s = r * 0.2;
     ctx.globalAlpha = Math.min(1, 0.35 + v[2]); ctx.beginPath(); ctx.ellipse(px, py, s * Math.max(0.15, v[2]), s, ang, 0, 7); ctx.fill(); }
   ctx.restore(); }
+// ---- 레일(나무틀) 위 초크 3개: 장식용. 한 번 정해지면 자리를 안 바꾸고 없어지지도 않음 ----
+// 연습: 처음 한 번 무작위로 정해 이 기기에 저장 / 멀티: 경기 id로 정해 세 폰에서 같은 자리 (경기 내내 고정)
+const CHALK_S = 0.04;
+function makeChalks(rnd) { const out = [], mid = CUSH + (RAIL - CUSH) / 2, per = 2 * (L + W);
+  const spot = t => { t = ((t % per) + per) % per; if (t < L) return [t, -1]; if (t < L + W) return [L, t - L, 0]; if (t < 2 * L + W) return [2 * L + W - t, 2]; return [0, per - t, 1]; };
+  const at = t => { const q = spot(t), off = mid + (rnd() - 0.5) * 0.016;   // 레일 어느 변인지에 따라 좌표
+    if (q[1] === -1) return { x: q[0], y: -off }; if (q[1] === 2) return { x: q[0], y: W + off }; if (q.length === 3 && q[2] === 0) return { x: L + off, y: q[1] }; return { x: -off, y: q[1] }; };
+  let base = rnd() * per;
+  for (let i = 0; i < 3 && out.length < 3; i++) { let c = null;
+    for (let tries = 0; tries < 40 && !c; tries++) { const t = i > 0 && rnd() < 0.45 ? base + (rnd() - 0.5) * 0.22 : rnd() * per, p = at(t);   // 가끔은 옹기종기 모여 있게
+      if (p.x < -RAIL + 0.02 && p.y < -RAIL + 0.02) continue; const nearD = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => Math.abs(p.x - k * DL)), ...[0, 1, 2, 3, 4].map(k => Math.abs(p.y - k * DW)));
+      if (nearD < 0.05 || out.some(o => Math.hypot(o.x - p.x, o.y - p.y) < CHALK_S * 1.6)) continue; c = p; }
+    if (c) { c.rot = (rnd() - 0.5) * 1.2; c.wear = 0.25 + 0.5 * rnd(); c.dust = Array.from({ length: 7 }, () => [(rnd() - 0.5) * 0.06, (rnd() - 0.5) * 0.06, 0.0012 + 0.003 * rnd()]); out.push(c); if (i === 0) base = 0; } }
+  return out; }
+let chalks = (() => { try { const v = JSON.parse(localStorage.getItem('chalks_v3') || 'null'); if (Array.isArray(v) && v.length === 3) return v; } catch (e) {}
+  const v = makeChalks(Math.random); try { localStorage.setItem('chalks_v3', JSON.stringify(v)); } catch (e) {} return v; })();
+function drawChalks() { const h = CHALK_S / 2; for (const c of chalks) { ctx.save(); ctx.translate(c.x, c.y);
+    ctx.fillStyle = 'rgba(160,200,255,.10)'; for (const d of c.dust) { ctx.beginPath(); ctx.arc(d[0], d[1], d[2], 0, 7); ctx.fill(); }   // 주변에 흩어진 초크 가루
+    ctx.rotate(c.rot);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(-h + 0.003, -h - 0.004, CHALK_S, CHALK_S, 0.003); ctx.fill();                                   // 그림자
+    ctx.fillStyle = '#1d4f9a'; rr(-h, -h, CHALK_S, CHALK_S, 0.003); ctx.fill();                                                           // 옆면
+    const g = ctx.createLinearGradient(-h, h, h, -h); g.addColorStop(0, '#4d8fe0'); g.addColorStop(1, '#2a66bd'); ctx.fillStyle = g;
+    rr(-h + 0.0015, -h + 0.0025, CHALK_S - 0.003, CHALK_S - 0.004, 0.0025); ctx.fill();                                                   // 윗면
+    const r = h * 0.62, cg = ctx.createRadialGradient(-r * 0.2, r * 0.2, r * 0.1, 0, 0, r); cg.addColorStop(0, `rgba(190,220,255,${0.35 + c.wear * 0.4})`); cg.addColorStop(1, 'rgba(30,80,160,.5)');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0.0005, r, 0, 7); ctx.fill();                                                          // 큐로 문질러 파인 자리
+    ctx.strokeStyle = 'rgba(15,45,100,.45)'; ctx.lineWidth = 0.0008; ctx.stroke(); ctx.restore(); } }
 function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.7, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.7, y); ctx.closePath(); ctx.fill(); }
 function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {

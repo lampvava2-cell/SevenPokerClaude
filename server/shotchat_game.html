@@ -437,8 +437,9 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 #chalkFx h2 { font-size: 24px; }
 #chalkFx .fxtop { display: grid; gap: 8px; }
 #chalkFx ul { font-size: 13px; line-height: 1.55; padding: 9px 12px 9px 26px; }
-#chalkMedia { min-height: 0; display: grid; place-items: center; overflow: hidden; }
-#chalkMedia > * { grid-area: 1 / 1; }
+#chalkMedia { position: relative; min-height: 0; overflow: hidden; }   /* 세로로 긴 영상이어도 영역을 밀어내지 않게: 안의 영상·그림은 영역에 딱 맞춰 들어감 */
+#chalkMedia > video, #chalkMedia > img.art { position: absolute; inset: 0; }
+#chalkMedia > svg.art { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 #chalkMedia video, #chalkMedia img.art { width: 100%; height: 100%; max-height: none; object-fit: contain; border-radius: 14px; box-shadow: none; }
 #chalkMedia img.art { background: none; }
 #chalkMedia video[hidden] { display: none; }

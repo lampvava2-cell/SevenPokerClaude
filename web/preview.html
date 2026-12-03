@@ -87,8 +87,8 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .ico img { width: 76px; height: 76px; object-fit: contain; opacity: .9; filter: drop-shadow(0 6px 10px rgba(120, 50, 0, .35)); }
 .ico.face img { border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(227, 178, 74, .8), 0 6px 12px rgba(0, 0, 0, .3); filter: none; width: 70px; height: 70px; }
 .no { display: none; }
-.t { display: block; font-weight: 700; font-size: 1.32rem; letter-spacing: -.02em; color: rgba(255, 255, 255, .92); text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
-.d { display: block; color: rgba(255, 255, 255, .78); font-size: .9rem; margin-top: 1px; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+.t { display: block; font-weight: 700; font-size: 1.32rem; letter-spacing: -.02em; color: var(--tc, rgba(255, 255, 255, .92)); text-shadow: var(--ts, 0 1px 3px rgba(0, 0, 0, .45)); }
+.d { display: block; color: var(--dc, rgba(255, 255, 255, .78)); font-size: .9rem; margin-top: 1px; text-shadow: var(--ts, 0 1px 2px rgba(0, 0, 0, .45)); }
 .arr { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #ffe7a8; font-size: 1.25rem; font-weight: 700; opacity: .85;
   background: radial-gradient(circle at 35% 30%, #b17b1c, #5e3a06); box-shadow: inset 0 1px 0 rgba(255, 230, 160, .6), 0 4px 10px rgba(80, 50, 0, .35); transition: transform .25s; }
 .item.open .arr { transform: rotate(90deg); }
@@ -317,7 +317,24 @@ document.querySelector('#multi > button').onclick = () => { if (document.getElem
 document.querySelector('#opt > button').onclick = () => toggle('opt');
 </script>
 <script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
-  var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); }
+  var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); tint(); }
+  /* 버튼 글자색: 방문마다 바닥 색과 대비되는 색상(보색 근처)을 골라, 버튼 뒤 실제 밝기와 대비 4.5:1 이상 되게 밝기 조절 */
+  var felt = document.getElementById('felt'), H = +felt.style.getPropertyValue('--fh') || 150, TH = (H + 150 + Math.random() * 60) % 360, TS = 65 + Math.random() * 30, PREF = Math.random() < .5 ? 'light' : 'dark';
+  function rgb(h, s, l) { s /= 100; l /= 100; var a = s * Math.min(l, 1 - l), f = function (n) { var k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; }
+  function lum(c) { var v = c.map(function (x) { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
+  function con(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  var STOPS = [[0, 50, 58], [.45, 56, 42], [.8, 64, 26], [1, 72, 13]];
+  function feltAt(t) { t = Math.max(0, Math.min(1, t)); for (var i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) { var a = STOPS[i - 1], b = STOPS[i], u = (t - a[0]) / (b[0] - a[0]); return rgb(H, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u); } return rgb(H, 72, 13); }
+  function tint() { var fr = felt.getBoundingClientRect(), items = document.querySelectorAll('.menu .item'), bgs = [];
+    items.forEach(function (it) { var r = it.getBoundingClientRect(); bgs.push(feltAt((r.top + r.height / 2 - fr.top) / fr.height).map(function (v, i) { return v * .7 + [236, 243, 250][i] * .3; })); });   // 버튼 유리(흰색 30%)가 덮인 색
+    // 세 버튼 모두 같은 색상(색깔)·같은 계열(밝은 글자/어두운 글자), 밝기만 버튼마다 대비 4.5 이상 되게 조절
+    var need = function (m, bg) { for (var k = 0; k <= 40; k++) { var L = m === 'light' ? 70 + k * .72 : 40 - k * .9; if (con(rgb(TH, TS, L), bg) >= 4.5) return L; } return null; };
+    var plan = function (m) { var Ls = bgs.map(function (bg) { return need(m, bg); }); return Ls.every(function (x) { return x != null; }) ? { m: m, Ls: Ls } : null; };
+    var worst = function (m) { var L = m === 'light' ? 99 : 3; return Math.min.apply(null, bgs.map(function (bg) { return con(rgb(TH, TS, L), bg); })); };
+    var pick = plan(PREF) || plan(PREF === 'light' ? 'dark' : 'light');
+    if (!pick) { var m = worst('light') >= worst('dark') ? 'light' : 'dark'; pick = { m: m, Ls: bgs.map(function (bg) { var L = need(m, bg); return L == null ? (m === 'light' ? 99 : 3) : L; }) }; }
+    var sh = pick.m === 'light' ? '0 1px 3px rgba(0, 0, 0, .6), 0 0 8px rgba(0, 0, 0, .25)' : '0 1px 2px rgba(255, 255, 255, .55), 0 0 8px rgba(255, 255, 255, .25)';
+    items.forEach(function (it, i) { var c = 'hsl(' + TH.toFixed(0) + ' ' + TS.toFixed(0) + '% ' + pick.Ls[i].toFixed(1) + '%)'; it.style.setProperty('--tc', c); it.style.setProperty('--dc', c); it.style.setProperty('--ts', sh); }); }
   fit(); addEventListener('load', fit); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit, 600); })();</script>
 </body>
 </html>

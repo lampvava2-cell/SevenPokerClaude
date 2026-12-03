@@ -228,10 +228,11 @@ body.locked #shotRow button { opacity: .3; }
 .abn small.pres::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #5b6878; }
 .abn small.pres.on { color: var(--fg); } .abn small.pres.on::before { background: var(--good); box-shadow: 0 0 5px var(--good); }
 .abr .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); margin-right: 4px; }
-.abf { position: relative; height: 22px; border-radius: 4px; background: linear-gradient(#3a2418, #22140c); box-shadow: inset 0 0 0 2px #6b4a32, inset 0 2px 4px rgba(0,0,0,.7); padding: 0 5px; }
+.abf { position: relative; height: 24px; border-radius: 4px; background: linear-gradient(#3a2418, #22140c); box-shadow: inset 0 0 0 2px #6b4a32, inset 0 2px 4px rgba(0,0,0,.7); padding: 0 5px; }
 .abin { position: absolute; inset: 0 5px; }
 .abrod { position: absolute; left: 3px; right: 3px; top: 50%; height: 2px; margin-top: -1px; background: linear-gradient(#e8e8e8, #8a8a8a); border-radius: 1px; }
-.abf .bd { position: absolute; top: 4px; bottom: 4px; border-radius: 2px; transition: left .6s cubic-bezier(.3,1.3,.5,1); box-shadow: inset -1px 0 0 rgba(0,0,0,.45); }
+.abf .bd { position: absolute; height: calc(50% - 4px); background-size: 100% 200% !important; border-radius: 2px; transition: left .6s cubic-bezier(.3,1.3,.5,1); box-shadow: inset -1px 0 0 rgba(0,0,0,.45); }
+.abf .bd.t { top: 4px; border-radius: 2px 2px 0 0; background-position: 0 0 !important; } .abf .bd.b { bottom: 4px; border-radius: 0 0 2px 2px; background-position: 0 100% !important; }
 .abf .bd.r { background: linear-gradient(#ff9a8a, #d8261c 35%, #a5130c 75%, #6e0905); }
 .abf .bd.w { background: linear-gradient(#ffffff, #f1efe8 35%, #cfcac0 75%, #8f8a80); }
 .abs { text-align: right; white-space: nowrap; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
@@ -392,9 +393,9 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
     <label>게임 이름<input id="sName" lang="ko" maxlength="30" autocomplete="off"></label>
     <div><span class="lbl" style="font-size:13px;color:var(--muted)">종목</span>
       <div class="seg3" id="sMode" style="display:flex;gap:6px;margin-top:4px"><button type="button" class="chip" data-m="three" aria-pressed="true">3쿠션</button><button type="button" class="chip" data-m="four" aria-pressed="false">4구</button></div></div>
-    <div class="prow"><div class="fixn"><span>참가자 1 (첫 차례)</span><b class="pname p0" id="sN0">1이디렉</b></div><label>목표 점수<input id="sT0" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
-    <div class="prow"><div class="fixn"><span>참가자 2</span><b class="pname p1" id="sN1">2박도령</b></div><label>목표 점수<input id="sT1" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
-    <div class="prow"><div class="fixn"><span>참가자 3</span><b class="pname p2" id="sN2">3김피디</b></div><label>목표 점수<input id="sT2" type="number" inputmode="numeric" min="1" max="99" value="10"></label></div>
+    <div class="prow"><div class="fixn"><span>참가자 1 (첫 차례)</span><b class="pname p0" id="sN0">1이디렉</b></div><label>목표 점수<input id="sT0" type="number" inputmode="numeric" min="1" max="30" value="10"></label></div>
+    <div class="prow"><div class="fixn"><span>참가자 2</span><b class="pname p1" id="sN1">2박도령</b></div><label>목표 점수<input id="sT1" type="number" inputmode="numeric" min="1" max="30" value="10"></label></div>
+    <div class="prow"><div class="fixn"><span>참가자 3</span><b class="pname p2" id="sN2">3김피디</b></div><label>목표 점수<input id="sT2" type="number" inputmode="numeric" min="1" max="30" value="10"></label></div>
     <p class="trial">순서는 1이디렉 → 2박도령 → 3김피디 (퀴즈로 순서 정하기는 다음 단계). <b>한 턴에 기회 2번</b>: 1회차에 실패해도 한 번 더 칠 수 있고, 2회차에 실패하면 턴이 넘어갑니다. 1회차 득점은 점수 그대로, 2회차 득점은 점수 ½ (0.5점 단위가 생길 수 있음). 3쿠션 점수: 바로 맞히면 1점, 쿠션 1~2번 먼저 2점, 빈쿠션 3점. 4구: 빨강 둘 = 1점, 노란 공 맞히면 −1점.</p>
     <button type="button" id="startBtn">경기 시작</button>
     <button type="button" class="chip" id="setupCancel" hidden>취소</button>
@@ -1604,20 +1605,21 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
   return { kind: 'no', pts: 0, tag: '실패', name: j.hit.length === 0 ? '적구 못 맞힘' : j.hit.length === 1 ? '제2적구 미스' : `쿠션 ${j.at2}회` }; }
 
 /* ---------- 샷 채팅창 그리기 ---------- */
-// 점수판: 당구장 벽 주판식 — 한 사람당 한 줄. 목표치만큼 알을 왼쪽에 모아두고 득점한 만큼 오른쪽으로 옮김 (½점은 알 하나가 반만 이동)
-function beadPos(n, s, j) { const bw = 100 / (n / 0.62), k = Math.min(n, Math.floor(s + 1e-9)), f = Math.min(1, Math.max(0, s - k)), L = j * bw, Rr = 100 - (n - j) * bw;
-  if (j >= n - k) return Rr; if (f > 0 && j === n - k - 1) return L + f * (Rr - L); return L; }
+// 점수판: 당구장 벽 주판식 — 한 사람당 한 줄, 알은 늘 30개(왼쪽부터 흰5·빨5 반복).
+// 시작: 목표치만큼 알이 왼쪽에 몰리고 나머지는 오른쪽. 득점하면 그만큼 오른쪽으로 이동. ½점은 알을 위아래로 2등분해 위쪽 반만 이동.
+const ABN = 30, ABW = 100 / (ABN / 0.72);
+function abHalf(tg, s, j, top) { const t = Math.min(ABN, tg), sc = Math.max(0, Math.min(t, s)), k = Math.floor(sc + 1e-9), half = sc - k > 1e-9,
+    R = ABN - t + k + (top && half ? 1 : 0); return j >= ABN - R ? 100 - (ABN - j) * ABW : j * ABW; }
 function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me;
-  if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = MT.players.map((p, i) => { const n = p.target, bw = 100 / (n / 0.62);
-    return `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small></div>
-    <div class="abf"><div class="abrod"></div><div class="abin">${Array.from({ length: n }, (_, j) => `<i class="bd ${Math.floor((n - 1 - j) / 5) % 2 ? 'w' : 'r'}" style="width:${bw}%;left:${beadPos(n, 0, j)}%"></i>`).join('')}</div></div>
-    <div class="abs"><span></span><small> / ${n}</small></div></div>`; }).join(''); }
-  MT.players.forEach((p, i) => { const row = bd.children[i], s = Math.min(MT.scores[i], p.target), pr = presOf(i);
+  if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = MT.players.map((p, i) => `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small></div>
+    <div class="abf"><div class="abrod"></div><div class="abin">${Array.from({ length: ABN }, (_, j) => ['t', 'b'].map(h => `<i class="bd ${h} ${Math.floor(j / 5) % 2 ? 'r' : 'w'}" style="width:${ABW}%;left:${abHalf(p.target, 0, j, h === 't')}%"></i>`).join('')).join('')}</div></div>
+    <div class="abs"><span></span><small> / ${p.target}</small></div></div>`).join(''); }
+  MT.players.forEach((p, i) => { const row = bd.children[i], pr = presOf(i);
     row.classList.toggle('turn', i === MT.turn && MT.winner == null); row.classList.toggle('won', MT.winner === i);
     row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]);
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
     ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
-    row.querySelectorAll('.bd').forEach((e, j) => { const v = beadPos(p.target, s, j) + '%'; if (e.style.left !== v) e.style.left = v; }); });
+    row.querySelectorAll('.bd').forEach((e, n) => { const v = abHalf(p.target, MT.scores[i], n >> 1, !(n & 1)) + '%'; if (e.style.left !== v) e.style.left = v; }); });
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음
 function pendingItem() { return { id: 'pending', pending: true, kind: 'shot', by: MT.turn, t: nowT(), before: MT.layout, comments: MT.pendingComments, sum: { kind: 'wait', tag: MT.rules >= 2 ? (MT.chance === 2 ? '치는 중 · 2회차' : '치는 중 · 1회차') : '치는 중', name: `${pn(MT.turn)}의 다음 샷${MT.rules >= 2 && MT.chance === 2 ? ' (득점 시 ½점)' : ''}` } }; }
@@ -1693,7 +1695,7 @@ const defaultName = () => { const d = new Date(); return `${d.getMonth() + 1}/${
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 function showSetup() { $('sName').placeholder = defaultName(); view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
 $('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
-$('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(99, +$('sT' + i).value || 10)) }));
+$('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(30, +$('sT' + i).value || 10)) }));
   $('startBtn').disabled = true; $('gloadMsg').textContent = '새 경기를 만드는 중…'; $('gload').hidden = false; resCache.clear(); shownCount = 0;
   const nm = ($('sName').value.trim() || defaultName()).slice(0, 30);
   const r = await NET.post('match', { id: uid('m'), name: nm, mode: setupMode, engine: APP_VERSION, t: nowT(), players, rules: 2 }); $('startBtn').disabled = false; $('gload').hidden = true;

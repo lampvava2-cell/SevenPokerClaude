@@ -194,15 +194,23 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
   </nav>
 </main>
 <script>
-// 배경 사진: GitHub gh-pages 브랜치의 bg 폴더에 main-bg-01.jpg ~ main-bg-10.jpg 를 올리면 열 때마다 그중 하나를 무작위로 씀
-// (있는 번호만 골라 씀 — 일부만 올려도 됨. 하나도 없으면 예전 이름 main-bg.jpg/.png/.webp, 그것도 없으면 그림 배경)
-(() => { const v = Math.floor(Date.now() / 300000), nums = Array.from({ length: 10 }, (_, i) => 'bg/main-bg-' + String(i + 1).padStart(2, '0') + '.jpg');
-  for (let i = nums.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [nums[i], nums[j]] = [nums[j], nums[i]]; }
-  const names = nums.concat(['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp']);
-  const tryNext = i => { if (i >= names.length) return; const u = names[i] + '?v=' + v, im = new Image();
-    im.onload = () => { document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
-    im.onerror = () => tryNext(i + 1); im.src = u; };
-  tryNext(0); })();
+// 배경 사진: GitHub gh-pages 브랜치의 bg 폴더에 main-bg-01.jpg ~ main-bg-100.jpg 를 올리면 열 때마다 그중 하나를 무작위로 씀
+// 실제로 올라와 있는 번호는 GitHub에 bg 폴더 목록을 물어봐서 앎(1시간 기억) → 없는 번호를 헛되이 불러오지 않음.
+// 목록을 못 받으면 무작위 번호 몇 개만 시도. 하나도 없으면 예전 이름 main-bg.jpg/.png/.webp, 그것도 없으면 그림 배경
+(() => { const v = Math.floor(Date.now() / 300000), BG_MAX = 100, LK = 'tb_bglist_v2', okName = n => { const m = /^main-bg-(\d{2,3})\.jpg$/.exec(n); return m && +m[1] >= 1 && +m[1] <= BG_MAX; };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const show = names => { const tryNext = i => { if (i >= names.length) return; const u = names[i] + '?v=' + v, im = new Image();
+      im.onload = () => { document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
+      im.onerror = () => tryNext(i + 1); im.src = u; }; tryNext(0); };
+  const fallback = ['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp'];
+  const fromList = list => show(shuffle(list.filter(okName).map(n => 'bg/' + n)).slice(0, 3).concat(fallback));
+  let c = null; try { c = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) {}
+  if (c && Date.now() - c.t < 3600e3 && c.list.length) return fromList(c.list);
+  const guess = () => show(shuffle(Array.from({ length: BG_MAX }, (_, i) => 'bg/main-bg-' + String(i + 1).padStart(2, '0') + '.jpg')).slice(0, 6).concat(fallback));
+  const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500);
+  fetch('https://api.github.com/repos/lampvava2-cell/sevenpokerclaude/contents/bg?ref=gh-pages', { signal: ctl.signal }).then(r => r.ok ? r.json() : Promise.reject())
+    .then(a => { const list = a.map(x => x.name).filter(okName); try { localStorage.setItem(LK, JSON.stringify({ t: Date.now(), list })); } catch (e) {} list.length ? fromList(list) : show(fallback); })
+    .catch(guess); })();
 // 멀티플레이 서버(구글 Apps Script 웹앱) 주소
 const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';
 const NAMES = ['1이디렉', '2박도령', '3김피디'], PIN_HASH = { 2: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };

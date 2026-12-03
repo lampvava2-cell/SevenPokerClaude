@@ -298,6 +298,13 @@ body.locked #shotRow button { opacity: .3; }
 .gspin::after { content: ""; position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #d6332a; top: 8px; left: 8px; }
 @keyframes groll { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .gspin { animation-duration: 2.5s; } }
+/* 새 규칙 안내 (처음 한 번) */
+#ruleBox { position: fixed; inset: 0; z-index: 65; background: rgba(8, 11, 15, .75); display: grid; place-items: center; padding: 20px; }
+#ruleBox[hidden] { display: none; }
+#ruleBox .box { background: #161d26; border: 1px solid var(--brass); border-radius: 14px; padding: 18px; display: grid; gap: 10px; max-width: 360px; width: 100%; }
+#ruleBox h2 { margin: 0; font-size: 17px; color: var(--brass); }
+#ruleBox ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+#ruleOk { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; background: var(--brass); color: var(--ink); border: 0; }
 /* 뒤로가기 확인 */
 #leaveBox { position: fixed; inset: 0; z-index: 60; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
 #leaveBox .box { background: #161d26; border: 1px solid var(--brass); border-radius: 14px; padding: 18px; display: grid; gap: 16px; max-width: 320px; width: 100%; }
@@ -381,6 +388,15 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
     <form id="pinRow" hidden autocomplete="off"><input type="hidden" id="pinFor"><label class="trial">본인 확인 비밀번호 4자리<input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"></label><button type="submit">확인</button><p class="trial bad" id="pinErr" hidden>비밀번호가 맞지 않습니다.</p></form></div>
 </div>
 <div id="alertBox" hidden role="alert"></div>
+<div id="ruleBox" hidden role="dialog" aria-modal="true" aria-labelledby="ruleH">
+  <div class="box"><h2 id="ruleH">📢 새 규칙: 한 턴에 기회 2번</h2>
+    <ol><li><b>1회차</b>에 득점하면 점수 <b>그대로</b> 받고 계속 칩니다.</li>
+      <li>1회차에 실패해도 <b>한 번 더(2회차)</b> 칠 수 있어요. 공은 멈춘 자리 그대로, 샷 구성은 처음부터 다시.</li>
+      <li><b>2회차</b>부터 득점하면 점수가 <b>½</b> (0.5점 단위가 생겨요).</li>
+      <li>2회차에도 실패하면 턴이 끝나고 다음 사람 차례.</li></ol>
+    <p class="trial">치는 화면 위쪽에 "1회차 / 2회차(½점)"가 늘 표시됩니다.</p>
+    <button type="button" id="ruleOk">알겠어요</button></div>
+</div>
 <div id="gload" role="status" aria-live="polite"><div class="box"><span class="gspin"></span><b id="gloadMsg">경기 기록을 불러오는 중…</b><small>잠시만 기다려 주세요</small></div></div>
 <div id="leaveBox" hidden role="dialog" aria-modal="true" aria-labelledby="leaveQ">
   <div class="box"><p id="leaveQ">게임모드에서 벗어나서 메인메뉴로 나갈까요?</p>
@@ -1732,7 +1748,7 @@ $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim
 
 /* ---------- 글 보내기 / 보는 사람 바꾸기(시험판) / 실시간 반영 ---------- */
 $('meSel').onchange = e => setMe(+e.target.value);
-NET.onChange = (old, m) => { if (!m) { if (view !== 'setup') showSetup(); return; }
+NET.onChange = (old, m) => { if (old && m && old.id === m.id && old.rules < 2 && m.rules >= 2) setTimeout(ruleIntro, 300); if (!m) { if (view !== 'setup') showSetup(); return; }
   if (old && old.id !== m.id) { resCache.clear(); shownCount = 0; autoFrom = null; if (view !== 'chat' && view !== 'setup') { if (play) { play = null; rollSound(0); } } if (view !== 'setup') showChat(); return; }
   if (view === 'setup' && !old) { showChat(); return; }
   if (view === 'play') { renderTalk(); return; }
@@ -1751,6 +1767,10 @@ function alertBox(msg) { const b = $('alertBox'); b.textContent = msg; b.hidden 
 const _ui = ui; setInterval(syncTopbar, 300);
 
 /* ---------- 시작 ---------- */
+// 기회 2번 규칙 경기를 이 폰에서 처음 볼 때 한 번 규칙 안내 (중간에 규칙이 바뀐 경기도 마찬가지)
+function ruleIntro() { if (!MT || MT.rules < 2 || me < 0) return; const k = 'shotchat_rule2_' + MT.id + '_' + me;
+  try { if (localStorage.getItem(k)) return; } catch (e) {} $('ruleBox').hidden = false; $('ruleOk').focus();
+  $('ruleOk').onclick = () => { $('ruleBox').hidden = true; try { localStorage.setItem(k, '1'); } catch (e) {} }; }
 const BOOT = window.__BOOT || {};
 // 누구인지는 '이번에 열 때만' 정함 — 기기에 고정해 두지 않음 (메인 페이지에서 이름을 골라 들어오거나, 주소로 바로 열면 매번 '누구세요?')
 try { localStorage.removeItem('shotchat_me'); } catch (e) {}   // 예전 버전이 기억해 둔 사람은 지움
@@ -1787,5 +1807,5 @@ if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
   let mid = BOOT.mid || null;
   if (!mid && !BOOT.isNew) { try { const r = await BACKEND.call({ op: 'list' }); const live = (r.matches || []).find(x => x.winner == null) || (r.matches || [])[0]; if (live) mid = live.id; } catch (e) {} }
   if (mid && !BOOT.isNew) { NET.open(mid); await NET.sync(); }
-  $('gload').hidden = true; if (MT) showChat(); else showSetup(); pollLoop(); })();
+  $('gload').hidden = true; if (MT) showChat(); else showSetup(); pollLoop(); ruleIntro(); })();
 </script></body></html>

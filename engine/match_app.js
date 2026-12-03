@@ -327,7 +327,7 @@ $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim
 
 /* ---------- 글 보내기 / 보는 사람 바꾸기(시험판) / 실시간 반영 ---------- */
 $('meSel').onchange = e => setMe(+e.target.value);
-NET.onChange = (old, m) => { if (!m) { if (view !== 'setup') showSetup(); return; }
+NET.onChange = (old, m) => { if (old && m && old.id === m.id && old.rules < 2 && m.rules >= 2) setTimeout(ruleIntro, 300); if (!m) { if (view !== 'setup') showSetup(); return; }
   if (old && old.id !== m.id) { resCache.clear(); shownCount = 0; autoFrom = null; if (view !== 'chat' && view !== 'setup') { if (play) { play = null; rollSound(0); } } if (view !== 'setup') showChat(); return; }
   if (view === 'setup' && !old) { showChat(); return; }
   if (view === 'play') { renderTalk(); return; }
@@ -346,6 +346,10 @@ function alertBox(msg) { const b = $('alertBox'); b.textContent = msg; b.hidden 
 const _ui = ui; setInterval(syncTopbar, 300);
 
 /* ---------- 시작 ---------- */
+// 기회 2번 규칙 경기를 이 폰에서 처음 볼 때 한 번 규칙 안내 (중간에 규칙이 바뀐 경기도 마찬가지)
+function ruleIntro() { if (!MT || MT.rules < 2 || me < 0) return; const k = 'shotchat_rule2_' + MT.id + '_' + me;
+  try { if (localStorage.getItem(k)) return; } catch (e) {} $('ruleBox').hidden = false; $('ruleOk').focus();
+  $('ruleOk').onclick = () => { $('ruleBox').hidden = true; try { localStorage.setItem(k, '1'); } catch (e) {} }; }
 const BOOT = window.__BOOT || {};
 // 누구인지는 '이번에 열 때만' 정함 — 기기에 고정해 두지 않음 (메인 페이지에서 이름을 골라 들어오거나, 주소로 바로 열면 매번 '누구세요?')
 try { localStorage.removeItem('shotchat_me'); } catch (e) {}   // 예전 버전이 기억해 둔 사람은 지움
@@ -382,4 +386,4 @@ if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
   let mid = BOOT.mid || null;
   if (!mid && !BOOT.isNew) { try { const r = await BACKEND.call({ op: 'list' }); const live = (r.matches || []).find(x => x.winner == null) || (r.matches || [])[0]; if (live) mid = live.id; } catch (e) {} }
   if (mid && !BOOT.isNew) { NET.open(mid); await NET.sync(); }
-  $('gload').hidden = true; if (MT) showChat(); else showSetup(); pollLoop(); })();
+  $('gload').hidden = true; if (MT) showChat(); else showSetup(); pollLoop(); ruleIntro(); })();

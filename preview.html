@@ -23,11 +23,11 @@ body { color: var(--ink); font-family: var(--f); line-height: 1.5; background: #
 /* 배경: 화면 위쪽 50%에만 사진(없으면 그림), 아래쪽 50%는 그라데이션(위 연함 → 바닥 진함). 색(--fh 색상값)은 방문할 때마다 랜덤. 경계는 부드럽게 이어짐 */
 html { background: #176b45; }
 body { background: transparent !important; }
-#bg { position: fixed; inset: 0 0 auto 0; z-index: -1; width: 100%; height: 50vh; }
-#felt { --fh: 150; position: fixed; inset: 50vh 0 0 0; z-index: -1; background: linear-gradient(180deg, hsl(var(--fh) 50% 58%) 0%, hsl(var(--fh) 56% 42%) 45%, hsl(var(--fh) 64% 26%) 80%, hsl(var(--fh) 72% 13%) 100%); }
+#bg { position: fixed; inset: 0 0 auto 0; z-index: -1; width: 100%; height: var(--split, 50vh); }
+#felt { --fh: 150; position: fixed; inset: var(--split, 50vh) 0 0 0; z-index: -1; background: linear-gradient(180deg, hsl(var(--fh) 50% 58%) 0%, hsl(var(--fh) 56% 42%) 45%, hsl(var(--fh) 64% 26%) 80%, hsl(var(--fh) 72% 13%) 100%); }
 #felt::before { content: ""; position: absolute; left: 0; right: 0; top: -60px; height: 60px; background: linear-gradient(180deg, hsl(var(--fh) 50% 58% / 0), hsl(var(--fh) 50% 58%)); }
 /* 제작자가 GitHub의 bg 폴더에 올린 사진(main-bg.jpg)이 있으면 그 사진을 배경으로 (글이 잘 보이게 위아래를 살짝 어둡게) */
-#photo { position: fixed; inset: 0 0 auto 0; height: 50vh; z-index: -1; background-size: cover; background-position: center; display: none; }
+#photo { position: fixed; inset: 0 0 auto 0; height: var(--split, 50vh); z-index: -1; background-size: cover; background-position: center; display: none; }
 #photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.05) 45%, rgba(0,0,0,.1) 80%, rgba(0,0,0,.25) 100%); }
 /* 크롬이 아닌 브라우저(삼성 인터넷·카톡 안 브라우저 등)로 열었을 때 위쪽 안내 띠 */
 #chromeBar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; display: grid; gap: 8px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: rgba(20, 28, 40, .92); color: #fff; font-size: .9rem; line-height: 1.45; box-shadow: 0 8px 20px rgba(0,0,0,.35); }
@@ -316,5 +316,8 @@ document.querySelector('a[href="practice.html"]').addEventListener('click', e =>
 document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
 document.querySelector('#opt > button').onclick = () => toggle('opt');
 </script>
+<script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
+  var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); }
+  fit(); addEventListener('load', fit); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit, 600); })();</script>
 </body>
 </html>

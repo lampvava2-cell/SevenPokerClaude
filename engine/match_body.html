@@ -93,6 +93,14 @@ body.locked #shotRow button { opacity: .3; }
 #tableTalk p { margin: 0; color: rgba(255, 255, 255, .34); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
 #tableTalk b { color: rgba(255, 230, 160, .42); margin-right: .3em; }
 /* 턴 종료 안내: 샷 채팅창으로 넘어가기 전 다이 바닥에 크게 */
+#cueGlow { position: absolute; z-index: 5; pointer-events: none; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; }
+#cueGlow.on { animation: cueGlow 1.6s ease-out forwards; }
+#cueGlow::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid #fff36b; box-shadow: 0 0 14px 4px rgba(255, 243, 107, .85), inset 0 0 10px rgba(255, 243, 107, .6); }
+#cueGlow span { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; color: #1a1400; background: #fff36b; border-radius: 999px; padding: 1px 8px; }
+@keyframes cueGlow { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 25% { opacity: .35; } 38% { opacity: 1; } 52% { opacity: .35; } 66% { opacity: 1; } 100% { opacity: 0; } }
+.cuetag { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px 1px 6px; display: inline-flex; align-items: center; gap: 4px; justify-self: start; border: 1px solid var(--line); }
+.cuetag::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #888; }
+.cuetag.c1::before { background: #ff9a1f; }
 #turnEnd { position: absolute; left: 8px; top: 60px; z-index: 6; pointer-events: none; text-align: center; background: rgba(10, 14, 20, .78); border: 1px solid var(--brass); border-radius: 12px; padding: 10px 14px; display: grid; gap: 4px; box-sizing: border-box; width: max-content; max-width: 80%; text-align: left; }
 #turnEnd b { font-size: clamp(15px, 4.6vw, 20px); color: #fff; }
 #turnEnd span { font-size: clamp(12px, 3.6vw, 15px); color: var(--brass); }

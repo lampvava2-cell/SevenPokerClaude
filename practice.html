@@ -131,6 +131,19 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .cmark i{display:block;width:2px;height:14px;background:#8fd0ff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 .cmark.lo i{height:24px}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
+/* 초크바르기 버튼·확인창 (연습·멀티 공용) */
+#chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
+#chalkBtn.on { animation: neonChip 1.2s linear infinite; }
+@keyframes neonChip { 0% { box-shadow: 0 0 8px #ff3df0; } 33% { box-shadow: 0 0 8px #3dffb8; } 66% { box-shadow: 0 0 8px #ffe83d; } 100% { box-shadow: 0 0 8px #ff3df0; } }
+#chalkAsk { position: fixed; inset: 0; z-index: 70; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
+#chalkAsk[hidden] { display: none; }
+#chalkAsk .box { background: #161d26; border: 1px solid #4d8fe0; border-radius: 14px; padding: 18px; display: grid; gap: 14px; max-width: 320px; width: 100%; }
+#chalkAsk p { margin: 0; font-size: 16px; font-weight: 700; text-align: center; line-height: 1.5; }
+#chalkAsk small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 6px; }
+#chalkAsk .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#chalkAsk .btns.one { grid-template-columns: 1fr; }
+#chalkAsk button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+#chalkYes { background: #4d8fe0; color: #fff; border: 0; }
 </style>
 </head><body>
 <div id="app">
@@ -208,6 +221,10 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
       <table class="ev"><tbody id="evList"></tbody></table>
     </section>
   </div>
+</div>
+<div id="chalkAsk" hidden role="dialog" aria-modal="true" aria-labelledby="chalkQ">
+  <div class="box"><p id="chalkQ">초크바르기 하시겠어요?</p>
+    <div class="btns" id="chalkBtns"><button type="button" id="chalkNo">NO</button><button type="button" id="chalkYes">YES</button></div></div>
 </div>
 <script>
 /* =====================================================================
@@ -751,8 +768,7 @@ function makeChalks(rnd, n = 3) { const out = [], h = CHALK_S / 2, per = 2 * (L 
       if (out.some(o => Math.hypot(o.x - p.x, o.y - p.y) < CHALK_S * 1.15)) continue; c = p; }
     if (c) { c.rot = rnd() * Math.PI * 2; c.wear = 0.15 + 0.7 * rnd(); c.sz = 0.92 + 0.12 * rnd(); c.dust = Array.from({ length: 4 + Math.floor(rnd() * 6) }, () => [(rnd() - 0.5) * 0.07, (rnd() - 0.5) * 0.07, 0.001 + 0.003 * rnd()]); out.push(c); } }
   return out; }
-let chalks = (() => { try { const v = JSON.parse(localStorage.getItem('chalks_v4') || 'null'); if (Array.isArray(v) && v.length === 3) return v; } catch (e) {}
-  const v = makeChalks(Math.random); try { localStorage.setItem('chalks_v4', JSON.stringify(v)); } catch (e) {} return v; })();
+let chalks = makeChalks(Math.random, 1);   // 1인 연습: 초크는 늘 1개 (써도 안 없어짐), 자리는 들어올 때마다 랜덤
 function drawChalks() { const h = CHALK_S / 2; for (const c of chalks) { ctx.save(); ctx.translate(c.x, c.y);
     ctx.fillStyle = 'rgba(160,200,255,.10)'; for (const d of c.dust) { ctx.beginPath(); ctx.arc(d[0], d[1], d[2], 0, 7); ctx.fill(); }   // 주변에 흩어진 초크 가루
     ctx.rotate(c.rot); ctx.scale(c.sz || 1, c.sz || 1);
@@ -1099,11 +1115,26 @@ function drawSkids() { if (!skids.length || (window.skidVisible && !window.skidV
       ctx.strokeStyle = g; ctx.lineWidth = t.w; ctx.beginPath(); ctx.moveTo(x0 + nx * t.off, y0 + ny * t.off); ctx.lineTo(ex + nx * t.off, ey + ny * t.off); ctx.stroke(); } }
   ctx.restore(); }
 // 초크바르기 샷: 미스큐 없음 + 공이 다이에 붙어 다님(점프·장외 없음). 리플레이도 같은 조건으로 다시 계산
+// ---- 1인 연습 초크바르기: 이벤트 화면 없이 바로 적용, 다음 1샷 동안만 (미스큐 0·점프 없음·득점 ×1.5, 커피 쿠폰 없음). 멀티에선 match_app.js 가 대신함
+let pBoost = false;
+window.cueNeon = () => pBoost; window.shotBoost = () => pBoost;
+{ const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'chalkBtn'; $('modeSeg').after(b); b.onclick = () => pChalkAsk(); }
+function pChalkUI() { const b = $('chalkBtn'); if (window.IS_MATCH) return; b.textContent = pBoost ? '🧊 초크 ON (1샷)' : '🧊 초크바르기 (1)'; b.classList.toggle('on', pBoost); }
+function pChalkAsk() { if (window.IS_MATCH || play) return; const q = $('chalkQ');
+  if (pBoost) { q.textContent = '이미 초크를 발랐어요. 다음 1샷 동안 효과가 있어요.'; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; }
+  else { q.innerHTML = '초크바르기 하시겠어요?<small>연습 모드: 다음 1샷 동안 미스큐 0 · 점프 없음 · 득점 ×1.5 (초크는 안 줄어요)</small>'; $('chalkBtns').className = 'btns'; $('chalkNo').textContent = 'NO'; $('chalkYes').hidden = false; }
+  $('chalkAsk').hidden = false; }
+$('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
+$('chalkYes').onclick = () => { $('chalkAsk').hidden = true; pBoost = true; pChalkUI(); draw(); };
+$('view').addEventListener('pointerdown', e => { if (window.IS_MATCH || play || e.target !== cv || !chalks.length) return;
+  const p = toWorld(e); if (chalks.some(c => Math.hypot(c.x - p.x, c.y - p.y) < CHALK_S * 0.95)) { e.stopPropagation(); e.preventDefault(); pChalkAsk(); } }, true);
+pChalkUI();
 const simParams = shot => shot && shot.boost ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
 function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
+  if (!window.IS_MATCH && pBoost) { pBoost = false; pChalkUI(); }   // 연습: 1샷 쓰면 효과 끝 (초크는 그대로 1개)
   maybeSkid(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true;
@@ -1246,14 +1277,14 @@ function showResult(res) { const off = res.events.find(e => e.type === 'offtable
   if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
   if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
     v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0]; showShotName(res, n); flashTable(); }
+    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0] + (!window.IS_MATCH && res.shot && res.shot.boost ? ' · +1.5점 (초크 ×1.5)' : ''); showShotName(res, n); flashTable(); }
     else if (!j.foul) { const nm = nearMiss(res, [2, 3], 0); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
       v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.four.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
     return showDetail(res); }
   const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
   v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-  if (j.ok) { const n = classify3(res), pts = points3(res); v.textContent = `득점 +${pts}점 · ${n[0]} · 쿠션 ${j.at2}회`;
+  if (j.ok) { const n = classify3(res), bx = !window.IS_MATCH && res.shot && res.shot.boost, pts = points3(res) * (bx ? 1.5 : 1); v.textContent = `득점 +${pts}점${bx ? ' (초크 ×1.5)' : ''} · ${n[0]} · 쿠션 ${j.at2}회`;
     if (!res.counted) { res.counted = true; st.total += pts; } $('total').textContent = `누적 ${st.total}점`; showShotName(res, [`+${pts}점`, ...n]); flashTable(); }
   else { const nm = nearMiss(res, [1, 2], 3); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
     v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.three.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }

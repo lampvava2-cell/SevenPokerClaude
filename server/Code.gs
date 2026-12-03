@@ -126,16 +126,16 @@ function sync_(req) {
 
 // 초크바르기 (게임 화면 match_app.js 의 chalkUse/chalkShot/chalkTurnEnd 와 똑같이)
 // 모두 초크 1개로 시작(예전 경기는 이 코드가 올라간 시점부터 1개씩). 한 턴에 3점 낼 때마다 +1개.
-// 1회차일 때만 사용 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5), 득점할 때마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
+// 1회차일 때만 사용 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5), 득점 2번마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
 function chalkInit_(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
 function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
-  if (m.boost != null) return 'already'; if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; return null; }
+  if (m.boost != null) return 'already'; if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.kind === 'ok', pts = (d.sum && d.sum.pts) || 0;
   if (ok && m.boost === by) pts = pts * 1.5; else if (ok && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2;   // 초크 턴은 2회차 득점도 ×1.5
   m.scores[by] = Math.max(0, m.scores[by] + pts);
-  if (ok && m.boost === by) m.cups[by]++;   // 초크 턴엔 득점할 때마다 이용권 1장
+  if (ok && m.boost === by) { m.bh = (m.bh || 0) + 1; if (m.bh % 2 === 0) m.cups[by]++; }   // 초크 턴엔 득점 2번마다 이용권 1장
   if (d.cv && pts > 0) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; } } }
-function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; }
+function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; }
 
 function post_(req) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);

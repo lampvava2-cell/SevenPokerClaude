@@ -39,18 +39,18 @@ function srvHandle(S, req, save) {
     const seq = ++x.m.last; x.rows.push({ seq, type, d }); x.m.lastT = d.t; save(); return { ok: true, seq }; }
   return { ok: false, reason: 'op' }; }
 // ---- 초크바르기 규칙 (서버 Code.gs 와 똑같이): 모두 초크 1개로 시작(예전 경기는 업데이트 시점부터 1개씩)
-// 한 턴에 3점 낼 때마다 초크 +1. 1회차일 때만 사용 가능 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5) + 득점할 때마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
+// 한 턴에 3점 낼 때마다 초크 +1. 1회차일 때만 사용 가능 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5) + 득점 2번마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
 function chalkInit(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
 function chalkUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
-  if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; return null; }
+  if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkGain(m, d) { const ok = d.sum && d.sum.kind === 'ok'; let pts = (d.sum && d.sum.pts) || 0;   // 이 샷으로 실제 더해지는 점수
   if (ok && m.boost === d.by) pts = pts * 1.5; else if (ok && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2; return pts; }
 function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d), ok = d.sum && d.sum.kind === 'ok', out = { pts, cup: false, gain: 0 };
   m.scores[by] = Math.max(0, m.scores[by] + pts);
-  if (ok && m.boost === by) { m.cups[by]++; out.cup = true; }
+  if (ok && m.boost === by) { m.bh = (m.bh || 0) + 1; if (m.bh % 2 === 0) { m.cups[by]++; out.cup = true; } else out.half = true; }   // 초크 턴 득점 2번마다 이용권 1장
   if (d.cv && pts > 0) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; out.gain++; } }
   return out; }
-function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.tno = (m.tno || 0) + 1; }
+function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; m.tno = (m.tno || 0) + 1; }
 // ---- 접속 상태: 누가 어디서 뭘 하는 중인지 (sync 때마다 내 상태를 보내고 세 사람 상태를 받음) ----
 const PRES_TXT = { chat: '대기실(샷 채팅창)', typing: '한마디 쓰는 중', aim: '큐 조준 중', shoot: '샷 치는 중', review: '지난 샷 복습 중', try: '지난 샷 따라 쳐보는 중', setup: '새 경기 만드는 중', away: '화면 꺼둠' };
 const PRES_ON = 9000; // 9초 안에 소식이 있으면 접속 중으로 봄 (2.5초마다 확인)
@@ -106,7 +106,8 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
       // 규칙 2(한 턴에 기회 2번): 1회차 득점 = 점수 그대로, 2회차 득점 = 점수 ÷ 2. 1회차 실패면 같은 사람이 2회차, 2회차 실패면 턴 끝
       it.chance = m.chance; m.items.push(it); m.shots.push(it); const cr = chalkShot(m, d); it.gain = cr.pts; m.layout = d.after;
       const nm = i => `${i + 1}${m.players[i].name}`;
-      if (cr.cup) m.items.push({ id: d.id + 'q', kind: 'sys', cup: true, by, t: d.t, text: `☕ ${nm(by)} 다방커피 이용권 1장 획득! (보유 ${m.cups[by]}장)` });
+      if (cr.half) m.items.push({ id: d.id + 'h', kind: 'sys', t: d.t, text: `☕ ${nm(by)} 초크 득점 ${m.bh}번 — 한 번 더 득점하면 다방커피 이용권!` });
+      if (cr.cup) m.items.push({ id: d.id + 'q', kind: 'sys', cup: true, by, t: d.t, text: `☕ ${nm(by)} 초크 득점 ${m.bh}번 → 다방커피 이용권 1장 획득! (보유 ${m.cups[by]}장)` });
       if (cr.gain) m.items.push({ id: d.id + 'g', kind: 'sys', t: d.t, text: `🧊 ${nm(by)} 이번 턴 ${fmtPt(m.tp)}점 → 초크 +${cr.gain} (보유 ${m.chalks[by]}개)` });
       if (m.scores[by] >= m.players[by].target) { m.winner = by; m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
       else if (d.sum.kind !== 'ok') {
@@ -468,7 +469,7 @@ function chalkArt() { $('chalkImg').hidden = !chalkImgOk; $('chalkSvg').style.di
 { const im = $('chalkImg'); im.onload = () => { chalkImgOk = true; chalkArt(); }; im.onerror = () => { chalkImgOk = false; chalkArt(); }; im.src = CHALK_IMG(); }
 $('chalkFxOk').onclick = () => { $('chalkFx').hidden = true; fxStop(); chalkUI(); turnChip(); syncChalkRail(me); draw(); };
 $('cupFxOk').onclick = () => { $('cupFx').hidden = true; fxStop(); };
-function cupShow(n) { $('cupFxTxt').textContent = `초크바르기 득점 성공! 다방커피 이용권 보유 ${n}장`; $('cupFx').hidden = false; $('cupFxOk').focus(); fxTune('cup'); }
+function cupShow(n) { $('cupFxTxt').textContent = `초크바르기 득점 2번 성공! 다방커피 이용권 보유 ${n}장`; $('cupFx').hidden = false; $('cupFxOk').focus(); fxTune('cup'); }
 // 다이 위 초크를 직접 눌러도 초크바르기 (조준보다 먼저 가로챔)
 $('view').addEventListener('pointerdown', e => { if (view !== 'play' || !MT || play || MT.turn !== me || e.target !== cv || !chalks.length) return;
   const p = toWorld(e); if (chalks.some(c => Math.hypot(c.x - p.x, c.y - p.y) < CHALK_S * 0.95)) { e.stopPropagation(); e.preventDefault(); chalkAsk(); } }, true);

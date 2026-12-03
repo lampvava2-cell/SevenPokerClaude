@@ -28,7 +28,7 @@ const { chromium } = require('playwright'); const sleep = ms => new Promise(r =>
   const r = await p.evaluate(() => { const L0 = MT.layout, ev = [], mk = (type, d) => ev.push({ seq: ev.length + 1, type, d });
     mk('match', { id: 'tst', name: 't', mode: 'three', t: 1, players: [{ name: '이디렉', target: 30 }, { name: '박도령', target: 30 }, { name: '김피디', target: 30 }], rules: 2, cueAlt: true });
     let k = 0; const shot = (by, kind, pts, extra) => mk('shot', Object.assign({ id: 's' + k, mid: 'tst', by, t: 2, k: k++, chance: 1, cv: 1, cue: 0, before: L0, shot: { phi: 0, V: 1, a: 0, b: 0, elev: 0, stroke: 'normal' }, sum: { kind, pts, tag: '', name: '' }, after: L0 }, extra));
-    mk('chalk', { id: 'k1', mid: 'tst', by: 0, t: 2, k: 0 }); shot(0, 'ok', 3); shot(0, 'ok', 1); shot(0, 'fail', 0); shot(0, 'ok', 2);   // 4.5 + 1.5 + 2회차도 ×1.5 → 3 = 9, 쿠폰 3장
+    mk('chalk', { id: 'k1', mid: 'tst', by: 0, t: 2, k: 0 }); shot(0, 'ok', 3); shot(0, 'ok', 1); shot(0, 'fail', 0); shot(0, 'ok', 2);   // 4.5 + 1.5 + 2회차도 ×1.5 → 3 = 9, 득점 3번 → 쿠폰 1장
     const a = fold(ev); const s1 = { scores: a.scores.slice(), chalks: a.chalks.slice(), cups: a.cups.slice(), boost: a.boost };
     const tn0 = a.tno || 0; shot(0, 'fail', 0); shot(0, 'fail', 0);   // 턴 끝
     mk('chalk', { id: 'k2', mid: 'tst', by: 1, t: 2, k: k }); shot(1, 'fail', 0); mk('chalk', { id: 'k3', mid: 'tst', by: 1, t: 2, k: k });   // 2회차 사용 → 무시

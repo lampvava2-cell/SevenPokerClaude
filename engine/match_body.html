@@ -178,6 +178,42 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
 #rvTry { background: var(--brass); color: var(--ink); font-weight: 700; border: 0; }
 body.try #retry { display: block !important; }
 body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
+
+/* 초크바르기 */
+#chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
+#chalkBtn.on { animation: neonChip 1.2s linear infinite; }
+#cupChip { color: #ffd68a; border-color: #b8873a; font-weight: 700; }
+@keyframes neonChip { 0% { box-shadow: 0 0 8px #ff3df0; } 33% { box-shadow: 0 0 8px #3dffb8; } 66% { box-shadow: 0 0 8px #ffe83d; } 100% { box-shadow: 0 0 8px #ff3df0; } }
+.abn .chk { margin-left: 6px; font-size: 11px; color: #cfe3ff; white-space: nowrap; }
+#chalkAsk { position: fixed; inset: 0; z-index: 70; background: rgba(8, 11, 15, .72); display: grid; place-items: center; padding: 20px; }
+#chalkAsk[hidden], #chalkFx[hidden], #cupFx[hidden] { display: none; }
+#chalkAsk .box { background: #161d26; border: 1px solid #4d8fe0; border-radius: 14px; padding: 18px; display: grid; gap: 14px; max-width: 320px; width: 100%; }
+#chalkAsk p { margin: 0; font-size: 16px; font-weight: 700; text-align: center; line-height: 1.5; }
+#chalkAsk small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 6px; }
+#chalkAsk .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#chalkAsk .btns.one { grid-template-columns: 1fr; }
+#chalkAsk button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+#chalkYes { background: #4d8fe0; color: #fff; border: 0; }
+.fx { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; overflow: auto;
+  background: radial-gradient(circle at 50% 35%, #1d3a6e 0%, #0b1220 60%, #05080d 100%); }
+#cupFx { background: radial-gradient(circle at 50% 35%, #6b3f1a 0%, #24140a 60%, #0d0804 100%); }
+.fx .box { max-width: 420px; width: 100%; display: grid; gap: 14px; text-align: center; }
+.fx svg.art { width: min(78vw, 320px); height: auto; margin: 0 auto; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .5)); }
+.fx h2 { margin: 0; font-size: 28px; letter-spacing: 1px; color: #fff; text-shadow: 0 0 12px #4d8fe0, 0 0 24px #ff3df0; animation: fxPop .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+#cupFx h2 { text-shadow: 0 0 12px #ffb347, 0 0 24px #ff7a00; }
+.fx ul { margin: 0; padding: 12px 14px 12px 30px; text-align: left; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px; font-size: 14px; line-height: 1.7; }
+.fx p { margin: 0; font-size: 15px; line-height: 1.6; }
+.fx button { padding: 13px; border-radius: 12px; border: 0; font-size: 17px; font-weight: 800; background: linear-gradient(90deg, #ff3df0, #4d8fe0, #3dffb8); color: #0b1220; }
+#cupFx button { background: linear-gradient(90deg, #ffb347, #ffd68a); }
+.fx .spark { animation: spark 1.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.fx .spark:nth-of-type(2n) { animation-delay: .5s; } .fx .spark:nth-of-type(3n) { animation-delay: .9s; }
+.fx .rub { animation: rub .5s ease-in-out infinite alternate; transform-box: fill-box; }
+.fx .steam { animation: steam 2s ease-in-out infinite; } .fx .steam:nth-of-type(2) { animation-delay: .6s; }
+@keyframes fxPop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes spark { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+@keyframes rub { from { transform: translate(-6px, 2px) rotate(-6deg); } to { transform: translate(6px, -2px) rotate(6deg); } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: .8; } 100% { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .fx *, #chalkBtn.on { animation: none !important; } }
 </style>
 <div id="chat" hidden>
   <header>
@@ -229,6 +265,54 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 <div id="leaveBox" hidden role="dialog" aria-modal="true" aria-labelledby="leaveQ">
   <div class="box"><p id="leaveQ">게임모드에서 벗어나서 메인메뉴로 나갈까요?</p>
     <div class="btns"><button type="button" id="leaveNo">계속하기</button><button type="button" id="leaveYes">메인메뉴로</button></div></div>
+</div>
+<div id="chalkAsk" hidden role="dialog" aria-modal="true" aria-labelledby="chalkQ">
+  <div class="box"><p id="chalkQ">초크바르기 하시겠어요?</p>
+    <div class="btns" id="chalkBtns"><button type="button" id="chalkNo">NO</button><button type="button" id="chalkYes">YES</button></div></div>
+</div>
+<div id="chalkFx" class="fx" hidden role="dialog" aria-modal="true" aria-labelledby="chalkFxH">
+  <div class="box">
+    <svg class="art" viewBox="0 0 320 220" role="img" aria-label="큐 끝에 초크를 바르는 그림">
+      <defs><linearGradient id="fxCue" x1="0" x2="1"><stop offset="0" stop-color="#3a2410"/><stop offset=".55" stop-color="#c98a45"/><stop offset=".9" stop-color="#f3e2c0"/><stop offset="1" stop-color="#f3e2c0"/></linearGradient>
+        <linearGradient id="fxChalk" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2a66bd"/><stop offset="1" stop-color="#6fb0ff"/></linearGradient>
+        <radialGradient id="fxGlow"><stop offset="0" stop-color="#9fd0ff" stop-opacity=".9"/><stop offset="1" stop-color="#9fd0ff" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="226" cy="96" r="70" fill="url(#fxGlow)"/>
+      <rect x="14" y="104" width="208" height="16" rx="8" fill="url(#fxCue)" transform="rotate(-18 222 112)"/>
+      <rect x="208" y="101" width="18" height="22" rx="3" fill="#3d7fd6" transform="rotate(-18 222 112)"/>
+      <g class="rub"><rect x="222" y="72" width="58" height="52" rx="6" fill="#163e7a"/><rect x="226" y="68" width="54" height="50" rx="6" fill="url(#fxChalk)"/><rect x="238" y="80" width="30" height="24" rx="4" fill="#2457a6" opacity=".55"/></g>
+      <g fill="#bfe1ff"><circle class="spark" cx="196" cy="56" r="5"/><circle class="spark" cx="290" cy="46" r="4"/><circle class="spark" cx="300" cy="140" r="6"/><circle class="spark" cx="186" cy="150" r="4"/><circle class="spark" cx="250" cy="34" r="3"/><circle class="spark" cx="160" cy="92" r="3"/></g>
+      <g fill="#ff7af2"><circle class="spark" cx="272" cy="160" r="3"/><circle class="spark" cx="210" cy="30" r="3"/></g>
+    </svg>
+    <h2 id="chalkFxH">🧊 초크바르기!</h2>
+    <ul>
+      <li>이번 턴이 끝날 때까지 큐가 <b>형광빛</b>으로 빛나요</li>
+      <li><b>미스큐 0%</b> — 틱사그리 걱정 끝</li>
+      <li>공이 <b>다이 바닥에 착 붙어서</b> 굴러가요 (튀거나 장외 없음)</li>
+      <li>득점하면 점수 <b>× 1.5</b> (빈쿠션 3점 → 4.5점)</li>
+      <li>득점하면 <b>☕ 다방커피 이용권 1장</b> 획득!</li>
+      <li>턴이 다음 사람에게 넘어가면 효과는 끝 (얻은 점수·이용권은 그대로)</li>
+    </ul>
+    <button type="button" id="chalkFxOk">숙지완료</button>
+  </div>
+</div>
+<div id="cupFx" class="fx" hidden role="dialog" aria-modal="true" aria-labelledby="cupFxH">
+  <div class="box">
+    <svg class="art" viewBox="0 0 320 200" role="img" aria-label="다방커피 이용권">
+      <rect x="20" y="40" width="280" height="140" rx="14" fill="#f6e7c8" stroke="#8a5a2b" stroke-width="3" stroke-dasharray="8 5"/>
+      <circle cx="20" cy="110" r="14" fill="#24140a"/><circle cx="300" cy="110" r="14" fill="#24140a"/>
+      <text x="160" y="76" text-anchor="middle" font-size="20" font-weight="800" fill="#6b3f1a">다방커피 이용권</text>
+      <text x="160" y="164" text-anchor="middle" font-size="12" fill="#8a5a2b">탑 당구장 · 초크바르기 득점 기념 · 1잔</text>
+      <path d="M118 96h64v36a20 20 0 0 1-20 20h-24a20 20 0 0 1-20-20z" fill="#fff" stroke="#6b3f1a" stroke-width="3"/>
+      <path d="M182 104h8a10 10 0 0 1 0 20h-8" fill="none" stroke="#6b3f1a" stroke-width="3"/>
+      <ellipse cx="150" cy="100" rx="28" ry="5" fill="#7a4a22"/>
+      <path class="steam" d="M138 90c-6-8 6-12 0-20" fill="none" stroke="#c9a77c" stroke-width="3" stroke-linecap="round"/>
+      <path class="steam" d="M160 90c-6-8 6-12 0-20" fill="none" stroke="#c9a77c" stroke-width="3" stroke-linecap="round"/>
+      <g fill="#ffd68a"><circle class="spark" cx="40" cy="26" r="5"/><circle class="spark" cx="286" cy="22" r="4"/><circle class="spark" cx="300" cy="192" r="4"/><circle class="spark" cx="60" cy="194" r="3"/></g>
+    </svg>
+    <h2 id="cupFxH">☕ 다방커피 이용권 획득!</h2>
+    <p id="cupFxTxt"></p>
+    <button type="button" id="cupFxOk">확인</button>
+  </div>
 </div>
 <aside id="rvPanel" aria-label="샷 보기">
   <div id="rvHead"></div><div id="rvSub"></div>

@@ -124,11 +124,24 @@ function sync_(req) {
   return { mid: mid, last: last, events: out, pres: pres };
 }
 
+// 초크바르기 (게임 화면 match_app.js 의 chalkUse/chalkShot/chalkTurnEnd 와 똑같이)
+// 모두 초크 1개로 시작(예전 경기는 이 코드가 올라간 시점부터 1개씩). 한 턴에 3점 낼 때마다 +1개.
+// 1회차일 때만 사용 → 그 턴 동안 득점 ×1.5, 첫 득점 때 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
+function chalkInit_(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
+function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
+  if (m.boost != null) return 'already'; if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.cupGot = false; return null; }
+function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.kind === 'ok', pts = (d.sum && d.sum.pts) || 0;
+  if (ok && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2; if (ok && m.boost === by) pts = pts * 1.5;
+  m.scores[by] = Math.max(0, m.scores[by] + pts);
+  if (ok && m.boost === by && !m.cupGot) { m.cups[by]++; m.cupGot = true; }
+  if (d.cv && pts > 0) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; } } }
+function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; m.cupGot = false; }
+
 function post_(req) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var d = req.d || {}, type = req.type, c = cache_();
-    if (['match', 'shot', 'comment', 'rules'].indexOf(type) < 0) return { ok: false, reason: 'type' };
+    if (['match', 'shot', 'comment', 'rules', 'chalk'].indexOf(type) < 0) return { ok: false, reason: 'type' };
     if (c.get('ID_' + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
     var json = JSON.stringify(d); if (json.length > 45000) return { ok: false, reason: 'too-big' };
     var f, notify = null;
@@ -140,15 +153,15 @@ function post_(req) {
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' }; if (f.m.hidden) return { ok: false, reason: 'deleted' };
       if (type === 'rules') { if ((f.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
+      if (type === 'chalk') { var cr = chalkUse_(f.m, d); if (cr) return { ok: false, reason: cr }; }
       if (type === 'shot') {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
-        var by = d.by, pts = (d.sum && d.sum.pts) || 0, mm = f.m, ok = d.sum && d.sum.kind === 'ok', two = (mm.rules || 1) >= 2;
-        // 규칙 2: 한 턴에 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 2회차
-        if (ok && two && (mm.chance || 1) === 2) pts = pts / 2;
-        mm.scores[by] = Math.max(0, mm.scores[by] + pts); mm.shots++;
+        var by = d.by, mm = f.m, ok = d.sum && d.sum.kind === 'ok', two = (mm.rules || 1) >= 2;
+        // 규칙 2: 한 턴에 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 2회차 / 초크바르기 턴이면 득점 ×1.5
+        chalkShot_(mm, d); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
         if (mm.scores[by] >= mm.players[by].target) mm.winner = by;
-        else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; notify = mm.turn; } }
+        else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; chalkTurnEnd_(mm); notify = mm.turn; } }
       }
     }
     var seq = f.m.last + 1, mid = f.m.id;

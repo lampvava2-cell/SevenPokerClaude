@@ -162,11 +162,24 @@ function sync_(req) {
   return { mid: mid, last: last, events: out, pres: pres };
 }
 
+// 초크바르기 (게임 화면 match_app.js 의 chalkUse/chalkShot/chalkTurnEnd 와 똑같이)
+// 모두 초크 1개로 시작(예전 경기는 이 코드가 올라간 시점부터 1개씩). 한 턴에 3점 낼 때마다 +1개.
+// 1회차일 때만 사용 → 그 턴 동안 득점 ×1.5, 첫 득점 때 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
+function chalkInit_(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
+function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return &#x27;over&#x27;; if (d.by !== m.turn) return &#x27;turn&#x27;; if ((m.chance || 1) !== 1) return &#x27;chance2&#x27;;
+  if (m.boost != null) return &#x27;already&#x27;; if (d.k !== m.shots) return &#x27;stale&#x27;; if (m.chalks[d.by] &lt; 1) return &#x27;none&#x27;; m.chalks[d.by]--; m.boost = d.by; m.cupGot = false; return null; }
+function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, pts = (d.sum &amp;&amp; d.sum.pts) || 0;
+  if (ok &amp;&amp; (m.rules || 1) &gt;= 2 &amp;&amp; (m.chance || 1) === 2) pts = pts / 2; if (ok &amp;&amp; m.boost === by) pts = pts * 1.5;
+  m.scores[by] = Math.max(0, m.scores[by] + pts);
+  if (ok &amp;&amp; m.boost === by &amp;&amp; !m.cupGot) { m.cups[by]++; m.cupGot = true; }
+  if (d.cv &amp;&amp; pts &gt; 0) { m.tp += pts; while (m.tp &gt;= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; } } }
+function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; m.cupGot = false; }
+
 function post_(req) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var d = req.d || {}, type = req.type, c = cache_();
-    if ([&#x27;match&#x27;, &#x27;shot&#x27;, &#x27;comment&#x27;, &#x27;rules&#x27;].indexOf(type) &lt; 0) return { ok: false, reason: &#x27;type&#x27; };
+    if ([&#x27;match&#x27;, &#x27;shot&#x27;, &#x27;comment&#x27;, &#x27;rules&#x27;, &#x27;chalk&#x27;].indexOf(type) &lt; 0) return { ok: false, reason: &#x27;type&#x27; };
     if (c.get(&#x27;ID_&#x27; + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
     var json = JSON.stringify(d); if (json.length &gt; 45000) return { ok: false, reason: &#x27;too-big&#x27; };
     var f, notify = null;
@@ -178,15 +191,15 @@ function post_(req) {
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { ok: false, reason: &#x27;deleted&#x27; };
       if (type === &#x27;rules&#x27;) { if ((f.m.rules || 1) &gt;= 2) return { ok: false, reason: &#x27;already&#x27; }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
+      if (type === &#x27;chalk&#x27;) { var cr = chalkUse_(f.m, d); if (cr) return { ok: false, reason: cr }; }
       if (type === &#x27;shot&#x27;) {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: &#x27;stale&#x27; };
-        var by = d.by, pts = (d.sum &amp;&amp; d.sum.pts) || 0, mm = f.m, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, two = (mm.rules || 1) &gt;= 2;
-        // 규칙 2: 한 턴에 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 2회차
-        if (ok &amp;&amp; two &amp;&amp; (mm.chance || 1) === 2) pts = pts / 2;
-        mm.scores[by] = Math.max(0, mm.scores[by] + pts); mm.shots++;
+        var by = d.by, mm = f.m, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, two = (mm.rules || 1) &gt;= 2;
+        // 규칙 2: 한 턴에 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 2회차 / 초크바르기 턴이면 득점 ×1.5
+        chalkShot_(mm, d); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum &amp;&amp; d.sum.tag) || &#x27;&#x27;, name: (d.sum &amp;&amp; d.sum.name) || &#x27;&#x27; };
         if (mm.scores[by] &gt;= mm.players[by].target) mm.winner = by;
-        else if (!ok) { if (two &amp;&amp; (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; notify = mm.turn; } }
+        else if (!ok) { if (two &amp;&amp; (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; chalkTurnEnd_(mm); notify = mm.turn; } }
       }
     }
     var seq = f.m.last + 1, mid = f.m.id;

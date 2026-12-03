@@ -67,6 +67,7 @@ const BilliardPhysics = (() => {
   //  - 힘만: 큐 4.5m/s 초과부터, 최대 힘(8m/s) 정중앙 약 12%
   //  - 둘 다 극단: 힘이 셀수록 당점 위험 구간이 안쪽으로 넓어지고(최대 0.06R) 당점 확률도 최대 2.2배
   function miscueProb(P, off, V) {
+    if (P.noMiscue) return 0;   // 초크바르기: 미스큐 없음
     const f = Math.min(1, Math.max(0, ((V ?? 0) - 4.5) / 3.5));
     const s = P.miscue - 0.12 - 0.06 * f;
     const ps = off <= s ? 0 : Math.min(0.97, 0.95 * Math.pow(Math.min(1, (off - s) / (0.92 - s)), 1.4) * (1 + 1.2 * f));
@@ -305,6 +306,8 @@ const BilliardPhysics = (() => {
     const B = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
     const ev = [];
     const info = strike(P, B[cueIndex], shot);
+    const glue = !!P.glue, stick = b => { if (b.air || b.vz) { b.air = false; b.vz = 0; b.z = P.R; } };   // 초크바르기: 공이 늘 다이 바닥에 붙음(점프·장외 없음)
+    if (glue) B.forEach(stick);
     const frames = [], recEvery = Math.max(1, Math.round(1 / (P.recordHz * P.dt)));
     const rec = t => { const f = new Float32Array(B.length * 8); B.forEach((b, k) => { f.set([b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.off ? 2 : b.air ? 1 : 0], k * 8); }); frames.push(f); };
     rec(0);
@@ -315,6 +318,7 @@ const BilliardPhysics = (() => {
       let any = false;
       for (const b of B) {
         if (b.still) continue;
+        if (glue) stick(b);
         cloth(P, b, P.dt);
         b.x += b.vx * P.dt; b.y += b.vy * P.dt; if (b.air) b.z += b.vz * P.dt;
         rotate(b, P.dt);

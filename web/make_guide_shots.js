@@ -24,6 +24,10 @@ const VP = { width: 400, height: 860 }, shot = (p, name, clip) => p.screenshot({
   await B.goto('file://' + __dirname + '/../engine/match_index.html'); await C.goto('file://' + __dirname + '/../engine/match_index.html'); await sleep(1200);
   // 이디렉: 득점 샷(우라마시) → 이어서 실패
   await A.click('#goPlay'); await sleep(500); await shot(A, '06_play');
+  // 초크바르기: 버튼 → 확인창 → 이벤트 화면 → 형광 큐 (이 턴은 ×1.5)
+  await A.click('#chalkBtn'); await sleep(300); await shot(A, '16_chalk_ask');
+  await A.click('#chalkYes'); await sleep(1200); await A.evaluate(() => document.querySelectorAll('.fx *').forEach(e => e.style.animation = 'none')); await sleep(200); await shot(A, '17_chalk_event');
+  await A.click('#chalkFxOk'); await sleep(600); await shot(A, '18_chalk_neon');
   const s = lab.shot; await A.evaluate(s => { st.sound = false; st.phi = s.phiDeg * Math.PI / 180; st.power = s.powerPct / 100; st.a = s.a; st.b = s.b; st.elev = s.elevDeg; st.stroke = s.stroke; const R0 = Math.random; Math.random = () => s.roll; setTimeout(() => Math.random = R0, 50); shoot(); }, s);
   await A.waitForFunction(() => !play && last && !last.fresh, null, { timeout: 40000 }); await sleep(300); await shot(A, '07_score');
   await A.evaluate(() => { window.__n = MT.shots.length; st.sound = false; st.power = 0.4; st.a = 0.3; st.phi += 0.9; shoot(); }); await A.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(700); await shot(A, '08_chance');
@@ -44,4 +48,13 @@ const VP = { width: 400, height: 860 }, shot = (p, name, clip) => p.screenshot({
   // 썸네일 두 번 터치 → 당구대 리플레이 화면 → 내가 쳐보기
   await C.dblclick('.shot:not(.pend) .thumb >> nth=0'); await sleep(2500); await shot(C, '13_replay');
   await C.waitForFunction(() => !play, null, { timeout: 40000 }); await C.click('#rvTry'); await sleep(600); await shot(C, '14_try');
+  // 점수판(주판 + 초크·이용권 개수)
+  await C.click('#rvBack').catch(() => {}); await sleep(300); await C.evaluate(() => showChat && showChat(true)); await sleep(900); await C.locator('#board').screenshot({ path: OUT + '15_abacus.png' });
+  // 이용권 획득 화면
+  await A.evaluate(() => cupShow(1)); await sleep(1000); await A.evaluate(() => document.querySelectorAll('.fx *').forEach(e => e.style.animation = 'none')); await sleep(200); await shot(A, '19_cup');
+  // 1인 연습: 레일 위 초크 · 힘 게이지 단쿠션1/장쿠션1 · 강한 끌어치기 뒤 초크 자국(스키드)
+  const P = await (await b.newContext({ viewport: VP, deviceScaleFactor: 2 })).newPage(); await P.goto('file://' + __dirname + '/out/practice.html'); await sleep(900);
+  for (let t = 0; t < 6; t++) { await P.evaluate(() => { st.sound = false; st.b = -0.85; st.a = 0; st.power = 0.6; shoot(); }); await P.waitForFunction(() => !play, null, { timeout: 40000 }); await sleep(400);
+    if (await P.evaluate(() => skids.length > 0)) break; await P.evaluate(() => { balls = breakBalls(); draw(); }); }
+  await P.evaluate(() => { aimAt(2); draw(); }); await sleep(300); await shot(P, '20_marks');
   await b.close(); console.log('done'); })();

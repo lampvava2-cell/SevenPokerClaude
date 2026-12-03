@@ -216,9 +216,9 @@ body.locked #shotRow button { opacity: .3; }
 #chat .hrow > .chip, #chat .hrow > label { font-size: 11px; padding: 2px 7px; white-space: nowrap; flex: none; }
 /* 경기 제목은 한 줄 전체를 쓰고(길면 …), 버튼들은 그 아래 한 줄로 */
 #chat h1 { font-size: 14px; margin: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.board { display: grid; gap: 2px; }
+.board { display: grid; gap: 2px; justify-items: start; }
 /* 주판식 점수판 (한 사람 한 줄) */
-.abr { display: grid; grid-template-columns: 78px minmax(0, 1fr) 44px; align-items: center; gap: 5px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--pc); border-radius: 5px; padding: 1px 5px; }
+.abr { width: 100%; max-width: 460px; box-sizing: border-box; display: grid; grid-template-columns: 78px minmax(0, 1fr) 44px; align-items: center; gap: 5px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--pc); border-radius: 5px; padding: 1px 5px; }
 .abr.turn { border-color: var(--brass); border-left-color: var(--pc); box-shadow: 0 0 0 1px var(--brass) inset; }
 .abn { display: grid; min-width: 0; line-height: 1.05; }
 .abn b { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -234,8 +234,9 @@ body.locked #shotRow button { opacity: .3; }
 .abf .bd.r { background: linear-gradient(#ff9a8a, #d8261c 35%, #a5130c 75%, #6e0905); }
 .abf .bd.w { background: linear-gradient(#ffffff, #f1efe8 35%, #cfcac0 75%, #8f8a80); }
 /* [주판알구현텍스트 ver1] */
-.abt { display: flex; font: 700 13px/1 ui-monospace, Menlo, Consolas, monospace; background: #24160d; border-radius: 3px; padding: 3px 2px; overflow: hidden; }
-.abt b, .abt u { flex: 1 1 0; min-width: 0; text-align: center; text-decoration: none; font-weight: 700; }
+/* 가로세로 비율 고정: 글자 크기를 주판 폭에 비례(cqw)시켜 넓은 화면에서도 알이 벌어지지 않게 */
+.abt { container-type: inline-size; display: flex; align-items: center; aspect-ratio: 16 / 1; background: #24160d; border-radius: 3px; padding: 0 2px; overflow: hidden; }
+.abt b, .abt u { flex: 1 1 0; min-width: 0; text-align: center; text-decoration: none; font: 700 4.1cqw/1 ui-monospace, Menlo, Consolas, monospace; }
 .abt u { color: #7d7d7d; } .abt b.w { color: #f2efe6; } .abt b.r { color: #e0322a; }
 .abt b.h { transform: translateX(1px); filter: brightness(1.35); }
 .board { cursor: pointer; }

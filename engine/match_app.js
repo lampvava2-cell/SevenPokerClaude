@@ -173,7 +173,12 @@ function abMove(row, anim) { const want = row._want, up = want >= (row._shown ??
   let k = -1, last = -1; const step = Math.min(170, 1400 / Math.max(1, ch.length / 2));
   ch.forEach(([e, v, n]) => { const j = n >> 1; if (j !== last) { k++; last = j; }
     e.style.transition = anim ? `left .55s cubic-bezier(.22,.9,.3,1.12) ${k * step}ms` : 'none'; e.style.left = v; });
+  if (anim) for (let q = 0; q <= k; q++) abClick(q * step / 1000 + 0.4);
   row._shown = want; }
+// 알이 반대편 무리에 닿을 때 '딱' (플라스틱 주판알 부딪는 소리, 짧고 작게)
+function abClick(dt) { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
+  const t0 = C.currentTime + dt, j = 1 + (Math.random() - 0.5) * 0.08;
+  burst(t0, 0.007, 0.22, 'bandpass', 3200 * j, 1.4, 0.12); tone(t0, 2100 * j, 0.018, 0.13, 0.12); tone(t0, 950 * j, 0.03, 0.08, 0.15); }
 function abFlush() { const bd = $('board'); if (!bd || !bd.offsetParent) return; [...bd.children].forEach(r => { if (r._want != null && r._shown !== r._want) abMove(r, true); }); }
 // 점수판: 당구장 벽 주판식 — 한 사람당 한 줄, 알은 늘 30개(왼쪽부터 흰5·빨5 반복).
 // 시작: 목표치만큼 알이 왼쪽에 몰리고 나머지는 오른쪽. 득점하면 그만큼 오른쪽으로 이동. ½점은 알을 위아래로 2등분해 위쪽 반만 이동.

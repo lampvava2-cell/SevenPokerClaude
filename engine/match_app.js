@@ -325,7 +325,7 @@ $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name
 
 /* ---------- 내 차례: 실험실 화면에서 한 샷 ---------- */
 let tableCue = 0;
-function loadTable(layout, by, cue = 0) { themeIdx = PLAYER_THEME[by ?? MT.turn]; if (mode !== MT.mode) setMode(MT.mode); params = matchParams(MT); R = params.R; st.edit = false;
+function loadTable(layout, by, cue = 0) { if (MT && chalks._mid !== MT.id) { chalks = makeChalks(seedRnd(MT.id + ':chalk')); chalks._mid = MT.id; } themeIdx = PLAYER_THEME[by ?? MT.turn]; if (mode !== MT.mode) setMode(MT.mode); params = matchParams(MT); R = params.R; st.edit = false;
   const cm = cuePerm(cue, layout.length); tableCue = cue; COLORS = permL(MODES[mode].colors, cue); NAMES = permL(MODES[mode].names, cue); DOTCOL = permL(DOTS[mode], cue); traceCache = null;
   balls = cm.map((c, k) => BP.makeBall(IDS[MT.mode][c], layout[c].x, layout[c].y, params)); last = null; prev = null; before = null; aimAt(2); buildPos(); ui(); draw(); }
 // 치는 화면·복습 화면 위쪽: 다른 두 사람이 지금 뭘 하는지

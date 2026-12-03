@@ -1663,7 +1663,7 @@ function abtMove(row, anim) { const want = row._want, tg = row._tg; clearInterva
       abtDraw(row); }, 28); };
   next(0); }
 // 점수판 방식: 'gfx' = [주판알구현그래픽 ver1], 'txt' = [주판알구현텍스트 ver1]. 점수판을 누르면 바뀜(기기별 기억)
-let abStyle = (() => { try { return localStorage.getItem('shotchat_abstyle') || 'gfx'; } catch (e) { return 'gfx'; } })();
+let abStyle = (() => { try { return localStorage.getItem('shotchat_abstyle') || 'txt'; } catch (e) { return 'txt'; } })();
 function setAbStyle(v) { abStyle = v; try { localStorage.setItem('shotchat_abstyle', v); } catch (e) {} $('board').dataset.sig = ''; renderBoard(); }
 function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me + '|' + abStyle;
   if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = MT.players.map((p, i) => `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small></div>

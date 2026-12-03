@@ -167,16 +167,27 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
 /* ---------- 샷 채팅창 그리기 ---------- */
 // 알 이동: 점수판이 화면에 보일 때만 움직임(치는 화면에 있다 돌아오면 그때 움직이는 걸 보게 됨).
 // 여러 알이 옮겨갈 땐 오른쪽 끝 알부터 하나씩 '탁 탁' 시차를 두고 미끄러짐.
-function abMove(row, anim) { const want = row._want, up = want >= (row._shown ?? 0), ch = [];
-  row.querySelectorAll('.bd').forEach((e, n) => { const v = abHalf(row._tg, want, n >> 1, !(n & 1)) + '%'; if (e.style.left !== v) ch.push([e, v, n]); });
-  ch.sort((a, b) => up ? b[2] - a[2] : a[2] - b[2]);
-  let k = -1, last = -1; const step = Math.min(170, 1400 / Math.max(1, ch.length / 2));
-  ch.forEach(([e, v, n]) => { const j = n >> 1; if (j !== last) { k++; last = j; }
-    e.style.transition = anim ? `left .55s cubic-bezier(.22,.9,.3,1.12) ${k * step}ms` : 'none'; e.style.left = v; });
-  if (anim) for (let q = 0; q <= k; q++) abClick(q * step / 1000 + 0.4);
-  row._shown = want; }
+const AB_GO = 380, AB_GAP = 300;   // 알 하나 이동 시간, 도착 후 다음 알 출발까지 (스프링 연출 시간)
+function abMove(row, anim) { const want = row._want, up = want >= (row._shown ?? 0), els = [...row.querySelectorAll('.bd')], grp = new Map();
+  els.forEach((e, n) => { const v = abHalf(row._tg, want, n >> 1, !(n & 1)) + '%'; if (e.style.left !== v) { const j = n >> 1; if (!grp.has(j)) grp.set(j, []); grp.get(j).push([e, v]); } });
+  clearTimeout(row._tm); row._shown = want;
+  const seq = [...grp.entries()].sort((a, b) => up ? b[0] - a[0] : a[0] - b[0]);
+  if (!anim || !up) { seq.forEach(([, g]) => g.forEach(([e, v]) => { e.style.transition = anim ? 'left .4s ease' : 'none'; e.style.left = v; })); return; }
+  // 한 알씩 차례로: 출발 → 오른쪽 무리에 '딱' 부딪힘 → 무리 전체가 스프링처럼 눌렸다 튕기며 제자리 → 다음 알 출발
+  const next = i => { if (i >= seq.length) return; const [j, g] = seq[i];
+    g.forEach(([e, v]) => { e.style.transition = `left ${AB_GO}ms cubic-bezier(.4,.05,.8,.6)`; e.style.left = v; });
+    row._tm = setTimeout(() => { abClick(0); abSpring(row, g.map(x => x[0])); row._tm = setTimeout(() => next(i + 1), AB_GAP); }, AB_GO); };
+  next(0); }
+// 오른쪽 무리 스프링: 벽(오른쪽 끝)에서 멀수록 더 많이 밀렸다가, 반대로 튕기고, 점점 작게 흔들리며 제자리
+function abSpring(row, hit) { const inW = row.querySelector('.abin').offsetWidth, bw = inW * ABW / 100, rail = inW - 0.5;
+  const top = hit[0] && hit[0].classList.contains('t'), lefts = hit.map(e => parseFloat(e.style.left) * inW / 100), x0 = Math.min(...lefts);
+  row.querySelectorAll('.bd').forEach(e => { if (!e.animate) return; const x = parseFloat(e.style.left) * inW / 100; if (x < x0 - 0.5) return;
+    if (hit.length === 1 && hit[0].classList.contains('t') !== e.classList.contains('t') && x < x0 + bw - 0.5) return;   // ½알: 반대쪽 반쪽은 제외
+    const r = (rail - x) / bw, d = Math.min(r * bw * 0.16, bw * 2.2), sx = 1 - Math.min(0.18, 0.18 * r / 6);
+    e.animate([{ transform: 'none' }, { transform: `translateX(${d}px) scaleX(${sx})`, offset: 0.16 }, { transform: `translateX(${-d * 0.45}px) scaleX(${2 - sx})`, offset: 0.38 },
+      { transform: `translateX(${d * 0.2}px)`, offset: 0.58 }, { transform: `translateX(${-d * 0.08}px)`, offset: 0.78 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' }); }); }
 // 알이 반대편 무리에 닿을 때 '딱' (플라스틱 주판알 부딪는 소리, 짧고 작게)
-function abClick(dt) { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
+function abClick(dt) { dt = dt || 0; if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t0 = C.currentTime + dt, j = 1 + (Math.random() - 0.5) * 0.08;
   burst(t0, 0.007, 0.22, 'bandpass', 3200 * j, 1.4, 0.12); tone(t0, 2100 * j, 0.018, 0.13, 0.12); tone(t0, 950 * j, 0.03, 0.08, 0.15); }
 function abFlush() { const bd = $('board'); if (!bd || !bd.offsetParent) return; [...bd.children].forEach(r => { if (r._want != null && r._shown !== r._want) abMove(r, true); }); }

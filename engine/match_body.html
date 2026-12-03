@@ -204,6 +204,19 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 @keyframes rub { from { transform: translate(-6px, 2px) rotate(-6deg); } to { transform: translate(6px, -2px) rotate(6deg); } }
 @keyframes steam { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: .8; } 100% { opacity: 0; transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { .fx *, #chalkBtn.on { animation: none !important; } }
+
+/* 초크 이벤트 화면: 설명 글은 위에 고정, 남은 영역 = 동영상(mp4)/움짤(gif)/그림, 맨 아래 숙지완료 */
+#chalkFx { place-items: stretch; padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+#chalkFx .box { height: 100%; max-width: 560px; margin: 0 auto; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
+#chalkFx h2 { font-size: 24px; }
+#chalkFx .fxtop { display: grid; gap: 8px; }
+#chalkFx ul { font-size: 13px; line-height: 1.55; padding: 9px 12px 9px 26px; }
+#chalkMedia { min-height: 0; display: grid; place-items: center; overflow: hidden; }
+#chalkMedia > * { grid-area: 1 / 1; }
+#chalkMedia video, #chalkMedia img.art { width: 100%; height: 100%; max-height: none; object-fit: contain; border-radius: 14px; box-shadow: none; }
+#chalkMedia img.art { background: none; }
+#chalkMedia video[hidden] { display: none; }
+#chalkMedia svg.art { width: 100%; max-width: 420px; height: auto; max-height: 100%; }
 </style>
 <div id="chat" hidden>
   <header>
@@ -258,7 +271,20 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 </div>
 <div id="chalkFx" class="fx" hidden role="dialog" aria-modal="true" aria-labelledby="chalkFxH">
   <div class="box">
-    <img class="art" id="chalkImg" alt="초크바르기 이벤트 그림" hidden>
+    <div class="fxtop">
+    <h2 id="chalkFxH">🧊 초크바르기!</h2>
+    <ul>
+      <li>이번 턴이 끝날 때까지 큐가 <b>형광빛</b>으로 빛나요</li>
+      <li><b>미스큐 0%</b> — 틱사그리 걱정 끝</li>
+      <li>공이 <b>다이 바닥에 착 붙어서</b> 굴러가요 (튀거나 장외 없음)</li>
+      <li>득점하면 점수 <b>× 1.5</b> (빈쿠션 3점 → 4.5점) — <b>2회차 득점도 똑같이 ×1.5</b></li>
+      <li>득점 <b>2번마다 ☕ 다방커피 이용권 1장</b>씩 획득! (6번 득점하면 3장)</li>
+      <li>턴이 다음 사람에게 넘어가면 효과는 끝 (얻은 점수·이용권은 그대로)</li>
+    </ul>
+    </div>
+    <div id="chalkMedia">
+      <video id="chalkVid" playsinline loop preload="auto" hidden></video>
+      <img class="art" id="chalkImg" alt="초크바르기 이벤트 그림" hidden>
     <svg class="art" id="chalkSvg" viewBox="0 0 320 220" role="img" aria-label="큐 끝에 초크를 바르는 그림">
       <defs><linearGradient id="fxCue" x1="0" x2="1"><stop offset="0" stop-color="#3a2410"/><stop offset=".55" stop-color="#c98a45"/><stop offset=".9" stop-color="#f3e2c0"/><stop offset="1" stop-color="#f3e2c0"/></linearGradient>
         <linearGradient id="fxChalk" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2a66bd"/><stop offset="1" stop-color="#6fb0ff"/></linearGradient>
@@ -270,15 +296,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
       <g fill="#bfe1ff"><circle class="spark" cx="196" cy="56" r="5"/><circle class="spark" cx="290" cy="46" r="4"/><circle class="spark" cx="300" cy="140" r="6"/><circle class="spark" cx="186" cy="150" r="4"/><circle class="spark" cx="250" cy="34" r="3"/><circle class="spark" cx="160" cy="92" r="3"/></g>
       <g fill="#ff7af2"><circle class="spark" cx="272" cy="160" r="3"/><circle class="spark" cx="210" cy="30" r="3"/></g>
     </svg>
-    <h2 id="chalkFxH">🧊 초크바르기!</h2>
-    <ul>
-      <li>이번 턴이 끝날 때까지 큐가 <b>형광빛</b>으로 빛나요</li>
-      <li><b>미스큐 0%</b> — 틱사그리 걱정 끝</li>
-      <li>공이 <b>다이 바닥에 착 붙어서</b> 굴러가요 (튀거나 장외 없음)</li>
-      <li>득점하면 점수 <b>× 1.5</b> (빈쿠션 3점 → 4.5점) — <b>2회차 득점도 똑같이 ×1.5</b></li>
-      <li>득점 <b>2번마다 ☕ 다방커피 이용권 1장</b>씩 획득! (6번 득점하면 3장)</li>
-      <li>턴이 다음 사람에게 넘어가면 효과는 끝 (얻은 점수·이용권은 그대로)</li>
-    </ul>
+    </div>
     <button type="button" id="chalkFxOk">숙지완료</button>
   </div>
 </div>

@@ -461,16 +461,23 @@ function chalkAsk() { if (view !== 'play' || !MT || play || MT.winner != null ||
 $('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
 $('chalkYes').onclick = () => { $('chalkAsk').hidden = true; if (view !== 'play' || !MT || MT.turn !== me || play) return;
   NET.post('chalk', { id: uid('k'), mid: MT.id, by: me, t: nowT(), k: MT.shots.length }).then(r => { if (r && r.ok === false && r.reason !== 'network') alertBox('초크바르기가 서버에 반영되지 않았어요 (' + r.reason + ')'); });
-  chalkArt(); $('chalkFx').hidden = false; $('chalkFxOk').focus(); fxTune('chalk'); };
-// 이벤트 그림: 김피디가 GitHub bg 폴더에 올린 chalk-event.jpg (덮어쓰면 교체, 10분 단위로 새로 받음). 없거나 못 받으면 기본 그림(SVG)
-const CHALK_IMG = () => 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/chalk-event.jpg?v=' + Math.floor(Date.now() / 600000);
-let chalkImgOk = false, cupImgOk = false;
-function chalkArt() { $('chalkImg').hidden = !chalkImgOk; $('chalkSvg').style.display = chalkImgOk ? 'none' : ''; }
+  chalkArt(); $('chalkFx').hidden = false; $('chalkFxOk').focus(); if (!chalkPlay()) fxTune('chalk'); };   // 동영상이면 동영상 소리, 아니면 기본 팡파레
+// 이벤트 화면 그림: 김피디가 GitHub bg 폴더에 올린 파일. chalk-event.mp4(동영상) → chalk-event.gif(움짤) → chalk-event.jpg(그림) 순서로 있는 걸 씀
+// (덮어쓰면 교체, 10분 단위로 새로 받음). 하나도 못 받으면 기본 그림(SVG)
+const FX_BASE = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/', fxVer = () => '?v=' + Math.floor(Date.now() / 600000);
+const CHALK_IMG = () => FX_BASE + 'chalk-event.jpg' + fxVer();
+let chalkKind = null, cupImgOk = false;
+function chalkArt() { const k = chalkKind; $('chalkVid').hidden = k !== 'mp4'; $('chalkImg').hidden = !(k === 'gif' || k === 'jpg'); $('chalkSvg').style.display = k ? 'none' : ''; }
+function chalkPlay() { const v = $('chalkVid'); if (chalkKind !== 'mp4') return false; v.currentTime = 0; v.muted = !st.sound;
+  v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); return true; }
+function chalkStop() { const v = $('chalkVid'); try { v.pause(); } catch (e) {} }
+{ const v = $('chalkVid'), im = $('chalkImg'), exts = ['gif', 'jpg']; let i = 0;
+  const tryImg = () => { im.onload = () => { chalkKind = exts[i]; chalkArt(); }; im.onerror = () => { if (++i < exts.length) im.src = FX_BASE + 'chalk-event.' + exts[i] + fxVer(); else { chalkKind = null; chalkArt(); } }; im.src = FX_BASE + 'chalk-event.' + exts[i] + fxVer(); };
+  v.onloadeddata = () => { chalkKind = 'mp4'; chalkArt(); }; v.onerror = () => { v.removeAttribute('src'); tryImg(); }; v.src = FX_BASE + 'chalk-event.mp4' + fxVer(); }
 function cupArt() { $('cupImg').hidden = !cupImgOk; $('cupSvg').style.display = cupImgOk ? 'none' : ''; }
-{ const im = $('chalkImg'); im.onload = () => { chalkImgOk = true; chalkArt(); }; im.onerror = () => { chalkImgOk = false; chalkArt(); }; im.src = CHALK_IMG(); }
 // 다방커피 이용권 획득 그림도 같은 방식: bg/cup-event.jpg
 { const im = $('cupImg'); im.onload = () => { cupImgOk = true; cupArt(); }; im.onerror = () => { cupImgOk = false; cupArt(); }; im.src = CHALK_IMG().replace('chalk-event', 'cup-event'); }
-$('chalkFxOk').onclick = () => { $('chalkFx').hidden = true; fxStop(); chalkUI(); turnChip(); syncChalkRail(me); draw(); };
+$('chalkFxOk').onclick = () => { $('chalkFx').hidden = true; fxStop(); chalkStop(); chalkUI(); turnChip(); syncChalkRail(me); draw(); };
 $('cupFxOk').onclick = () => { $('cupFx').hidden = true; fxStop(); };
 function cupShow(n) { $('cupFxTxt').textContent = `초크바르기 득점 2번 성공! 다방커피 이용권 보유 ${n}장`; cupArt(); $('cupFx').hidden = false; $('cupFxOk').focus(); fxTune('cup'); }
 // 다이 위 초크를 직접 눌러도 초크바르기 (조준보다 먼저 가로챔)

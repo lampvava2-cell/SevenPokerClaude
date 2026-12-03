@@ -464,12 +464,15 @@ $('chalkYes').onclick = () => { $('chalkAsk').hidden = true; if (view !== 'play'
   chalkArt(); $('chalkFx').hidden = false; $('chalkFxOk').focus(); fxTune('chalk'); };
 // 이벤트 그림: 김피디가 GitHub bg 폴더에 올린 chalk-event.jpg (덮어쓰면 교체, 10분 단위로 새로 받음). 없거나 못 받으면 기본 그림(SVG)
 const CHALK_IMG = () => 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/chalk-event.jpg?v=' + Math.floor(Date.now() / 600000);
-let chalkImgOk = false;
+let chalkImgOk = false, cupImgOk = false;
 function chalkArt() { $('chalkImg').hidden = !chalkImgOk; $('chalkSvg').style.display = chalkImgOk ? 'none' : ''; }
+function cupArt() { $('cupImg').hidden = !cupImgOk; $('cupSvg').style.display = cupImgOk ? 'none' : ''; }
 { const im = $('chalkImg'); im.onload = () => { chalkImgOk = true; chalkArt(); }; im.onerror = () => { chalkImgOk = false; chalkArt(); }; im.src = CHALK_IMG(); }
+// 다방커피 이용권 획득 그림도 같은 방식: bg/cup-event.jpg
+{ const im = $('cupImg'); im.onload = () => { cupImgOk = true; cupArt(); }; im.onerror = () => { cupImgOk = false; cupArt(); }; im.src = CHALK_IMG().replace('chalk-event', 'cup-event'); }
 $('chalkFxOk').onclick = () => { $('chalkFx').hidden = true; fxStop(); chalkUI(); turnChip(); syncChalkRail(me); draw(); };
 $('cupFxOk').onclick = () => { $('cupFx').hidden = true; fxStop(); };
-function cupShow(n) { $('cupFxTxt').textContent = `초크바르기 득점 2번 성공! 다방커피 이용권 보유 ${n}장`; $('cupFx').hidden = false; $('cupFxOk').focus(); fxTune('cup'); }
+function cupShow(n) { $('cupFxTxt').textContent = `초크바르기 득점 2번 성공! 다방커피 이용권 보유 ${n}장`; cupArt(); $('cupFx').hidden = false; $('cupFxOk').focus(); fxTune('cup'); }
 // 다이 위 초크를 직접 눌러도 초크바르기 (조준보다 먼저 가로챔)
 $('view').addEventListener('pointerdown', e => { if (view !== 'play' || !MT || play || MT.turn !== me || e.target !== cv || !chalks.length) return;
   const p = toWorld(e); if (chalks.some(c => Math.hypot(c.x - p.x, c.y - p.y) < CHALK_S * 0.95)) { e.stopPropagation(); e.preventDefault(); chalkAsk(); } }, true);

@@ -167,7 +167,7 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
 /* ---------- 샷 채팅창 그리기 ---------- */
 // 알 이동: 점수판이 화면에 보일 때만 움직임(치는 화면에 있다 돌아오면 그때 움직이는 걸 보게 됨).
 // 여러 알이 옮겨갈 땐 오른쪽 끝 알부터 하나씩 '탁 탁' 시차를 두고 미끄러짐.
-const AB_GO = 380, AB_GAP = 300;   // 알 하나 이동 시간, 도착 후 다음 알 출발까지 (스프링 연출 시간)
+const AB_GO = 380, AB_GAP = 320;   // 알 하나 이동 시간, 도착 후 다음 알 출발까지 (스프링 연출 시간)
 function abMove(row, anim) { const want = row._want, up = want >= (row._shown ?? 0), els = [...row.querySelectorAll('.bd')], grp = new Map();
   els.forEach((e, n) => { const v = abHalf(row._tg, want, n >> 1, !(n & 1)) + '%'; if (e.style.left !== v) { const j = n >> 1; if (!grp.has(j)) grp.set(j, []); grp.get(j).push([e, v]); } });
   clearTimeout(row._tm); row._shown = want;
@@ -183,12 +183,11 @@ function abSpring(row, hit) { const inW = row.querySelector('.abin').offsetWidth
   const top = hit[0] && hit[0].classList.contains('t'), lefts = hit.map(e => parseFloat(e.style.left) * inW / 100), x0 = Math.min(...lefts);
   row.querySelectorAll('.bd').forEach(e => { if (!e.animate) return; const x = parseFloat(e.style.left) * inW / 100; if (x < x0 - 0.5) return;
     if (hit.length === 1 && hit[0].classList.contains('t') !== e.classList.contains('t') && x < x0 + bw - 0.5) return;   // ½알: 반대쪽 반쪽은 제외
-    const r = (rail - x) / bw, d = Math.min(r * bw * 0.16, bw * 2.2), sx = 1 - Math.min(0.18, 0.18 * r / 6);
+    const r = (rail - x) / bw, d = Math.min(r * bw * 0.035, bw * 0.45), sx = 1 - Math.min(0.05, 0.05 * r / 8);
     // 크게 한 번 눌렸다 펴진 뒤 → 빠르고 작은 떨림으로 금방 잦아듦
     const T = (dx, s1) => `translateX(${dx}px)` + (s1 ? ` scaleX(${s1})` : '');
-    e.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: T(d, sx), offset: 0.3, easing: 'cubic-bezier(.5,0,.5,1)' },
-      { transform: T(-d * 0.14), offset: 0.55, easing: 'ease-in-out' }, { transform: T(d * 0.05), offset: 0.67, easing: 'ease-in-out' },
-      { transform: T(-d * 0.018), offset: 0.77, easing: 'ease-in-out' }, { transform: 'none', offset: 0.86 }, { transform: 'none' }], { duration: 560 }); }); }
+    e.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: T(d, sx), offset: 0.2, easing: 'ease-in-out' },
+      { transform: T(-d * 0.12), offset: 0.42, easing: 'ease-in-out' }, { transform: T(d * 0.04), offset: 0.58, easing: 'ease-in-out' }, { transform: 'none', offset: 0.72 }, { transform: 'none' }], { duration: 400 }); }); }
 // 알이 반대편 무리에 닿을 때 '딱' (플라스틱 주판알 부딪는 소리, 짧고 작게)
 function abClick(dt) { dt = dt || 0; if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t0 = C.currentTime + dt, j = 1 + (Math.random() - 0.5) * 0.08;

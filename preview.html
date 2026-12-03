@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>탑 당구장</title>
+<meta name="theme-color" content="#0d1116">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/app2-favicon-48.png">
+<link rel="apple-touch-icon" href="icons/app2-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* 메인메뉴: 아이콘(초록 천·금테·세 공)과 같은 세계 — 깊은 당구장 초록 바탕, 은은한 조명, 금빛 테두리 유리 카드.
+   큰 제목은 금색 그라데이션, 메뉴는 아이콘 타일 + 설명, 멀티플레이는 펼치면 사람별 색 버튼 → 경기 카드 */
+:root { --bg0: #04100b; --bg1: #0a2219; --felt: #0f3b2a; --glass: rgba(255,255,255,.055); --glass2: rgba(255,255,255,.09); --line: rgba(232,196,106,.22);
+  --fg: #f1f4ef; --mut: #9fb2a8; --gold: #e8c46a; --gold2: #b8862b; --ink: #1a1205; --good: #5ad08e; --bad: #ff7a6b;
+  --p0: #2f7ce0; --p1: #2e9a4f; --p2: #7d4fc4; --f: "IBM Plex Sans KR", system-ui, sans-serif; --disp: "Black Han Sans", "IBM Plex Sans KR", sans-serif; --num: "Barlow Condensed", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { color: var(--fg); font-family: var(--f); line-height: 1.5; background: var(--bg0);
+  background-image: radial-gradient(120% 70% at 50% -10%, #1d5a40 0%, rgba(13,46,33,.6) 38%, transparent 70%), radial-gradient(80% 50% at 50% 110%, #0d2a1e 0%, transparent 70%), linear-gradient(180deg, var(--bg1), var(--bg0));
+  background-attachment: fixed; padding: max(22px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(26px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+main { max-width: 480px; margin: 0 auto; display: grid; gap: 18px; }
+/* 머리: 아이콘 + 금빛 제목 */
+header { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 14px 0 4px; }
+.logo { width: 104px; height: 104px; border-radius: 26px; box-shadow: 0 0 0 1px rgba(232,196,106,.35), 0 14px 40px rgba(0,0,0,.55), 0 0 60px rgba(232,196,106,.18); animation: rise .7s ease-out both; }
+h1 { margin: 2px 0 0; font-family: var(--disp); font-weight: 400; font-size: 2.7rem; letter-spacing: .04em; line-height: 1.05;
+  background: linear-gradient(180deg, #fff3c4 0%, #e8c46a 45%, #a8761f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); animation: rise .7s .08s ease-out both; }
+.sub { margin: 0; color: var(--mut); font-size: .92rem; animation: rise .7s .14s ease-out both; }
+.guide { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); text-decoration: none; font-weight: 600; font-size: .88rem; padding: 7px 14px; border-radius: 999px; background: rgba(232,196,106,.08); border: 1px solid var(--line); animation: rise .7s .2s ease-out both; }
+.guide:hover { background: rgba(232,196,106,.14); }
+@keyframes rise { from { opacity: .001; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* 메뉴 카드 */
+.menu { display: grid; gap: 12px; }
+.item { position: relative; border-radius: 20px; background: linear-gradient(180deg, var(--glass2), var(--glass)); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); overflow: hidden; backdrop-filter: blur(6px); }
+.item::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,243,196,.5), transparent); }
+.item > a, .item > button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; width: 100%; padding: 16px 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.item > a:active, .item > button:active { background: rgba(255,255,255,.04); }
+.item > a:focus-visible, .item > button:focus-visible, .who a:focus-visible, .g:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.ico { width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #1f6b4a, #0b3324); box-shadow: inset 0 0 0 1px rgba(232,196,106,.35), 0 6px 14px rgba(0,0,0,.35); }
+.ico svg { width: 30px; height: 30px; }
+.no { display: none; }
+.t { display: block; font-weight: 700; font-size: 1.16rem; letter-spacing: -.01em; }
+.d { display: block; color: var(--mut); font-size: .84rem; margin-top: 1px; }
+.arr { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--gold); background: rgba(232,196,106,.1); font-size: 1.1rem; transition: transform .25s; }
+.item.open .arr { transform: rotate(90deg); }
+/* 사람 고르기 */
+.who { display: grid; gap: 10px; padding: 0 16px 18px; }
+.who[hidden] { display: none; }
+.who p { margin: 2px 2px 0; color: var(--mut); font-size: .85rem; }
+.who a { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.06rem; position: relative; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 18px rgba(0,0,0,.3); }
+.who a::before { content: ""; width: 26px; height: 26px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff, #d8dcd8 55%, #9aa29c); box-shadow: 0 2px 4px rgba(0,0,0,.35); }
+.who a small { margin-left: auto; font-weight: 500; opacity: .85; font-size: .8rem; }
+.who a.mine { box-shadow: inset 0 0 0 2px var(--gold), 0 8px 18px rgba(0,0,0,.3); }
+.p0 { background: linear-gradient(135deg, #3b8cf0, #1a4e9c); } .p1 { background: linear-gradient(135deg, #39b061, #17622f); } .p2 { background: linear-gradient(135deg, #9466db, #4c2b86); }
+.pin { display: grid; gap: 8px; padding-top: 2px; }
+.pin label { color: var(--mut); font-size: .86rem; }
+.pinrow { display: flex; gap: 8px; }
+.pin input { flex: 1; min-width: 0; background: rgba(0,0,0,.35); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: inherit; font-size: 1.35rem; letter-spacing: .45em; text-align: center; }
+.pin button, .chg { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 0 18px; cursor: pointer; background: linear-gradient(180deg, #f2d37f, #c8942f); color: var(--ink); }
+.err { color: var(--bad); margin: 0; font-size: .86rem; }
+/* 경기 목록 */
+.games { display: grid; gap: 10px; padding: 0 16px 18px; }
+.games[hidden], .pin[hidden], .err[hidden] { display: none; }
+.ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ghead h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.chg { padding: 6px 12px; font-size: .8rem; background: transparent; color: var(--mut); border: 1px solid var(--line); }
+.me { margin: 0; font-size: .86rem; color: var(--mut); }
+.me b { color: #fff; border-radius: 999px; padding: 2px 10px; }
+.glist { display: grid; gap: 9px; }
+.muted { color: var(--mut); font-size: .86rem; margin: 0; }
+.g { display: grid; gap: 4px; padding: 13px 15px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.07); color: var(--fg); text-decoration: none; transition: border-color .2s, transform .2s; }
+.g:hover { border-color: var(--line); transform: translateY(-1px); }
+.g .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.g .nm { font-weight: 700; font-size: 1.02rem; overflow-wrap: anywhere; }
+.g .md { font-size: .74rem; color: var(--ink); background: linear-gradient(180deg, #f2d37f, #c8942f); border-radius: 999px; padding: 1px 9px; font-weight: 700; white-space: nowrap; }
+.g .meta { font-size: .78rem; color: var(--mut); }
+.g .sc { font-size: .86rem; font-variant-numeric: tabular-nums; }
+.g .st { font-size: .84rem; font-weight: 700; color: var(--gold); }
+.g.done { opacity: .62; } .g.done .st { color: var(--mut); }
+.newg { display: block; text-align: center; padding: 13px; border-radius: 14px; border: 1px dashed rgba(232,196,106,.55); color: var(--gold); text-decoration: none; font-weight: 700; background: rgba(232,196,106,.05); }
+.noti { display: grid; gap: 8px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 12px; margin-top: 2px; }
+.noti button, .inst { font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 13px; cursor: pointer; background: linear-gradient(180deg, #2a5a86, #1b3c5c); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.15); }
+.noti button.on { background: linear-gradient(180deg, #23573b, #173d29); color: #9ff0c0; }
+.noti .sub2 { background: transparent; border: 1px solid rgba(255,255,255,.12); color: var(--mut); padding: 8px; font-size: .84rem; box-shadow: none; }
+.inst { background: linear-gradient(180deg, #f2d37f, #c8942f); color: var(--ink); display: block; margin: 0 auto 8px; padding: 12px 22px; }
+.inst[hidden], .noti [hidden] { display: none; }
+.soon { padding: 0 18px 18px; color: var(--mut); font-size: .88rem; }
+.soon[hidden] { display: none; }
+footer { color: var(--mut); font-size: .78rem; text-align: center; padding-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .logo, h1, .sub, .guide { animation: none; } .arr, .g { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img class="logo" src="icons/app2-192.png" width="104" height="104" alt="탑 당구장 아이콘">
+    <h1>탑 당구장</h1>
+    <p class="sub">이디렉 · 박도령 · 김피디의 카톡 같은 당구장</p>
+    <a class="guide" href="guide.html">처음이세요? 멀티플레이 안내 보기 →</a>
+  </header>
+  <nav class="menu" aria-label="메인 메뉴">
+    <div class="item"><a href="practice.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 32 32"><line x1="4" y1="28" x2="22" y2="10" stroke="#e8c46a" stroke-width="2.6" stroke-linecap="round"/><circle cx="25" cy="7" r="4.2" fill="#fff"/><circle cx="11" cy="9" r="3.2" fill="#ff9a2e"/><circle cx="25" cy="22" r="3.2" fill="#e3342f"/></svg></span><span class="no">1</span><span><span class="t">혼자 연습하기</span><span class="d">3쿠션 · 4구 자유 연습</span></span><span class="arr">›</span></a></div>
+    <div class="item" id="multi"><button type="button" aria-expanded="false" aria-controls="whoList"><span class="ico" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="9" cy="12" r="4" fill="#3b8cf0"/><circle cx="23" cy="12" r="4" fill="#9466db"/><circle cx="16" cy="9" r="4.6" fill="#39b061"/><path d="M3 26c0-4 3-7 6-7s4 1 5 2M29 26c0-4-3-7-6-7s-4 1-5 2M9 27c0-5 3-8 7-8s7 3 7 8" fill="none" stroke="#e8c46a" stroke-width="2" stroke-linecap="round"/></svg></span><span class="no">2</span><span><span class="t">멀티플레이</span><span class="d">내 이름 → 진행 중인 경기로 입장</span></span><span class="arr">›</span></button>
+      <div class="who" id="whoList" hidden>
+        <p id="whoQ">나는…</p>
+        <a class="p0" data-i="0" href="#">1이디렉 <small>파랑 다이</small></a>
+        <a class="p1" data-i="1" href="#">2박도령 <small>초록 다이</small></a>
+        <a class="p2" data-i="2" href="#">3김피디 <small>보라 다이</small></a>
+        <form class="pin" id="pinBox" hidden autocomplete="off"><label for="pinIn">3김피디 본인 확인 — 비밀번호 4자리</label>
+          <div class="pinrow"><input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-describedby="pinErr"><button type="submit">확인</button></div>
+          <p class="err" id="pinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
+      </div>
+      <section class="games" id="games" hidden aria-labelledby="gTitle">
+        <div class="ghead"><h2 id="gTitle">진행 중인 경기</h2><button type="button" class="chg" id="chgWho">사람 바꾸기</button></div>
+        <p class="me" id="meLine"></p>
+        <div id="gList" class="glist"><p class="muted">경기 목록을 불러오는 중…</p></div>
+        <a class="newg" id="newGame" href="#">+ 새 경기 만들기</a>
+        <div class="noti" id="notiBox">
+          <button type="button" id="notiBtn">🔔 이 폰에 '내 차례' 알림 받기</button>
+          <button type="button" class="sub2" id="notiTest" hidden>시험 알림 보내기</button>
+          <p class="muted" id="notiMsg">게임을 꺼 놓아도 내 차례가 되면 폰 알림으로 알려 줍니다. (내 차례일 때만)</p>
+        </div>
+      </section></div>
+    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="5" fill="none" stroke="#e8c46a" stroke-width="2.4"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M6.8 25.2l2.8-2.8M22.4 9.6l2.8-2.8" stroke="#e8c46a" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">준비 중</span></span><span class="arr">›</span></button>
+      <div class="soon" id="optBox" hidden>옵션에 넣을 항목은 정해지면 추가합니다.</div></div>
+  </nav>
+  <footer><button type="button" class="inst" id="instBtn" hidden>📲 바탕화면에 아이콘 만들기</button><span id="instHint">바탕화면에 아이콘을 만들려면: 크롬 ⋮ → 홈 화면에 추가</span></footer>
+</main>
+<script>
+// 멀티플레이 서버(구글 Apps Script 웹앱) 주소
+const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';
+const NAMES = ['1이디렉', '2박도령', '3김피디'], PIN_HASH = { 2: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };
+const $ = id => document.getElementById(id);
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+let who = null, key = '';
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const day = t => { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+const enterUrl = extra => MULTI_URL + '?who=' + who + (who === 2 ? '&k=' + key : '') + extra;
+// 사람 고르기 → (3김피디는 비밀번호) → 경기 목록
+document.querySelectorAll('.who a').forEach(a => { const i = +a.dataset.i; if (String(i) === store.get('shotchat_main_who')) a.classList.add('mine');
+  a.addEventListener('click', e => { e.preventDefault(); if (PIN_HASH[i]) { $('pinBox').hidden = false; $('pinErr').hidden = true; $('pinIn').value = ''; $('pinIn').focus(); return; } choose(i, ''); }); });
+$('pinBox').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('pinIn').value.trim());
+  if (h === PIN_HASH[2]) choose(2, h); else { $('pinErr').hidden = false; $('pinIn').value = ''; $('pinIn').focus(); } });
+function choose(i, k) { who = i; key = k; store.set('shotchat_main_who', String(i)); if (k) store.set('shotchat_main_k', k);
+  document.querySelectorAll('.who a').forEach(a => a.classList.toggle('mine', +a.dataset.i === i));
+  $('whoList').hidden = true; $('games').hidden = false; $('meLine').innerHTML = `나: <b class="p${i}">${NAMES[i]}</b>`; $('newGame').href = enterUrl('&new=1'); loadGames(); notiRender(); }
+$('chgWho').onclick = () => { $('games').hidden = true; $('whoList').hidden = false; $('pinBox').hidden = true; };
+async function loadGames() { const box = $('gList'); box.innerHTML = '<p class="muted">경기 목록을 불러오는 중…</p>';
+  try { const r = await getList(), ms = r.matches || [];
+    if (!ms.length) { box.innerHTML = '<p class="muted">아직 만든 경기가 없습니다. 아래 "새 경기 만들기"로 시작하세요.</p>'; return; }
+    box.innerHTML = ms.map(m => { const done = m.winner != null, mode = m.mode === 'four' ? '4구' : '3쿠션';
+      const sc = m.players.map((p, i) => `${i + 1}${esc(p.name)} ${m.scores[i]}/${p.target}`).join(' · ');
+      const stt = done ? `🏆 ${m.winner + 1}${esc(m.players[m.winner].name)} 승리 · 경기 끝` : `진행 중 · ${m.turn + 1}${esc(m.players[m.turn].name)} 차례${m.turn === who ? ' (내 차례!)' : ''}`;
+      return `<a class="g${done ? ' done' : ''}" href="${enterUrl('&m=' + encodeURIComponent(m.id))}"><span class="top"><span class="nm">${esc(m.name || mode + ' 경기')}</span><span class="md">${mode}</span></span>
+        <span class="meta">개시 ${day(m.created)} · 샷 ${m.shots}개 · 마지막 활동 ${ago(m.lastT)}</span><span class="sc">${sc}</span><span class="st">${stt}</span></a>`; }).join('');
+  } catch (e) { box.innerHTML = `<p class="err">경기 목록을 불러오지 못했습니다.</p><p class="muted">인터넷이 연결돼 있는데도 계속 이러면, 서버(Apps Script)가 아직 예전 버전입니다 — 편집기에서 새 코드를 붙여 넣고 <b>배포 → 배포 관리 → ✏️ → 새 버전 → 배포</b>를 해 주세요.</p><button type="button" class="chg" id="retryList">다시 불러오기</button>`; $('retryList').onclick = loadGames; } }
+// 경기 목록 받기: <script> 태그 방식(JSONP) — 구글 서버가 다른 주소로 넘겨도 막히지 않음. 12초 안에 답이 없으면 실패
+function jsonp(params) { return new Promise((ok, no) => { const cb = '__j' + Date.now() + Math.floor(Math.random() * 1e4), sc = document.createElement('script'); let done = false;
+  const end = e => { if (done) return; done = true; clearTimeout(t); delete window[cb]; sc.remove(); e ? no(e) : 0; };
+  window[cb] = r => { end(); ok(r); }; sc.onerror = () => end(new Error('load')); const t = setTimeout(() => end(new Error('timeout')), 12000);
+  sc.src = MULTI_URL + '?' + new URLSearchParams(Object.assign({}, params, { cb, t: Date.now() })); document.head.appendChild(sc); }); }
+// ---- '내 차례' 폰 알림 (웹 푸시): 이 폰의 알림 주소를 서버에 '이 사람 것'으로 등록 ----
+const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const swReady = canPush ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready) : null;
+const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function saveMe(o) { const c = await caches.open('shotchat-me'); if (o) await c.put('me', new Response(JSON.stringify(o))); else await c.delete('me'); }
+async function readMe() { try { const r = await (await caches.open('shotchat-me')).match('me'); return r ? await r.json() : null; } catch (e) { return null; } }
+async function notiRender() { const btn = $('notiBtn'), msg = $('notiMsg');
+  if (!canPush) { btn.hidden = true; msg.textContent = '이 브라우저는 폰 알림을 지원하지 않습니다. 크롬으로 열어 주세요.'; return; }
+  if (Notification.permission === 'denied') { btn.hidden = true; $('notiTest').hidden = true; msg.innerHTML = '알림이 차단되어 있습니다. 크롬 주소창 왼쪽 아이콘 → <b>권한 → 알림 허용</b> 후 이 페이지를 새로 고쳐 주세요.'; return; }
+  const reg = await swReady, sub = await reg.pushManager.getSubscription(), m = await readMe(), on = !!sub && m && m.who === who;
+  btn.hidden = false; btn.classList.toggle('on', on); btn.textContent = on ? `🔔 알림 켜짐 (${NAMES[who]}) — 끄기` : `🔔 이 폰에 '내 차례' 알림 받기`; $('notiTest').hidden = !on;
+  msg.textContent = on ? '내 차례가 되면 이 폰으로 알림이 옵니다. 게임을 꺼 놓아도 됩니다.' : sub && m ? `지금 이 폰은 ${NAMES[m.who]} 알림을 받는 중입니다. 누르면 ${NAMES[who]}(으)로 바꿉니다.` : '게임을 꺼 놓아도 내 차례가 되면 폰 알림으로 알려 줍니다. (내 차례일 때만)'; }
+$('notiBtn').onclick = async () => { const btn = $('notiBtn'), msg = $('notiMsg'); btn.disabled = true;
+  try { const reg = await swReady, old = await reg.pushManager.getSubscription(), m = await readMe();
+    if (old && m && m.who === who) { await jsonp({ op: 'unsub', endpoint: old.endpoint }).catch(() => {}); await old.unsubscribe(); await saveMe(null); return; }   // 끄기
+    if (await Notification.requestPermission() !== 'granted') return;
+    if (old) { await jsonp({ op: 'unsub', endpoint: old.endpoint }).catch(() => {}); await old.unsubscribe(); }
+    const v = await jsonp({ op: 'vapid' }); if (!v || !v.key) throw new Error('vapid');
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(v.key) });
+    const r = await jsonp({ op: 'sub', who, k: key, sub: JSON.stringify({ endpoint: sub.endpoint }) }); if (!r || !r.ok) throw new Error('sub');
+    await saveMe({ who, k: key });
+  } catch (e) { msg.textContent = '알림을 켜지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (서버가 예전 버전이면 새 버전 배포가 필요합니다)'; btn.disabled = false; return; }
+  btn.disabled = false; notiRender(); };
+$('notiTest').onclick = async () => { $('notiTest').disabled = true; try { const r = await jsonp({ op: 'testpush', who, k: key }); $('notiMsg').textContent = r && r.sent ? '시험 알림을 보냈습니다. 몇 초 안에 폰 알림이 오면 성공입니다.' : '시험 알림을 보내지 못했습니다. 알림을 껐다 다시 켜 보세요.'; } catch (e) { $('notiMsg').textContent = '서버에 연결하지 못했습니다.'; } $('notiTest').disabled = false; };
+// ---- 바탕화면 아이콘 만들기 ----
+let instEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; $('instBtn').hidden = false; $('instHint').hidden = true; });
+$('instBtn').onclick = async () => { if (!instEv) return; instEv.prompt(); await instEv.userChoice; instEv = null; $('instBtn').hidden = true; };
+addEventListener('appinstalled', () => { $('instBtn').hidden = true; $('instHint').textContent = '바탕화면 아이콘이 만들어졌습니다.'; $('instHint').hidden = false; });
+function getList() { return new Promise((ok, no) => { const cb = '__list' + Date.now(), sc = document.createElement('script'); let done = false;
+  const end = e => { if (done) return; done = true; clearTimeout(t); delete window[cb]; sc.remove(); e ? no(e) : 0; };
+  window[cb] = r => { end(); r && r.ver ? ok(r) : no(new Error('old-server')); };
+  sc.onerror = () => end(new Error('load')); const t = setTimeout(() => end(new Error('timeout')), 12000);
+  sc.src = MULTI_URL + '?op=list&cb=' + cb + '&t=' + Date.now(); document.head.appendChild(sc); }); }
+const toggle = id => { const it = document.getElementById(id), b = it.querySelector('button'), open = !it.classList.contains('open');
+  it.classList.toggle('open', open); b.setAttribute('aria-expanded', open); $(b.getAttribute('aria-controls')).hidden = !open;
+  if (id === 'multi') { $('games').hidden = true; if (open && who != null) { $('whoList').hidden = true; $('games').hidden = false; loadGames(); notiRender(); } } };
+document.querySelector('#multi > button').onclick = () => toggle('multi');
+document.querySelector('#opt > button').onclick = () => toggle('opt');
+</script>
+</body>
+</html>

@@ -44,7 +44,8 @@ function doGet(e) {
 
 // 처음 한 번 실행: 권한 허용 + 기록 시트 만들기 + 게임 파일 확인 (편집기에서 'setup' 선택 후 ▶ 실행)
 function setup() {
-  var ss = ss_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext(); vapid_(); try { UrlFetchApp.fetch('https://fcm.googleapis.com', { muteHttpExceptions: true }); } catch (e) {}   // 알림 열쇠 준비 + 외부 연결 권한 허용
+  var ss = ss_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext(); try { vapid_(); Logger.log('알림 열쇠 준비됨'); } catch (e) { Logger.log('알림 열쇠를 만들지 못함 (알림 기능만 영향, 게임은 정상): ' + e); }
+  try { UrlFetchApp.fetch('https://fcm.googleapis.com', { muteHttpExceptions: true }); } catch (e) {}   // 외부 연결 권한 허용용
   Logger.log('기록 시트 준비됨: ' + ss.getUrl());
   Logger.log(has ? '게임 파일 확인됨: ' + GAME_FILE : '게임 파일이 아직 없습니다: ' + GAME_FILE + ' 을 내 드라이브에 올려 주세요');
 }
@@ -188,23 +189,25 @@ function sendPush_(endpoint) {
 
 // ---- P-256 ECDSA (ES256) — BigInt로 직접 계산 ----
 var EC_ = (function () {
+  // 주의: Apps Script 편집기는 숫자 뒤에 n을 붙인 BigInt 글자 표기를 못 읽음 → BigInt(숫자)로 만들어 씀
+  var B0_ = BigInt(0), B1_ = BigInt(1), B2_ = BigInt(2), B3_ = BigInt(3), B4_ = BigInt(4), B8_ = BigInt(8);
   var P = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
       N = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
       GX = BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
       GY = BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
-  function md(a, m) { a %= m; return a < 0n ? a + m : a; }
-  function inv(a, m) { var t = 0n, nt = 1n, r = m, nr = md(a, m); while (nr !== 0n) { var q = r / nr, x = t - q * nt; t = nt; nt = x; x = r - q * nr; r = nr; nr = x; } return md(t, m); }
+  function md(a, m) { a %= m; return a < B0_ ? a + m : a; }
+  function inv(a, m) { var t = B0_, nt = B1_, r = m, nr = md(a, m); while (nr !== B0_) { var q = r / nr, x = t - q * nt; t = nt; nt = x; x = r - q * nr; r = nr; nr = x; } return md(t, m); }
   // 야코비안 좌표 (X, Y, Z), 무한원점은 Z = 0
-  function dbl(p1) { if (p1[2] === 0n || p1[1] === 0n) return [0n, 1n, 0n];
-    var X = p1[0], Y = p1[1], Z = p1[2], YY = md(Y * Y, P), S = md(4n * X * YY, P), ZZ = md(Z * Z, P), M = md(3n * (X - ZZ) * (X + ZZ), P);
-    var X3 = md(M * M - 2n * S, P), Y3 = md(M * (S - X3) - 8n * YY * YY, P), Z3 = md(2n * Y * Z, P); return [X3, Y3, Z3]; }
-  function add(p1, p2) { if (p1[2] === 0n) return p2; if (p2[2] === 0n) return p1;
+  function dbl(p1) { if (p1[2] === B0_ || p1[1] === B0_) return [B0_, B1_, B0_];
+    var X = p1[0], Y = p1[1], Z = p1[2], YY = md(Y * Y, P), S = md(B4_ * X * YY, P), ZZ = md(Z * Z, P), M = md(B3_ * (X - ZZ) * (X + ZZ), P);
+    var X3 = md(M * M - B2_ * S, P), Y3 = md(M * (S - X3) - B8_ * YY * YY, P), Z3 = md(B2_ * Y * Z, P); return [X3, Y3, Z3]; }
+  function add(p1, p2) { if (p1[2] === B0_) return p2; if (p2[2] === B0_) return p1;
     var Z1Z1 = md(p1[2] * p1[2], P), Z2Z2 = md(p2[2] * p2[2], P), U1 = md(p1[0] * Z2Z2, P), U2 = md(p2[0] * Z1Z1, P),
         S1 = md(p1[1] * p2[2] * Z2Z2, P), S2 = md(p2[1] * p1[2] * Z1Z1, P);
-    if (U1 === U2) return S1 === S2 ? dbl(p1) : [0n, 1n, 0n];
+    if (U1 === U2) return S1 === S2 ? dbl(p1) : [B0_, B1_, B0_];
     var H = md(U2 - U1, P), R = md(S2 - S1, P), HH = md(H * H, P), HHH = md(H * HH, P), V = md(U1 * HH, P);
-    var X3 = md(R * R - HHH - 2n * V, P), Y3 = md(R * (V - X3) - S1 * HHH, P), Z3 = md(p1[2] * p2[2] * H, P); return [X3, Y3, Z3]; }
-  function mul(k, pt) { var r = [0n, 1n, 0n], q = [pt[0], pt[1], 1n]; while (k > 0n) { if (k & 1n) r = add(r, q); q = dbl(q); k >>= 1n; } return r; }
+    var X3 = md(R * R - HHH - B2_ * V, P), Y3 = md(R * (V - X3) - S1 * HHH, P), Z3 = md(p1[2] * p2[2] * H, P); return [X3, Y3, Z3]; }
+  function mul(k, pt) { var r = [B0_, B1_, B0_], q = [pt[0], pt[1], B1_]; while (k > B0_) { if (k & B1_) r = add(r, q); q = dbl(q); k >>= B1_; } return r; }
   function aff(p1) { var zi = inv(p1[2], P), zi2 = md(zi * zi, P); return [md(p1[0] * zi2, P), md(p1[1] * zi2 * zi, P)]; }
   function b2i(b) { var h = ''; for (var i = 0; i < b.length; i++) h += ('0' + (b[i] & 255).toString(16)).slice(-2); return BigInt('0x' + (h || '0')); }
   function i2b(x) { var h = x.toString(16); while (h.length < 64) h = '0' + h; var b = []; for (var i = 0; i < 64; i += 2) { var v = parseInt(h.substr(i, 2), 16); b.push(v > 127 ? v - 256 : v); } return b; }
@@ -214,11 +217,11 @@ var EC_ = (function () {
   function nonce(d, h1) { var x = i2b(d), h = i2b(md(b2i(h1), N)), V = [], K = [], i;
     for (i = 0; i < 32; i++) { V.push(1); K.push(0); }
     K = hmac(K, V.concat([0], x, h)); V = hmac(K, V); K = hmac(K, V.concat([1], x, h)); V = hmac(K, V);
-    while (true) { V = hmac(K, V); var k = b2i(V); if (k > 0n && k < N) return k; K = hmac(K, V.concat([0])); V = hmac(K, V); } }
+    while (true) { V = hmac(K, V); var k = b2i(V); if (k > B0_ && k < N) return k; K = hmac(K, V.concat([0])); V = hmac(K, V); } }
   function sign(msgBytes, d) { var h1 = sha(msgBytes), z = md(b2i(h1), N), k = nonce(d, h1), R = aff(mul(k, [GX, GY])), r = md(R[0], N);
     var s2 = md(inv(k, N) * (z + r * d), N); return i2b(r).concat(i2b(s2)); }
   function pubOf(d) { var Q = aff(mul(d, [GX, GY])); return [4].concat(i2b(Q[0]), i2b(Q[1])); }
-  function newKey() { var seed = [], i; for (i = 0; i < 4; i++) seed = seed.concat(sha(Utilities.newBlob(Utilities.getUuid() + Date.now() + i).getBytes())); return md(b2i(sha(seed)), N - 1n) + 1n; }
+  function newKey() { var seed = [], i; for (i = 0; i < 4; i++) seed = seed.concat(sha(Utilities.newBlob(Utilities.getUuid() + Date.now() + i).getBytes())); return md(b2i(sha(seed)), N - B1_) + B1_; }
   return { sign: sign, pubOf: pubOf, newKey: newKey, i2b: i2b, b2i: b2i };
 })();
 function b64u_(bytes) { return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, ''); }

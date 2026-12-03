@@ -58,6 +58,7 @@ function doGet(e) {
   if (p.op === &#x27;mine&#x27;) r = { ok: true, matches: listMatches_().filter(function (m) { return m.winner == null &amp;&amp; String(m.turn) === p.who; }) };
   if (p.op === &#x27;sub&#x27;) r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: &#x27;who&#x27; };
   if (p.op === &#x27;unsub&#x27;) r = unsubscribe_(p.endpoint);
+  if (p.op === &#x27;delete&#x27;) r = okWho ? deleteMatch_(p.m, +p.who) : { ok: false, reason: &#x27;who&#x27; };
   if (p.op === &#x27;testpush&#x27;) r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: &#x27;who&#x27; };
   if (r) {
     var body = JSON.stringify(r);
@@ -107,7 +108,7 @@ function listSheet_() { return ss_().getSheetByName(&#x27;matches&#x27;); }
 function listMatches_() {
   var sh = listSheet_(), n = sh.getLastRow() - 1; if (n &lt;= 0) return [];
   var rows = sh.getRange(2, 1, n, 2).getValues(), out = [];
-  for (var i = 0; i &lt; rows.length; i++) { if (rows[i][0]) { var m = JSON.parse(rows[i][1]); delete m.last; out.push(m); } }
+  for (var i = 0; i &lt; rows.length; i++) { if (rows[i][0]) { var m = JSON.parse(rows[i][1]); if (m.hidden) continue; delete m.last; out.push(m); } }   // 삭제(숨김)한 경기는 목록에서 뺌
   out.sort(function (a, b) { return (b.lastT || 0) - (a.lastT || 0); });
   return out;
 }
@@ -118,6 +119,13 @@ function findMatch_(mid) {
   var ids = sh.getRange(2, 1, n, 1).getValues();
   for (var i = 0; i &lt; ids.length; i++) if (ids[i][0] === mid) { c.put(&#x27;R_&#x27; + mid, String(i + 2), 21600); return { row: i + 2, m: JSON.parse(sh.getRange(i + 2, 2).getValue()) }; }
   return null;
+}
+// 경기 삭제: 목록에서만 숨김 (시트의 기록 탭은 그대로 남김 — 실수로 지워도 matches 탭에서 &quot;hidden&quot;:true 를 지우면 되살아남)
+function deleteMatch_(mid, who) {
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var f = findMatch_(mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; };
+    f.m.hidden = true; f.m.deletedBy = who; f.m.deletedAt = Date.now(); saveMatch_(f); cache_().put(&#x27;DEL_&#x27; + mid, &#x27;1&#x27;, 21600); return { ok: true }; }
+  finally { lock.releaseLock(); }
 }
 function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); cache_().put(&#x27;L_&#x27; + f.m.id, String(f.m.last), 21600); }
 
@@ -141,7 +149,8 @@ function presence_(c, mid, me) {
 function sync_(req) {
   var mid = req.mid; if (!mid) return { ok: false, reason: &#x27;no-match&#x27; };
   var c = cache_(), pres = presence_(c, mid, req.pres), last = c.get(&#x27;L_&#x27; + mid);
-  if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; last = f.m.last; c.put(&#x27;L_&#x27; + mid, String(last), 21600); }
+  if (c.get(&#x27;DEL_&#x27; + mid)) return { mid: mid, last: 0, events: [], pres: pres, deleted: true };
+  if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { mid: mid, last: 0, events: [], pres: pres, deleted: true }; last = f.m.last; c.put(&#x27;L_&#x27; + mid, String(last), 21600); }
   last = +last; var from = +req.since || 0;
   if (from &gt;= last) return { mid: mid, last: last, events: [], pres: pres };   // 새 줄 없음: 시트를 읽지 않음
   var rows = ss_().getSheetByName(&#x27;m_&#x27; + mid).getRange(from + 2, 1, last - from, 4).getValues(), out = [];
@@ -163,7 +172,7 @@ function post_(req) {
       var m = { id: d.id, name: d.name || &#x27;&#x27;, mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
     } else {
-      f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; };
+      f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { ok: false, reason: &#x27;deleted&#x27; };
       if (type === &#x27;shot&#x27;) {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: &#x27;stale&#x27; };
         var by = d.by, pts = (d.sum &amp;&amp; d.sum.pts) || 0, mm = f.m, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, two = (mm.rules || 1) &gt;= 2;

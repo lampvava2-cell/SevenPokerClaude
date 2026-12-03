@@ -54,7 +54,8 @@ const NET = { events: [], outbox: [], mid: null, last: 0, busy: false, online: t
   async sync() { if (this.busy || !this.mid) return; this.busy = true; const mid = this.mid;
     try { const r = await BACKEND.call({ op: 'sync', mid, since: this.last, pres: me >= 0 ? { who: me, s: myStatus() } : null }); if (mid !== this.mid) return;
       if (r.pres) setPres(r.pres);
-      if (r.ok === false) { this.online = true; netBadge(); return; } const before = this.events.length;
+      if (r.ok === false) { this.online = true; netBadge(); return; }
+      if (r.deleted) { this.online = true; matchDeleted(); return; } const before = this.events.length;
       for (const e of r.events) if (e.seq > this.last) this.events.push(e);
       if (r.events.length) this.last = Math.max(this.last, ...r.events.map(e => e.seq));
       const ids = new Set(this.events.map(e => e.d.id)); this.outbox = this.outbox.filter(o => !ids.has(o.d.id));
@@ -67,6 +68,10 @@ const NET = { events: [], outbox: [], mid: null, last: 0, busy: false, online: t
         await this.sync(); return r; } catch (e) { this.online = false; netBadge(); await new Promise(z => setTimeout(z, 1500 * (tries + 1))); } }
     return { ok: false, reason: 'network' }; },
   changed() { const old = MT; MT = fold(this.events.concat(this.outbox.map(o => ({ seq: 1e12, type: o.type, d: o.d })))); netBadge(); if (this.onChange) this.onChange(old, MT); } };
+// 누군가 메인 페이지에서 이 경기를 삭제함 → 안내하고 메인으로
+let delShown = false;
+function matchDeleted() { if (delShown) return; delShown = true; clearTimeout(pollT); NET.mid = null;
+  $('leaveQ').textContent = '이 경기는 삭제되었습니다. 메인메뉴로 나갑니다.'; $('leaveNo').hidden = true; $('leaveBox').hidden = false; }
 function netBadge() { const b = $('netBadge'); if (!b) return; const n = NET.outbox.length;
   b.textContent = BACKEND.kind === 'local' ? '이 기기만' : !NET.online ? '끊김·재시도' : n ? `보내는 중 ${n}` : '● 연결됨'; b.className = 'chip ' + (BACKEND.kind === 'local' ? '' : NET.online ? 'ok' : 'bad'); }
 // 한 샷으로 실제 더해지는 점수 (2회차 득점은 절반, 파울 감점은 그대로)
@@ -287,7 +292,7 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   const by = MT.turn, id = uid('s'), k = MT.shots.length, before = res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) }));
   resCache.set(id, Object.assign(res, { before }));
   const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll };
-  NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, before, shot, sum, after: layoutOf(balls) }).then(r => { if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
+  NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, before, shot, sum, after: layoutOf(balls) }).then(r => { if (r && r.reason === 'deleted') matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
   turnChip(); renderTalk(); saveOpts();
   if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 공이 멈춘 자리에서 2회차 (샷 구성은 처음부터 다시)
     setTimeout(() => { if (view === 'play' && !play) resetShotSetup(); }, 1200);

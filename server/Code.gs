@@ -20,6 +20,7 @@ function doGet(e) {
   if (p.op === 'mine') r = { ok: true, matches: listMatches_().filter(function (m) { return m.winner == null && String(m.turn) === p.who; }) };
   if (p.op === 'sub') r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: 'who' };
   if (p.op === 'unsub') r = unsubscribe_(p.endpoint);
+  if (p.op === 'delete') r = okWho ? deleteMatch_(p.m, +p.who) : { ok: false, reason: 'who' };
   if (p.op === 'testpush') r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: 'who' };
   if (r) {
     var body = JSON.stringify(r);
@@ -69,7 +70,7 @@ function listSheet_() { return ss_().getSheetByName('matches'); }
 function listMatches_() {
   var sh = listSheet_(), n = sh.getLastRow() - 1; if (n <= 0) return [];
   var rows = sh.getRange(2, 1, n, 2).getValues(), out = [];
-  for (var i = 0; i < rows.length; i++) { if (rows[i][0]) { var m = JSON.parse(rows[i][1]); delete m.last; out.push(m); } }
+  for (var i = 0; i < rows.length; i++) { if (rows[i][0]) { var m = JSON.parse(rows[i][1]); if (m.hidden) continue; delete m.last; out.push(m); } }   // 삭제(숨김)한 경기는 목록에서 뺌
   out.sort(function (a, b) { return (b.lastT || 0) - (a.lastT || 0); });
   return out;
 }
@@ -80,6 +81,13 @@ function findMatch_(mid) {
   var ids = sh.getRange(2, 1, n, 1).getValues();
   for (var i = 0; i < ids.length; i++) if (ids[i][0] === mid) { c.put('R_' + mid, String(i + 2), 21600); return { row: i + 2, m: JSON.parse(sh.getRange(i + 2, 2).getValue()) }; }
   return null;
+}
+// 경기 삭제: 목록에서만 숨김 (시트의 기록 탭은 그대로 남김 — 실수로 지워도 matches 탭에서 "hidden":true 를 지우면 되살아남)
+function deleteMatch_(mid, who) {
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var f = findMatch_(mid); if (!f) return { ok: false, reason: 'no-match' };
+    f.m.hidden = true; f.m.deletedBy = who; f.m.deletedAt = Date.now(); saveMatch_(f); cache_().put('DEL_' + mid, '1', 21600); return { ok: true }; }
+  finally { lock.releaseLock(); }
 }
 function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); cache_().put('L_' + f.m.id, String(f.m.last), 21600); }
 
@@ -103,7 +111,8 @@ function presence_(c, mid, me) {
 function sync_(req) {
   var mid = req.mid; if (!mid) return { ok: false, reason: 'no-match' };
   var c = cache_(), pres = presence_(c, mid, req.pres), last = c.get('L_' + mid);
-  if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: 'no-match' }; last = f.m.last; c.put('L_' + mid, String(last), 21600); }
+  if (c.get('DEL_' + mid)) return { mid: mid, last: 0, events: [], pres: pres, deleted: true };
+  if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: 'no-match' }; if (f.m.hidden) return { mid: mid, last: 0, events: [], pres: pres, deleted: true }; last = f.m.last; c.put('L_' + mid, String(last), 21600); }
   last = +last; var from = +req.since || 0;
   if (from >= last) return { mid: mid, last: last, events: [], pres: pres };   // 새 줄 없음: 시트를 읽지 않음
   var rows = ss_().getSheetByName('m_' + mid).getRange(from + 2, 1, last - from, 4).getValues(), out = [];
@@ -125,7 +134,7 @@ function post_(req) {
       var m = { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
     } else {
-      f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' };
+      f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' }; if (f.m.hidden) return { ok: false, reason: 'deleted' };
       if (type === 'shot') {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
         var by = d.by, pts = (d.sum && d.sum.pts) || 0, mm = f.m, ok = d.sum && d.sum.kind === 'ok', two = (mm.rules || 1) >= 2;

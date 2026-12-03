@@ -460,7 +460,12 @@ function chalkAsk() { if (view !== 'play' || !MT || play || MT.winner != null ||
 $('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
 $('chalkYes').onclick = () => { $('chalkAsk').hidden = true; if (view !== 'play' || !MT || MT.turn !== me || play) return;
   NET.post('chalk', { id: uid('k'), mid: MT.id, by: me, t: nowT(), k: MT.shots.length }).then(r => { if (r && r.ok === false && r.reason !== 'network') alertBox('초크바르기가 서버에 반영되지 않았어요 (' + r.reason + ')'); });
-  $('chalkFx').hidden = false; $('chalkFxOk').focus(); fxTune('chalk'); };
+  chalkArt(); $('chalkFx').hidden = false; $('chalkFxOk').focus(); fxTune('chalk'); };
+// 이벤트 그림: 김피디가 GitHub bg 폴더에 올린 chalk-event.jpg (덮어쓰면 교체, 10분 단위로 새로 받음). 없거나 못 받으면 기본 그림(SVG)
+const CHALK_IMG = () => 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/chalk-event.jpg?v=' + Math.floor(Date.now() / 600000);
+let chalkImgOk = false;
+function chalkArt() { $('chalkImg').hidden = !chalkImgOk; $('chalkSvg').style.display = chalkImgOk ? 'none' : ''; }
+{ const im = $('chalkImg'); im.onload = () => { chalkImgOk = true; chalkArt(); }; im.onerror = () => { chalkImgOk = false; chalkArt(); }; im.src = CHALK_IMG(); }
 $('chalkFxOk').onclick = () => { $('chalkFx').hidden = true; fxStop(); chalkUI(); turnChip(); syncChalkRail(me); draw(); };
 $('cupFxOk').onclick = () => { $('cupFx').hidden = true; fxStop(); };
 function cupShow(n) { $('cupFxTxt').textContent = `초크바르기 득점 성공! 다방커피 이용권 보유 ${n}장`; $('cupFx').hidden = false; $('cupFxOk').focus(); fxTune('cup'); }

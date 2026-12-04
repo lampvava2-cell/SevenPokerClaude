@@ -4,5 +4,5 @@
 cd "$(dirname "$0")"
 SRC=../engine/index.html; [ -f ../engine/index_dev.html ] && SRC=../engine/index_dev.html
 sed -e 's#<title>[^<]*</title>#<title>혼자연습하기-개발자모드</title><script>window.DEV_MODE=1</script>#' \
-    -e 's#</body>#<div id="devTag" aria-hidden="true">🛠 개발자모드</div><style>\#devTag{position:fixed;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:200;pointer-events:none;font:700 11px/1 system-ui,sans-serif;color:\#2a1a02;background:\#f2c14e;border-radius:999px;padding:4px 9px;box-shadow:0 2px 8px rgba(0,0,0,.4);opacity:.9}</style></body>#' \
+    -e 's#</body>#<script>(function(){var t=document.createElement("span");t.id="devTag";t.className="chip";t.setAttribute("aria-label","개발자모드");t.textContent="🛠 개발자모드";document.getElementById("topbar").appendChild(t);if(window.resize)resize();})();</script><style>\#devTag{color:\#2a1a02;background:\#f2c14e;border-color:\#f2c14e;font-weight:700;pointer-events:none}</style></body>#' \
     "$SRC" > "$1"

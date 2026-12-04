@@ -107,6 +107,7 @@ body.locked #shotRow button { opacity: .3; }
 #chanceBadge span { font-size: 11px; font-weight: 700; opacity: .95; }
 #chanceBadge.one { background: rgba(22, 110, 64, .88); border: 2px solid #4cc38a; color: #eafff3; }
 #chanceBadge.two { background: rgba(170, 30, 20, .92); border: 2px solid #ffd166; color: #fff; animation: chance2 1.2s ease-in-out infinite; }
+#chanceBadge.out { opacity: 0; transition: opacity .3s; }
 #chanceBadge.pop { animation: chancePop .7s cubic-bezier(.2, 1.6, .4, 1), chance2 1.2s .7s ease-in-out infinite; }
 @keyframes chance2 { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, .0), 0 4px 14px rgba(0, 0, 0, .45); } 50% { box-shadow: 0 0 0 6px rgba(255, 209, 102, .45), 0 4px 14px rgba(0, 0, 0, .45); } }
 @keyframes chancePop { 0% { transform: translateX(-50%) scale(2.4); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }

@@ -430,8 +430,13 @@ $('app').appendChild($('rvPanel'));
 // 1회차 / 2회차 큰 표시: 치는 화면 당구대 위쪽 가운데에 늘 떠 있음 (2회차는 빨갛게 깜빡여 눈에 띄게)
 { const cb = document.createElement('div'); cb.id = 'chanceBadge'; cb.hidden = true; cb.setAttribute('aria-live', 'polite'); $('view').appendChild(cb); window.addEventListener('resize', () => setTimeout(() => chanceBadge(), 60)); }
 let cbHold = false;   // '2회차 기회' 안내창이 떠 있는 동안 숨김
+// 1회차/2회차 안내는 약 1초만 보여주고 사라짐(공 치는 화면을 가리지 않게). 같은 턴·같은 회차엔 다시 안 띄움(pop 호출=다시 띄움)
+let cbKey = null, cbT = null;
 function chanceBadge(pop) { const cb = $('chanceBadge'); if (!cb) return; const on = !cbHold && view === 'play' && MT && MT.rules >= 2 && MT.winner == null && MT.turn === me;
-  cb.hidden = !on; if (!on) return; const two = (MT.chance || 1) === 2;
+  if (!on) { cb.hidden = true; clearTimeout(cbT); cbKey = null; return; } const key = `${MT.id}:${MT.tno || 0}:${MT.shots.length}:${MT.chance || 1}`;
+  if (key === cbKey && !pop) return; cbKey = key; clearTimeout(cbT); cb.hidden = false; pop = true;
+  cbT = setTimeout(() => { cb.classList.add('out'); cbT = setTimeout(() => { cb.hidden = true; cb.classList.remove('out'); }, 300); }, 1000);
+  const two = (MT.chance || 1) === 2;
   cb.className = two ? 'two' : 'one'; cb.innerHTML = two ? `<b>2회차</b><span>마지막 기회 · 1회차와 같은 배치${MT.boost === me ? ' · 초크 ×1.5' : ' · 득점 ½'}</span>` : `<b>1회차</b><span>실패해도 같은 배치로 한 번 더</span>`;
   const a = new DOMPoint(0, 0).matrixTransform(M), b = new DOMPoint(L, W).matrixTransform(M), tx = Math.min(a.x, b.x) / dpr, tw = Math.abs(b.x - a.x) / dpr, ty = Math.min(a.y, b.y) / dpr;
   const tbB = $('topbar').getBoundingClientRect().bottom - $('view').getBoundingClientRect().top; cb.style.left = (tx + tw / 2) + 'px'; cb.style.top = Math.max(ty + 8, tbB + 6) + 'px';

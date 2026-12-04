@@ -262,9 +262,6 @@ function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.targ
     row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]); row.querySelector('.chk').textContent = `🧊${(MT.chalks || [])[i] || 0}${(MT.cups || [])[i] ? ' ☕' + MT.cups[i] : ''}`;
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
     ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
-    // [개발자모드 시험] 한 줄 점수판: 상태 글자를 짧게 (대기실(샷 채팅창)→대기실, 오프라인 · 5시간 전→오프 5시간 전, '… 중' 문구 축약). 전체 문구는 길게 누르면(title) 보임
-    if (document.body.classList.contains('devmode')) { const full = ps.textContent; ps.title = full;
-      ps.textContent = full.replace('대기실(샷 채팅창)', '대기실').replace(/오프라인 · /, '오프 ').replace('오프라인', '오프').replace('지난 샷 따라 쳐보는 중', '따라 쳐보는 중').replace('지난 샷 복습 중', '복습 중').replace('한마디 쓰는 중', '글 쓰는 중').replace('새 경기 만드는 중', '새 경기 준비').replace(/ \(#\d+ 샷\)/, ''); }
     row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) (abStyle === 'txt' ? abtMove : abMove)(row, false); });
   abFlush();
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }

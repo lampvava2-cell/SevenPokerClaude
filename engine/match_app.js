@@ -437,9 +437,16 @@ function chanceBadge(pop) { const cb = $('chanceBadge'); if (!cb) return; const 
   const tbB = $('topbar').getBoundingClientRect().bottom - $('view').getBoundingClientRect().top; cb.style.left = (tx + tw / 2) + 'px'; cb.style.top = Math.max(ty + 8, tbB + 6) + 'px';
   if (pop) { cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop'); } }
 { const te = document.createElement('div'); te.id = 'turnEnd'; te.hidden = true; te.setAttribute('role', 'status'); $('view').appendChild(te); }
+// 이 샷의 당점(수구 어디를 쳤는지) — 리플레이 화면 하단 + 카운트다운 상자에 표시
+function tipBall(a, b, px) { const r = px / 2 - 2, c = px / 2, x = c + a * r, y = c - b * r;
+  return `<svg width="${px}" height="${px}" viewBox="0 0 ${px} ${px}" aria-hidden="true"><defs><radialGradient id="tg${px}" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b9c0c9"/></radialGradient></defs><circle cx="${c}" cy="${c}" r="${r}" fill="url(#tg${px})"/><path d="M${c - r} ${c}H${c + r}M${c} ${c - r}V${c + r}" stroke="rgba(20,30,45,.35)" stroke-width="1"/><circle cx="${c}" cy="${c}" r="${r * 0.2}" fill="none" stroke="rgba(20,30,45,.2)"/><circle cx="${x}" cy="${y}" r="${Math.max(4, px * 0.11)}" fill="#c2362b" stroke="#fff" stroke-width="2"/></svg>`; }
+function tipInfo(sh) { const pw = Math.round(Math.pow(Math.max(0, (sh.V - 0.35) / 7.65), 1 / 1.6) * 100), el = Math.round((sh.elev || 0) * 180 / Math.PI);
+  return { label: spinLabel(sh.a || 0, sh.b || 0), more: `세기 ${pw}% · 기울기 ${el}°` }; }
+function rvTipRender(it) { const el = $('rvTip'); if (!it || !it.shot || it.pending) { el.hidden = true; return; } const t = tipInfo(it.shot); el.hidden = false;
+  el.innerHTML = tipBall(it.shot.a || 0, it.shot.b || 0, 46) + `<div class="tt"><small>당점</small><b>${esc(t.label)}</b><small>${esc(t.more)}</small></div>`; }
 function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `#${it.k + 1} · ${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
   const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(pn(c.by))}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
-  $('rvList').scrollTop = $('rvList').scrollHeight; }
+  $('rvList').scrollTop = $('rvList').scrollHeight; rvTipRender(it); }
 function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${pn(it.by)} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
   rvRender(); resize(); rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res); }); }
@@ -448,8 +455,9 @@ let rvCdT = null;
 function rvCdStop() { clearInterval(rvCdT); rvCdT = null; const c = $('rvCount'); if (c) c.hidden = true; }
 function rvCountdown(go) { rvCdStop(); const c = $('rvCount'), t0 = performance.now(), D = 2000;
   const a = new DOMPoint(0, 0).matrixTransform(M), b = new DOMPoint(L, W).matrixTransform(M);
+  const sh = rvItem && rvItem.shot, tipHtml = sh ? `<div class="tipc">${tipBall(sh.a || 0, sh.b || 0, 40)}<span>당점 · ${esc(tipInfo(sh).label)}</span></div>` : '';
   c.style.left = ((a.x + b.x) / 2 / dpr) + 'px'; c.style.top = ((a.y + b.y) / 2 / dpr) + 'px'; c.hidden = false;
-  const tick = () => { const left = Math.max(0, D - (performance.now() - t0)); c.innerHTML = `<small>처음 배치</small><b>${(left / 1000).toFixed(1)}</b><small>초 뒤 리플레이</small>`;
+  const tick = () => { const left = Math.max(0, D - (performance.now() - t0)); c.innerHTML = `<small>처음 배치</small><b>${(left / 1000).toFixed(1)}</b><small>초 뒤 리플레이</small>` + tipHtml;
     if (left <= 0) { rvCdStop(); go(); } };
   tick(); rvCdT = setInterval(tick, 50); }
 { const c = document.createElement('div'); c.id = 'rvCount'; c.hidden = true; c.setAttribute('aria-live', 'off'); $('view').appendChild(c); }

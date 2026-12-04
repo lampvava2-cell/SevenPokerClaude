@@ -186,6 +186,15 @@ body.rv #rvPanel { display: flex; flex-direction: column; gap: 8px; background: 
 @media (orientation: portrait) { body.rv #rvPanel { border-left: 0; border-top: 1px solid var(--line); max-height: 42vh; } }
 #rvHead { font-size: 14px; font-weight: 700; }
 #rvSub { font-size: 12px; color: var(--muted); }
+#rvTop { display: flex; align-items: center; gap: 10px; }
+#rvHd { flex: 1; min-width: 0; }
+#rvTip { display: flex; align-items: center; gap: 7px; flex: none; background: #1d2630; border: 1px solid var(--brass); border-radius: 12px; padding: 4px 9px 4px 5px; }
+#rvTip[hidden] { display: none; }
+#rvTip svg, #rvCount svg { display: block; }
+#rvTip .tt { display: grid; line-height: 1.25; }
+#rvTip .tt b { font-size: 13px; color: var(--brass); }
+#rvTip .tt small { font-size: 11px; color: var(--muted); }
+#rvCount .tipc { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.18); font-size: 13px; font-weight: 700; white-space: nowrap; }
 #rvList { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 6px; min-height: 60px; font-size: 13px; }
 #rvList .c { background: #1d2630; border-radius: 8px; padding: 5px 9px; }
 #rvList .c b { margin-right: 6px; }
@@ -338,7 +347,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
   </div>
 </div>
 <aside id="rvPanel" aria-label="샷 보기">
-  <div id="rvHead"></div><div id="rvSub"></div>
+  <div id="rvTop"><div id="rvHd"><div id="rvHead"></div><div id="rvSub"></div></div><div id="rvTip" aria-label="이 샷의 당점"></div></div>
   <div id="rvBtns"><button type="button" id="rvReplay">다시 보기</button><button type="button" id="rvTry">내가 쳐보기</button><button type="button" id="rvBack">채팅으로</button></div>
   <div id="rvList"></div>
   <form class="send" id="rvForm" autocomplete="off"><input id="rvIn" lang="ko" autocapitalize="off" autocorrect="off" placeholder="이 샷에 한마디" aria-label="댓글" maxlength="120"><button type="submit">남기기</button></form>

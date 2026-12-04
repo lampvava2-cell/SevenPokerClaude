@@ -111,6 +111,10 @@ body.locked #shotRow button { opacity: .3; }
 @keyframes chance2 { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, .0), 0 4px 14px rgba(0, 0, 0, .45); } 50% { box-shadow: 0 0 0 6px rgba(255, 209, 102, .45), 0 4px 14px rgba(0, 0, 0, .45); } }
 @keyframes chancePop { 0% { transform: translateX(-50%) scale(2.4); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #chanceBadge.two, #chanceBadge.pop { animation: none; } }
+#rvCount { position: absolute; z-index: 6; transform: translate(-50%, -50%); pointer-events: none; display: grid; justify-items: center; gap: 0; padding: 10px 22px; border-radius: 16px; background: rgba(8, 12, 18, .72); border: 2px solid var(--brass); color: #fff; text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+#rvCount[hidden] { display: none; }
+#rvCount b { font-size: 44px; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--brass); }
+#rvCount small { font-size: 12px; font-weight: 700; opacity: .9; }
 .cuetag { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px 1px 6px; display: inline-flex; align-items: center; gap: 4px; justify-self: start; border: 1px solid var(--line); }
 .cuetag::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #888; }
 .cuetag.c1::before { background: #ff9a1f; }

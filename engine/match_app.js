@@ -327,8 +327,8 @@ function trySh(it) { if (play) return; view = 'try'; $('chat').hidden = true; do
   const sb = document.querySelector(`#strokeSeg button[data-s="${sh.stroke || 'normal'}"]`); if (sb) sb.click();
   $('mTurn').textContent = `연습 · #${it.k + 1} ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
   drawSpin(); ui(); draw(); resize(); }
-$('rvTry').onclick = () => { if (rvItem) { if (play) { play = null; rollSound(0); $('live').hidden = true; } trySh(rvItem); } };
-function showChat(animateNew) { if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
+$('rvTry').onclick = () => { rvCdStop(); if (rvItem) { if (play) { play = null; rollSound(0); $('live').hidden = true; } trySh(rvItem); } };
+function showChat(animateNew) { rvCdStop(); if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
 
 /* ---------- 경기 만들기 ---------- */
 let setupMode = 'three';
@@ -442,9 +442,19 @@ function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `
   $('rvList').scrollTop = $('rvList').scrollHeight; }
 function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${pn(it.by)} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
-  rvRender(); resize(); startPlay(res); }
-$('rvReplay').onclick = () => { if (play || !rvItem) return; loadTable(rvItem.before, rvItem.by, rvItem.cue || 0); last = simItem(rvItem); startPlay(last); };
-$('rvBack').onclick = () => { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); };
+  rvRender(); resize(); rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res); }); }
+// 썸네일 두 번 눌러 들어오면 처음 공 배치를 볼 수 있게 2초 카운트다운(2.0 → 0.1) 뒤 리플레이 시작
+let rvCdT = null;
+function rvCdStop() { clearInterval(rvCdT); rvCdT = null; const c = $('rvCount'); if (c) c.hidden = true; }
+function rvCountdown(go) { rvCdStop(); const c = $('rvCount'), t0 = performance.now(), D = 2000;
+  const a = new DOMPoint(0, 0).matrixTransform(M), b = new DOMPoint(L, W).matrixTransform(M);
+  c.style.left = ((a.x + b.x) / 2 / dpr) + 'px'; c.style.top = ((a.y + b.y) / 2 / dpr) + 'px'; c.hidden = false;
+  const tick = () => { const left = Math.max(0, D - (performance.now() - t0)); c.innerHTML = `<small>처음 배치</small><b>${(left / 1000).toFixed(1)}</b><small>초 뒤 리플레이</small>`;
+    if (left <= 0) { rvCdStop(); go(); } };
+  tick(); rvCdT = setInterval(tick, 50); }
+{ const c = document.createElement('div'); c.id = 'rvCount'; c.hidden = true; c.setAttribute('aria-live', 'off'); $('view').appendChild(c); }
+$('rvReplay').onclick = () => { rvCdStop(); if (play || !rvItem) return; loadTable(rvItem.before, rvItem.by, rvItem.cue || 0); last = simItem(rvItem); startPlay(last); };
+$('rvBack').onclick = () => { rvCdStop(); if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); };
 $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim(); if (!t || !rvItem) return; const it = addComment(rvItem.id, t); if (it) rvItem = it; $('rvIn').value = ''; rvRender(); };
 
 /* ---------- 글 보내기 / 보는 사람 바꾸기(시험판) / 실시간 반영 ---------- */

@@ -1351,5 +1351,20 @@ if (window.DEV_MODE && !window.IS_MATCH) (() => {
 #moreBox .chip{font-size:13px;padding:7px 11px}
 #moreBox>.chip[aria-pressed="false"]{opacity:.55;border-style:dashed}
 #moreBox>.chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}`; document.head.appendChild(css);
+  // [개발자모드 시험] 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 (샷 결과 칩은 맨 끝)
+  ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
+  // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
+  const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };
+  new MutationObserver(idle).observe(vd, { childList: true, characterData: true, subtree: true }); idle();
+  // 들어올 때 한 번: '연습샷 방법들을 익혀 보세요' 안내를 다이 가운데에 잠깐 보여주고 사라짐
+  const hi = document.createElement('div'); hi.id = 'helloMsg'; hi.setAttribute('role', 'status'); hi.textContent = '연습샷 방법들을 익혀 보세요'; $('view').appendChild(hi);
+  const hcss = document.createElement('style'); hcss.textContent = `
+#verdict[hidden]{display:none}
+#helloMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;pointer-events:none;padding:14px 22px;border-radius:14px;background:rgba(8,12,18,.82);border:2px solid var(--brass);color:#fff;font-size:17px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:helloIn .45s cubic-bezier(.2,1.5,.4,1),helloOut .5s 2.1s forwards}
+@keyframes helloIn{from{opacity:0;transform:translate(-50%,-50%) scale(1.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes helloOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#helloMsg{animation:helloOut .3s 2.4s forwards}}`; document.head.appendChild(hcss);
+  const placeHi = () => { const v = $('view').getBoundingClientRect(), c = cv.getBoundingClientRect(), tb = $('topbar').getBoundingClientRect(); hi.style.top = ((Math.max(c.top, tb.bottom) + c.bottom) / 2 - v.top) + 'px'; };
+  placeHi(); setTimeout(() => hi.remove(), 2800);
   resize(); })();
-</script><div id="devTag" aria-hidden="true">🛠 개발자모드</div><style>#devTag{position:fixed;right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:200;pointer-events:none;font:700 11px/1 system-ui,sans-serif;color:#2a1a02;background:#f2c14e;border-radius:999px;padding:4px 9px;box-shadow:0 2px 8px rgba(0,0,0,.4);opacity:.9}</style></body></html>
+</script><script>(function(){var t=document.createElement("span");t.id="devTag";t.className="chip";t.setAttribute("aria-label","개발자모드");t.textContent="🛠 개발자모드";document.getElementById("topbar").appendChild(t);if(window.resize)resize();})();</script><style>#devTag{color:#2a1a02;background:#f2c14e;border-color:#f2c14e;font-weight:700;pointer-events:none}</style></body></html>

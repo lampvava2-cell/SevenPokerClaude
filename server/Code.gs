@@ -68,7 +68,14 @@ function ss_() {
 
 // ----- 경기 목록 -----
 function listSheet_() { return ss_().getSheetByName('matches'); }
+// 경기 목록은 캐시에 보관 → 메인 페이지가 기록 시트(경기가 쌓일수록 무거워짐)를 열지 않고 바로 받음.
+// 경기가 바뀔 때(샷·초크·경기 생성·삭제)마다 캐시를 지우고, 다음 요청 때 한 번만 시트에서 다시 만듦
 function listMatches_() {
+  var c = cache_(), hit = c.get('LIST'); if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var out = listFromSheet_(), s = JSON.stringify(out); if (s.length < 90000) c.put('LIST', s, 1800);
+  return out;
+}
+function listFromSheet_() {
   var sh = listSheet_(), n = sh.getLastRow() - 1; if (n <= 0) return [];
   var rows = sh.getRange(2, 1, n, 2).getValues(), out = [];
   for (var i = 0; i < rows.length; i++) { if (rows[i][0]) { var m = JSON.parse(rows[i][1]); if (m.hidden) continue; delete m.last; out.push(m); } }   // 삭제(숨김)한 경기는 목록에서 뺌
@@ -89,11 +96,11 @@ function deleteMatch_(mid, who) {
   try { var f = findMatch_(mid); if (!f) return { ok: false, reason: 'no-match' };
     listSheet_().deleteRow(f.row);
     var ss = ss_(), sh = ss.getSheetByName('m_' + mid); if (sh) ss.deleteSheet(sh);
-    var c = cache_(); c.put('DEL_' + mid, '1', 21600); c.remove('R_' + mid); c.remove('L_' + mid);
+    var c = cache_(); c.put('DEL_' + mid, '1', 21600); c.remove('R_' + mid); c.remove('L_' + mid); c.remove('LIST');
     return { ok: true }; }
   finally { lock.releaseLock(); }
 }
-function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); cache_().put('L_' + f.m.id, String(f.m.last), 21600); }
+function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); var c = cache_(); c.put('L_' + f.m.id, String(f.m.last), 21600); c.remove('LIST'); }
 
 // ----- 화면(게임)에서 부르는 단 하나의 입구 -----
 function api(req) {

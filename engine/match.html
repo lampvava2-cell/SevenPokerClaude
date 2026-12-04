@@ -281,9 +281,9 @@ body.locked #shotRow button { opacity: .3; }
 .shot { background: #161d26; border: 1px solid var(--line); border-radius: 12px; width: min(100%, 390px); color: var(--fg); display: grid; gap: 6px; padding: 7px; }
 .shot .top { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 9px; align-items: center; }
 .shot .thumb { padding: 0; border: 0; box-sizing: border-box; background: none; border-radius: 6px; overflow: hidden; cursor: pointer; display: block; width: 100%; max-width: 240px; }
-/* 썸네일 오른쪽 위: 그 플레이어가 지금 가진 초크 개수 */
+/* 썸네일 옆 글자 칸(이름 아래): 그 플레이어가 지금 가진 초크 개수 — 당구대를 가리지 않게 */
 .shot .thumb { position: relative; }
-.shot .thumb .tchalk { position: absolute; top: 4px; right: 4px; pointer-events: none; font-size: 12px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(8, 12, 18, .78); border: 1px solid #7fd3ff; color: #d8f3ff; font-variant-numeric: tabular-nums; }
+.shot .tchalk { justify-self: start; font-size: 12px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(8, 12, 18, .78); border: 1px solid #7fd3ff; color: #d8f3ff; font-variant-numeric: tabular-nums; }
 .shot .thumb:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .shot canvas { display: block; width: 100%; aspect-ratio: 2.698 / 1.474; }
 .shot .res { display: grid; gap: 4px; font-size: 12px; align-content: center; justify-items: start; min-width: 0; }
@@ -2050,8 +2050,8 @@ function itemNode(it) { const d = document.createElement('div');
   const who = `<span class="who"><b class="sno">#${no}</b> ${esc(pn(it.by))} · ${it.pending ? '지금 차례' : hhmm(it.t)}</span>`;
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
   const s = it.sum, cms = it.comments || [], shown = cms; // 댓글은 줄이지 않고 전부 보여줌
-  d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(pn(it.by))}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas><span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 ${(MT.chalks || [])[it.by] || 0}</span></button>
-    <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
+  d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(pn(it.by))}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
+    <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span><span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 ${(MT.chalks || [])[it.by] || 0}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(pn(c.by))}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
     <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글

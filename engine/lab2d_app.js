@@ -93,7 +93,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   drawChalks();
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
-  drawSkids();
+  drawSkids(); if (window.feltText) window.feltText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
   if (st.path && st.pathMode === 'on' && prev && !play) drawPaths(prev, prev.frames.length - 1, true); // '궤적 켜짐'만 이전 샷을 점선으로 겹쳐 보여줌 ('직전샷만'이 기본)
   if (st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
   if (!play && st.guide) drawGuide();
@@ -771,14 +771,13 @@ if (window.DEV_MODE && !window.IS_MATCH) (() => {
   // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
   const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };
   new MutationObserver(idle).observe(vd, { childList: true, characterData: true, subtree: true }); idle();
-  // 들어올 때 한 번: '연습샷 방법들을 익혀 보세요' 안내를 다이 가운데에 잠깐 보여주고 사라짐
-  const hi = document.createElement('div'); hi.id = 'helloMsg'; hi.setAttribute('role', 'status'); hi.textContent = '연습샷 방법들을 익혀 보세요'; $('view').appendChild(hi);
-  const hcss = document.createElement('style'); hcss.textContent = `
-#verdict[hidden]{display:none}
-#helloMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;pointer-events:none;padding:14px 22px;border-radius:14px;background:rgba(8,12,18,.82);border:2px solid var(--brass);color:#fff;font-size:17px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:helloIn .45s cubic-bezier(.2,1.5,.4,1),helloOut .5s 2.1s forwards}
-@keyframes helloIn{from{opacity:0;transform:translate(-50%,-50%) scale(1.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-@keyframes helloOut{to{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){#helloMsg{animation:helloOut .3s 2.4s forwards}}`; document.head.appendChild(hcss);
-  const placeHi = () => { const v = $('view').getBoundingClientRect(), c = cv.getBoundingClientRect(), tb = $('topbar').getBoundingClientRect(); hi.style.top = ((Math.max(c.top, tb.bottom) + c.bottom) / 2 - v.top) + 'px'; };
-  placeHi(); setTimeout(() => hi.remove(), 2800);
+  // 들어올 때 한 번: '연습샷 방법들을 익혀 보세요'를 다이 바닥(천)에 새긴 듯한 반투명 글씨로 잠깐 보여주고 페이드아웃
+  // 캔버스에 천 다음·공 이전 순서로 그려서 공과 큐는 글씨 위로 지나감. 세로로 긴 다이면 긴 방향으로 눕혀 씀
+  const HELLO = '연습샷 방법들을 익혀 보세요', T0 = performance.now(), IN = 700, HOLD = 2200, OUT = 1100, END = IN + HOLD + OUT;
+  window.feltText = () => { const t = performance.now() - T0; if (t >= END) return; const a = t < IN ? t / IN : t < IN + HOLD ? 1 : 1 - (t - IN - HOLD) / OUT;
+    const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2);
+    let fs = 24 * dpr; ctx.font = `800 ${fs}px 'IBM Plex Sans KR', system-ui, sans-serif`; const w = ctx.measureText(HELLO).width; if (w > along * 0.8) { fs = Math.max(12 * dpr, fs * along * 0.8 / w); ctx.font = `800 ${fs}px 'IBM Plex Sans KR', system-ui, sans-serif`; }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = Math.max(0, a) * 0.34; ctx.fillStyle = '#fff'; ctx.fillText(HELLO, 0, 0); ctx.restore(); };
+  const tickHello = () => { if (!play) draw(); if (performance.now() - T0 < END + 50) requestAnimationFrame(tickHello); else window.feltText = null; }; requestAnimationFrame(tickHello);
   resize(); })();

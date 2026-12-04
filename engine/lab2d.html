@@ -1328,9 +1328,10 @@ $('copyShot').onclick = () => { if (!last) { $('copyMsg').textContent = '먼저 
 $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme', themeIdx); } catch (e) {} draw(); };
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);
 setTimeout(cushMarks, 600);
-// [개발자모드 시험] 상단 공간 최적화: 배치·물리·기록·다이색깔·가이드·다이아 숫자·소리를 '추가옵션 모음' 한 버튼 안으로
-// (window.DEV_MODE 인 페이지(혼자연습하기-개발자모드)에서만 켜짐 — 검증 끝나면 조건만 풀어 정식 반영)
-if (window.DEV_MODE && !window.IS_MATCH) (() => {
+// 상단 공간 최적화: 배치·물리·기록·다이색깔·가이드·다이아 숫자·소리를 '추가옵션 모음' 한 버튼 안으로
+// (개발자모드에서 검증 후 김피디 승인으로 정식 반영 — 혼자 연습하기·개발자모드 모두. 멀티플레이 화면은 제외)
+// 게임 파일에선 lab2d_app 다음에 match_app 이 이어 붙어 IS_MATCH 가 나중에 정해지므로, 스크립트가 다 돈 뒤(setTimeout 0) 확인
+setTimeout(() => { if (!window.IS_MATCH) (() => {
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'moreBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'moreBox'); btn.textContent = '⚙ 추가옵션 모음 ▾';
   ($('chalkBtn') || $('modeSeg')).after(btn);
   const box = document.createElement('div'); box.id = 'moreBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '추가옵션 모음');
@@ -1350,11 +1351,11 @@ if (window.DEV_MODE && !window.IS_MATCH) (() => {
 #moreBox .chip{font-size:13px;padding:7px 11px}
 #moreBox>.chip[aria-pressed="false"]{opacity:.55;border-style:dashed}
 #moreBox>.chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}`; document.head.appendChild(css);
-  // [개발자모드 시험] 다이 기본색 = 회색(11번). 개발자모드의 다이색깔 선택은 따로 기억(정식 연습장 설정과 섞이지 않음)
-  { let t = null; try { t = localStorage.getItem('tableTheme_dev'); } catch (e) {} themeIdx = t == null ? 10 : Math.min(THEMES.length - 1, Math.max(0, +t || 0));
+  // 다이 기본색 = 회색(11번). 회색 기본으로 바뀌면서 새 저장 칸(tableTheme2)을 씀 → 예전 파랑 설정이 남아 있어도 처음엔 회색
+  { let t = null; try { t = localStorage.getItem('tableTheme2'); } catch (e) {} themeIdx = t == null ? 10 : Math.min(THEMES.length - 1, Math.max(0, +t || 0));
     $('themeBtn').textContent = themeName(themeIdx);
-    $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme_dev', themeIdx); } catch (e) {} draw(); }; }
-  // [개발자모드 시험] 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 (샷 결과 칩은 맨 끝)
+    $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme2', themeIdx); } catch (e) {} draw(); }; }
+  // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 (샷 결과 칩은 맨 끝)
   ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
   // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
   const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };
@@ -1368,5 +1369,5 @@ if (window.DEV_MODE && !window.IS_MATCH) (() => {
     let fs = 24 * dpr; ctx.font = `800 ${fs}px 'IBM Plex Sans KR', system-ui, sans-serif`; const w = ctx.measureText(HELLO).width; if (w > along * 0.8) { fs = Math.max(12 * dpr, fs * along * 0.8 / w); ctx.font = `800 ${fs}px 'IBM Plex Sans KR', system-ui, sans-serif`; }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = Math.max(0, a) * 0.34; ctx.fillStyle = '#fff'; ctx.fillText(HELLO, 0, 0); ctx.restore(); };
   const tickHello = () => { if (!play) draw(); if (performance.now() - T0 < END + 50) requestAnimationFrame(tickHello); else window.feltText = null; }; requestAnimationFrame(tickHello);
-  resize(); })();
+  resize(); })(); }, 0);
 </script>

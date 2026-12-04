@@ -99,6 +99,18 @@ body.locked #shotRow button { opacity: .3; }
 #cueGlow::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid #fff36b; box-shadow: 0 0 14px 4px rgba(255, 243, 107, .85), inset 0 0 10px rgba(255, 243, 107, .6); }
 #cueGlow span { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; color: #1a1400; background: #fff36b; border-radius: 999px; padding: 1px 8px; }
 @keyframes cueGlow { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 25% { opacity: .35; } 38% { opacity: 1; } 52% { opacity: .35; } 66% { opacity: 1; } 100% { opacity: 0; } }
+.chtag { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 8px; justify-self: start; border: 1px solid #4cc38a; color: #7fe0ad; }
+.chtag.c2 { border-color: #ff6b5b; color: #fff; background: #c0392b; }
+#chanceBadge { position: absolute; z-index: 5; transform: translateX(-50%); pointer-events: none; display: grid; justify-items: center; gap: 1px; padding: 5px 16px 6px; border-radius: 14px; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); white-space: nowrap; }
+#chanceBadge[hidden] { display: none; }
+#chanceBadge b { font-size: 22px; line-height: 1.1; letter-spacing: 1px; }
+#chanceBadge span { font-size: 11px; font-weight: 700; opacity: .95; }
+#chanceBadge.one { background: rgba(22, 110, 64, .88); border: 2px solid #4cc38a; color: #eafff3; }
+#chanceBadge.two { background: rgba(170, 30, 20, .92); border: 2px solid #ffd166; color: #fff; animation: chance2 1.2s ease-in-out infinite; }
+#chanceBadge.pop { animation: chancePop .7s cubic-bezier(.2, 1.6, .4, 1), chance2 1.2s .7s ease-in-out infinite; }
+@keyframes chance2 { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, .0), 0 4px 14px rgba(0, 0, 0, .45); } 50% { box-shadow: 0 0 0 6px rgba(255, 209, 102, .45), 0 4px 14px rgba(0, 0, 0, .45); } }
+@keyframes chancePop { 0% { transform: translateX(-50%) scale(2.4); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #chanceBadge.two, #chanceBadge.pop { animation: none; } }
 .cuetag { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px 1px 6px; display: inline-flex; align-items: center; gap: 4px; justify-self: start; border: 1px solid var(--line); }
 .cuetag::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #888; }
 .cuetag.c1::before { background: #ff9a1f; }
@@ -259,7 +271,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 <div id="ruleBox" hidden role="dialog" aria-modal="true" aria-labelledby="ruleH">
   <div class="box"><h2 id="ruleH">📢 새 규칙: 한 턴에 기회 2번</h2>
     <ol><li><b>1회차</b>에 득점하면 점수 <b>그대로</b> 받고 계속 칩니다.</li>
-      <li>1회차에 실패해도 <b>한 번 더(2회차)</b> 칠 수 있어요. 공은 멈춘 자리 그대로, 샷 구성은 처음부터 다시.</li>
+      <li>1회차에 실패해도 <b>한 번 더(2회차)</b> 칠 수 있어요. 공은 <b>1회차 직전 자리로 되돌려</b> 같은 배치로 다시 쳐요 (샷 구성은 처음부터).</li>
       <li><b>2회차</b>부터 득점하면 점수가 <b>½</b> (0.5점 단위가 생겨요).</li>
       <li>2회차에도 실패하면 턴이 끝나고 다음 사람 차례.</li></ol>
     <p class="trial">치는 화면 위쪽에 "1회차 / 2회차(½점)"가 늘 표시됩니다.</p>

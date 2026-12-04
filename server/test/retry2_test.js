@@ -1,0 +1,21 @@
+// 개발용: 1회차 실패 → 2회차는 1회차 직전 배치로 되돌려 치는지 + 1회차/2회차 큰 표시
+const { chromium } = require('playwright'); const sleep = ms => new Promise(r => setTimeout(r, ms)); const out = process.argv[2];
+(async () => { const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 412, height: 880 }, deviceScaleFactor: 2 })).newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => { window.__BOOT = { who: 0 }; try { localStorage.clear(); } catch (e) {} });
+  await p.goto('file:///home/user/SevenPokerClaude/engine/match_index.html'); await sleep(800); await p.click('#startBtn'); await sleep(1500);
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('shotchat_rule2_')) localStorage.setItem(k, '1'); $('ruleBox').hidden = true; enterPlay(); }); await sleep(800);
+  await p.screenshot({ path: out + '/r_1st.png' });
+  const lay0 = await p.evaluate(() => MT.layout.map(q => [q.x, q.y]));
+  await p.evaluate(() => { st.sound = false; st.power = 0.3; st.phi = Math.atan2(-1, 0.2); shoot(); });
+  await p.waitForFunction(() => MT.shots.length === 1 && !play, null, { timeout: 40000 }); await sleep(600); await p.screenshot({ path: out + '/r_fail1.png' });
+  const after1 = await p.evaluate(() => MT.shots[0].after ? 0 : 0);
+  await sleep(3200);
+  const r = await p.evaluate(() => ({ chance: MT.chance, layout: MT.layout.map(q => [q.x, q.y]), table: permL(layoutOf(balls), tableCue).map(q => [q.x, q.y]), badge: $('chanceBadge').innerText, hidden: $('chanceBadge').hidden }));
+  const d = (A, B) => Math.max(...A.map((a, i) => Math.hypot(a[0] - B[i][0], a[1] - B[i][1])));
+  console.log('2회차', r.chance, '배치=1회차 직전?', d(r.layout, lay0).toExponential(1), '다이 위 공=배치?', d(r.table, lay0).toExponential(1), '표시', JSON.stringify(r.badge), r.hidden);
+  await p.screenshot({ path: out + '/r_2nd.png' });
+  await p.evaluate(() => { st.sound = false; st.power = 0.3; st.phi = Math.atan2(-1, -0.3); shoot(); });
+  await p.waitForFunction(() => MT.shots.length === 2 && !play, null, { timeout: 40000 }); await sleep(300);
+  console.log('2회차 샷 before = 1회차 before?', await p.evaluate(() => Math.max(...MT.shots[1].before.map((q, i) => Math.hypot(q.x - MT.shots[0].before[i].x, q.y - MT.shots[0].before[i].y))).toExponential(1)));
+  await sleep(4000); await p.evaluate(() => $('feed').scrollTop = 0); await sleep(400); await p.screenshot({ path: out + '/r_chat.png' });
+  console.log('errors', errs); await b.close(); })();

@@ -334,7 +334,10 @@ function trySh(it) { if (play) return; view = 'try'; $('chat').hidden = true; do
   $('mTurn').textContent = `연습 · #${it.k + 1} ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
   drawSpin(); ui(); draw(); resize(); }
 $('rvTry').onclick = () => { rvCdStop(); if (rvItem) { if (play) { play = null; rollSound(0); $('live').hidden = true; } trySh(rvItem); } };
-function showChat(animateNew) { rvCdStop(); if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); }
+function showChat(animateNew) { const backId = (view === 'rv' || view === 'try') && rvItem ? rvItem.id : null; rvCdStop(); if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); if (backId) feedShow(backId); }
+// 리플레이(두 번 터치)·내가 쳐보기에서 나오면 맨 아래로 내리지 않고, 방금 보고 나온 그 샷 카드가 화면 가운데쯤 보이게
+function feedShow(id) { const feed = $('feed'), cv = feed.querySelector(`canvas[data-id="${id}"]`), el = cv && cv.closest('.shot'); if (!el) return;
+  const fr = feed.getBoundingClientRect(), er = el.getBoundingClientRect(); feed.scrollTop += (er.top - fr.top) - Math.max(0, (fr.height - er.height) / 2); }
 
 /* ---------- 경기 만들기 ---------- */
 let setupMode = 'three';

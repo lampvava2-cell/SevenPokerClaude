@@ -55,6 +55,9 @@ body.locked #shotRow button { opacity: .3; }
 .shot { background: #161d26; border: 1px solid var(--line); border-radius: 12px; width: min(100%, 390px); color: var(--fg); display: grid; gap: 6px; padding: 7px; }
 .shot .top { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 9px; align-items: center; }
 .shot .thumb { padding: 0; border: 0; box-sizing: border-box; background: none; border-radius: 6px; overflow: hidden; cursor: pointer; display: block; width: 100%; max-width: 240px; }
+/* 썸네일 오른쪽 위: 그 플레이어가 지금 가진 초크 개수 */
+.shot .thumb { position: relative; }
+.shot .thumb .tchalk { position: absolute; top: 4px; right: 4px; pointer-events: none; font-size: 12px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(8, 12, 18, .78); border: 1px solid #7fd3ff; color: #d8f3ff; font-variant-numeric: tabular-nums; }
 .shot .thumb:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .shot canvas { display: block; width: 100%; aspect-ratio: 2.698 / 1.474; }
 .shot .res { display: grid; gap: 4px; font-size: 12px; align-content: center; justify-items: start; min-width: 0; }

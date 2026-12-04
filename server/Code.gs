@@ -145,7 +145,7 @@ function nextTurn_(m) { if (m.solo != null) return m.solo; var o = isOrder_(m.or
 function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
   if (m.boost != null) return 'already'; if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.kind === 'ok', pts = (d.sum && d.sum.pts) || 0;
-  if (ok && m.boost === by) pts = pts * 1.5; else if (ok && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2;   // 초크 턴은 2회차 득점도 ×1.5
+  if (ok && m.boost === by) pts = pts * 1.5; else if (ok && !d.full2 && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2;   // 초크 턴은 2회차 득점도 ×1.5 / full2(v0.77~): 2회차도 1회차와 같은 점수
   m.scores[by] = Math.max(0, m.scores[by] + pts);
   if (ok && m.boost === by) { m.bh = (m.bh || 0) + 1; if (m.bh % 2 === 0) m.cups[by]++; }   // 초크 턴엔 득점 2번마다 이용권 1장
   if (d.cv && pts > 0) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; } } }
@@ -174,7 +174,7 @@ function post_(req) {
       if (type === 'shot') {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
         var by = d.by, mm = f.m, ok = d.sum && d.sum.kind === 'ok', two = (mm.rules || 1) >= 2;
-        // 규칙 2: 샷마다 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 같은 배치로 2회차, 득점하면 다시 1회차 / 초크바르기 턴이면 득점 ×1.5
+        // 규칙 2: 샷마다 기회 2번 — 2회차 득점도 1회차와 같은 점수(full2, 예전 기록은 ÷ 2), 1회차 실패면 같은 사람이 같은 배치로 2회차, 득점하면 다시 1회차 / 초크바르기 턴이면 득점 ×1.5
         chalkShot_(mm, d); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
         if (mm.scores[by] >= mm.players[by].target) mm.winner = by;

@@ -447,6 +447,13 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 /* 초크바르기 */
 #cupChip { color: #ffd68a; border-color: #b8873a; font-weight: 700; }
 .abn .chk { margin-left: 6px; font-size: 11px; color: #cfe3ff; white-space: nowrap; }
+/* [개발자모드 시험] 주판 점수판 한 줄: [이름 · 상태 · 초크] [주판] [점수] 를 한 줄에 → 행 높이 = 주판 높이 (세로 간격 줄이기) */
+body.devmode .abr { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) 42px; padding: 2px 6px; column-gap: 6px; }
+body.devmode .abn { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; line-height: 1.2; }
+body.devmode .abn b { flex: none; font-size: 11.5px; }
+body.devmode .abn small.pres { flex: 0 1 auto; min-width: 0; font-size: 9.5px; }
+body.devmode .abn .chk { flex: none; order: -1; margin: 0; font-size: 10px; }
+body.devmode .abn .chk:empty { display: none; }
 .fx { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; overflow: auto;
   background: radial-gradient(circle at 50% 35%, #1d3a6e 0%, #0b1220 60%, #05080d 100%); }
 #cupFx { background: radial-gradient(circle at 50% 35%, #6b3f1a 0%, #24140a 60%, #0d0804 100%); }
@@ -2002,6 +2009,9 @@ function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.targ
     row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]); row.querySelector('.chk').textContent = `🧊${(MT.chalks || [])[i] || 0}${(MT.cups || [])[i] ? ' ☕' + MT.cups[i] : ''}`;
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
     ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
+    // [개발자모드 시험] 한 줄 점수판: 상태 글자를 짧게 (대기실(샷 채팅창)→대기실, 오프라인 · 5시간 전→오프 5시간 전, '… 중' 문구 축약). 전체 문구는 길게 누르면(title) 보임
+    if (document.body.classList.contains('devmode')) { const full = ps.textContent; ps.title = full;
+      ps.textContent = full.replace('대기실(샷 채팅창)', '대기실').replace(/오프라인 · /, '오프 ').replace('오프라인', '오프').replace('지난 샷 따라 쳐보는 중', '따라 쳐보는 중').replace('지난 샷 복습 중', '복습 중').replace('한마디 쓰는 중', '글 쓰는 중').replace('새 경기 만드는 중', '새 경기 준비').replace(/ \(#\d+ 샷\)/, ''); }
     row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) (abStyle === 'txt' ? abtMove : abMove)(row, false); });
   abFlush();
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }

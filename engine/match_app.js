@@ -420,7 +420,7 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
 // 상단 바: 채팅으로 돌아가기 + 차례 표시
 { const tb = $('topbar'), back = document.createElement('button'); back.type = 'button'; back.className = 'chip'; back.id = 'mBack'; back.textContent = '← 샷 채팅창';
   const tc = document.createElement('span'); tc.className = 'chip'; tc.id = 'mTurn'; back.hidden = tc.hidden = true; tb.prepend(tc); tb.prepend(back);
-  const w = document.createElement('div'); w.id = 'mWatch'; w.hidden = true; w.setAttribute('aria-live', 'polite'); $('view').appendChild(w);
+  const w = document.createElement('div'); w.id = 'mWatch'; w.hidden = true; w.setAttribute('aria-live', 'polite'); $('view').appendChild(w); if (window.__obsLayout) window.__obsLayout(w);
   back.onclick = () => { if (play) return; showChat(true); }; }
 const syncTopbar = () => { renderWatch(); if (MT) chalkUI(); chanceBadge(); const on = view === 'play' || view === 'rv' || view === 'try'; $('mBack').hidden = !on; $('mTurn').hidden = view !== 'play' && view !== 'try'; };
 

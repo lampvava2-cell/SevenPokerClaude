@@ -395,6 +395,7 @@ body.locked #shotRow button { opacity: .3; }
 #mWatch { position: absolute; left: max(6px, env(safe-area-inset-left, 0px)); bottom: 34px; z-index: 4; display: grid; gap: 3px; pointer-events: none; }
 #mWatch span { display: flex; align-items: center; gap: 6px; font-size: 11px; background: rgba(13, 17, 22, .78); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; color: var(--muted); width: max-content; max-width: 70vw; }
 #mWatch span.on { color: var(--fg); }
+#mWatch.dim { opacity: .45; }
 #mWatch i { width: 7px; height: 7px; border-radius: 50%; background: #5b6878; flex: none; }
 #mWatch span.on i { background: var(--good); }
 /* 경기 만들기 */
@@ -1005,13 +1006,19 @@ const dia = v => (v).toFixed(2);
 const cv = $('cv'), ctx = cv.getContext('2d'); let M = null, dpr = 1, rot = false, scale = 1;
 function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); rot = h > w * 1.05;
-  const top = 44, tw = (rot ? W : L) + 2 * RAIL, th = (rot ? L : W) + 2 * RAIL; scale = Math.min((w - 16) / tw, (h - top - 30) / th);
-  const ox = (w - tw * scale) / 2, oy = top + (h - top - 30 - th * scale) / 2;
+  // 위쪽 메뉴(topbar)가 기기에 따라 여러 줄로 접혀도 다이가 그 밑에서 시작하게 실제 높이만큼 비움.
+  // 아래쪽 접속 표시(mWatch)도 다이를 10% 넘게 줄이지 않는 선에서 비움.
+  const cr = cv.getBoundingClientRect(), tbEl = document.getElementById('topbar'), tbB = tbEl && tbEl.offsetParent ? tbEl.getBoundingClientRect().bottom - cr.top : 0;
+  const top = Math.max(44, Math.ceil(tbB) + 6), tw = (rot ? W : L) + 2 * RAIL, th = (rot ? L : W) + 2 * RAIL, fit = bt => Math.min((w - 16) / tw, (h - top - bt) / th);
+  const mw = document.getElementById('mWatch'); let bot = 30;
+  if (mw && !mw.hidden && mw.offsetHeight) { const need = Math.ceil(cr.bottom - mw.getBoundingClientRect().top) + 4; if (need > bot && fit(need) >= fit(30) * 0.9) bot = need; mw.classList.toggle('dim', need > bot); /* 공간이 모자라 다이와 겹치면 반투명 */ }
+  scale = fit(bot);
+  const ox = (w - tw * scale) / 2, oy = top + (h - top - bot - th * scale) / 2;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.translate(ox, oy); ctx.scale(scale, scale);
   if (rot) { ctx.translate(0, L + 2 * RAIL); ctx.rotate(-Math.PI / 2); }  // long axis vertical, x upward
   ctx.translate(RAIL, RAIL + W); ctx.scale(1, -1);                      // physics frame: y up
   M = ctx.getTransform(); draw(); }
-new ResizeObserver(resize).observe(cv);
+{ const ro = new ResizeObserver(() => resize()); ro.observe(cv); const tb = document.getElementById('topbar'); if (tb) ro.observe(tb); window.__obsLayout = el => el && ro.observe(el); }
 function toWorld(e) { const r = cv.getBoundingClientRect(); return new DOMPoint((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr).matrixTransform(M.inverse()); }
 
 /* ---------- drawing ---------- */
@@ -2100,7 +2107,7 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
 // 상단 바: 채팅으로 돌아가기 + 차례 표시
 { const tb = $('topbar'), back = document.createElement('button'); back.type = 'button'; back.className = 'chip'; back.id = 'mBack'; back.textContent = '← 샷 채팅창';
   const tc = document.createElement('span'); tc.className = 'chip'; tc.id = 'mTurn'; back.hidden = tc.hidden = true; tb.prepend(tc); tb.prepend(back);
-  const w = document.createElement('div'); w.id = 'mWatch'; w.hidden = true; w.setAttribute('aria-live', 'polite'); $('view').appendChild(w);
+  const w = document.createElement('div'); w.id = 'mWatch'; w.hidden = true; w.setAttribute('aria-live', 'polite'); $('view').appendChild(w); if (window.__obsLayout) window.__obsLayout(w);
   back.onclick = () => { if (play) return; showChat(true); }; }
 const syncTopbar = () => { renderWatch(); if (MT) chalkUI(); chanceBadge(); const on = view === 'play' || view === 'rv' || view === 'try'; $('mBack').hidden = !on; $('mTurn').hidden = view !== 'play' && view !== 'try'; };
 

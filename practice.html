@@ -1329,4 +1329,27 @@ $('copyShot').onclick = () => { if (!last) { $('copyMsg').textContent = '먼저 
 $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme', themeIdx); } catch (e) {} draw(); };
 document.addEventListener('pointerdown', () => { if (st.sound) { const C = audioInit(); C && C.state === 'suspended' && C.resume(); } }, { once: true }); resize(); requestAnimationFrame(frame);
 setTimeout(cushMarks, 600);
+// [개발자모드 시험] 상단 공간 최적화: 배치·물리·기록·다이색깔·가이드·다이아 숫자·소리를 '추가옵션 모음' 한 버튼 안으로
+// (window.DEV_MODE 인 페이지(혼자연습하기-개발자모드)에서만 켜짐 — 검증 끝나면 조건만 풀어 정식 반영)
+if (window.DEV_MODE && !window.IS_MATCH) (() => {
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'moreBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'moreBox'); btn.textContent = '⚙ 추가옵션 모음 ▾';
+  ($('chalkBtn') || $('modeSeg')).after(btn);
+  const box = document.createElement('div'); box.id = 'moreBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '추가옵션 모음');
+  box.innerHTML = '<div class="mh">추가옵션 모음</div>'; $('view').appendChild(box);
+  ['menu', 'themeBtn', 'guideBtn', 'numBtn', 'soundBtn'].forEach(id => { const el = $(id); if (el) box.appendChild(el); });   // 원래 버튼을 그대로 옮김(기능·저장값 그대로)
+  const place = () => { const v = $('view').getBoundingClientRect(), r = btn.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
+  const show = on => { box.hidden = !on; btn.setAttribute('aria-expanded', on); btn.textContent = on ? '⚙ 추가옵션 모음 ▴' : '⚙ 추가옵션 모음 ▾'; btn.classList.toggle('on', on); if (on) place(); };
+  btn.onclick = e => { e.stopPropagation(); show(box.hidden); };
+  $('menu').addEventListener('click', () => show(false));   // 배치·물리·기록은 창이 열리므로 모음은 닫음 (켜고 끄는 버튼들은 열어 둔 채 여러 개 바꿀 수 있음)
+  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== btn) show(false); }, true);
+  addEventListener('resize', () => { if (!box.hidden) place(); });
+  const css = document.createElement('style'); css.textContent = `
+#moreBtn.on{border-color:var(--brass);color:var(--brass)}
+#moreBox{position:absolute;z-index:30;display:flex;flex-wrap:wrap;gap:6px;max-width:min(340px,calc(100% - 12px));padding:10px;border-radius:12px;background:rgba(16,21,28,.96);border:1px solid var(--brass);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#moreBox[hidden]{display:none}
+#moreBox .mh{width:100%;font-size:11px;font-weight:700;color:var(--brass);margin-bottom:2px}
+#moreBox .chip{font-size:13px;padding:7px 11px}
+#moreBox>.chip[aria-pressed="false"]{opacity:.55;border-style:dashed}
+#moreBox>.chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}`; document.head.appendChild(css);
+  resize(); })();
 </script></body></html>

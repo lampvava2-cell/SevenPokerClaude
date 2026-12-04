@@ -208,9 +208,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
           <div class="pinrow"><input id="devIn" type="password" inputmode="numeric" maxlength="8" aria-describedby="devErr"><button type="submit">확인</button></div>
           <p class="err" id="devErr" hidden>비밀번호가 맞지 않습니다.</p></form>
         <div class="devlist" id="devList" hidden>
-          <p class="devnote">개선·변경 사항을 실제 게임에 넣기 전에 먼저 시험해 보는 <b>검증용 페이지</b>입니다. 여기서 친 기록은 실제 경기와 섞이지 않아요.</p>
-          <a class="dev" href="practice-dev.html"><b>🛠 혼자연습하기-개발자모드</b><small>혼자 연습하기와 같은 화면 · 새 기능 먼저 시험</small></a>
-          <a class="dev" id="devMulti" href="#"><b>🛠 멀티플레이-개발자모드</b><small>3김피디 혼자 치는 시험 방 · 실제 경기 목록·알림과 분리</small></a>
+          <p class="devnote">지금은 시험 중인 개발자모드 페이지가 없어요.</p>
           <button type="button" class="chg" id="devLock">🔒 다시 잠그기</button>
         </div></div></div>
   </nav>
@@ -357,17 +355,15 @@ function showcase(next) { const g = document.getElementById('gallery'); if (!doc
 document.querySelector('a[href="practice.html"]').addEventListener('click', e => { if (!document.body.classList.contains('has-photo')) return; e.preventDefault(); const href = e.currentTarget.href; showcase(() => { busy('연습장을 여는 중…'); location.href = href; }); });
 document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
-document.querySelectorAll('a[href="practice.html"], a[href="practice-dev.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
+document.querySelectorAll('a[href="practice.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 document.querySelector('#opt > button').onclick = () => { toggle('opt'); if (document.getElementById('opt').classList.contains('open')) devShow(); };
 // 개발자 메뉴: 비밀번호(3김피디와 같은 것, SHA-256만 비교) 맞으면 열림. 이 탭을 닫기 전까지는 열린 채로 기억
 function devShow() { let k = null; try { k = sessionStorage.getItem('tb_dev_k'); } catch (e) {} const on = k === PIN_HASH[2];
   $('devPin').hidden = on; $('devList').hidden = !on; $('devErr').hidden = true;
-  if (on) $('devMulti').href = MULTI_URL + '?who=2&k=' + k + '&dev=1'; else { $('devIn').value = ''; setTimeout(() => $('devIn').focus(), 50); } }
+  if (!on) { $('devIn').value = ''; setTimeout(() => $('devIn').focus(), 50); } }
 $('devPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('devIn').value.trim());
   if (h === PIN_HASH[2]) { try { sessionStorage.setItem('tb_dev_k', h); } catch (e) {} devShow(); } else { $('devErr').hidden = false; $('devIn').value = ''; $('devIn').focus(); } });
 $('devLock').onclick = () => { try { sessionStorage.removeItem('tb_dev_k'); } catch (e) {} devShow(); };
-$('devMulti').addEventListener('click', () => busy('개발자모드 시험 방을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요'));
-document.querySelector('a[href="practice-dev.html"]').addEventListener('click', () => busy('개발자모드 연습장을 여는 중…'));
 </script>
 <script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
   var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); tint(); }

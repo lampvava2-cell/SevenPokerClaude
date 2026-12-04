@@ -455,16 +455,16 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 /* 초크바르기 */
 #cupChip { color: #ffd68a; border-color: #b8873a; font-weight: 700; }
 .abn .chk { margin-left: 6px; font-size: 11px; color: #cfe3ff; white-space: nowrap; }
-/* [개발자모드 시험] 점수판 정리(김피디 스케치): 행 맨 위 12px 띠에 '● 이름 · 상태 · 🧊n' 한 줄, 그 아래 주판·점수는 원래 크기·칸 그대로.
+/* 점수판 정리(김피디 스케치 · 개발자모드 검증 후 정식 반영): 행 맨 위 12px 띠에 '● 이름 · 상태 · 🧊n' 한 줄, 그 아래 주판·점수는 원래 크기·칸 그대로.
    세로 절약: 예전엔 왼쪽 칸 글자 3줄(이름·상태·초크)이 행 높이를 정했음 → 이제 행 높이 = 글자 띠 12px + 주판(원래 높이) + 여백, 점수는 두 줄 높이 가운데 */
-body.devmode .abr { grid-template-areas: "n n s" ". f s"; grid-template-rows: 12px auto; row-gap: 1px; padding: 1px 5px 2px; align-items: center; }
-body.devmode .abn { grid-area: n; display: flex; align-items: center; gap: 6px; min-width: 0; height: 12px; white-space: nowrap; overflow: hidden; line-height: 12px; }
-body.devmode .abn b { flex: none; font-size: 11px; }
-body.devmode .abn small.pres { flex: 0 1 auto; min-width: 0; font-size: 9.5px; }
-body.devmode .abn .chk { flex: none; margin: 0; font-size: 9.5px; line-height: 12px; }
-body.devmode .abr .dot { width: 7px; height: 7px; }
-body.devmode .abf, body.devmode .abt { grid-area: f; }
-body.devmode .abs { grid-area: s; line-height: 1; align-self: center; }
+.abr { grid-template-areas: "n n s" ". f s"; grid-template-rows: 12px auto; row-gap: 1px; padding: 1px 5px 2px; align-items: center; }
+.abn { grid-area: n; display: flex; align-items: center; gap: 6px; min-width: 0; height: 12px; white-space: nowrap; overflow: hidden; line-height: 12px; }
+.abn b { flex: none; font-size: 11px; }
+.abn small.pres { flex: 0 1 auto; min-width: 0; font-size: 9.5px; }
+.abn .chk { flex: none; margin: 0; font-size: 9.5px; line-height: 12px; }
+.abr .dot { width: 7px; height: 7px; }
+.abf, .abt { grid-area: f; }
+.abs { grid-area: s; line-height: 1; align-self: center; }
 .fx { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; overflow: auto;
   background: radial-gradient(circle at 50% 35%, #1d3a6e 0%, #0b1220 60%, #05080d 100%); }
 #cupFx { background: radial-gradient(circle at 50% 35%, #6b3f1a 0%, #24140a 60%, #0d0804 100%); }

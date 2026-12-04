@@ -120,7 +120,9 @@ function listMatches_() {
 function listFromSheet_() {
   var sh = listSheet_(), n = sh.getLastRow() - 1; if (n &lt;= 0) return [];
   var rows = sh.getRange(2, 1, n, 2).getValues(), out = [];
-  for (var i = 0; i &lt; rows.length; i++) { if (rows[i][0]) { var m = JSON.parse(rows[i][1]); if (m.hidden) continue; delete m.last; out.push(m); } }   // 삭제(숨김)한 경기는 목록에서 뺌
+  var lk = null; for (var j = 0; j &lt; rows.length; j++) if (rows[j][0] &amp;&amp; rows[j][1].indexOf(&#x27;&quot;f2&quot;&#x27;) &lt; 0) { lk = LockService.getScriptLock(); if (!lk.tryLock(5000)) lk = null; break; }   // v0.78 소급이 안 된 경기가 있으면 한 번 보정
+  for (var i = 0; i &lt; rows.length; i++) { if (rows[i][0]) { var m = JSON.parse(rows[i][1]); if (lk &amp;&amp; !m.f2) { try { fix2_({ row: i + 2, m: m }); } catch (e) {} } if (m.hidden) continue; delete m.last; out.push(m); } }
+  if (lk) lk.releaseLock();   // 삭제(숨김)한 경기는 목록에서 뺌
   out.sort(function (a, b) { return (b.lastT || 0) - (a.lastT || 0); });
   return out;
 }
@@ -166,6 +168,7 @@ function sync_(req) {
   var c = cache_(), pres = presence_(c, mid, req.pres), last = c.get(&#x27;L_&#x27; + mid);
   if (c.get(&#x27;DEL_&#x27; + mid)) return { mid: mid, last: 0, events: [], pres: pres, deleted: true };
   if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { mid: mid, last: 0, events: [], pres: pres, deleted: true }; last = f.m.last; c.put(&#x27;L_&#x27; + mid, String(last), 21600); }
+  if (!c.get(&#x27;F2_&#x27; + mid)) { var lk = LockService.getScriptLock(); if (lk.tryLock(5000)) { try { fix2_(findMatch_(mid)); c.put(&#x27;F2_&#x27; + mid, &#x27;1&#x27;, 21600); } finally { lk.releaseLock(); } } }   // v0.78 소급 (경기마다 한 번)
   last = +last; var from = +req.since || 0;
   if (from &gt;= last) return { mid: mid, last: last, events: [], pres: pres };   // 새 줄 없음: 시트를 읽지 않음
   var rows = ss_().getSheetByName(&#x27;m_&#x27; + mid).getRange(from + 2, 1, last - from, 4).getValues(), out = [];
@@ -183,10 +186,26 @@ function nextTurn_(m) { if (m.solo != null) return m.solo; var o = isOrder_(m.or
 function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return &#x27;over&#x27;; if (d.by !== m.turn) return &#x27;turn&#x27;; if ((m.chance || 1) !== 1) return &#x27;chance2&#x27;;
   if (m.boost != null) return &#x27;already&#x27;; if (d.k !== m.shots) return &#x27;stale&#x27;; if (m.chalks[d.by] &lt; 1) return &#x27;none&#x27;; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, pts = (d.sum &amp;&amp; d.sum.pts) || 0;
-  if (ok &amp;&amp; m.boost === by) pts = pts * 1.5; else if (ok &amp;&amp; !d.full2 &amp;&amp; (m.rules || 1) &gt;= 2 &amp;&amp; (m.chance || 1) === 2) pts = pts / 2;   // 초크 턴은 2회차 득점도 ×1.5 / full2(v0.77~): 2회차도 1회차와 같은 점수
+  if (ok &amp;&amp; m.boost === by) pts = pts * 1.5;   // 초크 턴은 ×1.5 (2회차 포함) / 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급 — fix2_)
   m.scores[by] = Math.max(0, m.scores[by] + pts);
   if (ok &amp;&amp; m.boost === by) { m.bh = (m.bh || 0) + 1; if (m.bh % 2 === 0) m.cups[by]++; }   // 초크 턴엔 득점 2번마다 이용권 1장
   if (d.cv &amp;&amp; pts &gt; 0) { m.tp += pts; while (m.tp &gt;= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; } } }
+// v0.78 소급: 예전에 2회차 득점을 ½로 더했던 경기는 기록을 처음부터 훑어 빠진 ½만큼 점수에 더해 줌 (경기마다 한 번, m.f2 표시)
+function fix2_(f) {
+  if (!f || f.m.f2) return false; var m = f.m, sh = ss_().getSheetByName(&#x27;m_&#x27; + m.id), add = [0, 0, 0];
+  if (sh &amp;&amp; m.last &gt; 0) {
+    var rows = sh.getRange(2, 1, m.last, 4).getValues(), two = false, chance = 1, boost = null;
+    for (var i = 0; i &lt; rows.length; i++) { var t = rows[i][2], d; try { d = JSON.parse(rows[i][3]); } catch (e) { continue; }
+      if (t === &#x27;match&#x27;) { two = (d.rules || 1) &gt;= 2; chance = 1; }
+      else if (t === &#x27;rules&#x27;) { two = true; chance = 1; }
+      else if (t === &#x27;chalk&#x27;) boost = d.by;
+      else if (t === &#x27;shot&#x27;) { var ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, ch = d.chance || chance;
+        if (ok &amp;&amp; two &amp;&amp; ch === 2 &amp;&amp; boost !== d.by &amp;&amp; !d.full2 &amp;&amp; d.by &gt;= 0 &amp;&amp; d.by &lt;= 2) add[d.by] += ((d.sum &amp;&amp; d.sum.pts) || 0) / 2;
+        if (!ok) { if (two &amp;&amp; ch === 1) chance = 2; else { chance = 1; boost = null; } } else chance = 1; } }
+  }
+  for (var k = 0; k &lt; 3; k++) if (add[k]) { m.scores[k] += add[k]; if (m.winner == null &amp;&amp; m.players[k] &amp;&amp; m.scores[k] &gt;= m.players[k].target) m.winner = k; }
+  m.f2 = 1; saveMatch_(f); return true;
+}
 function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; }
 
 function post_(req) {
@@ -200,13 +219,13 @@ function post_(req) {
     if (type === &#x27;match&#x27;) {
       if (!/^[a-z0-9]{4,40}$/i.test(d.id)) return { ok: false, reason: &#x27;id&#x27; };
       var sh = ss_().insertSheet(&#x27;m_&#x27; + d.id); sh.appendRow([&#x27;seq&#x27;, &#x27;time&#x27;, &#x27;type&#x27;, &#x27;data&#x27;]);
-      var m = { id: d.id, name: d.name || &#x27;&#x27;, mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
+      var m = { id: d.id, name: d.name || &#x27;&#x27;, mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1, f2: 1 };
       if (d.dev) m.dev = 1;                                                       // 개발자모드 시험 방: 실제 경기 목록·알림과 분리
       if (isOrder_(d.order)) { m.order = d.order; m.turn = d.order[0]; }       // 샷 순서: 경기 만들 때 무작위로 정함 → 경기 끝까지 그대로
       if (d.solo === 0 || d.solo === 1 || d.solo === 2) { m.solo = d.solo; m.turn = d.solo; }   // 혼자 치는 방: 턴이 끝나도 계속 같은 사람
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = m.dev ? null : m.turn;
     } else {
-      f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { ok: false, reason: &#x27;deleted&#x27; };
+      f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { ok: false, reason: &#x27;deleted&#x27; }; fix2_(f);
       if (type === &#x27;rules&#x27;) { if ((f.m.rules || 1) &gt;= 2) return { ok: false, reason: &#x27;already&#x27; }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
       if (type === &#x27;chalk&#x27;) { var cr = chalkUse_(f.m, d); if (cr) return { ok: false, reason: cr }; }
       if (type === &#x27;shot&#x27;) {

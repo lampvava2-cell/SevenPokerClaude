@@ -1814,7 +1814,7 @@ function nextTurn(m) { if (m.solo != null) return m.solo; const o = orderOf(m); 
 function chalkUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
   if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkGain(m, d) { const ok = d.sum && d.sum.kind === 'ok'; let pts = (d.sum && d.sum.pts) || 0;   // 이 샷으로 실제 더해지는 점수
-  if (ok && m.boost === d.by) pts = pts * 1.5; else if (ok && !d.full2 && (m.rules || 1) >= 2 && (m.chance || 1) === 2) pts = pts / 2; return pts; }   // full2: 2회차도 1회차와 같은 점수 (v0.77~), 예전 기록은 ½ 유지
+  if (ok && m.boost === d.by) pts = pts * 1.5; return pts; }   // 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급)
 function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d), ok = d.sum && d.sum.kind === 'ok', out = { pts, cup: false, gain: 0 };
   m.scores[by] = Math.max(0, m.scores[by] + pts);
   if (ok && m.boost === by) { m.bh = (m.bh || 0) + 1; if (m.bh % 2 === 0) { m.cups[by]++; out.cup = true; } else out.half = true; }   // 초크 턴 득점 2번마다 이용권 1장

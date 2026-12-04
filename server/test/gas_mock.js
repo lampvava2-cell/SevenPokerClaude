@@ -14,7 +14,7 @@ function makeGAS(gameHtml) {
   const ContentService = { createTextOutput: t => { const o = { text: t, setMimeType() { return o; } }; return o; }, MimeType: { JSON: 'json' } };
   const P = {}; const PropertiesService = { getScriptProperties: () => ({ getProperty: k => P[k] ?? null, getProperties: () => Object.assign({}, P), setProperties(o) { Object.assign(P, o); }, setProperty(k, v) { P[k] = v; } }) };
   const C = {}; const CacheService = { getScriptCache: () => ({ get: k => C[k] ?? null, put(k, v) { C[k] = v; }, remove(k) { delete C[k]; }, getAll: ks => Object.fromEntries(ks.filter(k => k in C).map(k => [k, C[k]])) }) };
-  const LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+  const LockService = { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) };
   const DriveApp = { getFilesByName: () => { let done = !gameHtml; return { hasNext: () => !done, next() { done = true; return { getLastUpdated: () => new Date(), getBlob: () => ({ getDataAsString: () => gameHtml }) }; } }; } };
   const HtmlService = { createHtmlOutput: h => { const o = { html: h, setTitle() { return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; } }; return o; }, XFrameOptionsMode: { ALLOWALL: 1 } };
   const nc = require('crypto'), toBuf = v => typeof v === 'string' ? Buffer.from(v, 'utf8') : Buffer.from(v.map(x => x & 255)), toSigned = b => [...b].map(x => x > 127 ? x - 256 : x);

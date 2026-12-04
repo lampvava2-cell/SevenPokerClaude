@@ -27,7 +27,7 @@ function srvHandle(S, req, save) {
     const now = Date.now(), P = x.pres = x.pres || {}; if (req.pres && req.pres.who >= 0) { P[req.pres.who] = { s: req.pres.s, t: now }; save(); }
     return { mid: req.mid, last: x.m.last, events: x.rows.filter(r => r.seq > (req.since || 0)), pres: { now, who: P } }; }
   if (req.op === 'post') { const d = req.d, type = req.type; let x;
-    if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
+    if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (isOrder(d.order)) { x.m.order = d.order; x.m.turn = d.order[0]; } if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
     else { x = S.matches[d.mid]; if (!x) return { ok: false, reason: 'no-match' }; }
     if (x.rows.some(r => r.d.id === d.id) && type !== 'match') return { ok: true, dup: true };
     if (type === 'rules') { if ((x.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; x.m.rules = 2; x.m.chance = 1; }
@@ -42,7 +42,10 @@ function srvHandle(S, req, save) {
 // 한 턴에 3점 낼 때마다 초크 +1. 1회차일 때만 사용 가능 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5) + 득점 2번마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
 function chalkInit(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
 // 다음 차례: 혼자 치는 방(개발자모드)은 턴이 끝나도 같은 사람, 보통은 1→2→3 순서
-function nextTurn(m) { return m.solo != null ? m.solo : (m.turn + 1) % 3; }
+// 샷 순서: 경기 만들 때 무작위로 정한 m.order (예: [1,2,0] = 2박도령→3김피디→1이디렉), 경기 끝까지 그대로. 예전 경기는 1→2→3
+const isOrder = o => Array.isArray(o) && o.length === 3 && [0, 1, 2].every(i => o.includes(i));
+const orderOf = m => isOrder(m.order) ? m.order : [0, 1, 2];
+function nextTurn(m) { if (m.solo != null) return m.solo; const o = orderOf(m); return o[(o.indexOf(m.turn) + 1) % 3]; }
 function chalkUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
   if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkGain(m, d) { const ok = d.sum && d.sum.kind === 'ok'; let pts = (d.sum && d.sum.pts) || 0;   // 이 샷으로 실제 더해지는 점수
@@ -97,8 +100,8 @@ const fmtPt = v => (Math.round(v * 4) / 4).toString();   // 초크 ×1.5 · 2회
 // 이벤트 목록 → 경기 상태 (점수·차례·이닝·배치·시스템 알림·샷별 한마디). 모든 폰이 같은 결과를 냄
 function fold(evs) { let m = null, cms = {}, seen = new Set();
   for (const e of evs) { const d = e.d; if (!d || seen.has(d.id)) continue; seen.add(d.id);
-    if (e.type === 'match') { m = { id: d.id, name: d.name || '', mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [], rules: d.rules || 1, chance: 1, cueAlt: !!d.cueAlt, cue: 0 }; if (d.dev) m.dev = 1; if (d.solo != null) { m.solo = d.solo; m.turn = d.solo; } chalkInit(m); cms = {};
-      m.layout = startLayout(m); m.items.push({ id: d.id + 's', kind: 'sys', t: d.t, text: `${m.name ? '「' + m.name + '」 ' : ''}${m.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${m.players.map((p, i) => `${i + 1}${p.name}(${p.target})`).join(' → ')} · 첫 차례 1${m.players[0].name}${m.cueAlt ? ` (수구 흰 공) · 수구 2개를 차례마다 번갈아 사용` : ''}` }); continue; }
+    if (e.type === 'match') { m = { id: d.id, name: d.name || '', mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [], rules: d.rules || 1, chance: 1, cueAlt: !!d.cueAlt, cue: 0 }; if (d.dev) m.dev = 1; if (isOrder(d.order) && d.solo == null) { m.order = d.order; m.turn = d.order[0];  } if (d.solo != null) { m.solo = d.solo; m.turn = d.solo; } chalkInit(m); cms = {};
+      m.layout = startLayout(m); m.items.push({ id: d.id + 's', kind: 'sys', t: d.t, text: `${m.name ? '「' + m.name + '」 ' : ''}${m.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${orderOf(m).map(i => `${i + 1}${m.players[i].name}(${m.players[i].target}점)`).join(' → ')} · 첫 차례 ${m.turn + 1}${m.players[m.turn].name}${m.cueAlt ? ` (수구 흰 공) · 수구 2개를 차례마다 번갈아 사용` : ''}` }); if (isOrder(m.order)) m.items.push({ id: d.id + 'o', kind: 'sys', t: d.t, text: `🎲 이번 경기 샷 순서 (무작위로 정함): ${d.order.map(i => `${i + 1}${d.players[i].name}`).join(' → ')} · 경기 끝날 때까지 그대로` }); continue; }
     if (!m || d.mid !== m.id) continue;
     if (e.type === 'rules') { if (m.rules < 2) { m.rules = d.rules || 2; m.chance = 1; m.items.push({ id: d.id + 'r', kind: 'sys', t: d.t, text: '📢 이 경기도 지금부터 한 턴에 기회 2번 (2회차 득점은 ½점)' }); } continue; }
     if (e.type === 'chalk') { const nm0 = `${d.by + 1}${m.players[d.by].name}`; if (!chalkUse(m, d)) m.items.push({ id: d.id + 'k', kind: 'sys', chalk: true, t: d.t, text: `🧊 ${nm0} 초크바르기! 이번 턴 득점 ×1.5 · 미스큐·점프 없음 (남은 초크 ${m.chalks[d.by]}개)` }); continue; }
@@ -116,7 +119,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
       else if (d.sum.kind !== 'ok') {
         if (m.rules >= 2 && m.chance === 1) { m.chance = 2; m.layout = d.before;   // 2회차 = 1회차 직전 배치로 되돌려 같은 공략 한 번 더
           m.items.push({ id: d.id + 'c', kind: 'sys', t: d.t, text: `${nm(by)} 1회차 실패 → 2회차 기회 · 공을 1회차 직전 자리로 되돌림 (${m.boost === by ? '초크 효과로 득점하면 그대로 ×1.5' : '득점하면 점수 ½'})` }); }
-        else { m.chance = 1; m.turn = nextTurn(m); chalkTurnEnd(m); if (m.turn === 0 || m.solo != null) m.inning++; if (m.cueAlt) m.cue ^= 1; m.items.push({ id: d.id + 't', kind: 'sys', t: d.t, text: `${nm(by)} ${m.rules >= 2 ? '2회차 실패 · ' : ''}턴 끝 → ${nm(m.turn)} 차례${m.cueAlt ? ` (수구 ${CUE_NM[m.mode][m.cue]})` : ''}` }); } } } }
+        else { m.chance = 1; m.turn = nextTurn(m); chalkTurnEnd(m); if (m.turn === orderOf(m)[0] || m.solo != null) m.inning++; if (m.cueAlt) m.cue ^= 1; m.items.push({ id: d.id + 't', kind: 'sys', t: d.t, text: `${nm(by)} ${m.rules >= 2 ? '2회차 실패 · ' : ''}턴 끝 → ${nm(m.turn)} 차례${m.cueAlt ? ` (수구 ${CUE_NM[m.mode][m.cue]})` : ''}` }); } } } }
   if (m) m.pendingComments = (cms[m.shots.length] = cms[m.shots.length] || []);
   return m; }
 let MT = null, me = 0, view = 'chat', rvItem = null; const expanded = new Set();
@@ -253,11 +256,11 @@ function abtMove(row, anim) { const want = row._want, tg = row._tg; clearInterva
 // 점수판 방식: 'gfx' = [주판알구현그래픽 ver1], 'txt' = [주판알구현텍스트 ver1]. 점수판을 누르면 바뀜(기기별 기억)
 let abStyle = (() => { try { return localStorage.getItem('shotchat_abstyle') || 'txt'; } catch (e) { return 'txt'; } })();
 function setAbStyle(v) { abStyle = v; try { localStorage.setItem('shotchat_abstyle', v); } catch (e) {} $('board').dataset.sig = ''; renderBoard(); }
-function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me + '|' + abStyle;
-  if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = MT.players.map((p, i) => `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small><small class="chk"></small></div>
+function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me + '|' + abStyle + '|' + orderOf(MT).join('');
+  if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = orderOf(MT).map(i => [MT.players[i], i]).map(([p, i]) => `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small><small class="chk"></small></div>
     ${abStyle === 'txt' ? '<div class="abt"></div>' : `<div class="abf"><div class="abrod"></div><div class="abin">${Array.from({ length: ABN }, (_, j) => ['t', 'b'].map(h => `<i class="bd ${h} ${Math.floor(j / 5) % 2 ? 'r' : 'w'}" style="width:${ABW}%;left:${abHalf(p.target, 0, j, h === 't').toFixed(3)}%"></i>`).join('')).join('')}</div></div>`}
     <div class="abs"><span></span><small> / ${p.target}</small></div></div>`).join(''); }
-  MT.players.forEach((p, i) => { const row = bd.children[i], pr = presOf(i); row.hidden = MT.solo != null && i !== MT.solo;
+  MT.players.forEach((p, i) => { const row = bd.querySelector(`.abr[data-i="${i}"]`), pr = presOf(i);   // 위에서부터 샷 순서대로 놓인 줄 중 이 사람 줄 row.hidden = MT.solo != null && i !== MT.solo;
     row.classList.toggle('turn', i === MT.turn && MT.winner == null); row.classList.toggle('won', MT.winner === i);
     row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]); row.querySelector('.chk').textContent = `🧊${(MT.chalks || [])[i] || 0}${(MT.cups || [])[i] ? ' ☕' + MT.cups[i] : ''}`;
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
@@ -342,8 +345,9 @@ $('board').onclick = () => setAbStyle(abStyle === 'txt' ? 'gfx' : 'txt'); $('new
 $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(30, +$('sT' + i).value || 10)) }));
   $('startBtn').disabled = true; $('gloadMsg').textContent = '새 경기를 만드는 중…'; $('gload').hidden = false; resCache.clear(); shownCount = 0;
   const nm = ($('sName').value.trim() || defaultName()).slice(0, 30);
-  const r = await NET.post('match', { id: uid('m'), name: nm, mode: setupMode, engine: APP_VERSION, t: nowT(), players, rules: 2, cueAlt: true }); $('startBtn').disabled = false; $('gload').hidden = true;
-  if (r && r.ok === false) { alertBox('경기를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'); return; } showChat(); };
+  const order = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }   // 샷 순서 무작위
+  const r = await NET.post('match', { id: uid('m'), name: nm, mode: setupMode, engine: APP_VERSION, t: nowT(), players, rules: 2, cueAlt: true, order }); $('startBtn').disabled = false; $('gload').hidden = true;
+  if (r && r.ok === false) { alertBox('경기를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'); return; } showChat(); orderIntro(); };
 
 /* ---------- 내 차례: 실험실 화면에서 한 샷 ---------- */
 let tableCue = 0;
@@ -565,6 +569,12 @@ const _ui = ui; setInterval(syncTopbar, 300); setInterval(abFlush, 300);
 function ruleIntro() { if (!MT || MT.rules < 2 || me < 0) return; const k = 'shotchat_rule2_' + MT.id + '_' + me;
   try { if (localStorage.getItem(k)) return; } catch (e) {} $('ruleBox').hidden = false; $('ruleOk').focus();
   $('ruleOk').onclick = () => { $('ruleBox').hidden = true; try { localStorage.setItem(k, '1'); } catch (e) {} }; }
+// 경기마다 처음 한 번: 무작위로 정해진 샷 순서 알려주기 (규칙 안내 창이 떠 있으면 닫힌 뒤에)
+function orderIntro() { if (!MT || !isOrder(MT.order) || MT.solo != null || me < 0) return; const k = 'shotchat_order_' + MT.id + '_' + me;
+  try { if (localStorage.getItem(k)) return; } catch (e) {}
+  if (!$('ruleBox').hidden || !$('whoBox').hidden) { setTimeout(orderIntro, 400); return; }
+  $('orderList').innerHTML = MT.order.map((i, n) => `<li class="p${i}"><b>${n + 1}번째</b> <span class="pname p${i}">${esc(pn(i))}</span>${i === me ? ' (나)' : ''}</li>`).join('');
+  $('orderBox').hidden = false; $('orderOk').focus(); $('orderOk').onclick = () => { $('orderBox').hidden = true; try { localStorage.setItem(k, '1'); } catch (e) {} }; }
 const BOOT = window.__BOOT || {};
 // 누구인지는 '이번에 열 때만' 정함 — 기기에 고정해 두지 않음 (메인 페이지에서 이름을 골라 들어오거나, 주소로 바로 열면 매번 '누구세요?')
 try { localStorage.removeItem('shotchat_me'); } catch (e) {}   // 예전 버전이 기억해 둔 사람은 지움
@@ -607,4 +617,4 @@ if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
     const id = uid('m'), r = await NET.post('match', { id, name: '개발자모드 · 3김피디 혼자', mode: 'three', engine: APP_VERSION, t: nowT(), players: [0, 1, 2].map(i => ({ name: FRIENDS[i], target: 30 })), rules: 2, cueAlt: false, dev: 1, solo: 2 });
     if (r && r.ok) mid = id; }
   if (mid && !BOOT.isNew) { if (NET.mid !== mid) NET.open(mid); await NET.sync(); }
-  $('gload').hidden = true; if (MT) showChat(); else showSetup(); pollLoop(); ruleIntro(); })();
+  $('gload').hidden = true; if (MT) showChat(); else showSetup(); pollLoop(); ruleIntro(); orderIntro(); })();

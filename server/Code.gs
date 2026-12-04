@@ -139,6 +139,9 @@ function sync_(req) {
 // 모두 초크 1개로 시작(예전 경기는 이 코드가 올라간 시점부터 1개씩). 한 턴에 3점 낼 때마다 +1개.
 // 1회차일 때만 사용 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5), 득점 2번마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
 function chalkInit_(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
+function isOrder_(o) { return Object.prototype.toString.call(o) === '[object Array]' && o.length === 3 && o.indexOf(0) >= 0 && o.indexOf(1) >= 0 && o.indexOf(2) >= 0; }
+// 다음 차례: 혼자 방은 같은 사람, 순서(order)가 있으면 그 순서, 예전 경기는 1→2→3
+function nextTurn_(m) { if (m.solo != null) return m.solo; var o = isOrder_(m.order) ? m.order : [0, 1, 2]; return o[(o.indexOf(m.turn) + 1) % 3]; }
 function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
   if (m.boost != null) return 'already'; if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.kind === 'ok', pts = (d.sum && d.sum.pts) || 0;
@@ -161,6 +164,7 @@ function post_(req) {
       var sh = ss_().insertSheet('m_' + d.id); sh.appendRow(['seq', 'time', 'type', 'data']);
       var m = { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
       if (d.dev) m.dev = 1;                                                       // 개발자모드 시험 방: 실제 경기 목록·알림과 분리
+      if (isOrder_(d.order)) { m.order = d.order; m.turn = d.order[0]; }       // 샷 순서: 경기 만들 때 무작위로 정함 → 경기 끝까지 그대로
       if (d.solo === 0 || d.solo === 1 || d.solo === 2) { m.solo = d.solo; m.turn = d.solo; }   // 혼자 치는 방: 턴이 끝나도 계속 같은 사람
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = m.dev ? null : m.turn;
     } else {
@@ -174,7 +178,7 @@ function post_(req) {
         chalkShot_(mm, d); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
         if (mm.scores[by] >= mm.players[by].target) mm.winner = by;
-        else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = mm.solo != null ? mm.solo : (mm.turn + 1) % 3; chalkTurnEnd_(mm); notify = mm.dev ? null : mm.turn; } }
+        else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = nextTurn_(mm); chalkTurnEnd_(mm); notify = mm.dev ? null : mm.turn; } }
         else mm.chance = 1;   // 득점하면 다음 샷은 다시 1회차 (턴 안에서 득점 실패할 때마다 같은 배치로 한 번 더)
       }
     }

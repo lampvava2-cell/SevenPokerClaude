@@ -349,7 +349,12 @@ function loadTable(layout, by, cue = 0) { syncChalkRail(by ?? MT.turn); themeIdx
   balls = cm.map((c, k) => BP.makeBall(IDS[MT.mode][c], layout[c].x, layout[c].y, params)); last = null; prev = null; before = null; aimAt(2); buildPos(); ui(); draw(); }
 // 치는 화면·복습 화면 위쪽: 다른 두 사람이 지금 뭘 하는지
 function renderWatch() { const el = $('mWatch'); if (!el || !MT) return; el.hidden = !(view === 'play' || view === 'try' || view === 'rv');
-  el.innerHTML = [0, 1, 2].filter(i => i !== me).map(i => { const p = presOf(i); return `<span class="${p.on ? 'on' : 'off'}"><i></i>${esc(pn(i))} ${esc(p.txt)}</span>`; }).join(''); }
+  const h = [0, 1, 2].filter(i => i !== me).map(i => { const p = presOf(i); return `<span class="${p.on ? 'on' : 'off'}"><i></i>${esc(pn(i))} ${esc(p.txt)}</span>`; }).join('');
+  // 접속 안내는 다이를 가리므로 1초 보여주고 페이드아웃. 화면에 새로 들어오거나 누가 접속/퇴장(내용 변경)하면 다시 1초 표시 ('n분 전' 숫자만 바뀌면 안 띄움)
+  const key = view + '|' + h.replace(/\d+(분|시간) 전|방금/g, '');
+  if (el.innerHTML !== h) el.innerHTML = h; if (el.hidden) { watchKey = null; return; } if (key === watchKey) return; watchKey = key;
+  el.classList.remove('gone'); clearTimeout(watchT); watchT = setTimeout(() => el.classList.add('gone'), 1000); }
+let watchKey = null, watchT = null;
 // 안내 상자를 다이 좌상단 모서리에 붙임 (가운데의 샷 이름·아깝다 문구와 안 겹치게)
 // 수구 반짝: 치는 화면·리플레이 시작 때 이번 수구(흰/주황) 둘레에 노란 고리가 3번 깜빡이며 사라짐 (화면 위 덧그림, 물리엔진 안 건드림)
 function cueFlash() { setTimeout(() => { const v = $('view'), b = balls && balls[0]; if (!v || !b) return; let g = $('cueGlow'); if (!g) { g = document.createElement('div'); g.id = 'cueGlow'; v.appendChild(g); }

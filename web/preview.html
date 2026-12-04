@@ -135,6 +135,15 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .inst[hidden], .noti [hidden] { display: none; }
 .soon { padding: 0 18px 18px; color: var(--ink2); font-size: .88rem; }
 .soon[hidden] { display: none; }
+/* 옵션 → 개발자 메뉴 (비밀번호 잠금) */
+.devlist { display: grid; gap: 10px; }
+.devlist[hidden] { display: none; }
+.devnote { margin: 0; color: var(--ink2); font-size: .84rem; line-height: 1.5; }
+.dev { display: grid; gap: 3px; padding: 13px 16px; border-radius: 14px; text-decoration: none; color: #fff; background: linear-gradient(180deg, #3b4656, #232b36); border: 1.5px solid #c8942f; box-shadow: 0 6px 14px rgba(0, 0, 0, .22); }
+.dev b { font-size: 1.02rem; }
+.dev small { font-size: .78rem; opacity: .85; }
+.dev:focus-visible { outline: 2px solid var(--gold-d); outline-offset: 2px; }
+#devLock { justify-self: end; }
 footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 @media (prefers-reduced-motion: reduce) { .logo, h1, .sub, .guide { animation: none; } .arr { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -193,8 +202,17 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
           <p class="muted" id="notiMsg">게임을 꺼 놓아도 내 차례가 되면 폰 알림으로 알려 줍니다. (내 차례일 때만)</p>
         </div>
       </section></div>
-    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">준비 중</span></span><span class="arr">›</span></button>
-      <div class="soon" id="optBox" hidden>옵션에 넣을 항목은 정해지면 추가합니다.</div></div>
+    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">🔒 개발자 메뉴 (비밀번호)</span></span><span class="arr">›</span></button>
+      <div class="soon" id="optBox" hidden>
+        <form class="pin" id="devPin" autocomplete="off"><label for="devIn">🔒 개발자 메뉴 — 비밀번호 4자리</label>
+          <div class="pinrow"><input id="devIn" type="password" inputmode="numeric" maxlength="8" aria-describedby="devErr"><button type="submit">확인</button></div>
+          <p class="err" id="devErr" hidden>비밀번호가 맞지 않습니다.</p></form>
+        <div class="devlist" id="devList" hidden>
+          <p class="devnote">개선·변경 사항을 실제 게임에 넣기 전에 먼저 시험해 보는 <b>검증용 페이지</b>입니다. 여기서 친 기록은 실제 경기와 섞이지 않아요.</p>
+          <a class="dev" href="practice-dev.html"><b>🛠 혼자연습하기-개발자모드</b><small>혼자 연습하기와 같은 화면 · 새 기능 먼저 시험</small></a>
+          <a class="dev" id="devMulti" href="#"><b>🛠 멀티플레이-개발자모드</b><small>3김피디 혼자 치는 시험 방 · 실제 경기 목록·알림과 분리</small></a>
+          <button type="button" class="chg" id="devLock">🔒 다시 잠그기</button>
+        </div></div></div>
   </nav>
 </main>
 <script>
@@ -237,7 +255,8 @@ function choose(i, k) { who = i; key = k; store.set('shotchat_main_who', String(
 $('chgWho').onclick = () => { $('games').hidden = true; $('whoList').hidden = false; $('pinBox').hidden = true; };
 // 경기 목록: 지난번에 받은 목록을 바로 보여주고(폰에 저장), 서버에서 최신 목록을 받아 바꿈. 서버가 늦으면 자동으로 3번까지 다시 시도
 const LIST_KEY = 'tb_list_cache_v1';
-function gamesHtml(ms) { if (!ms.length) return '<p class="muted">아직 만든 경기가 없습니다. 아래 "새 경기 만들기"로 시작하세요.</p>';
+function gamesHtml(ms) { ms = ms.filter(m => !m.dev);   // 개발자모드 시험 방은 실제 목록에 안 보임
+  if (!ms.length) return '<p class="muted">아직 만든 경기가 없습니다. 아래 "새 경기 만들기"로 시작하세요.</p>';
   return ms.map(m => { const done = m.winner != null, mode = m.mode === 'four' ? '4구' : '3쿠션';
       const sc = m.players.map((p, i) => `${i + 1}${esc(p.name)} ${m.scores[i]}/${p.target}`).join(' · ');
       const stt = done ? `🏆 ${m.winner + 1}${esc(m.players[m.winner].name)} 승리 · 경기 끝` : `진행 중 · ${m.turn + 1}${esc(m.players[m.turn].name)} 차례${m.turn === who ? ' (내 차례!)' : ''}`;
@@ -334,7 +353,16 @@ function showcase(next) { const g = document.getElementById('gallery'); if (!doc
   g.classList.add('on'); setTimeout(() => { next(); setTimeout(() => g.classList.remove('on'), 150); }, 1250); }
 document.querySelector('a[href="practice.html"]').addEventListener('click', e => { if (!document.body.classList.contains('has-photo')) return; e.preventDefault(); const href = e.currentTarget.href; showcase(() => { busy('연습장을 여는 중…'); location.href = href; }); });
 document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
-document.querySelector('#opt > button').onclick = () => toggle('opt');
+document.querySelector('#opt > button').onclick = () => { toggle('opt'); if (document.getElementById('opt').classList.contains('open')) devShow(); };
+// 개발자 메뉴: 비밀번호(3김피디와 같은 것, SHA-256만 비교) 맞으면 열림. 이 탭을 닫기 전까지는 열린 채로 기억
+function devShow() { let k = null; try { k = sessionStorage.getItem('tb_dev_k'); } catch (e) {} const on = k === PIN_HASH[2];
+  $('devPin').hidden = on; $('devList').hidden = !on; $('devErr').hidden = true;
+  if (on) $('devMulti').href = MULTI_URL + '?who=2&k=' + k + '&dev=1'; else { $('devIn').value = ''; setTimeout(() => $('devIn').focus(), 50); } }
+$('devPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('devIn').value.trim());
+  if (h === PIN_HASH[2]) { try { sessionStorage.setItem('tb_dev_k', h); } catch (e) {} devShow(); } else { $('devErr').hidden = false; $('devIn').value = ''; $('devIn').focus(); } });
+$('devLock').onclick = () => { try { sessionStorage.removeItem('tb_dev_k'); } catch (e) {} devShow(); };
+$('devMulti').addEventListener('click', () => busy('개발자모드 시험 방을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요'));
+document.querySelector('a[href="practice-dev.html"]').addEventListener('click', () => busy('개발자모드 연습장을 여는 중…'));
 </script>
 <script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
   var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); tint(); }

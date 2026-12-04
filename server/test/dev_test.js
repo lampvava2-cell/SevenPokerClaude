@@ -1,0 +1,21 @@
+// 개발용: 멀티플레이-개발자모드 — 3김피디 혼자 치는 시험 방 자동 생성, 실제 목록·알림과 분리, 턴이 끝나도 계속 김피디
+const { chromium } = require('playwright'), { makeGAS } = require('./gas_mock'), sleep = ms => new Promise(r => setTimeout(r, ms));
+const H = '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1', g = makeGAS('<p>game</p>');
+const pl = [{ name: '이디렉', target: 10 }, { name: '박도령', target: 10 }, { name: '김피디', target: 10 }];
+g.api({ op: 'post', type: 'match', d: { id: 'mREAL1', name: '실제 경기', mode: 'three', t: Date.now(), players: pl, rules: 2 } });
+const gd = k => { const h = g.doGet({ parameter: k }).html; const m = /__BOOT=(\{[^<]*\});/.exec(h); return m && m[1]; };
+console.log('doGet 개발자(비번 맞음)', gd({ who: '2', k: H, dev: '1' }), '/ 비번 틀림', gd({ who: '2', k: 'x', dev: '1' }), '/ 1이디렉이 dev', gd({ who: '0', dev: '1' }));
+(async () => { const b = await chromium.launch(), errs = [];
+  const open = async boot => { const p = await (await b.newContext({ viewport: { width: 412, height: 880 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+    await p.exposeFunction('__api', async r => g.api(r));
+    await p.addInitScript(bt => { window.__BOOT = bt; try { localStorage.setItem('shotchat_rule2_x', '1'); } catch (e) {} const mk = () => { let ok, no; const o = { withSuccessHandler(f) { ok = f; return o; }, withFailureHandler(f) { no = f; return o; }, api(r) { window.__api(r).then(ok, e => no && no(e)); } }; return o; }; window.google = { script: { get run() { return mk(); } } }; }, boot);
+    await p.goto('file:///home/user/SevenPokerClaude/engine/match_index.html'); await sleep(2500); return p; };
+  const p = await open({ who: 2, dev: true });
+  console.log('개발자모드 입장', await p.evaluate(() => ({ id: MT.id, name: MT.name, dev: MT.dev, solo: MT.solo, turn: MT.turn, me, tag: !!document.getElementById('devTag'), whoBox: $('whoBox').hidden, rows: [...$('board').children].map(r => !r.hidden), watch: $('mWatch').innerHTML })));
+  const fails = async n => { for (let i = 0; i < n; i++) { await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('shotchat_rule2_')) localStorage.setItem(k, '1'); $('ruleBox').hidden = true; enterPlay(); window.__n = MT.shots.length; st.sound = false; st.power = 0.3; st.phi += 1.2; shoot(); });
+      await p.waitForFunction(() => MT.shots.length > window.__n && !play, null, { timeout: 40000 }); await sleep(3600); } };
+  await fails(2); console.log('2번 실패(턴 끝) 뒤', await p.evaluate(() => ({ turn: MT.turn, inning: MT.inning, chance: MT.chance, sys: MT.items.filter(i => i.kind === 'sys').map(i => i.text).slice(-1) })));
+  const L = g.api({ op: 'list' }).matches; console.log('서버', L.map(m => [m.name, m.dev, m.solo, m.turn]), '알림', g.fetches.length, "mine(2)", g.doGet({ parameter: { op: 'mine', who: '2' } }).getContent ? '' : '');
+  const q = await open({ who: 0 }); console.log('보통 입장(1이디렉) → ', await q.evaluate(() => MT && MT.name));
+  const p2 = await open({ who: 2, dev: true }); console.log('개발자모드 다시 입장 → 같은 방?', await p2.evaluate(() => MT.id), '방 개수', g.api({ op: 'list' }).matches.length);
+  console.log('errors', errs); await b.close(); })();

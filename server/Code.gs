@@ -8,6 +8,8 @@
    - 메인 페이지(GitHub)는 ?op=list 로 경기 목록을 받아감
    ===================================================================== */
 var GAME_FILE = 'shotchat_game.html';
+// 멀티플레이-개발자모드(3김피디 전용 시험 방)는 이 파일을 먼저 찾고, 없으면 위 GAME_FILE 을 그대로 씀
+var GAME_FILE_DEV = 'shotchat_game_dev.html';
 // 3김피디 본인 확인: 비밀번호의 SHA-256 (원문은 코드에 두지 않음)
 var PIN_HASH = { '2': '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };
 
@@ -17,7 +19,7 @@ function doGet(e) {
   var r = null, okWho = p.who === '0' || p.who === '1' || (p.who === '2' && p.k === PIN_HASH['2']);
   if (p.op === 'list') r = { ok: true, ver: 2, matches: listMatches_() };
   if (p.op === 'vapid') r = { ok: true, key: vapid_().pub };
-  if (p.op === 'mine') r = { ok: true, matches: listMatches_().filter(function (m) { return m.winner == null && String(m.turn) === p.who; }) };
+  if (p.op === 'mine') r = { ok: true, matches: listMatches_().filter(function (m) { return !m.dev && m.winner == null && String(m.turn) === p.who; }) };   // 개발자모드 시험 방은 '내 차례' 대상 아님
   if (p.op === 'sub') r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: 'who' };
   if (p.op === 'unsub') r = unsubscribe_(p.endpoint);
   if (p.op === 'delete') r = (p.who === '2' && p.k === PIN_HASH['2']) ? deleteMatch_(p.m, 2) : { ok: false, reason: 'who' };   // 삭제는 3김피디(비밀번호 확인)만
@@ -29,14 +31,16 @@ function doGet(e) {
     return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
   }
   // 같은 이름 파일이 여러 개면 가장 최근에 바뀐 파일을 씀 (새 버전을 올리기만 하면 됨)
-  var files = DriveApp.getFilesByName(GAME_FILE), best = null;
-  while (files.hasNext()) { var f = files.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; }
+  var dev = p.dev === '1' && p.who === '2' && p.k === PIN_HASH['2'];   // 개발자모드는 3김피디 비밀번호 확인된 경우만
+  var pick = function (name) { var fs = DriveApp.getFilesByName(name), b = null; while (fs.hasNext()) { var f = fs.next(); if (!b || f.getLastUpdated() > b.getLastUpdated()) b = f; } return b; };
+  var best = (dev && pick(GAME_FILE_DEV)) || pick(GAME_FILE);
   if (!best) return HtmlService.createHtmlOutput('<p style="font:16px sans-serif;padding:20px">게임 파일(' + GAME_FILE + ')이 내 드라이브에 없습니다. 파일을 드라이브에 올린 뒤 다시 열어 주세요.</p>');
   var html = best.getBlob().getDataAsString('UTF-8'), pre = {};
   // 메인 페이지에서 고른 사람(?who=0/1/2, 3김피디는 비밀번호 확인값 k 필요) · 경기(?m=경기ID) · 새 경기(?new=1)
   if (p.who === '0' || p.who === '1' || (p.who === '2' && p.k === PIN_HASH['2'])) pre.who = +p.who;
   if (p.m && /^[a-z0-9]{4,40}$/i.test(p.m)) pre.mid = p.m;
   if (p['new'] === '1') pre.isNew = true;
+  if (dev) pre.dev = true;
   html = '<script>window.__BOOT=' + JSON.stringify(pre) + ';</script>' + html;
   return HtmlService.createHtmlOutput(html)
     .setTitle('탑 당구장')
@@ -156,7 +160,9 @@ function post_(req) {
       if (!/^[a-z0-9]{4,40}$/i.test(d.id)) return { ok: false, reason: 'id' };
       var sh = ss_().insertSheet('m_' + d.id); sh.appendRow(['seq', 'time', 'type', 'data']);
       var m = { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
-      listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
+      if (d.dev) m.dev = 1;                                                       // 개발자모드 시험 방: 실제 경기 목록·알림과 분리
+      if (d.solo === 0 || d.solo === 1 || d.solo === 2) { m.solo = d.solo; m.turn = d.solo; }   // 혼자 치는 방: 턴이 끝나도 계속 같은 사람
+      listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = m.dev ? null : m.turn;
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' }; if (f.m.hidden) return { ok: false, reason: 'deleted' };
       if (type === 'rules') { if ((f.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
@@ -168,7 +174,7 @@ function post_(req) {
         chalkShot_(mm, d); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
         if (mm.scores[by] >= mm.players[by].target) mm.winner = by;
-        else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; chalkTurnEnd_(mm); notify = mm.turn; } }
+        else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = mm.solo != null ? mm.solo : (mm.turn + 1) % 3; chalkTurnEnd_(mm); notify = mm.dev ? null : mm.turn; } }
         else mm.chance = 1;   // 득점하면 다음 샷은 다시 1회차 (턴 안에서 득점 실패할 때마다 같은 배치로 한 번 더)
       }
     }

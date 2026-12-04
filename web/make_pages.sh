@@ -2,4 +2,4 @@
 # GitHub Pages(gh-pages 브랜치)에 올릴 파일 만들기: 메인 메뉴(index.html) + 혼자 연습하기(practice.html)
 cd "$(dirname "$0")"
 ../engine/build2d.sh >/dev/null
-mkdir -p out && cp index.html out/index.html && cp ../engine/index.html out/practice.html && touch out/.nojekyll && cp guide.html out/guide.html && mkdir -p out/guide && cp guide/*.jpg out/guide/ && cp sw.js manifest.webmanifest preview.html out/ && mkdir -p out/bg && cp bg/README.md out/bg/ && mkdir -p out/icons && cp icons/*.png out/icons/
+mkdir -p out && cp index.html out/index.html && cp ../engine/index.html out/practice.html && ./make_practice_dev.sh out/practice-dev.html && touch out/.nojekyll && cp guide.html out/guide.html && mkdir -p out/guide && cp guide/*.jpg out/guide/ && cp sw.js manifest.webmanifest preview.html out/ && mkdir -p out/bg && cp bg/README.md out/bg/ && mkdir -p out/icons && cp icons/*.png out/icons/

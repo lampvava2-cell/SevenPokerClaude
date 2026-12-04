@@ -35,7 +35,7 @@ function srvHandle(S, req, save) {
     if (type === 'shot') { const m = x.m; if (d.k !== m.shots || m.winner != null) return { ok: false, reason: 'stale' };
       chalkShot(m, d); m.shots++;
       if (m.scores[d.by] >= m.players[d.by].target) m.winner = d.by;
-      else if (d.sum.kind !== 'ok') { if ((m.rules || 1) >= 2 && (m.chance || 1) === 1) m.chance = 2; else { m.chance = 1; m.turn = (m.turn + 1) % 3; chalkTurnEnd(m); } } }
+      else if (d.sum.kind !== 'ok') { if ((m.rules || 1) >= 2 && (m.chance || 1) === 1) m.chance = 2; else { m.chance = 1; m.turn = (m.turn + 1) % 3; chalkTurnEnd(m); } } else m.chance = 1; }   // 득점하면 다음 샷은 다시 1회차
     const seq = ++x.m.last; x.rows.push({ seq, type, d }); x.m.lastT = d.t; save(); return { ok: true, seq }; }
   return { ok: false, reason: 'op' }; }
 // ---- 초크바르기 규칙 (서버 Code.gs 와 똑같이): 모두 초크 1개로 시작(예전 경기는 업데이트 시점부터 1개씩)
@@ -110,6 +110,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
       if (cr.cup) m.items.push({ id: d.id + 'q', kind: 'sys', cup: true, by, t: d.t, text: `☕ ${nm(by)} 초크 득점 ${m.bh}번 → 다방커피 이용권 1장 획득! (보유 ${m.cups[by]}장)` });
       if (cr.gain) m.items.push({ id: d.id + 'g', kind: 'sys', t: d.t, text: `🧊 ${nm(by)} 이번 턴 ${fmtPt(m.tp)}점 → 초크 +${cr.gain} (보유 ${m.chalks[by]}개)` });
       if (m.scores[by] >= m.players[by].target) { m.winner = by; m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
+      else if (d.sum.kind === 'ok') { if (m.rules >= 2 && m.chance === 2) { m.chance = 1; m.items.push({ id: d.id + 'c1', kind: 'sys', t: d.t, text: `${nm(by)} 2회차 득점 → 다음 샷은 다시 1회차 (실패해도 같은 배치로 한 번 더)` }); } }   // 득점 실패할 때마다 같은 배치로 한 번 더 — 득점하면 기회가 새로 1회차부터
       else if (d.sum.kind !== 'ok') {
         if (m.rules >= 2 && m.chance === 1) { m.chance = 2; m.layout = d.before;   // 2회차 = 1회차 직전 배치로 되돌려 같은 공략 한 번 더
           m.items.push({ id: d.id + 'c', kind: 'sys', t: d.t, text: `${nm(by)} 1회차 실패 → 2회차 기회 · 공을 1회차 직전 자리로 되돌림 (${m.boost === by ? '초크 효과로 득점하면 그대로 ×1.5' : '득점하면 점수 ½'})` }); }

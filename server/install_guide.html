@@ -38,79 +38,79 @@ button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
         <li>편집기에 있는 글(<code>function myFunction()</code> …)을 모두 지우고, 아래 코드를 붙여 넣은 뒤 💾 저장합니다.</li></ul>
       <div class="codebox"><button type="button" id="copy">코드 전체 복사</button><div id="msg" role="status"></div><pre id="code" tabindex="0">/* =====================================================================
    탑 당구장 — 구글 Apps Script 서버
-   - 게임 화면: 내 드라이브의 &#x27;shotchat_game.html&#x27; 파일을 그대로 내려줌 (게임을 고칠 땐 이 파일만 바꾸면 됨)
-   - 경기 기록: &#x27;샷채팅당구 기록&#x27; 구글 시트(처음 실행 때 자동 생성)
+   - 게임 화면: 내 드라이브의 'shotchat_game.html' 파일을 그대로 내려줌 (게임을 고칠 땐 이 파일만 바꾸면 됨)
+   - 경기 기록: '샷채팅당구 기록' 구글 시트(처음 실행 때 자동 생성)
        · matches 탭: 경기 목록 (경기마다 한 줄: 이름·종목·시작일·점수·차례·승자)
        · m_&lt;경기ID&gt; 탭: 그 경기의 이벤트(경기 시작·샷·한마디)를 한 줄씩
-   - 여러 경기를 동시에 진행 가능. 각 폰은 2~3초마다 api({op:&#x27;sync&#x27;})로 자기 경기의 새 줄만 받아감
+   - 여러 경기를 동시에 진행 가능. 각 폰은 2~3초마다 api({op:'sync'})로 자기 경기의 새 줄만 받아감
    - 메인 페이지(GitHub)는 ?op=list 로 경기 목록을 받아감
    ===================================================================== */
-var GAME_FILE = &#x27;shotchat_game.html&#x27;;
+var GAME_FILE = 'shotchat_game.html';
 // 3김피디 본인 확인: 비밀번호의 SHA-256 (원문은 코드에 두지 않음)
-var PIN_HASH = { &#x27;2&#x27;: &#x27;57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1&#x27; };
+var PIN_HASH = { '2': '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };
 
 function doGet(e) {
   var p = (e &amp;&amp; e.parameter) || {};
   // 메인 페이지·알림용 작은 요청들 (cb가 있으면 &lt;script&gt;로 받는 방식 — 다른 사이트에서도 막히지 않음)
-  var r = null, okWho = p.who === &#x27;0&#x27; || p.who === &#x27;1&#x27; || (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;]);
-  if (p.op === &#x27;list&#x27;) r = { ok: true, ver: 2, matches: listMatches_() };
-  if (p.op === &#x27;vapid&#x27;) r = { ok: true, key: vapid_().pub };
-  if (p.op === &#x27;mine&#x27;) r = { ok: true, matches: listMatches_().filter(function (m) { return m.winner == null &amp;&amp; String(m.turn) === p.who; }) };
-  if (p.op === &#x27;sub&#x27;) r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: &#x27;who&#x27; };
-  if (p.op === &#x27;unsub&#x27;) r = unsubscribe_(p.endpoint);
-  if (p.op === &#x27;delete&#x27;) r = (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;]) ? deleteMatch_(p.m, 2) : { ok: false, reason: &#x27;who&#x27; };   // 삭제는 3김피디(비밀번호 확인)만
-  if (p.op === &#x27;rules&#x27;) r = (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;] &amp;&amp; p.m) ? post_({ type: &#x27;rules&#x27;, d: { id: &#x27;r&#x27; + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: &#x27;who&#x27; };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
-  if (p.op === &#x27;testpush&#x27;) r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: &#x27;who&#x27; };
+  var r = null, okWho = p.who === '0' || p.who === '1' || (p.who === '2' &amp;&amp; p.k === PIN_HASH['2']);
+  if (p.op === 'list') r = { ok: true, ver: 2, matches: listMatches_() };
+  if (p.op === 'vapid') r = { ok: true, key: vapid_().pub };
+  if (p.op === 'mine') r = { ok: true, matches: listMatches_().filter(function (m) { return m.winner == null &amp;&amp; String(m.turn) === p.who; }) };
+  if (p.op === 'sub') r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: 'who' };
+  if (p.op === 'unsub') r = unsubscribe_(p.endpoint);
+  if (p.op === 'delete') r = (p.who === '2' &amp;&amp; p.k === PIN_HASH['2']) ? deleteMatch_(p.m, 2) : { ok: false, reason: 'who' };   // 삭제는 3김피디(비밀번호 확인)만
+  if (p.op === 'rules') r = (p.who === '2' &amp;&amp; p.k === PIN_HASH['2'] &amp;&amp; p.m) ? post_({ type: 'rules', d: { id: 'r' + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: 'who' };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
+  if (p.op === 'testpush') r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: 'who' };
   if (r) {
     var body = JSON.stringify(r);
-    if (p.cb &amp;&amp; /^[A-Za-z_$][\w$.]{0,40}$/.test(p.cb)) return ContentService.createTextOutput(p.cb + &#x27;(&#x27; + body + &#x27;);&#x27;).setMimeType(ContentService.MimeType.JAVASCRIPT);
+    if (p.cb &amp;&amp; /^[A-Za-z_$][\w$.]{0,40}$/.test(p.cb)) return ContentService.createTextOutput(p.cb + '(' + body + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
     return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
   }
   // 같은 이름 파일이 여러 개면 가장 최근에 바뀐 파일을 씀 (새 버전을 올리기만 하면 됨)
   var files = DriveApp.getFilesByName(GAME_FILE), best = null;
   while (files.hasNext()) { var f = files.next(); if (!best || f.getLastUpdated() &gt; best.getLastUpdated()) best = f; }
-  if (!best) return HtmlService.createHtmlOutput(&#x27;&lt;p style=&quot;font:16px sans-serif;padding:20px&quot;&gt;게임 파일(&#x27; + GAME_FILE + &#x27;)이 내 드라이브에 없습니다. 파일을 드라이브에 올린 뒤 다시 열어 주세요.&lt;/p&gt;&#x27;);
-  var html = best.getBlob().getDataAsString(&#x27;UTF-8&#x27;), pre = {};
+  if (!best) return HtmlService.createHtmlOutput('&lt;p style="font:16px sans-serif;padding:20px"&gt;게임 파일(' + GAME_FILE + ')이 내 드라이브에 없습니다. 파일을 드라이브에 올린 뒤 다시 열어 주세요.&lt;/p&gt;');
+  var html = best.getBlob().getDataAsString('UTF-8'), pre = {};
   // 메인 페이지에서 고른 사람(?who=0/1/2, 3김피디는 비밀번호 확인값 k 필요) · 경기(?m=경기ID) · 새 경기(?new=1)
-  if (p.who === &#x27;0&#x27; || p.who === &#x27;1&#x27; || (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;])) pre.who = +p.who;
+  if (p.who === '0' || p.who === '1' || (p.who === '2' &amp;&amp; p.k === PIN_HASH['2'])) pre.who = +p.who;
   if (p.m &amp;&amp; /^[a-z0-9]{4,40}$/i.test(p.m)) pre.mid = p.m;
-  if (p[&#x27;new&#x27;] === &#x27;1&#x27;) pre.isNew = true;
-  html = &#x27;&lt;script&gt;window.__BOOT=&#x27; + JSON.stringify(pre) + &#x27;;&lt;/script&gt;&#x27; + html;
+  if (p['new'] === '1') pre.isNew = true;
+  html = '&lt;script&gt;window.__BOOT=' + JSON.stringify(pre) + ';&lt;/script&gt;' + html;
   return HtmlService.createHtmlOutput(html)
-    .setTitle(&#x27;탑 당구장&#x27;)
-    .addMetaTag(&#x27;viewport&#x27;, &#x27;width=device-width, initial-scale=1, viewport-fit=cover&#x27;)
+    .setTitle('탑 당구장')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-// 처음 한 번 실행: 권한 허용 + 기록 시트 만들기 + 게임 파일 확인 (편집기에서 &#x27;setup&#x27; 선택 후 ▶ 실행)
+// 처음 한 번 실행: 권한 허용 + 기록 시트 만들기 + 게임 파일 확인 (편집기에서 'setup' 선택 후 ▶ 실행)
 function setup() {
-  var ss = ss_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext(); try { vapid_(); Logger.log(&#x27;알림 열쇠 준비됨&#x27;); } catch (e) { Logger.log(&#x27;알림 열쇠를 만들지 못함 (알림 기능만 영향, 게임은 정상): &#x27; + e); }
-  try { UrlFetchApp.fetch(&#x27;https://fcm.googleapis.com&#x27;, { muteHttpExceptions: true }); } catch (e) {}   // 외부 연결 권한 허용용
-  Logger.log(&#x27;기록 시트 준비됨: &#x27; + ss.getUrl());
-  Logger.log(has ? &#x27;게임 파일 확인됨: &#x27; + GAME_FILE : &#x27;게임 파일이 아직 없습니다: &#x27; + GAME_FILE + &#x27; 을 내 드라이브에 올려 주세요&#x27;);
+  var ss = ss_(), has = DriveApp.getFilesByName(GAME_FILE).hasNext(); try { vapid_(); Logger.log('알림 열쇠 준비됨'); } catch (e) { Logger.log('알림 열쇠를 만들지 못함 (알림 기능만 영향, 게임은 정상): ' + e); }
+  try { UrlFetchApp.fetch('https://fcm.googleapis.com', { muteHttpExceptions: true }); } catch (e) {}   // 외부 연결 권한 허용용
+  Logger.log('기록 시트 준비됨: ' + ss.getUrl());
+  Logger.log(has ? '게임 파일 확인됨: ' + GAME_FILE : '게임 파일이 아직 없습니다: ' + GAME_FILE + ' 을 내 드라이브에 올려 주세요');
 }
 
 function props_() { return PropertiesService.getScriptProperties(); }
 function cache_() { return CacheService.getScriptCache(); }
 
 function ss_() {
-  var p = props_(), id = p.getProperty(&#x27;SHEET_ID2&#x27;), ss = null;
+  var p = props_(), id = p.getProperty('SHEET_ID2'), ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
   if (!ss) {
-    ss = SpreadsheetApp.create(&#x27;샷채팅당구 기록&#x27;);
-    var sh = ss.getSheets()[0]; sh.setName(&#x27;matches&#x27;); sh.appendRow([&#x27;id&#x27;, &#x27;summary&#x27;]);
-    p.setProperty(&#x27;SHEET_ID2&#x27;, ss.getId());
+    ss = SpreadsheetApp.create('샷채팅당구 기록');
+    var sh = ss.getSheets()[0]; sh.setName('matches'); sh.appendRow(['id', 'summary']);
+    p.setProperty('SHEET_ID2', ss.getId());
   }
   return ss;
 }
 
 // ----- 경기 목록 -----
-function listSheet_() { return ss_().getSheetByName(&#x27;matches&#x27;); }
+function listSheet_() { return ss_().getSheetByName('matches'); }
 // 경기 목록은 캐시에 보관 → 메인 페이지가 기록 시트(경기가 쌓일수록 무거워짐)를 열지 않고 바로 받음.
 // 경기가 바뀔 때(샷·초크·경기 생성·삭제)마다 캐시를 지우고, 다음 요청 때 한 번만 시트에서 다시 만듦
 function listMatches_() {
-  var c = cache_(), hit = c.get(&#x27;LIST&#x27;); if (hit) { try { return JSON.parse(hit); } catch (e) {} }
-  var out = listFromSheet_(), s = JSON.stringify(out); if (s.length &lt; 90000) c.put(&#x27;LIST&#x27;, s, 1800);
+  var c = cache_(), hit = c.get('LIST'); if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var out = listFromSheet_(), s = JSON.stringify(out); if (s.length &lt; 90000) c.put('LIST', s, 1800);
   return out;
 }
 function listFromSheet_() {
@@ -121,50 +121,50 @@ function listFromSheet_() {
   return out;
 }
 function findMatch_(mid) {
-  var c = cache_(), r = c.get(&#x27;R_&#x27; + mid), sh = listSheet_();
+  var c = cache_(), r = c.get('R_' + mid), sh = listSheet_();
   if (r) { var v = sh.getRange(+r, 1, 1, 2).getValues()[0]; if (v[0] === mid) return { row: +r, m: JSON.parse(v[1]) }; }
   var n = sh.getLastRow() - 1; if (n &lt;= 0) return null;
   var ids = sh.getRange(2, 1, n, 1).getValues();
-  for (var i = 0; i &lt; ids.length; i++) if (ids[i][0] === mid) { c.put(&#x27;R_&#x27; + mid, String(i + 2), 21600); return { row: i + 2, m: JSON.parse(sh.getRange(i + 2, 2).getValue()) }; }
+  for (var i = 0; i &lt; ids.length; i++) if (ids[i][0] === mid) { c.put('R_' + mid, String(i + 2), 21600); return { row: i + 2, m: JSON.parse(sh.getRange(i + 2, 2).getValue()) }; }
   return null;
 }
 // 경기 삭제 (3김피디만): 시트에서 완전히 지움 — matches 탭의 그 줄 + 그 경기 기록 탭(m_경기ID). 되살릴 수 없음
 function deleteMatch_(mid, who) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
-  try { var f = findMatch_(mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; };
+  try { var f = findMatch_(mid); if (!f) return { ok: false, reason: 'no-match' };
     listSheet_().deleteRow(f.row);
-    var ss = ss_(), sh = ss.getSheetByName(&#x27;m_&#x27; + mid); if (sh) ss.deleteSheet(sh);
-    var c = cache_(); c.put(&#x27;DEL_&#x27; + mid, &#x27;1&#x27;, 21600); c.remove(&#x27;R_&#x27; + mid); c.remove(&#x27;L_&#x27; + mid); c.remove(&#x27;LIST&#x27;);
+    var ss = ss_(), sh = ss.getSheetByName('m_' + mid); if (sh) ss.deleteSheet(sh);
+    var c = cache_(); c.put('DEL_' + mid, '1', 21600); c.remove('R_' + mid); c.remove('L_' + mid); c.remove('LIST');
     return { ok: true }; }
   finally { lock.releaseLock(); }
 }
-function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); var c = cache_(); c.put(&#x27;L_&#x27; + f.m.id, String(f.m.last), 21600); c.remove(&#x27;LIST&#x27;); }
+function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); var c = cache_(); c.put('L_' + f.m.id, String(f.m.last), 21600); c.remove('LIST'); }
 
 // ----- 화면(게임)에서 부르는 단 하나의 입구 -----
 function api(req) {
-  if (req.op === &#x27;list&#x27;) return { matches: listMatches_() };
-  if (req.op === &#x27;sync&#x27;) return sync_(req);
-  if (req.op === &#x27;post&#x27;) return post_(req);
-  return { ok: false, reason: &#x27;op&#x27; };
+  if (req.op === 'list') return { matches: listMatches_() };
+  if (req.op === 'sync') return sync_(req);
+  if (req.op === 'post') return post_(req);
+  return { ok: false, reason: 'op' };
 }
 
-// 접속 상태: 각 폰이 sync 때마다 &#x27;나는 지금 어디서 뭐 하는 중&#x27;을 알려 줌 (캐시에만 둠, 시트 안 씀)
+// 접속 상태: 각 폰이 sync 때마다 '나는 지금 어디서 뭐 하는 중'을 알려 줌 (캐시에만 둠, 시트 안 씀)
 function presence_(c, mid, me) {
   var now = Date.now();
-  if (me &amp;&amp; (me.who === 0 || me.who === 1 || me.who === 2) &amp;&amp; typeof me.s === &#x27;string&#x27;) c.put(&#x27;P_&#x27; + mid + &#x27;_&#x27; + me.who, JSON.stringify({ s: me.s.slice(0, 40), t: now }), 21600);
-  var all = c.getAll([&#x27;P_&#x27; + mid + &#x27;_0&#x27;, &#x27;P_&#x27; + mid + &#x27;_1&#x27;, &#x27;P_&#x27; + mid + &#x27;_2&#x27;]), out = {};
-  for (var i = 0; i &lt; 3; i++) { var v = all[&#x27;P_&#x27; + mid + &#x27;_&#x27; + i]; if (v) out[i] = JSON.parse(v); }
+  if (me &amp;&amp; (me.who === 0 || me.who === 1 || me.who === 2) &amp;&amp; typeof me.s === 'string') c.put('P_' + mid + '_' + me.who, JSON.stringify({ s: me.s.slice(0, 40), t: now }), 21600);
+  var all = c.getAll(['P_' + mid + '_0', 'P_' + mid + '_1', 'P_' + mid + '_2']), out = {};
+  for (var i = 0; i &lt; 3; i++) { var v = all['P_' + mid + '_' + i]; if (v) out[i] = JSON.parse(v); }
   return { now: now, who: out };
 }
 
 function sync_(req) {
-  var mid = req.mid; if (!mid) return { ok: false, reason: &#x27;no-match&#x27; };
-  var c = cache_(), pres = presence_(c, mid, req.pres), last = c.get(&#x27;L_&#x27; + mid);
-  if (c.get(&#x27;DEL_&#x27; + mid)) return { mid: mid, last: 0, events: [], pres: pres, deleted: true };
-  if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { mid: mid, last: 0, events: [], pres: pres, deleted: true }; last = f.m.last; c.put(&#x27;L_&#x27; + mid, String(last), 21600); }
+  var mid = req.mid; if (!mid) return { ok: false, reason: 'no-match' };
+  var c = cache_(), pres = presence_(c, mid, req.pres), last = c.get('L_' + mid);
+  if (c.get('DEL_' + mid)) return { mid: mid, last: 0, events: [], pres: pres, deleted: true };
+  if (last == null) { var f = findMatch_(mid); if (!f) return { ok: false, reason: 'no-match' }; if (f.m.hidden) return { mid: mid, last: 0, events: [], pres: pres, deleted: true }; last = f.m.last; c.put('L_' + mid, String(last), 21600); }
   last = +last; var from = +req.since || 0;
   if (from &gt;= last) return { mid: mid, last: last, events: [], pres: pres };   // 새 줄 없음: 시트를 읽지 않음
-  var rows = ss_().getSheetByName(&#x27;m_&#x27; + mid).getRange(from + 2, 1, last - from, 4).getValues(), out = [];
+  var rows = ss_().getSheetByName('m_' + mid).getRange(from + 2, 1, last - from, 4).getValues(), out = [];
   for (var i = 0; i &lt; rows.length; i++) { var seq = +rows[i][0]; if (seq &gt; from) out.push({ seq: seq, type: rows[i][2], d: JSON.parse(rows[i][3]) }); }
   return { mid: mid, last: last, events: out, pres: pres };
 }
@@ -173,9 +173,9 @@ function sync_(req) {
 // 모두 초크 1개로 시작(예전 경기는 이 코드가 올라간 시점부터 1개씩). 한 턴에 3점 낼 때마다 +1개.
 // 1회차일 때만 사용 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5), 득점 2번마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
 function chalkInit_(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
-function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return &#x27;over&#x27;; if (d.by !== m.turn) return &#x27;turn&#x27;; if ((m.chance || 1) !== 1) return &#x27;chance2&#x27;;
-  if (m.boost != null) return &#x27;already&#x27;; if (d.k !== m.shots) return &#x27;stale&#x27;; if (m.chalks[d.by] &lt; 1) return &#x27;none&#x27;; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
-function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, pts = (d.sum &amp;&amp; d.sum.pts) || 0;
+function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
+  if (m.boost != null) return 'already'; if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] &lt; 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
+function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum &amp;&amp; d.sum.kind === 'ok', pts = (d.sum &amp;&amp; d.sum.pts) || 0;
   if (ok &amp;&amp; m.boost === by) pts = pts * 1.5; else if (ok &amp;&amp; (m.rules || 1) &gt;= 2 &amp;&amp; (m.chance || 1) === 2) pts = pts / 2;   // 초크 턴은 2회차 득점도 ×1.5
   m.scores[by] = Math.max(0, m.scores[by] + pts);
   if (ok &amp;&amp; m.boost === by) { m.bh = (m.bh || 0) + 1; if (m.bh % 2 === 0) m.cups[by]++; }   // 초크 턴엔 득점 2번마다 이용권 1장
@@ -186,65 +186,66 @@ function post_(req) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var d = req.d || {}, type = req.type, c = cache_();
-    if ([&#x27;match&#x27;, &#x27;shot&#x27;, &#x27;comment&#x27;, &#x27;rules&#x27;, &#x27;chalk&#x27;].indexOf(type) &lt; 0) return { ok: false, reason: &#x27;type&#x27; };
-    if (c.get(&#x27;ID_&#x27; + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
-    var json = JSON.stringify(d); if (json.length &gt; 45000) return { ok: false, reason: &#x27;too-big&#x27; };
+    if (['match', 'shot', 'comment', 'rules', 'chalk'].indexOf(type) &lt; 0) return { ok: false, reason: 'type' };
+    if (c.get('ID_' + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
+    var json = JSON.stringify(d); if (json.length &gt; 45000) return { ok: false, reason: 'too-big' };
     var f, notify = null;
-    if (type === &#x27;match&#x27;) {
-      if (!/^[a-z0-9]{4,40}$/i.test(d.id)) return { ok: false, reason: &#x27;id&#x27; };
-      var sh = ss_().insertSheet(&#x27;m_&#x27; + d.id); sh.appendRow([&#x27;seq&#x27;, &#x27;time&#x27;, &#x27;type&#x27;, &#x27;data&#x27;]);
-      var m = { id: d.id, name: d.name || &#x27;&#x27;, mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
+    if (type === 'match') {
+      if (!/^[a-z0-9]{4,40}$/i.test(d.id)) return { ok: false, reason: 'id' };
+      var sh = ss_().insertSheet('m_' + d.id); sh.appendRow(['seq', 'time', 'type', 'data']);
+      var m = { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 };
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = 0;
     } else {
-      f = findMatch_(d.mid); if (!f) return { ok: false, reason: &#x27;no-match&#x27; }; if (f.m.hidden) return { ok: false, reason: &#x27;deleted&#x27; };
-      if (type === &#x27;rules&#x27;) { if ((f.m.rules || 1) &gt;= 2) return { ok: false, reason: &#x27;already&#x27; }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
-      if (type === &#x27;chalk&#x27;) { var cr = chalkUse_(f.m, d); if (cr) return { ok: false, reason: cr }; }
-      if (type === &#x27;shot&#x27;) {
-        if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: &#x27;stale&#x27; };
-        var by = d.by, mm = f.m, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, two = (mm.rules || 1) &gt;= 2;
-        // 규칙 2: 한 턴에 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 2회차 / 초크바르기 턴이면 득점 ×1.5
+      f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' }; if (f.m.hidden) return { ok: false, reason: 'deleted' };
+      if (type === 'rules') { if ((f.m.rules || 1) &gt;= 2) return { ok: false, reason: 'already' }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
+      if (type === 'chalk') { var cr = chalkUse_(f.m, d); if (cr) return { ok: false, reason: cr }; }
+      if (type === 'shot') {
+        if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
+        var by = d.by, mm = f.m, ok = d.sum &amp;&amp; d.sum.kind === 'ok', two = (mm.rules || 1) &gt;= 2;
+        // 규칙 2: 샷마다 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 같은 배치로 2회차, 득점하면 다시 1회차 / 초크바르기 턴이면 득점 ×1.5
         chalkShot_(mm, d); mm.shots++;
-        mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum &amp;&amp; d.sum.tag) || &#x27;&#x27;, name: (d.sum &amp;&amp; d.sum.name) || &#x27;&#x27; };
+        mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum &amp;&amp; d.sum.tag) || '', name: (d.sum &amp;&amp; d.sum.name) || '' };
         if (mm.scores[by] &gt;= mm.players[by].target) mm.winner = by;
         else if (!ok) { if (two &amp;&amp; (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; chalkTurnEnd_(mm); notify = mm.turn; } }
+        else mm.chance = 1;   // 득점하면 다음 샷은 다시 1회차 (턴 안에서 득점 실패할 때마다 같은 배치로 한 번 더)
       }
     }
     var seq = f.m.last + 1, mid = f.m.id;
-    ss_().getSheetByName(&#x27;m_&#x27; + mid).getRange(seq + 1, 1, 1, 4).setValues([[seq, new Date(), type, json]]);
-    f.m.last = seq; f.m.lastT = d.t || Date.now(); saveMatch_(f); c.put(&#x27;ID_&#x27; + d.id, &#x27;1&#x27;, 21600);
+    ss_().getSheetByName('m_' + mid).getRange(seq + 1, 1, 1, 4).setValues([[seq, new Date(), type, json]]);
+    f.m.last = seq; f.m.lastT = d.t || Date.now(); saveMatch_(f); c.put('ID_' + d.id, '1', 21600);
     var res = { ok: true, seq: seq };
   } finally { lock.releaseLock(); }
-  // 차례가 넘어가면 다음 사람에게 &#x27;내 차례&#x27; 알림 (그 사람이 지금 게임을 보고 있지 않을 때만)
+  // 차례가 넘어가면 다음 사람에게 '내 차례' 알림 (그 사람이 지금 게임을 보고 있지 않을 때만)
   if (notify != null) { try { if (!isOnline_(f.m.id, notify)) pushTo_(notify); } catch (e) {} }
   return res;
 }
 
 /* =====================================================================
-   &#x27;내 차례&#x27; 폰 알림 (웹 푸시)
-   - 메인 페이지에서 &#x27;알림 받기&#x27;를 누른 폰의 알림 주소를 PUSH_&lt;사람번호&gt; 스크립트 속성에 저장
-   - 차례가 오면 그 주소로 내용 없는 신호를 보냄 → 폰의 알림 담당(sw.js)이 깨어나 &#x27;내 차례&#x27; 알림을 띄움
+   '내 차례' 폰 알림 (웹 푸시)
+   - 메인 페이지에서 '알림 받기'를 누른 폰의 알림 주소를 PUSH_&lt;사람번호&gt; 스크립트 속성에 저장
+   - 차례가 오면 그 주소로 내용 없는 신호를 보냄 → 폰의 알림 담당(sw.js)이 깨어나 '내 차례' 알림을 띄움
    - 크롬 알림 서버가 요구하는 서명(VAPID, P-256 ES256)을 아래에서 직접 계산. 열쇠는 처음 쓸 때 서버가 만들어 스크립트 속성에만 보관
    ===================================================================== */
 function isOnline_(mid, who) {
-  var v = cache_().get(&#x27;P_&#x27; + mid + &#x27;_&#x27; + who); if (!v) return false; v = JSON.parse(v);
-  return v.s !== &#x27;away&#x27; &amp;&amp; Date.now() - v.t &lt; 15000;
+  var v = cache_().get('P_' + mid + '_' + who); if (!v) return false; v = JSON.parse(v);
+  return v.s !== 'away' &amp;&amp; Date.now() - v.t &lt; 15000;
 }
 function subscribe_(who, subJson) {
-  var sub; try { sub = JSON.parse(subJson); } catch (e) { return { ok: false, reason: &#x27;sub&#x27; }; }
-  if (!sub || !/^https:\/\//.test(sub.endpoint || &#x27;&#x27;)) return { ok: false, reason: &#x27;sub&#x27; };
+  var sub; try { sub = JSON.parse(subJson); } catch (e) { return { ok: false, reason: 'sub' }; }
+  if (!sub || !/^https:\/\//.test(sub.endpoint || '')) return { ok: false, reason: 'sub' };
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
-  try { var key = &#x27;PUSH_&#x27; + who, list = JSON.parse(props_().getProperty(key) || &#x27;[]&#x27;).filter(function (x) { return x.endpoint !== sub.endpoint; });
+  try { var key = 'PUSH_' + who, list = JSON.parse(props_().getProperty(key) || '[]').filter(function (x) { return x.endpoint !== sub.endpoint; });
     list.push({ endpoint: sub.endpoint, t: Date.now() }); props_().setProperty(key, JSON.stringify(list.slice(-5))); }
   finally { lock.releaseLock(); }
   return { ok: true };
 }
 function unsubscribe_(endpoint) {
-  for (var i = 0; i &lt; 3; i++) { var key = &#x27;PUSH_&#x27; + i, list = JSON.parse(props_().getProperty(key) || &#x27;[]&#x27;), nl = list.filter(function (x) { return x.endpoint !== endpoint; });
+  for (var i = 0; i &lt; 3; i++) { var key = 'PUSH_' + i, list = JSON.parse(props_().getProperty(key) || '[]'), nl = list.filter(function (x) { return x.endpoint !== endpoint; });
     if (nl.length !== list.length) props_().setProperty(key, JSON.stringify(nl)); }
   return { ok: true };
 }
 function pushTo_(who) {
-  var key = &#x27;PUSH_&#x27; + who, list = JSON.parse(props_().getProperty(key) || &#x27;[]&#x27;), keep = [], sent = 0;
+  var key = 'PUSH_' + who, list = JSON.parse(props_().getProperty(key) || '[]'), keep = [], sent = 0;
   for (var i = 0; i &lt; list.length; i++) {
     var code = sendPush_(list[i].endpoint);
     if (code === 404 || code === 410) continue;                       // 더 이상 없는 알림 주소는 지움
@@ -254,10 +255,10 @@ function pushTo_(who) {
   return sent;
 }
 function sendPush_(endpoint) {
-  var aud = (endpoint.match(/^https:\/\/[^\/]+/) || [&#x27;&#x27;])[0], v = vapid_();
+  var aud = (endpoint.match(/^https:\/\/[^\/]+/) || [''])[0], v = vapid_();
   var jwt = vapidJwt_(aud, v);
-  var resp = UrlFetchApp.fetch(endpoint, { method: &#x27;post&#x27;, payload: &#x27;&#x27;, muteHttpExceptions: true,
-    headers: { TTL: &#x27;86400&#x27;, Urgency: &#x27;high&#x27;, Authorization: &#x27;vapid t=&#x27; + jwt + &#x27;, k=&#x27; + v.pub } });
+  var resp = UrlFetchApp.fetch(endpoint, { method: 'post', payload: '', muteHttpExceptions: true,
+    headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + jwt + ', k=' + v.pub } });
   return resp.getResponseCode();
 }
 
@@ -265,10 +266,10 @@ function sendPush_(endpoint) {
 var EC_ = (function () {
   // 주의: Apps Script 편집기는 숫자 뒤에 n을 붙인 BigInt 글자 표기를 못 읽음 → BigInt(숫자)로 만들어 씀
   var B0_ = BigInt(0), B1_ = BigInt(1), B2_ = BigInt(2), B3_ = BigInt(3), B4_ = BigInt(4), B8_ = BigInt(8);
-  var P = BigInt(&#x27;0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff&#x27;),
-      N = BigInt(&#x27;0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551&#x27;),
-      GX = BigInt(&#x27;0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296&#x27;),
-      GY = BigInt(&#x27;0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5&#x27;);
+  var P = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+      N = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+      GX = BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+      GY = BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
   function md(a, m) { a %= m; return a &lt; B0_ ? a + m : a; }
   function inv(a, m) { var t = B0_, nt = B1_, r = m, nr = md(a, m); while (nr !== B0_) { var q = r / nr, x = t - q * nt; t = nt; nt = x; x = r - q * nr; r = nr; nr = x; } return md(t, m); }
   // 야코비안 좌표 (X, Y, Z), 무한원점은 Z = 0
@@ -283,8 +284,8 @@ var EC_ = (function () {
     var X3 = md(R * R - HHH - B2_ * V, P), Y3 = md(R * (V - X3) - S1 * HHH, P), Z3 = md(p1[2] * p2[2] * H, P); return [X3, Y3, Z3]; }
   function mul(k, pt) { var r = [B0_, B1_, B0_], q = [pt[0], pt[1], B1_]; while (k &gt; B0_) { if (k &amp; B1_) r = add(r, q); q = dbl(q); k &gt;&gt;= B1_; } return r; }
   function aff(p1) { var zi = inv(p1[2], P), zi2 = md(zi * zi, P); return [md(p1[0] * zi2, P), md(p1[1] * zi2 * zi, P)]; }
-  function b2i(b) { var h = &#x27;&#x27;; for (var i = 0; i &lt; b.length; i++) h += (&#x27;0&#x27; + (b[i] &amp; 255).toString(16)).slice(-2); return BigInt(&#x27;0x&#x27; + (h || &#x27;0&#x27;)); }
-  function i2b(x) { var h = x.toString(16); while (h.length &lt; 64) h = &#x27;0&#x27; + h; var b = []; for (var i = 0; i &lt; 64; i += 2) { var v = parseInt(h.substr(i, 2), 16); b.push(v &gt; 127 ? v - 256 : v); } return b; }
+  function b2i(b) { var h = ''; for (var i = 0; i &lt; b.length; i++) h += ('0' + (b[i] &amp; 255).toString(16)).slice(-2); return BigInt('0x' + (h || '0')); }
+  function i2b(x) { var h = x.toString(16); while (h.length &lt; 64) h = '0' + h; var b = []; for (var i = 0; i &lt; 64; i += 2) { var v = parseInt(h.substr(i, 2), 16); b.push(v &gt; 127 ? v - 256 : v); } return b; }
   function sha(b) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, b); }
   function hmac(key, data) { return Utilities.computeHmacSha256Signature(data, key); }
   // RFC 6979: 같은 메시지·열쇠면 늘 같은 k (난수 품질에 기대지 않음)
@@ -298,21 +299,21 @@ var EC_ = (function () {
   function newKey() { var seed = [], i; for (i = 0; i &lt; 4; i++) seed = seed.concat(sha(Utilities.newBlob(Utilities.getUuid() + Date.now() + i).getBytes())); return md(b2i(sha(seed)), N - B1_) + B1_; }
   return { sign: sign, pubOf: pubOf, newKey: newKey, i2b: i2b, b2i: b2i };
 })();
-function b64u_(bytes) { return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, &#x27;&#x27;); }
+function b64u_(bytes) { return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, ''); }
 function strBytes_(s) { var b = []; for (var i = 0; i &lt; s.length; i++) b.push(s.charCodeAt(i)); return b; }
 // 알림 열쇠: 처음 한 번 만들어 스크립트 속성에만 보관 (공개키만 밖으로 나감)
 function vapid_() {
-  var p = props_(), d = p.getProperty(&#x27;VAPID_D&#x27;);
-  if (!d) { d = EC_.newKey().toString(16); p.setProperty(&#x27;VAPID_D&#x27;, d); }
-  var dd = BigInt(&#x27;0x&#x27; + d), pub = p.getProperty(&#x27;VAPID_PUB&#x27;);
-  if (!pub) { pub = b64u_(EC_.pubOf(dd)); p.setProperty(&#x27;VAPID_PUB&#x27;, pub); }
+  var p = props_(), d = p.getProperty('VAPID_D');
+  if (!d) { d = EC_.newKey().toString(16); p.setProperty('VAPID_D', d); }
+  var dd = BigInt('0x' + d), pub = p.getProperty('VAPID_PUB');
+  if (!pub) { pub = b64u_(EC_.pubOf(dd)); p.setProperty('VAPID_PUB', pub); }
   return { d: dd, pub: pub };
 }
 function vapidJwt_(aud, v) {
-  var c = cache_(), ck = &#x27;JWT_&#x27; + aud, hit = c.get(ck); if (hit) return hit;
-  var head = b64u_(strBytes_(JSON.stringify({ typ: &#x27;JWT&#x27;, alg: &#x27;ES256&#x27; }))),
-      body = b64u_(strBytes_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: &#x27;https://lampvava2-cell.github.io/SevenPokerClaude/&#x27; })));
-  var jwt = head + &#x27;.&#x27; + body + &#x27;.&#x27; + b64u_(EC_.sign(strBytes_(head + &#x27;.&#x27; + body), v.d));
+  var c = cache_(), ck = 'JWT_' + aud, hit = c.get(ck); if (hit) return hit;
+  var head = b64u_(strBytes_(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))),
+      body = b64u_(strBytes_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://lampvava2-cell.github.io/SevenPokerClaude/' })));
+  var jwt = head + '.' + body + '.' + b64u_(EC_.sign(strBytes_(head + '.' + body), v.d));
   c.put(ck, jwt, 6 * 3600); return jwt;
 }
 </pre></div></li>

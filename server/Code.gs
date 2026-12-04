@@ -164,11 +164,12 @@ function post_(req) {
       if (type === 'shot') {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
         var by = d.by, mm = f.m, ok = d.sum && d.sum.kind === 'ok', two = (mm.rules || 1) >= 2;
-        // 규칙 2: 한 턴에 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 2회차 / 초크바르기 턴이면 득점 ×1.5
+        // 규칙 2: 샷마다 기회 2번 — 2회차 득점은 점수 ÷ 2, 1회차 실패면 같은 사람이 같은 배치로 2회차, 득점하면 다시 1회차 / 초크바르기 턴이면 득점 ×1.5
         chalkShot_(mm, d); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
         if (mm.scores[by] >= mm.players[by].target) mm.winner = by;
         else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = (mm.turn + 1) % 3; chalkTurnEnd_(mm); notify = mm.turn; } }
+        else mm.chance = 1;   // 득점하면 다음 샷은 다시 1회차 (턴 안에서 득점 실패할 때마다 같은 배치로 한 번 더)
       }
     }
     var seq = f.m.last + 1, mid = f.m.id;

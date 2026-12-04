@@ -4,8 +4,9 @@ const g = makeGAS('<p/>'), pl = [{ name: '이디렉', target: 10 }, { name: '박
 const b0 = [{ x: .612, y: .4596 }, { x: .612, y: .612 }, { x: 1.836, y: .612 }], sh = { phi: .3, V: 2.5, a: 0, b: 0, elev: .09, stroke: 'normal', roll: .5 };
 g.api({ op: 'post', type: 'match', d: { id: 'mCHANCE1', name: '기회 시험', mode: 'three', t: Date.now(), players: pl, rules: 2 } });
 const S = (k, by, kind, pts) => g.api({ op: 'post', type: 'shot', d: { id: 'sC' + k + 'xxxx', mid: 'mCHANCE1', by, t: Date.now(), k, before: b0, shot: sh, sum: { kind, pts, tag: kind, name: '' }, after: b0 } });
-// 이디렉: 득점2(1회차) → 실패(→2회차) → 득점3(½=1.5) → 실패(턴 끝) / 박도령: 실패(→2회차) → 득점1(½) → 실패
-[[0, 'ok', 2], [0, 'no', 0], [0, 'ok', 3], [0, 'no', 0], [1, 'no', 0], [1, 'ok', 1], [1, 'no', 0]].forEach(([by, kind, pts], k) => console.log('샷', k + 1, JSON.stringify(S(k, by, kind, pts))));
+// 득점하면 다음 샷은 다시 1회차 (턴 안에서 실패할 때마다 같은 배치로 한 번 더)
+// 이디렉: 득점2(1회차) → 실패(→2회차) → 득점3(½=1.5, 다시 1회차) → 실패(→2회차) → 실패(턴 끝) / 박도령: 실패(→2회차) → 득점1(½, 다시 1회차) → 실패 → 실패(턴 끝)  ⇒ [3.5, 0.5, 0], 김피디 1회차
+[[0, 'ok', 2], [0, 'no', 0], [0, 'ok', 3], [0, 'no', 0], [0, 'no', 0], [1, 'no', 0], [1, 'ok', 1], [1, 'no', 0], [1, 'no', 0]].forEach(([by, kind, pts], k) => console.log('샷', k + 1, JSON.stringify(S(k, by, kind, pts))));
 const sm = g.api({ op: 'list' }).matches[0]; console.log('서버 요약', sm.scores, '차례', sm.turn, '기회', sm.chance, '알림 보낸 횟수', g.fetches.length);
 (async () => { const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 400, height: 860 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.exposeFunction('__api', async r => g.api(r));

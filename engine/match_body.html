@@ -277,7 +277,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
     <div class="prow"><div class="fixn"><span>참가자 1 (첫 차례)</span><b class="pname p0" id="sN0">1이디렉</b></div><label>목표 점수<input id="sT0" type="number" inputmode="numeric" min="1" max="30" value="10"></label></div>
     <div class="prow"><div class="fixn"><span>참가자 2</span><b class="pname p1" id="sN1">2박도령</b></div><label>목표 점수<input id="sT1" type="number" inputmode="numeric" min="1" max="30" value="10"></label></div>
     <div class="prow"><div class="fixn"><span>참가자 3</span><b class="pname p2" id="sN2">3김피디</b></div><label>목표 점수<input id="sT2" type="number" inputmode="numeric" min="1" max="30" value="10"></label></div>
-    <p class="trial">순서는 1이디렉 → 2박도령 → 3김피디 (퀴즈로 순서 정하기는 다음 단계). <b>한 턴에 기회 2번</b>: 1회차에 실패해도 한 번 더 칠 수 있고, 2회차에 실패하면 턴이 넘어갑니다. 1회차 득점은 점수 그대로, 2회차 득점은 점수 ½ (0.5점 단위가 생길 수 있음). 3쿠션 점수: 바로 맞히면 1점, 쿠션 1~2번 먼저 2점, 빈쿠션 3점. 4구: 빨강 둘 = 1점, 노란 공 맞히면 −1점.</p>
+    <p class="trial">순서는 1이디렉 → 2박도령 → 3김피디 (퀴즈로 순서 정하기는 다음 단계). <b>샷마다 기회 2번</b>: 득점에 실패하면 같은 배치로 한 번 더(2회차) 칠 수 있고, 2회차도 실패하면 턴이 넘어갑니다. 득점하면 다음 샷은 다시 1회차. 1회차 득점은 점수 그대로, 2회차 득점은 점수 ½ (0.5점 단위가 생길 수 있음). 3쿠션 점수: 바로 맞히면 1점, 쿠션 1~2번 먼저 2점, 빈쿠션 3점. 4구: 빨강 둘 = 1점, 노란 공 맞히면 −1점.</p>
     <button type="button" id="startBtn">경기 시작</button>
     <button type="button" class="chip" id="setupCancel" hidden>취소</button>
   </div>
@@ -292,7 +292,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
   <div class="box"><h2 id="ruleH">📢 새 규칙: 한 턴에 기회 2번</h2>
     <ol><li><b>1회차</b>에 득점하면 점수 <b>그대로</b> 받고 계속 칩니다.</li>
       <li>1회차에 실패해도 <b>한 번 더(2회차)</b> 칠 수 있어요. 공은 <b>1회차 직전 자리로 되돌려</b> 같은 배치로 다시 쳐요 (샷 구성은 처음부터).</li>
-      <li><b>2회차</b>부터 득점하면 점수가 <b>½</b> (0.5점 단위가 생겨요).</li>
+      <li><b>2회차</b>에 득점하면 그 샷 점수가 <b>½</b> (0.5점 단위가 생겨요). 득점하면 다음 샷은 <b>다시 1회차</b> — 턴 안에서 실패할 때마다 같은 배치로 한 번 더 기회가 있어요.</li>
       <li>2회차에도 실패하면 턴이 끝나고 다음 사람 차례.</li></ol>
     <p class="trial">치는 화면 위쪽에 "1회차 / 2회차(½점)"가 늘 표시됩니다.</p>
     <button type="button" id="ruleOk">알겠어요</button></div>

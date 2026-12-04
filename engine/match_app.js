@@ -461,7 +461,7 @@ function rvCountdown(go) { rvCdStop(); const c = $('rvCount'), t0 = performance.
     if (left <= 0) { rvCdStop(); go(); } };
   tick(); rvCdT = setInterval(tick, 50); }
 { const c = document.createElement('div'); c.id = 'rvCount'; c.hidden = true; c.setAttribute('aria-live', 'off'); $('view').appendChild(c); }
-$('rvReplay').onclick = () => { rvCdStop(); if (play || !rvItem) return; const it = rvItem; loadTable(it.before, it.by, it.cue || 0); last = simItem(it); const res = last; rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res); }); };
+$('rvReplay').onclick = () => { rvCdStop(); if (!rvItem) return; if (play) { play = null; rollSound(0); $('live').hidden = true; } /* 재생 중이면 멈추고 처음 배치로 리셋 */ const it = rvItem; loadTable(it.before, it.by, it.cue || 0); last = simItem(it); const res = last; rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res); }); };
 $('rvBack').onclick = () => { rvCdStop(); if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); };
 $('rvForm').onsubmit = e => { e.preventDefault(); const t = $('rvIn').value.trim(); if (!t || !rvItem) return; const it = addComment(rvItem.id, t); if (it) rvItem = it; $('rvIn').value = ''; rvRender(); };
 

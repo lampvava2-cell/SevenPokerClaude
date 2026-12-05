@@ -412,7 +412,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; clearSkids(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; if (pTea === 'ginseng' && m === 'four' && !window.IS_MATCH) { pTea = null; teaUI(); }   // 4구는 인삼즙 불가 → 취소 clearSkids(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -545,7 +545,7 @@ window.cueNeon = () => pBoost; window.shotBoost = () => pBoost;
 { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'chalkBtn'; $('modeSeg').after(b); b.onclick = () => pChalkAsk(); }
 function pChalkUI() { const b = $('chalkBtn'); if (window.IS_MATCH) return; b.textContent = pBoost ? '🧊 초크 ON (1샷)' : '🧊 초크바르기 (1)'; b.classList.toggle('on', pBoost); }
 function pChalkAsk() { if (window.IS_MATCH || play) return; const q = $('chalkQ');
-  if (pBoost) { q.textContent = '이미 초크를 발랐어요. 다음 1샷 동안 효과가 있어요.'; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; }
+  if (pBoost || pTea) { q.textContent = pBoost ? '이미 초크를 발랐어요. 다음 1샷 동안 효과가 있어요.' : '다방커피를 마신 샷에는 초크를 쓸 수 없어요. (둘은 함께 못 써요)'; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; }
   else { q.innerHTML = '초크바르기 하시겠어요?<small>연습 모드: 다음 1샷 동안 미스큐 0 · 점프 없음 · 득점 ×1.5 (초크는 안 줄어요)</small>'; $('chalkBtns').className = 'btns'; $('chalkNo').textContent = 'NO'; $('chalkYes').hidden = false; }
   $('chalkAsk').hidden = false; }
 $('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
@@ -560,7 +560,7 @@ pChalkUI();
 let pTea = null;
 const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠, 결명자차 배달왔어염.<br>이거 마시면 눈이 좋아져요<br>오빠 하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 4번째까지 + 그 뒤 방향만) · 득점하면 점수 ×3', d: '눈이 좋아져요 · 예상 경로가 컨택 4번째까지 길게 보임 · 득점 ×3' },
   orbit: { name: '둥글레차', icon: '🫖', msg: '오빠, 둥글레차 배달왔어염.<br>이거 마시면 둥글둥글 해져요<br>오빠 하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 점수 ×3', d: '수구 둘레 큰 궤도 · 궤도가 2적구에 닿기만 해도 득점 · 득점 ×3' },
-  ginseng: { name: '인삼즙', icon: '🥤', msg: '오빠, 인삼즙 배달왔어염.<br>이거 마시면 힘이 불끈 솟아요<br>오빠 하이틴', eff: '다음 1샷: 2점·3점짜리(빈쿠션) 샷으로 득점하면 상대 2명에게서 3점씩 빼앗아 +6점 (1점짜리 득점이면 효과 없음)', d: '2·3점짜리(빈쿠션) 득점 시 상대 2명에게서 3점씩 빼앗아 +6' } };
+  ginseng: { name: '인삼즙', icon: '🥤', msg: '오빠, 인삼즙 배달왔어염.<br>이거 마시면 힘이 불끈 솟아요<br>오빠 하이틴', eff: '다음 1샷: 2점·3점짜리(빈쿠션) 샷으로 득점하면 상대 2명에게서 3점씩 빼앗아 +6점 (1점짜리 득점이면 효과 없음)', d: '3쿠션 2·3점짜리(빈쿠션) 득점 시 상대 2명에게서 3점씩 빼앗아 +6' } };
 // 인삼즙 보너스: 2·3점짜리 샷 득점일 때만 +6 (상대 둘은 3점씩 잃음, 0점 아래로는 안 내려감 — 그래도 나는 6점 그대로)
 const GINSENG_BONUS = 6, ginsengOn = (tea, base) => tea === 'ginseng' && base >= 2;
 const teaMul = res => (res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
@@ -832,7 +832,12 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const place = () => { const v = $('view').getBoundingClientRect(), r = tb.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
   const show = on => { box.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) place(); };
   const note = t => { $('teaQ').innerHTML = esc2(t).replace(/\n/g, '<br>'); $('teaYes').hidden = true; $('teaNo').textContent = '확인'; ask.querySelector('.btns').classList.add('one'); ask.hidden = false; $('teaNo').focus(); };
-  tb.onclick = e => { e.stopPropagation(); if (play) return; if (H) { const g = H.gate(); if (g === '') return; if (g) { show(false); note(g); return; } } show(box.hidden); };
+  // 메뉴 열 때마다: 4구는 인삼즙 비활성 (연습은 3쿠션↔4구를 바꿀 수 있어서 열 때 확인)
+  const sync = () => box.querySelectorAll('button[data-tea]').forEach(b => { const k = b.dataset.tea, off = k === 'ginseng' && mode === 'four'; b.disabled = !!TEA[k].soon || off; const em = b.querySelector('em'); if (em) em.textContent = off ? '4구에서는 쓸 수 없어요 (3쿠션 전용)' : em.dataset.t; });
+  box.querySelectorAll('button[data-tea] em').forEach(em => em.dataset.t = em.textContent);
+  tb.onclick = e => { e.stopPropagation(); if (play) return; if (H) { const g = H.gate(); if (g === '') return; if (g) { show(false); note(g); return; } }
+    else if (pBoost && box.hidden) { note('초크를 바른 샷에는 다방커피를 쓸 수 없어요.\n(초크와 다방커피는 함께 못 써요)'); return; }
+    sync(); show(box.hidden); };
   document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== tb) show(false); }, true);
   box.querySelectorAll('button[data-tea]').forEach(b => b.onclick = () => { const k = b.dataset.tea; if (TEA[k].soon) return; show(false); pick = k;
     $('teaQ').innerHTML = `다방커피 이걸로 주문할까요?<b>${TEA[k].icon} ${TEA[k].name}</b>${H ? H.ask(k) : pTea && pTea !== k ? `<small>지금 마시던 ${TEA[pTea].name}는 취소돼요</small>` : ''}`; $('teaYes').hidden = false; $('teaNo').textContent = 'NO'; ask.querySelector('.btns').classList.remove('one'); ask.hidden = false; $('teaYes').focus(); });

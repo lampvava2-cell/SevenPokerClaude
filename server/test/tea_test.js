@@ -25,6 +25,20 @@ shot(false); shot(false); while (m().turn !== 0) { shot(false); shot(false); }
 G.hack(mid, x => { x.cups = [2, 0, 0]; x.scores = [10, 5, 1]; });
 eq(tea('ginseng').ok, true, '인삼즙 주문'); shot(true, 2); eq(P3(), [10 + 2 + 6, 2, 0], '2점짜리 득점: 나 +2+6, 상대 5→2, 1→0');
 eq(tea('ginseng').ok, true, '인삼즙 또 주문'); shot(true, 1); eq(P3(), [19, 2, 0], '1점짜리 득점: 그냥 +1');
+// v1.09: 초크·다방커피 동시 불가(ex) / 다방커피 샷 점수는 초크 충전 안 함(tn) / 4구 인삼즙 불가
+G.hack(mid, x => { x.cups = [3, 3, 3]; });
+const teaX = kind => G.api({ op: 'post', type: 'tea', d: { id: 'tX' + (n++) + 'xx', mid, by: m().turn, k, t: 3, kind, ex: 1 } });
+const chalkX = () => G.api({ op: 'post', type: 'chalk', d: { id: 'cX' + (n++) + 'xx', mid, by: m().turn, k, t: 3, ex: 1 } });
+shot(false); shot(false); while (m().chance !== 1) shot(false);
+G.hack(mid, x => { x.chalks = [5, 5, 5]; });
+eq(chalkX().ok, true, '초크 바름'); eq(teaX('cassia').reason, 'chalk', '초크 모드엔 다방커피 불가');
+shot(false); shot(false);
+eq(teaX('cassia').ok, true, '다음 사람 다방커피'); eq(chalkX().reason, 'tea', '다방커피 마신 샷엔 초크 불가');
+const by = m().turn, ch0 = m().chalks[by];
+G.api({ op: 'post', type: 'shot', d: { id: 'sX' + (n++) + 'xx', mid, by, t: 2, k: k++, chance: m().chance, cv: 1, full2: 1, cc: 1, tn: 1, sum: { kind: 'ok', pts: 3 } } });
+eq(m().chalks[by], ch0, '결명자차 3점×3=9점 내도 초크 충전 없음');
+const mid4 = 'mTEA4'; G.api({ op: 'post', type: 'match', d: { id: mid4, t: 1, mode: 'four', players: P, rules: 2, order: [0, 1, 2] } }); G.hack(mid4, x => { x.cups = [1, 1, 1]; });
+eq(G.api({ op: 'post', type: 'tea', d: { id: 'tF1xx', mid: mid4, by: 0, k: 0, t: 3, kind: 'ginseng', ex: 1 } }).reason, 'four', '4구 인삼즙 불가');
 // 예전 경기: cz 없이 이용권이 남아 있는 경기 → sync 하면 cupzero 한 줄 + 0장
 const mid2 = 'mTEA2'; G.api({ op: 'post', type: 'match', d: { id: mid2, t: 1, mode: 'three', players: P, rules: 2, order: [0, 1, 2] } });
 G.hack && G.hack(mid2, x => { delete x.cz; x.cups = [2, 1, 0]; });

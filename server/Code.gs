@@ -24,6 +24,9 @@ function doGet(e) {
   if (p.op === 'unsub') r = unsubscribe_(p.endpoint);
   if (p.op === 'delete') r = (p.who === '2' && p.k === PIN_HASH['2']) ? deleteMatch_(p.m, 2) : { ok: false, reason: 'who' };   // 삭제는 3김피디(비밀번호 확인)만
   if (p.op === 'rules') r = (p.who === '2' && p.k === PIN_HASH['2'] && p.m) ? post_({ type: 'rules', d: { id: 'r' + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: 'who' };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
+  if (p.op === 'tunes') r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
+  if (p.op === 'tuneSave') r = tuneSave_(p);
+  if (p.op === 'tuneDel') r = tuneDel_(p.id);
   if (p.op === 'testpush') r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: 'who' };
   if (r) {
     var body = JSON.stringify(r);
@@ -56,6 +59,25 @@ function setup() {
   Logger.log(has ? '게임 파일 확인됨: ' + GAME_FILE : '게임 파일이 아직 없습니다: ' + GAME_FILE + ' 을 내 드라이브에 올려 주세요');
 }
 
+/* ----- 당구엔진 시뮬레이터: 튜닝버전 저장 ('tunes' 시트, 한 줄 = [id, JSON{name, by, t, memo, params}]) ----- */
+function tuneSheet_() { var ss = ss_(), sh = ss.getSheetByName('tunes'); if (!sh) { sh = ss.insertSheet('tunes'); sh.appendRow(['id', 'data']); } return sh; }
+function tunesList_() { var sh = tuneSheet_(), n = sh.getLastRow() - 1; if (n <= 0) return [];
+  var rows = sh.getRange(2, 1, n, 2).getValues(), out = []; for (var i = 0; i < rows.length; i++) { if (!rows[i][0]) continue; try { var t = JSON.parse(rows[i][1]); t.id = String(rows[i][0]); out.push(t); } catch (e) {} }
+  out.sort(function (a, b) { return (b.t || 0) - (a.t || 0); }); return out; }
+function tuneSave_(p) {
+  var who = +p.who; if (!(who === 0 || who === 1 || who === 2)) return { ok: false, reason: 'who' };
+  var name = String(p.name || '').trim().slice(0, 40); if (!name) return { ok: false, reason: 'name' };
+  var raw = String(p.params || '{}'); if (raw.length > 8000) return { ok: false, reason: 'too-big' };
+  var src; try { src = JSON.parse(raw); } catch (e) { return { ok: false, reason: 'json' }; }
+  var prm = {}, k; for (k in src) if (/^[A-Za-z][A-Za-z0-9.]{0,40}$/.test(k) && typeof src[k] === 'number' && isFinite(src[k])) prm[k] = src[k];
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var id = 't' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), t = Date.now();
+    tuneSheet_().appendRow([id, JSON.stringify({ name: name, by: who, t: t, memo: String(p.memo || '').slice(0, 200), params: prm })]); return { ok: true, id: id, t: t }; }
+  finally { lock.releaseLock(); } }
+function tuneDel_(id) { if (!id) return { ok: false, reason: 'id' }; var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var sh = tuneSheet_(), n = sh.getLastRow() - 1; if (n <= 0) return { ok: false, reason: 'no' }; var ids = sh.getRange(2, 1, n, 1).getValues();
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) { sh.deleteRow(i + 2); return { ok: true }; } return { ok: false, reason: 'no' }; }
+  finally { lock.releaseLock(); } }
 function props_() { return PropertiesService.getScriptProperties(); }
 function cache_() { return CacheService.getScriptCache(); }
 

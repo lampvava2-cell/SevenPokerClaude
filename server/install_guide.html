@@ -62,6 +62,9 @@ function doGet(e) {
   if (p.op === &#x27;unsub&#x27;) r = unsubscribe_(p.endpoint);
   if (p.op === &#x27;delete&#x27;) r = (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;]) ? deleteMatch_(p.m, 2) : { ok: false, reason: &#x27;who&#x27; };   // 삭제는 3김피디(비밀번호 확인)만
   if (p.op === &#x27;rules&#x27;) r = (p.who === &#x27;2&#x27; &amp;&amp; p.k === PIN_HASH[&#x27;2&#x27;] &amp;&amp; p.m) ? post_({ type: &#x27;rules&#x27;, d: { id: &#x27;r&#x27; + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: &#x27;who&#x27; };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
+  if (p.op === &#x27;tunes&#x27;) r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
+  if (p.op === &#x27;tuneSave&#x27;) r = tuneSave_(p);
+  if (p.op === &#x27;tuneDel&#x27;) r = tuneDel_(p.id);
   if (p.op === &#x27;testpush&#x27;) r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: &#x27;who&#x27; };
   if (r) {
     var body = JSON.stringify(r);
@@ -94,6 +97,25 @@ function setup() {
   Logger.log(has ? &#x27;게임 파일 확인됨: &#x27; + GAME_FILE : &#x27;게임 파일이 아직 없습니다: &#x27; + GAME_FILE + &#x27; 을 내 드라이브에 올려 주세요&#x27;);
 }
 
+/* ----- 당구엔진 시뮬레이터: 튜닝버전 저장 (&#x27;tunes&#x27; 시트, 한 줄 = [id, JSON{name, by, t, memo, params}]) ----- */
+function tuneSheet_() { var ss = ss_(), sh = ss.getSheetByName(&#x27;tunes&#x27;); if (!sh) { sh = ss.insertSheet(&#x27;tunes&#x27;); sh.appendRow([&#x27;id&#x27;, &#x27;data&#x27;]); } return sh; }
+function tunesList_() { var sh = tuneSheet_(), n = sh.getLastRow() - 1; if (n &lt;= 0) return [];
+  var rows = sh.getRange(2, 1, n, 2).getValues(), out = []; for (var i = 0; i &lt; rows.length; i++) { if (!rows[i][0]) continue; try { var t = JSON.parse(rows[i][1]); t.id = String(rows[i][0]); out.push(t); } catch (e) {} }
+  out.sort(function (a, b) { return (b.t || 0) - (a.t || 0); }); return out; }
+function tuneSave_(p) {
+  var who = +p.who; if (!(who === 0 || who === 1 || who === 2)) return { ok: false, reason: &#x27;who&#x27; };
+  var name = String(p.name || &#x27;&#x27;).trim().slice(0, 40); if (!name) return { ok: false, reason: &#x27;name&#x27; };
+  var raw = String(p.params || &#x27;{}&#x27;); if (raw.length &gt; 8000) return { ok: false, reason: &#x27;too-big&#x27; };
+  var src; try { src = JSON.parse(raw); } catch (e) { return { ok: false, reason: &#x27;json&#x27; }; }
+  var prm = {}, k; for (k in src) if (/^[A-Za-z][A-Za-z0-9.]{0,40}$/.test(k) &amp;&amp; typeof src[k] === &#x27;number&#x27; &amp;&amp; isFinite(src[k])) prm[k] = src[k];
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var id = &#x27;t&#x27; + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), t = Date.now();
+    tuneSheet_().appendRow([id, JSON.stringify({ name: name, by: who, t: t, memo: String(p.memo || &#x27;&#x27;).slice(0, 200), params: prm })]); return { ok: true, id: id, t: t }; }
+  finally { lock.releaseLock(); } }
+function tuneDel_(id) { if (!id) return { ok: false, reason: &#x27;id&#x27; }; var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var sh = tuneSheet_(), n = sh.getLastRow() - 1; if (n &lt;= 0) return { ok: false, reason: &#x27;no&#x27; }; var ids = sh.getRange(2, 1, n, 1).getValues();
+    for (var i = 0; i &lt; ids.length; i++) if (String(ids[i][0]) === String(id)) { sh.deleteRow(i + 2); return { ok: true }; } return { ok: false, reason: &#x27;no&#x27; }; }
+  finally { lock.releaseLock(); } }
 function props_() { return PropertiesService.getScriptProperties(); }
 function cache_() { return CacheService.getScriptCache(); }
 

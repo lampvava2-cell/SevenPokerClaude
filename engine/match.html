@@ -1883,7 +1883,7 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   new MutationObserver(idle).observe(vd, { childList: true, characterData: true, subtree: true }); idle();
   // 들어올 때 한 번: '연습샷 방법들을 익혀 보세요'를 다이 바닥(천)에 새긴 듯한 반투명 글씨로 잠깐 보여주고 페이드아웃
   // 캔버스에 천 다음·공 이전 순서로 그려서 공과 큐는 글씨 위로 지나감. 세로로 긴 다이면 긴 방향으로 눕혀 씀
-  const HELLO = '연습샷 방법들을 익혀 보세요', T0 = performance.now(), IN = 700, HOLD = 2200, OUT = 1100, END = IN + HOLD + OUT;
+  const HELLO = window.SIM_MODE ? '당구엔진 튜닝 시뮬레이터' : '연습샷 방법들을 익혀 보세요', T0 = performance.now(), IN = 700, HOLD = 2200, OUT = 1100, END = IN + HOLD + OUT;
   window.feltText = () => { const t = performance.now() - T0; if (t >= END) return; const a = t < IN ? t / IN : t < IN + HOLD ? 1 : 1 - (t - IN - HOLD) / OUT;
     const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2);

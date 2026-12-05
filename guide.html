@@ -83,6 +83,8 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
   <ul><li>경기마다 이름, 종목, 셋의 점수(샷 순서대로), <b class="k">지금 누구 차례인지</b>가 보여요. 내 차례면 <span class="chipx">(내 차례!)</span> 표시가 떠요.</li>
     <li>경기는 여러 개를 동시에 굴려도 돼요. 새로 하려면 <span class="chipx">+ 새 경기 만들기</span> → 종목, 이름, 각자 목표 점수(최대 30점)를 정해요. <b>샷 순서는 그때 무작위로</b> 정해져요.</li>
     <li>목표 점수에 <b>먼저 닿는 사람이 바로 승리</b>, 경기도 그 자리에서 끝나요.</li>
+    <li>🏆 경기가 끝나면 <b class="k">우승 축하 화면</b>이 떠요. 아래로 내리면 <b>이번 경기 통계</b>(총 샷 · 득점 타율 · 최대 연속 득점 · 미스큐 · 뱅크샷 시도/성공 · 스핀 강도)를 셋이 비교해 볼 수 있어요. 다시 보려면 대기실 맨 아래 <span class="chipx">🏆 경기 결과 · 통계 보기</span></li>
+    <li>끝난 경기는 목록에 <b>[게임종료 · 🏆 우승자 우승]</b>으로 표시돼요.</li>
     <li>경기 지우기(🗑)는 3김피디만 할 수 있어요.</li></ul>
   <div class="shots"><figure><img src="guide/05_list.jpg" alt="진행 중인 경기 목록 화면" loading="lazy"><figcaption>경기 목록</figcaption></figure>
     <figure><img src="guide/04_new.jpg" alt="새 경기 만들기 화면" loading="lazy"><figcaption>새 경기 만들기</figcaption></figure></div>
@@ -180,13 +182,13 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 <section class="slide" aria-label="11"><div class="inner">
   <span class="step">10 · 다방커피</span>
   <h2>☕ 이용권으로 다방커피 주문!</h2>
+  <div class="idea"><p>🔒 <b class="k">지금은 오픈 준비 중</b>이에요. 멀티플레이 경기의 다방커피 버튼은 잠겨 있지만 <b>이용권은 그대로 쌓여요</b>. 문을 열면 모아 둔 이용권으로 바로 주문할 수 있어요. (혼자 연습하기에선 미리 맛볼 수 있어요)</p></div>
   <ul><li>초크 턴 득점 2번마다 받는 <b class="k">다방커피 이용권</b>으로 차를 주문해요. 치는 화면 위쪽 <span class="chipx">🧊 초크바르기</span> 옆 <span class="chipx">☕ 다방커피 (장수)</span> 버튼 → 차 고르기 → "이걸로 주문할까요?" <b>YES</b> → 배달 화면 → <b>숙지완료</b></li>
     <li>이용권이 <b>0장이면 버튼이 어둡고</b>, 1장이라도 있으면 <b>금빛으로 반짝</b>여요. 대기실 점수판·샷 카드에도 <b>☕다방커피 n</b>으로 보여요.</li>
-    <li>내 차례에 언제든(1회차·2회차 모두) 주문할 수 있고, 이용권 <b>1장</b>이 들어요. 효과는 <b>바로 다음 1샷</b>, 한 번에 한 잔만.</li>
+    <li>⏱ <b>1회차 샷에서만</b> 주문할 수 있고 이용권 <b>1장</b>이 들어요. 효과는 <b>주문 직후 1회차 샷 한 번</b>뿐 — 실패하면 해제되고 <b>2회차는 일반 모드</b>로 쳐요. 2회차에 득점해서 다음 샷이 다시 1회차가 되면, 남은 이용권으로 또 주문할 수 있어요.</li>
     <li>🍵 <b class="k">결명자차</b>: 눈이 좋아져요 — 수구 예상 경로가 <b>컨택 4번째까지</b> 길게 보여요(그 뒤는 방향만 짧게). 득점하면 <b>×3</b></li>
     <li>🫖 <b class="k">둥글레차</b>: 수구 둘레에 <b>큰 궤도</b>(공 반지름 4배)가 생겨요. 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 <b>2적구에 닿기만 해도 득점</b>! 득점하면 <b>×3</b></li>
     <li>🥤 <b class="k">인삼즙</b>: 힘이 불끈! (가이드·궤도 같은 보조기능은 없어요) <b>2점·3점짜리(빈쿠션) 샷으로 득점</b>하면 나머지 두 사람에게서 <b>3점씩 빼앗아 +6점</b>. 상대 점수가 3점이 안 되면 그 사람은 0점에서 멈추지만 나는 그래도 6점을 다 받아요. 1점짜리 득점이면 효과 없이 1점만.</li>
-    <li>⏱ 다방커피는 <b>1회차 샷에서만</b> 주문할 수 있고, 효과도 <b>주문 직후 1회차 샷 한 번</b>뿐이에요. 실패하면 다방커피는 해제되고 <b>2회차는 일반 모드</b>로 쳐요.</li>
     <li>🌈 다방커피를 마시면 다이의 <b>쿠션(공이 튕기는 부분)이 무지개색</b>으로 빙글빙글 흘러요.</li>
     <li>세 잔 모두 <b>미스큐 0% · 공이 바닥에 붙어요</b>.</li>
     <li>다방커피도 <b>3쿠션 전용</b> — 4구 경기엔 버튼이 안 보여요.</li>
@@ -214,7 +216,7 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
     <div><i>🌐</i><span>셋 다 <b>크롬</b>으로 여는 게 좋아요. 알림이랑 리플레이가 제대로 돼요.</span></div>
     <div><i>⏳</i><span>내 차례가 아니면 그냥 닫아도 돼요. 언제 열어도 다 보여요.</span></div>
     <div><i>↩</i><span>폰 뒤로가기를 누르면 "메인으로 나갈까요?" 하고 한 번 물어봐요.</span></div>
-    <div><i>🎱</i><span>조작이 낯설면 메인의 <b>혼자 연습하기</b>로 먼저 손을 풀어 보세요. 연습(3쿠션)에도 초크가 늘 1개 있어요 — 써도 안 줄고, 이벤트 화면 없이 <b>바로 다음 1샷</b>에 효과(득점 ×1.5, 쿠폰은 없음).</span></div>
+    <div><i>🎱</i><span>조작이 낯설면 메인의 <b>혼자 연습하기</b>로 먼저 손을 풀어 보세요. 연습(3쿠션)에도 초크가 늘 1개 있어요 — 써도 안 줄고, 이벤트 화면 없이 <b>바로 다음 1샷</b>에 효과(득점 ×1.5, 쿠폰은 없음). 초구 수구 자리는 현실처럼 <b>매번 조금씩 달라요</b>.</span></div>
   </div>
   <div class="shots"><figure><img src="guide/13_replay.jpg" alt="두 번 눌러 들어간 리플레이 화면" loading="lazy"><figcaption>두 번 누르면 큰 리플레이</figcaption></figure>
     <figure><img src="guide/14_try.jpg" alt="내가 쳐보기 연습 화면" loading="lazy"><figcaption>내가 쳐보기 (기록 안 남아요)</figcaption></figure></div>

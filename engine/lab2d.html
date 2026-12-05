@@ -623,11 +623,13 @@ let DOTCOL = DOTS.three;
 let COLORS = MODES.three.colors, NAMES = MODES.three.names;
 const RAILNAME = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션', '위 장쿠션'];
 const st = { pathMode: 'last', total: 0, aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
-let balls = breakBalls(), play = null, last = null, prev = null, before = null;
-function breakBalls() {
+let balls = breakBalls(true), play = null, last = null, prev = null, before = null;
+// rnd(v1.16): 연습 3쿠션 초구 — 수구(흰 공) 중심을 다이아 x 1.7~2.35, y 1.0~1.75 사이에서 무작위 (현실처럼 매번 조금씩 다른 자리). 장외 공 되돌리기 등은 rnd 없이 기본 자리
+function breakBalls(rnd) {
   const P = params;
   // 4구 시작 배치 (제작자 지정, 다이아 단위): 흰 (2, 1.5) · 노랑 (7, 2) · 빨강1 (6, 2) · 빨강2 (2, 2)
   if (mode === 'four') return [BP.makeBall('w', 2 * DL, 1.5 * DW, P), BP.makeBall('y', 7 * DL, 2 * DW, P), BP.makeBall('r', 6 * DL, 2 * DW, P), BP.makeBall('r2', 2 * DL, 2 * DW, P)];
+  if (rnd && mode === 'three') return [BP.makeBall('w', (1.7 + Math.random() * 0.65) * DL, (1.0 + Math.random() * 0.75) * DW, P), BP.makeBall('o', L / 4, W / 2, P), BP.makeBall('r', L * 3 / 4, W / 2, P)];
   return [BP.makeBall('w', L / 4, W / 2 - 0.1524, P), BP.makeBall('o', L / 4, W / 2, P), BP.makeBall('r', L * 3 / 4, W / 2, P)]; }
 const OBJ = () => balls.map((b, i) => i).filter(i => i > 0);
 const cueSpeed = p => 0.35 + 7.65 * Math.pow(p, 1.6);
@@ -996,11 +998,11 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; if (!window.IS_MATCH) pItems4();   // 4구는 초크·다방커피 없음 clearSkids(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; if (!window.IS_MATCH) pItems4(); /* 4구는 초크·다방커피 없음 */ clearSkids(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(true); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
-$('pBreak').onclick = () => { if (play) return; balls = breakBalls(); aimAt(2); buildPos(); draw(); };
+$('pBreak').onclick = () => { if (play) return; balls = breakBalls(true); aimAt(2); buildPos(); draw(); };
 $('pRandom').onclick = () => { if (play) return; balls = breakBalls(); for (let k = 0; k < balls.length; k++) { let ok = false; while (!ok) { const x = 0.1 + Math.random() * (L - 0.2), y = 0.1 + Math.random() * (W - 0.2); ok = balls.every((b, i) => i >= k || Math.hypot(b.x - x, b.y - y) > 0.15); if (ok) { balls[k].x = x; balls[k].y = y; } } } aimAt(1); buildPos(); draw(); };
 function buildSliders() { $('sliders').innerHTML = SLIDERS.map(([k, label, mn, mx, stp]) => `<div><div class="row"><span class="lbl">${label}</span><span class="num" id="v-${k}"></span></div><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${stp}" value="${params[k]}" aria-label="${label}"></div>`).join('');
   SLIDERS.forEach(([k, , , , stp, mul]) => { const el = $('s-' + k); const dec = Math.max(0, Math.ceil(-Math.log10(stp * (mul || 1)))); const show = () => { $('v-' + k).textContent = (params[k] * (mul || 1)).toFixed(dec); };

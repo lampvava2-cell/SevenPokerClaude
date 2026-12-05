@@ -135,7 +135,7 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .inst[hidden], .noti [hidden] { display: none; }
 .soon { padding: 0 18px 18px; color: var(--ink2); font-size: .88rem; }
 .soon[hidden] { display: none; }
-/* 옵션 → 개발자 메뉴 (비밀번호 잠금) */
+/* 옵션 메뉴 (누구나) */
 .devlist { display: grid; gap: 10px; }
 .devlist[hidden] { display: none; }
 .devnote { margin: 0; color: var(--ink2); font-size: .84rem; line-height: 1.5; }
@@ -144,7 +144,7 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .dev small { font-size: .78rem; opacity: .85; }
 .dev:focus-visible { outline: 2px solid var(--gold-d); outline-offset: 2px; }
 #devLock { justify-self: end; }
-.dev.sim { margin-bottom: 12px; border-color: #ffb14a; background: linear-gradient(180deg, #5a3a12, #2c1d0a); box-shadow: 0 0 12px rgba(255, 170, 60, .35); }
+.dev.sim { margin-bottom: 0; border-color: #ffb14a; background: linear-gradient(180deg, #5a3a12, #2c1d0a); box-shadow: 0 0 12px rgba(255, 170, 60, .35); }
 .dev.sim b { color: #ffd76a; }
 footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 @media (prefers-reduced-motion: reduce) { .logo, h1, .sub, .guide { animation: none; } .arr { transition: none; } }
@@ -204,16 +204,9 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
           <p class="muted" id="notiMsg">게임을 꺼 놓아도 내 차례가 되면 폰 알림으로 알려 줍니다. (내 차례일 때만)</p>
         </div>
       </section></div>
-    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">🔧 당구엔진 시뮬레이터 · 🔒 개발자 메뉴</span></span><span class="arr">›</span></button>
+    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">🔧 당구엔진 시뮬레이터</span></span><span class="arr">›</span></button>
       <div class="soon" id="optBox" hidden>
-        <a class="dev sim" href="simulator.html"><b>🔧 당구엔진 시뮬레이터</b><small>혼자 연습하기와 같은 화면 + 물리값 튜닝 · 내 튜닝버전 저장</small></a>
-        <form class="pin" id="devPin" autocomplete="off"><label for="devIn">🔒 개발자 메뉴 — 비밀번호 4자리</label>
-          <div class="pinrow"><input id="devIn" type="password" inputmode="numeric" maxlength="8" aria-describedby="devErr"><button type="submit">확인</button></div>
-          <p class="err" id="devErr" hidden>비밀번호가 맞지 않습니다.</p></form>
-        <div class="devlist" id="devList" hidden>
-          <p class="devnote">지금은 시험 중인 개발자모드 페이지가 없어요.</p>
-          <button type="button" class="chg" id="devLock">🔒 다시 잠그기</button>
-        </div></div></div>
+        <a class="dev sim" href="simulator.html"><b>🔧 당구엔진 시뮬레이터</b><small>혼자 연습하기와 같은 화면 + 물리값 튜닝 · 내 튜닝버전 저장</small></a></div></div>
   </nav>
 </main>
 <script>
@@ -360,14 +353,7 @@ document.querySelector('#multi > button').onclick = () => { if (document.getElem
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
 document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 document.querySelector('a[href="simulator.html"]').addEventListener('click', () => busy('당구엔진 시뮬레이터를 여는 중…'));
-document.querySelector('#opt > button').onclick = () => { toggle('opt'); if (document.getElementById('opt').classList.contains('open')) devShow(); };
-// 개발자 메뉴: 비밀번호(3김피디와 같은 것, SHA-256만 비교) 맞으면 열림. 이 탭을 닫기 전까지는 열린 채로 기억
-function devShow() { let k = null; try { k = sessionStorage.getItem('tb_dev_k'); } catch (e) {} const on = k === PIN_HASH[2];
-  $('devPin').hidden = on; $('devList').hidden = !on; $('devErr').hidden = true;
-  if (!on) { $('devIn').value = ''; setTimeout(() => $('devIn').focus(), 50); } }
-$('devPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('devIn').value.trim());
-  if (h === PIN_HASH[2]) { try { sessionStorage.setItem('tb_dev_k', h); } catch (e) {} devShow(); } else { $('devErr').hidden = false; $('devIn').value = ''; $('devIn').focus(); } });
-$('devLock').onclick = () => { try { sessionStorage.removeItem('tb_dev_k'); } catch (e) {} devShow(); };
+document.querySelector('#opt > button').onclick = () => toggle('opt');   // 옵션: 비밀번호 없이 누구나
 </script>
 <script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
   var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); tint(); }

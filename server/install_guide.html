@@ -178,7 +178,7 @@ function sync_(req) {
 
 // 초크바르기 (게임 화면 match_app.js 의 chalkUse/chalkShot/chalkTurnEnd 와 똑같이)
 // 모두 초크 1개로 시작(예전 경기는 이 코드가 올라간 시점부터 1개씩). 한 턴에 3점 낼 때마다 +1개.
-// 1회차일 때만 사용 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5), 득점 2번마다 다방커피 이용권 1장. 턴이 넘어가면 효과 끝
+// 1회차일 때만 사용 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5), 초크 턴 득점 누적 2번마다 다방커피 이용권 1장(다른 초크 턴끼리도 합산). 2회차까지 실패하면 효과 끝
 function chalkInit_(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
 function isOrder_(o) { return Object.prototype.toString.call(o) === &#x27;[object Array]&#x27; &amp;&amp; o.length === 3 &amp;&amp; o.indexOf(0) &gt;= 0 &amp;&amp; o.indexOf(1) &gt;= 0 &amp;&amp; o.indexOf(2) &gt;= 0; }
 // 다음 차례: 혼자 방은 같은 사람, 순서(order)가 있으면 그 순서, 예전 경기는 1→2→3
@@ -188,7 +188,7 @@ function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return &#x27;ove
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum &amp;&amp; d.sum.kind === &#x27;ok&#x27;, pts = (d.sum &amp;&amp; d.sum.pts) || 0;
   if (ok &amp;&amp; m.boost === by) pts = pts * 1.5;   // 초크 턴은 ×1.5 (2회차 포함) / 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급 — fix2_)
   m.scores[by] = Math.max(0, m.scores[by] + pts);
-  if (ok &amp;&amp; m.boost === by) { m.bh = (m.bh || 0) + 1; if (m.bh % 2 === 0) m.cups[by]++; }   // 초크 턴엔 득점 2번마다 이용권 1장
+  if (ok &amp;&amp; m.boost === by) { var c; if (d.cc) { if (!m.bc) m.bc = [0, 0, 0]; c = ++m.bc[by]; } else c = m.bh = (m.bh || 0) + 1; if (c % 2 === 0) m.cups[by]++; }   // 초크 턴 득점 2번마다 이용권 1장 — cc(v0.85~)는 그 사람 초크 턴 득점을 턴 넘어서 누적, 예전 기록은 턴마다
   if (d.cv &amp;&amp; pts &gt; 0) { m.tp += pts; while (m.tp &gt;= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; } } }
 // v0.78 소급: 예전에 2회차 득점을 ½로 더했던 경기는 기록을 처음부터 훑어 빠진 ½만큼 점수에 더해 줌 (경기마다 한 번, m.f2 표시)
 function fix2_(f) {

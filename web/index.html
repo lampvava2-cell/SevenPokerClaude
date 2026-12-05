@@ -419,9 +419,12 @@ document.querySelector('a[href="practice.html"]').addEventListener('click', e =>
 document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
 document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
-document.querySelector('a[href="simulator.html"]').addEventListener('click', () => busy('당구엔진 시뮬레이터를 여는 중…'));
 // 옵션 소리: bg/sfx/option 폴더 중 무작위 (메뉴를 열 때만)
-document.querySelector('#opt > button').onclick = () => { if (document.getElementById('opt').classList.contains('open')) return toggle('opt'); try { SFX.take('option').play().catch(() => {}); } catch (e) {} showcase(() => toggle('opt')); };   // 옵션: 비밀번호 없이 누구나
+document.querySelector('#opt > button').onclick = () => toggle('opt');   // 옵션: 조용히 메뉴만 펼침
+// 옵션 메뉴 항목(당구엔진 시뮬레이터) 누르면: 옵션 소리 + 배경 사진 2초 → 이동 (혼자 연습하기와 똑같이)
+document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); const href = a.href;
+  try { const s = SFX.take('option'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}
+  showcase(() => { busy('당구엔진 시뮬레이터를 여는 중…'); location.href = href; }, true); }));   // 옵션: 비밀번호 없이 누구나
 </script>
 <script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
   var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); tint(); }

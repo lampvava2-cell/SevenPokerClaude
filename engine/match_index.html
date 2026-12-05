@@ -309,6 +309,8 @@ body.locked #shotRow button { opacity: .3; }
 .shot .rep input { flex: 1; min-width: 0; background: #0f141b; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; }
 .shot .rep button { border-radius: 999px; padding: 0 10px; font-size: 12px; }
 .shot .cm b { color: var(--fg); font-weight: 600; }
+.shot .cm .nw::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #ffd400; box-shadow: 0 0 6px rgba(255, 212, 0, .8); vertical-align: 1px; transition: opacity .6s, width .6s, margin .6s; }
+.shot .cm .nw.gone::before { opacity: 0; width: 0; margin-right: 0; }
 .sys { align-self: center; font-size: 12px; color: var(--muted); background: #141a21; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; text-align: center; }
 .sys.win { color: var(--brass); border-color: var(--brass); font-weight: 700; }
 #chat footer { display: grid; gap: 4px; padding: 3px max(8px, env(safe-area-inset-right, 0px)) calc(3px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: #121820; border-top: 1px solid var(--line); }
@@ -2099,6 +2101,17 @@ function setLoop(on) { loopOn = on; try { localStorage.setItem(MATCH_KEY + '_loo
   document.querySelectorAll('#feed .shot:not(.pend) canvas').forEach(cv => { const it = MT && MT.items.find(x => x.id === cv.dataset.id); if (!it) return;
     if (on && cv._vis) replayThumb(cv, it); else if (!on) { cv._tok = (cv._tok || 0) + 1; liveReplay.delete(it.id); drawThumb(cv, it); } }); }
 // 다른 사람이 샷을 끝내면 채팅창 썸네일에서 처음 1번 자동 리플레이 (이미 본 샷은 다시 안 함)
+// 새 댓글 노란점: 이 기기(나)의 화면에 한 번도 안 보였던 남의 댓글 옆에 노란점 → 화면에 보이면 '봤음'으로 기록하고 잠시 뒤 점이 사라짐
+// 기기별 localStorage 에 댓글 id 기록 (가벼운 기록 — 엄격하지 않음). 이 기능을 처음 쓰는 경기는 하루 넘은 댓글을 이미 본 것으로 침
+const cmKey = () => MATCH_KEY + '_cms_' + (MT ? MT.id + '_' + me : me), cmShown = new Map();   // 이번에 처음 보인 댓글 → 보인 시각
+let cmSet = null, cmSetKey = '';
+function cmSeen() { const k = cmKey(); if (cmSet && cmSetKey === k) return cmSet; cmSetKey = k; let a = null; try { a = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {}
+  if (!a) { const old = Date.now() - 864e5; a = []; if (MT) Object.values(MT.items).forEach(it => (it.comments || []).forEach(c => { if (c.t < old) a.push(c.id); })); (MT && MT.pendingComments || []).forEach(c => { if (c.t < old) a.push(c.id); }); try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) {} }
+  return cmSet = new Set(a); }
+function cmMark(id) { const S = cmSeen(); if (S.has(id)) return; S.add(id); try { localStorage.setItem(cmKey(), JSON.stringify([...S].slice(-3000))); } catch (e) {} }
+const cmNew = c => c.by !== me && (!cmSeen().has(c.id) || Date.now() - (cmShown.get(c.id) || 0) < 2600);
+const cmObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || document.visibilityState === 'hidden') return; const el = e.target, id = el.dataset.cid; cmObs.unobserve(el);
+  if (!cmShown.has(id)) cmShown.set(id, Date.now()); cmMark(id); setTimeout(() => el.classList.add('gone'), Math.max(0, 2600 - (Date.now() - cmShown.get(id)))); }), { threshold: 0.6 });
 function seenKey() { return MATCH_KEY + '_seen_' + (MT ? MT.id + '_' + me : me); }
 function autoSeen() { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || '[]')); } catch (e) { return new Set(); } }
 function markSeen(id) { const s = autoSeen(); s.add(id); try { localStorage.setItem(seenKey(), JSON.stringify([...s].slice(-500))); } catch (e) {} }
@@ -2207,11 +2220,12 @@ function itemNode(it) { const d = document.createElement('div');
   const s = it.sum, cms = it.comments || [], shown = cms; // 댓글은 줄이지 않고 전부 보여줌
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(pn(it.by))}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
     <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span><span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 ${(MT.chalks || [])[it.by] || 0}</span><span class="tcup${(MT.cups || [])[it.by] ? ' on' : ''}" title="${esc(pn(it.by))} 지금 보유 다방커피 이용권" aria-label="${esc(pn(it.by))} 보유 다방커피 이용권 ${(MT.cups || [])[it.by] || 0}장">☕ 다방커피${(MT.cups || [])[it.by] || 0}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
-    ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(pn(c.by))}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
+    ${cms.length ? `<div class="cm">${shown.map(c => `<div data-cid="${esc(c.id)}"${cmNew(c) ? ' class="nw"' : ''}><b>${esc(pn(c.by))}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
     <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
   if (!it.pending) { const tb = d.querySelector('.thumb'); let tm = 0; tb.onclick = () => { if (tm) { clearTimeout(tm); tm = 0; openShot(it); return; }
       tm = setTimeout(() => { tm = 0; replayThumb(tb.querySelector('canvas'), it); }, 280); }; tb.ondblclick = e => e.preventDefault(); }
+  d.querySelectorAll('.cm .nw').forEach(el => cmObs.observe(el));
   const mb = d.querySelector('.more'); if (mb) mb.onclick = () => { expanded.add(it.id); renderChat(); };
   d.querySelector('.rep').onsubmit = e => { e.preventDefault(); const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return; inp.value = ''; keepFor = it.id; addComment(it.id, t); keepFor = null; };
   return d; }

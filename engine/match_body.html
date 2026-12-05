@@ -81,6 +81,8 @@ body.locked #shotRow button { opacity: .3; }
 .shot .rep input { flex: 1; min-width: 0; background: #0f141b; color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; }
 .shot .rep button { border-radius: 999px; padding: 0 10px; font-size: 12px; }
 .shot .cm b { color: var(--fg); font-weight: 600; }
+.shot .cm .nw::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #ffd400; box-shadow: 0 0 6px rgba(255, 212, 0, .8); vertical-align: 1px; transition: opacity .6s, width .6s, margin .6s; }
+.shot .cm .nw.gone::before { opacity: 0; width: 0; margin-right: 0; }
 .sys { align-self: center; font-size: 12px; color: var(--muted); background: #141a21; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; text-align: center; }
 .sys.win { color: var(--brass); border-color: var(--brass); font-weight: 700; }
 #chat footer { display: grid; gap: 4px; padding: 3px max(8px, env(safe-area-inset-right, 0px)) calc(3px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: #121820; border-top: 1px solid var(--line); }

@@ -408,7 +408,8 @@ document.querySelector('#multi > button').onclick = () => { if (document.getElem
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
 document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 document.querySelector('a[href="simulator.html"]').addEventListener('click', () => busy('당구엔진 시뮬레이터를 여는 중…'));
-document.querySelector('#opt > button').onclick = () => toggle('opt');   // 옵션: 비밀번호 없이 누구나
+const optSnd = new Audio('sfx/option.mp3'); optSnd.preload = 'auto';   // 옵션 소리 (v1.00): 김피디가 올린 음원, 메뉴를 열 때만
+document.querySelector('#opt > button').onclick = () => { if (!document.getElementById('opt').classList.contains('open')) { try { optSnd.currentTime = 0; optSnd.play().catch(() => {}); } catch (e) {} } toggle('opt'); };   // 옵션: 비밀번호 없이 누구나
 </script>
 <script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
   var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); tint(); }

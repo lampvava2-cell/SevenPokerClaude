@@ -41,6 +41,17 @@ const mid4 = 'mTEA4'; G.api({ op: 'post', type: 'match', d: { id: mid4, t: 1, mo
 eq(G.api({ op: 'post', type: 'tea', d: { id: 'tF1xx', mid: mid4, by: 0, k: 0, t: 3, kind: 'ginseng', ex: 1 } }).reason, 'four', '4구 인삼즙 불가');
 eq(G.api({ op: 'post', type: 'tea', d: { id: 'tF2xx', mid: mid4, by: 0, k: 0, t: 3, kind: 'cassia', ex: 1 } }).reason, 'four', '4구 결명자차 불가');
 eq(G.api({ op: 'post', type: 'chalk', d: { id: 'cF1xx', mid: mid4, by: 0, k: 0, t: 3, ex: 1 } }).reason, 'four', '4구 초크 불가');
+// v1.11(g2): 인삼즙은 샷 기회 2번 — 1회차 실패해도 2회차까지 유지 / 2회차엔 주문 불가 / 옛 기록(g2 없음)은 1샷
+const mid5 = 'mTEA5'; G.api({ op: 'post', type: 'match', d: { id: mid5, t: 1, mode: 'three', players: P, rules: 2, order: [0, 1, 2] } }); G.hack(mid5, x => { x.cups = [3, 3, 3]; x.scores = [10, 5, 5]; });
+const m5 = () => G.api({ op: 'list' }).matches.find(x => x.id === mid5); let k5 = 0;
+const t5 = (kind, g2 = 1) => G.api({ op: 'post', type: 'tea', d: { id: 'tG' + (n++) + 'xx', mid: mid5, by: m5().turn, k: k5, t: 3, kind, ex: 1, g2 } });
+const s5 = (ok, pts, g2 = 1) => { const r = G.api({ op: 'post', type: 'shot', d: { id: 'sG' + (n++) + 'xx', mid: mid5, by: m5().turn, t: 2, k: k5, chance: m5().chance, cv: 1, full2: 1, cc: 1, tn: 1, g2, sum: { kind: ok ? 'ok' : 'no', pts: ok ? pts : 0 } } }); if (r.ok) k5++; return r; };
+eq(t5('ginseng').ok, true, 'g2 인삼즙 주문'); s5(false); eq([m5().chance, m5().tea && m5().tea.kind], [2, 'ginseng'], '1회차 실패 → 2회차까지 인삼즙 유지');
+s5(true, 3); eq(m5().scores, [10 + 3 + 6, 2, 2], '2회차 3점짜리 득점 → +6 빼앗기'); eq(m5().tea, null, '득점 뒤 효과 끝');
+s5(false); eq(t5('ginseng').reason, 'chance2', '2회차엔 인삼즙 주문 불가'); eq(t5('cassia').ok, true, '2회차 결명자차는 가능');
+s5(false); eq(m5().turn, 1, '턴 넘어감');
+eq(t5('ginseng').ok, true, '다음 사람 인삼즙'); s5(false); s5(false); eq([m5().tea, m5().turn], [null, 2], '2회차까지 실패 → 효과 끝, 턴 넘어감');
+eq(t5('ginseng', 0).ok, true, '옛 방식(g2 없음) 인삼즙'); s5(false, 0, 0); eq(m5().tea, null, '옛 기록은 1샷만');
 // 예전 경기: cz 없이 이용권이 남아 있는 경기 → sync 하면 cupzero 한 줄 + 0장
 const mid2 = 'mTEA2'; G.api({ op: 'post', type: 'match', d: { id: mid2, t: 1, mode: 'three', players: P, rules: 2, order: [0, 1, 2] } });
 G.hack && G.hack(mid2, x => { delete x.cz; x.cups = [2, 1, 0]; });

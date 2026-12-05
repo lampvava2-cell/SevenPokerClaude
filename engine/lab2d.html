@@ -1142,9 +1142,9 @@ pChalkUI();
    둥글레차(orbit): 수구 둘레 반지름 4R 위성 궤도 — 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 2적구에 닿으면 득점(물리 반응 없음) · 득점 ×3
    인삼즙: 준비 중 */
 let pTea = null;
-const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠, 결명자차 배달왔어염.<br>이거 마시면 눈이 좋아져요<br>오빠 하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 4번째까지 + 그 뒤 방향만) · 득점하면 점수 ×3' },
-  orbit: { name: '둥글레차', icon: '🫖', msg: '오빠, 둥글레차 배달왔어염.<br>이거 마시면 둥글둥글 해져요<br>오빠 하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 점수 ×3' },
-  ginseng: { name: '인삼즙', icon: '🥤', soon: true } };
+const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠, 결명자차 배달왔어염.<br>이거 마시면 눈이 좋아져요<br>오빠 하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 4번째까지 + 그 뒤 방향만) · 득점하면 점수 ×3', d: '눈이 좋아져요 · 예상 경로가 컨택 4번째까지 길게 보임 · 득점 ×3' },
+  orbit: { name: '둥글레차', icon: '🫖', msg: '오빠, 둥글레차 배달왔어염.<br>이거 마시면 둥글둥글 해져요<br>오빠 하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 점수 ×3', d: '수구 둘레 큰 궤도 · 궤도가 2적구에 닿기만 해도 득점 · 득점 ×3' },
+  ginseng: { name: '인삼즙', icon: '🥤', soon: true, d: '효과 준비 중' } };
 const teaMul = res => (res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
 const teaLabel = res => (TEA[res.shot && res.shot.tea] || {}).name || '';
 function teaUI() { const b = $('teaBtn'); if (!b) return; if (window.IS_MATCH) { if (window.teaHost) window.teaHost.ui(b); const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; return; } b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (1샷)` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
@@ -1402,7 +1402,7 @@ setTimeout(cushMarks, 600);
 function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'chip'; tb.id = 'teaBtn'; tb.setAttribute('aria-expanded', 'false'); tb.setAttribute('aria-controls', 'teaBox'); ($('chalkBtn') || $('modeSeg')).after(tb);
   const box = document.createElement('div'); box.id = 'teaBox'; box.hidden = true; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', '다방커피 메뉴');
-  box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}</b>${t.soon ? '<small>준비 중</small>' : ''}</button>`).join('');
+  box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}<em>${t.d || ''}${t.d && !t.soon ? ' · 미스큐 0% · 공 바닥 붙음' : ''}</em></b></button>`).join('');
   $('view').appendChild(box);
   const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
   ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
@@ -1428,11 +1428,12 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
 #teaBtn.has{border-color:#e0a84a;color:#ffd68a;background:rgba(120,72,20,.45);box-shadow:0 0 10px rgba(255,190,90,.45);font-weight:700}
 #teaBtn.none{opacity:.45;filter:grayscale(1)}
 #teaAsk .btns.one{grid-template-columns:1fr}
-#teaBox{position:absolute;z-index:30;display:grid;gap:6px;min-width:190px;padding:10px;border-radius:12px;background:rgba(16,21,28,.97);border:1px solid #c8942f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#teaBox{position:absolute;z-index:30;display:grid;gap:6px;min-width:190px;width:min(300px,calc(100% - 12px));padding:10px;border-radius:12px;background:rgba(16,21,28,.97);border:1px solid #c8942f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #teaBox[hidden]{display:none}
 #teaBox .mh{font-size:11px;font-weight:700;color:var(--brass)}
 #teaBox button{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;font-size:15px;text-align:left}
-#teaBox button span{font-size:20px} #teaBox button small{margin-left:auto;font-size:11px;color:var(--muted)}
+#teaBox button span{font-size:20px;flex:none} #teaBox button b{display:grid;gap:3px} #teaBox button small{font-size:11px;font-weight:400;color:var(--muted)}
+#teaBox button em{font-style:normal;font-weight:400;font-size:11.5px;line-height:1.4;color:#d9c9a8}
 #teaBox button:disabled{opacity:.5}
 #teaAsk{position:fixed;inset:0;z-index:70;background:rgba(8,11,15,.72);display:grid;place-items:center;padding:20px}
 #teaAsk[hidden],#teaFx[hidden],#teaMsg[hidden]{display:none}

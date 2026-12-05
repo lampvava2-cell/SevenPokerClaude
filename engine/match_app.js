@@ -351,10 +351,10 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   const keep = focusTo && feed.querySelector(`.rep input[data-for="${focusTo}"]`), ins = feed.querySelectorAll('.rep input'), tgt = keep || ins[ins.length - 1];
   const busy = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !focusFor && ae.offsetParent; // 다른 입력칸(이름 선택 등) 사용 중이면 뺏지 않음
   if (tgt && view === 'chat' && !busy) { tgt.focus({ preventScroll: true }); if (!keep || atBottom) feed.scrollTop = feed.scrollHeight; } }
-function renderFooter() { const myTurn = !MT.winner && MT.turn === me;
-  $('goPlay').hidden = !myTurn; $('waitMsg').hidden = myTurn;
+function renderFooter() { const myTurn = MT.winner == null && MT.turn === me;
+  $('goPlay').hidden = !myTurn; $('waitMsg').hidden = myTurn; $('winBtn').hidden = MT.winner == null;
   $('waitMsg').textContent = MT.winner != null ? `${pn(MT.winner)} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차(실패하면 다음 사람)' : ' · 1회차(실패해도 한 번 더)') : ''} · 맨 아래 샷에 미리 한마디 가능`; }
-function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter();
+function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter(); winAuto();
   $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(pn(i))}</option>`).join(''); }
 // 지나간 샷을 그 배치에서 내가 다시 쳐보기 (연습: 기록·점수·턴에 전혀 안 남음). 처음엔 원래 샷의 조준·힘·당점·스트로크·기울기 그대로
 function trySh(it) { if (play) return; view = 'try'; $('chat').hidden = true; document.body.classList.add('match', 'try'); document.body.classList.remove('rv'); lockPlay(false);
@@ -598,7 +598,8 @@ function fxStop() { fxNodes.forEach(o => { try { o.stop(); } catch (e) {} }); fx
 function fxTune(kind) { fxStop(); if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t0 = C.currentTime + 0.05, out = C.createGain(); out.gain.value = 0.16; out.connect(C.destination);
   const N = n => 440 * Math.pow(2, (n - 69) / 12);
-  const seq = kind === 'chalk'
+  const seq = kind === 'win' ? [[72, 0, .14], [72, .16, .14], [72, .32, .14], [76, .48, .4], [74, .9, .14], [76, 1.06, .14], [79, 1.22, .3], [84, 1.56, 1.1]]
+    : kind === 'chalk'
     ? [[72, 0, .12], [76, .12, .12], [79, .24, .12], [84, .36, .3], [83, .72, .12], [79, .84, .12], [84, .96, .12], [88, 1.08, .5], [91, 1.6, .9]]
     : [[67, 0, .15], [72, .15, .15], [76, .3, .15], [79, .45, .35], [76, .85, .15], [79, 1.0, .6]];
   for (const [n, at, len] of seq) for (const [type, mul, vol] of [['square', 1, .35], ['triangle', 2, .5]]) {
@@ -681,3 +682,47 @@ if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
     if (r && r.ok) mid = id; }
   if (mid && !BOOT.isNew) { if (NET.mid !== mid) NET.open(mid); await NET.sync(); }
   $('gload').hidden = true; if (MT) showChat(); else showSetup(); pollLoop(); ruleIntro(); orderIntro(); })();
+
+/* ---------- v1.19: 경기 종료 이벤트 (우승 축하 + 통계 차트 + 마무리) ----------
+   한 폰에서 경기마다 한 번 자동으로 뜨고(tb_win_<경기id>), 대기실 아래 '🏆 경기 결과 · 통계 보기' 로 다시 볼 수 있음
+   그림: bg/win-event.jpg (없으면 트로피 그림). 통계는 저장된 샷 데이터로 계산 — 뱅크샷 여부만 샷을 다시 굴려서 판단(경기마다 한 번, 폰에 저장) */
+const WIN_COL = ['#3b8cf0', '#39b061', '#9466db'];   // 1이디렉 파랑 · 2박도령 초록 · 3김피디 보라 (색각 검사 통과)
+let winImgOk = false;
+{ const im = $('winImg'); im.onload = () => { winImgOk = true; im.hidden = false; $('winSvg').hidden = true; }; im.onerror = () => { winImgOk = false; im.hidden = true; $('winSvg').hidden = false; }; im.src = FX_BASE + 'win-event.jpg' + fxVer(); }
+$('winHome').href = HOME_URL;
+const winKey = () => 'tb_win_' + MT.id;
+function winAuto() { if (!MT || MT.winner == null || MT.dev || !$('winFx').hidden) return; let seen = null; try { seen = localStorage.getItem(winKey()); } catch (e) {} if (seen) return;
+  try { localStorage.setItem(winKey(), '1'); } catch (e) {} setTimeout(() => winShow(true), 600); }
+function winShow(tune) { if (!MT || MT.winner == null) return; const fx = $('winFx');
+  $('winH').innerHTML = `경기종료.<br>${esc(pn(MT.winner))} 님이 우승하였습니다!!<br>짝짝짝 👏👏👏`;
+  fx.hidden = false; fx.scrollTop = 0; $('winX').focus(); if (tune) fxTune('win'); winStatsRender(); }
+const winHide = () => { $('winFx').hidden = true; fxStop(); };
+$('winX').onclick = winHide; $('winClose').onclick = winHide; $('winBtn').onclick = () => winShow(false);
+// 샷 1개 → 미스큐 여부(난수·당점·힘으로 바로 계산) / 뱅크샷 시도(수구가 공보다 쿠션을 먼저 맞음: 다시 굴려 봄) / 당점 거리
+function winShot(it) { const P = matchParams(MT), sh = it.shot || {}, off = Math.hypot(sh.a || 0, sh.b || 0);
+  const pm = (sh.boost || sh.tg) ? 0 : BP.miscueProb(P, off, sh.V), mis = (sh.roll ?? 1) < pm;
+  let bank = false; try { const res = simItem(it); const e = res.events.find(e => (e.type === 'cushion' && e.i === 0) || (e.type === 'ball' && (e.i === 0 || e.j === 0))); bank = !!(e && e.type === 'cushion'); } catch (e) {}
+  return { by: it.by, ok: it.sum && it.sum.kind === 'ok', mis, bank, off: Math.min(off, 0.92) }; }
+let winJob = 0;
+function winStatsRender() { const box = $('winStats'), id = MT.id, shots = MT.shots.filter(it => !it.pending), my = ++winJob; let rows = null;
+  try { const c = JSON.parse(localStorage.getItem('tb_wst_' + id) || 'null'); if (c && c.n === shots.length) rows = c.rows; } catch (e) {}
+  if (rows) return winDraw(rows);
+  box.innerHTML = '<p class="sub" style="text-align:center">샷을 다시 굴려 통계를 내는 중… <b id="winPct">0</b>%</p>'; rows = []; let k = 0;
+  const step = () => { if (my !== winJob) return; const t0 = performance.now(); while (k < shots.length && performance.now() - t0 < 40) rows.push(winShot(shots[k++]));
+    const pc = $('winPct'); if (pc) pc.textContent = Math.floor(k / Math.max(1, shots.length) * 100);
+    if (k < shots.length) return setTimeout(step, 0);
+    try { localStorage.setItem('tb_wst_' + id, JSON.stringify({ n: shots.length, rows })); } catch (e) {} winDraw(rows); };
+  setTimeout(step, 30); }
+function winDraw(rows) { const P = [0, 1, 2], S = P.map(i => { const r = rows.filter(x => x.by === i), n = r.length, ok = r.filter(x => x.ok).length, bk = r.filter(x => x.bank), bok = bk.filter(x => x.ok).length;
+    return { n, ok, hit: n ? ok / n : 0, mis: n ? r.filter(x => x.mis).length / n : 0, misN: r.filter(x => x.mis).length, bank: n ? bk.length / n : 0, bankN: bk.length, bankOk: bk.length ? bok / bk.length : 0, bokN: bok, spin: n ? r.reduce((a, x) => a + x.off, 0) / n : 0 }; });
+  const pct = v => Math.round(v * 100) + '%';
+  const chart = (title, sub, val, max, txt, note) => `<div class="wc"><h4>${title}</h4><p class="sub">${sub}</p>${P.map(i => { const v = val(S[i]), w = max > 0 ? Math.max(0, Math.min(1, v / max)) * 100 : 0;
+      return `<div class="wr" title="${esc(pn(i))} · ${txt(S[i])}${note ? ' · ' + note(S[i]) : ''}"><span class="nm${i === MT.winner ? ' win' : ''}">${i === MT.winner ? '🏆' : ''}${esc(pn(i))}</span><span class="tr"><span class="bar" style="width:${w}%;background:${WIN_COL[i]}${w ? '' : ';min-width:0'}"></span></span><span class="v">${txt(S[i])}${note ? `<small>${note(S[i])}</small>` : ''}</span></div>`; }).join('')}</div>`;
+  const maxN = Math.max(1, ...S.map(s => s.n)), maxSpin = Math.max(0.62, ...S.map(s => s.spin));
+  $('winStats').innerHTML = `<div class="wkey">${P.map(i => `<span><i style="background:${WIN_COL[i]}"></i>${esc(pn(i))}</span>`).join('')}</div>`
+    + chart('🎱 총 샷 횟수', '경기 동안 친 샷 수 (1회차·2회차 모두)', s => s.n, maxN, s => s.n + '번')
+    + chart('🎯 득점 타율', '득점 횟수 ÷ 시도 횟수', s => s.hit, 1, s => s.n ? pct(s.hit) : '—', s => `${s.ok}/${s.n}`)
+    + chart('💥 미스큐 비율', '미스큐 난 샷 ÷ 전체 샷 (초크·다방커피 샷은 미스큐 없음)', s => s.mis, Math.max(0.2, ...S.map(s => s.mis)), s => s.n ? pct(s.mis) : '—', s => `${s.misN}/${s.n}`)
+    + chart('↩️ 뱅크샷 시도 비율', '수구가 공보다 쿠션을 먼저 맞힌 샷 ÷ 전체 샷', s => s.bank, 1, s => s.n ? pct(s.bank) : '—', s => `${s.bankN}/${s.n}`)
+    + chart('✅ 뱅크샷 득점 성공 비율', '뱅크샷으로 득점 ÷ 뱅크샷 시도', s => s.bankOk, 1, s => s.bankN ? pct(s.bankOk) : '—', s => `${s.bokN}/${s.bankN}`)
+    + chart('🌀 스핀 강도', '당점이 공 중심에서 평균 얼마나 떨어졌나 (공 반지름 대비 · 0.62R 넘으면 미스큐 위험)', s => s.spin, maxSpin, s => s.n ? s.spin.toFixed(2) + 'R' : '—'); }

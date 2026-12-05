@@ -466,6 +466,11 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 .abn .chk { flex: none; margin: 0; font-size: 9.5px; line-height: 12px; }
 .abr .dot { width: 7px; height: 7px; }
 .abf, .abt { grid-area: f; }
+/* 그림 주판도 글자 주판과 같은 높이(폭의 1/16)로 — 톡 눌러 바꿔도 점수판 높이가 안 변해 화면이 밀리지 않게. 갈색 틀 없이 알·막대만 */
+.abf { height: auto; aspect-ratio: 16 / 1; padding: 0 2px; background: none; box-shadow: none; border-radius: 0; }
+.abin { inset: 0 2px; }
+.abf .bd { height: calc(50% - 1px); }
+.abf .bd.t { top: 0; } .abf .bd.b { bottom: 0; }
 .abs { grid-area: s; line-height: 1; align-self: center; }
 .fx { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; overflow: auto;
   background: radial-gradient(circle at 50% 35%, #1d3a6e 0%, #0b1220 60%, #05080d 100%); }

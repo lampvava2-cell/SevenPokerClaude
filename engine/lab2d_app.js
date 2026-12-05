@@ -905,6 +905,22 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 → 다방커피 (샷 결과 칩은 맨 끝)
   // ☕ 다방커피: 상단 버튼 → 차 목록 → '다방커피 이걸로 주문할까요?' YES → 배달 이벤트 화면 → 숙지완료 → 다음 1샷에 효과
   teaBuild();
+  // 폰 '뒤로가기' (v1.04, 혼자 연습하기·시뮬레이터): 바로 나가지 않고 '그만할까요?' YES/NO — YES면 메인메뉴로
+  { const q = document.createElement('div'); q.id = 'quitAsk'; q.hidden = true; q.setAttribute('role', 'dialog'); q.setAttribute('aria-modal', 'true'); q.setAttribute('aria-labelledby', 'quitQ');
+    q.innerHTML = '<div class="box"><p id="quitQ">그만할까요?</p><div class="btns"><button type="button" id="quitNo">NO</button><button type="button" id="quitYes">YES</button></div></div>'; document.body.appendChild(q);
+    const guard = () => { try { history.pushState({ g: Date.now() }, ''); } catch (e) {} };
+    addEventListener('popstate', () => { guard(); if (!q.hidden) { q.hidden = true; return; } q.hidden = false; $('quitNo').focus(); });
+    $('quitNo').onclick = () => { q.hidden = true; };
+    $('quitYes').onclick = () => { q.hidden = true; location.replace('./'); };
+    guard();
+    const css = document.createElement('style'); css.textContent = `
+#quitAsk{position:fixed;inset:0;z-index:90;background:rgba(8,11,15,.72);display:grid;place-items:center;padding:20px}
+#quitAsk[hidden]{display:none}
+#quitAsk .box{background:#161d26;border:1px solid var(--brass);border-radius:14px;padding:20px 18px 18px;display:grid;gap:16px;max-width:300px;width:100%}
+#quitAsk p{margin:0;font-size:18px;font-weight:700;text-align:center}
+#quitAsk .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#quitAsk button{padding:12px;border-radius:10px;font-weight:700;font-size:16px}
+#quitYes{background:var(--brass);color:#1a1206;border-color:var(--brass)}`; document.head.appendChild(css); }
   ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'teaBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
   // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
   const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };

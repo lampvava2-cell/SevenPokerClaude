@@ -1442,7 +1442,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const css = document.createElement('style'); css.textContent = `
 #teaBtn.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}
 #teaBtn.has{border-color:#e0a84a;color:#ffd68a;background:rgba(120,72,20,.45);box-shadow:0 0 10px rgba(255,190,90,.45);font-weight:700}
-#teaBtn.none{opacity:.45;filter:grayscale(1)}
+#teaBtn.none,#teaBtn:disabled{opacity:.45;filter:grayscale(1)}
 #teaAsk .btns.one{grid-template-columns:1fr}
 #teaBox{position:absolute;z-index:30;display:grid;gap:6px;min-width:190px;width:min(300px,calc(100% - 12px));padding:10px;border-radius:12px;background:rgba(16,21,28,.97);border:1px solid #c8942f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #teaBox[hidden]{display:none}

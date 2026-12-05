@@ -9,6 +9,8 @@ const shot = (ok, pts = 2) => { const r = G.api({ op: 'post', type: 'shot', d: {
 const tea = (kind, by) => G.api({ op: 'post', type: 'tea', d: { id: 'tTEA' + (n++) + 'xx', mid, by: by == null ? m().turn : by, k, t: 3, kind } });
 const chalk = () => G.api({ op: 'post', type: 'chalk', d: { id: 'cTEA' + (n++) + 'xx', mid, by: m().turn, k, t: 3 } });
 eq(m().cz, 1, '새 경기는 cz 표시');
+G.hack(mid, x => { x.cups = [1, 0, 0]; }); eq(tea('cassia').reason, 'locked', 'v1.13 잠금: 이용권 있어도 주문 불가'); G.hack(mid, x => { x.cups = [0, 0, 0]; });
+G.ctx.TEA_LOCK_ = false;   // 아래는 잠금 풀었을 때의 규칙 검사
 eq(tea('cassia').reason, 'none', '이용권 없으면 주문 불가');
 // 초크 턴 2득점 → 이용권 1장
 chalk(); shot(true); shot(true); eq(m().cups[0], 1, '초크 2득점 → 이용권 1');

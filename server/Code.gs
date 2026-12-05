@@ -198,7 +198,8 @@ function fix2_(f) {
 }
 function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; }
 // 다방커피 주문 (게임 화면 match_app.js 의 teaUse 와 똑같이): 내 차례 · 이용권 1장 → 다음 1샷에 효과 (결명자차 cassia / 둥글레차 orbit / 인삼즙 ginseng). 한 번에 하나만
-function teaUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if (m.tea) return 'already';
+var TEA_LOCK_ = true;   // v1.13: 다방커피 주문 잠금 (이용권 적립은 그대로). 열 때는 false + 게임 화면 TEA_LOCK 도 false
+function teaUse_(m, d) { chalkInit_(m); if (TEA_LOCK_) return 'locked'; if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if (m.tea) return 'already';
   if (d.ex && m.boost === d.by) return 'chalk'; if (m.mode === 'four') return 'four'; if ((d.c1 || (d.g2 && d.kind === 'ginseng')) && (m.chance || 1) !== 1) return 'chance2';   // v1.12(c1): 다방커피는 1회차에만 주문 (실패하면 해제 → 2회차 일반 모드). g2는 잠깐 있던 v1.11 기록용   // v1.10: 4구는 다방커피 없음   // v1.09: 초크 모드엔 다방커피 불가 · 4구는 인삼즙 불가
   if (d.k !== m.shots) return 'stale'; if (d.kind !== 'cassia' && d.kind !== 'orbit' && d.kind !== 'ginseng') return 'kind'; if (m.cups[d.by] < 1) return 'none';
   m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind }; return null; }

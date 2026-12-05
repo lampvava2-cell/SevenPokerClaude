@@ -543,10 +543,13 @@ function chalkUI() { const b = $('chalkBtn'), on = view === 'play' && MT && !noI
   const tk = myTea(); if (tk !== pTea) { pTea = tk; teaG = null; if (!play) draw(); } teaUI();   // 주문한 차(내 차례)만 가이드·궤도로 보임
   if (!on) return;
   const n = (MT.chalks || [])[me] || 0; b.textContent = boostOn() ? '🧊 초크 ON' : `🧊 초크바르기 (${n})`; b.classList.toggle('on', boostOn()); }
+// v1.13: 다방커피 버튼 잠금 (규칙은 다 들어가 있음 · 이용권은 정상 적립). 열 때는 false 로 — 서버 Code.gs 의 TEA_LOCK_ 도 같이
+const TEA_LOCK = true;
 window.teaHost = {
   ui(b) { const on = view === 'play' && MT && !noItems(); b.hidden = !on; if (!on) return; const n = (MT.cups || [])[me] || 0, tk = myTea();
-    b.textContent = tk ? `${TEA[tk].icon} ${TEA[tk].name} ON` : `☕ 다방커피 (${n})`; b.classList.toggle('on', !!tk); b.classList.toggle('has', !tk && n > 0); b.classList.toggle('none', !tk && n < 1); },
-  gate() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me || noItems()) return '';
+    b.disabled = TEA_LOCK && !tk; b.title = b.disabled ? '다방커피는 아직 준비 중이에요 (이용권은 모아 둘 수 있어요)' : '';
+    b.textContent = tk ? `${TEA[tk].icon} ${TEA[tk].name} ON` : `☕ 다방커피 (${n})${TEA_LOCK ? ' 🔒' : ''}`; b.classList.toggle('on', !!tk); b.classList.toggle('has', !tk && n > 0); b.classList.toggle('none', !tk && n < 1); },
+  gate() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me || noItems() || TEA_LOCK) return '';
     const tk = myTea(); if (tk) return `이미 ${TEA[tk].name}를 주문했어요. 이번 1회차 샷에만 효과가 있어요.`;
     if ((MT.chance || 1) !== 1) return '다방커피는 1회차 샷에서만 주문할 수 있어요.\n(실패하면 2회차는 일반 모드)';
     if (MT.boost === me) return '초크 모드에서는 다방커피를 쓸 수 없어요.\n초크 효과가 끝난 뒤(다음 턴부터) 주문하세요.';

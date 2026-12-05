@@ -511,7 +511,7 @@ function chalkAsk() { if (view !== 'play' || !MT || play || MT.winner != null ||
   if (MT.boost === me) return chalkMsg('이미 초크를 발랐어요. 이번 턴이 끝날 때까지 효과가 계속돼요.');
   if ((MT.chance || 1) !== 1) return chalkMsg('초크바르기는 1회차 샷에서만 가능합니다');
   if (!((MT.chalks || [])[me] > 0)) return chalkMsg('초크가 없어요. 한 턴에 3점을 내면 초크 1개가 생겨요.');
-  $('chalkQ').innerHTML = `초크바르기 하시겠어요?<small>남은 초크 ${MT.chalks[me]}개 · 이번 턴 동안 득점 ×1.5</small>`;
+  $('chalkQ').innerHTML = `초크바르기 하시겠어요?<small>남은 초크 ${MT.chalks[me]}개 · 득점 ×1.5<br>1회차 실패하면 2회차도 초크 · 득점하면 다음 샷도 초크 유지 · 2회차 실패하면 해제</small>`;
   $('chalkBtns').className = 'btns'; $('chalkNo').textContent = 'NO'; $('chalkYes').hidden = false; $('chalkAsk').hidden = false; $('chalkYes').focus(); }
 $('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
 $('chalkYes').onclick = () => { $('chalkAsk').hidden = true; if (view !== 'play' || !MT || MT.turn !== me || play) return;

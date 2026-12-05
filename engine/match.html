@@ -575,7 +575,8 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
       <li>공이 <b>다이 바닥에 착 붙어서</b> 굴러가요 (튀거나 장외 없음)</li>
       <li>득점하면 점수 <b>× 1.5</b> (빈쿠션 3점 → 4.5점) — <b>2회차 득점도 똑같이 ×1.5</b></li>
       <li>득점 <b>2번마다 ☕ 다방커피 이용권 1장</b>씩 획득! (6번 득점하면 3장)</li>
-      <li>턴이 다음 사람에게 넘어가면 효과는 끝 (얻은 점수·이용권은 그대로)</li>
+      <li>1회차 실패해도 <b>2회차도 초크</b>로 쳐요. 득점하면 다음 샷 1회차도 초크 그대로!</li>
+      <li><b>2회차까지 실패</b>하면 초크 해제 (얻은 점수·이용권은 그대로)</li>
     </ul>
     </div>
     <div id="chalkMedia">
@@ -2395,7 +2396,7 @@ function chalkAsk() { if (view !== 'play' || !MT || play || MT.winner != null ||
   if (MT.boost === me) return chalkMsg('이미 초크를 발랐어요. 이번 턴이 끝날 때까지 효과가 계속돼요.');
   if ((MT.chance || 1) !== 1) return chalkMsg('초크바르기는 1회차 샷에서만 가능합니다');
   if (!((MT.chalks || [])[me] > 0)) return chalkMsg('초크가 없어요. 한 턴에 3점을 내면 초크 1개가 생겨요.');
-  $('chalkQ').innerHTML = `초크바르기 하시겠어요?<small>남은 초크 ${MT.chalks[me]}개 · 이번 턴 동안 득점 ×1.5</small>`;
+  $('chalkQ').innerHTML = `초크바르기 하시겠어요?<small>남은 초크 ${MT.chalks[me]}개 · 득점 ×1.5<br>1회차 실패하면 2회차도 초크 · 득점하면 다음 샷도 초크 유지 · 2회차 실패하면 해제</small>`;
   $('chalkBtns').className = 'btns'; $('chalkNo').textContent = 'NO'; $('chalkYes').hidden = false; $('chalkAsk').hidden = false; $('chalkYes').focus(); }
 $('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
 $('chalkYes').onclick = () => { $('chalkAsk').hidden = true; if (view !== 'play' || !MT || MT.turn !== me || play) return;

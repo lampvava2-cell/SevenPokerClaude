@@ -412,7 +412,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; if (pTea === 'ginseng' && m === 'four' && !window.IS_MATCH) { pTea = null; teaUI(); }   // 4구는 인삼즙 불가 → 취소 clearSkids(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; if (!window.IS_MATCH) pItems4();   // 4구는 초크·다방커피 없음 clearSkids(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -543,6 +543,9 @@ function drawSkids() { if (!skids.length || (window.skidVisible && !window.skidV
 let pBoost = false;
 window.cueNeon = () => pBoost; window.shotBoost = () => pBoost;
 { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'chalkBtn'; $('modeSeg').after(b); b.onclick = () => pChalkAsk(); }
+// 연습 4구: 초크·다방커피 없음 → 버튼·다이 위 초크 숨기고 걸어 둔 효과 취소. 3쿠션으로 돌아오면 다시
+function pItems4() { const f = mode === 'four'; if (f) { pBoost = false; pTea = null; chalks = []; } else if (!chalks.length) chalks = makeChalks(Math.random, 1);
+  const b = $('chalkBtn'), t = $('teaBtn'); if (b) b.hidden = f; if (t) t.hidden = f; ['teaBox', 'teaMsg'].forEach(id => { const e = $(id); if (e && f) e.hidden = true; }); pChalkUI(); teaUI(); }
 function pChalkUI() { const b = $('chalkBtn'); if (window.IS_MATCH) return; b.textContent = pBoost ? '🧊 초크 ON (1샷)' : '🧊 초크바르기 (1)'; b.classList.toggle('on', pBoost); }
 function pChalkAsk() { if (window.IS_MATCH || play) return; const q = $('chalkQ');
   if (pBoost || pTea) { q.textContent = pBoost ? '이미 초크를 발랐어요. 다음 1샷 동안 효과가 있어요.' : '다방커피를 마신 샷에는 초크를 쓸 수 없어요. (둘은 함께 못 써요)'; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; }
@@ -912,7 +915,7 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
     $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme2', themeIdx); } catch (e) {} draw(); }; }
   // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 → 다방커피 (샷 결과 칩은 맨 끝)
   // ☕ 다방커피: 상단 버튼 → 차 목록 → '다방커피 이걸로 주문할까요?' YES → 배달 이벤트 화면 → 숙지완료 → 다음 1샷에 효과
-  teaBuild();
+  teaBuild(); pItems4();
   // 폰 '뒤로가기' (v1.04, 혼자 연습하기·시뮬레이터): 바로 나가지 않고 '그만할까요?' YES/NO — YES면 메인메뉴로
   { const q = document.createElement('div'); q.id = 'quitAsk'; q.hidden = true; q.setAttribute('role', 'dialog'); q.setAttribute('aria-modal', 'true'); q.setAttribute('aria-labelledby', 'quitQ');
     q.innerHTML = '<div class="box">' + (window.SIM_MODE ? '<img class="qimg sim" src="icons/quit-sim.jpg" alt="계성고등학교 교표" onerror="this.remove()">' : '<img class="qimg" src="icons/quit-photo.jpg" alt="교복 입은 친구들 단체 사진" onerror="this.remove()">') + '<p id="quitQ">그만할까요?</p><div class="btns"><button type="button" id="quitNo">NO</button><button type="button" id="quitYes">YES</button></div></div>'; document.body.appendChild(q);

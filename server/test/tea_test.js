@@ -39,6 +39,8 @@ G.api({ op: 'post', type: 'shot', d: { id: 'sX' + (n++) + 'xx', mid, by, t: 2, k
 eq(m().chalks[by], ch0, '결명자차 3점×3=9점 내도 초크 충전 없음');
 const mid4 = 'mTEA4'; G.api({ op: 'post', type: 'match', d: { id: mid4, t: 1, mode: 'four', players: P, rules: 2, order: [0, 1, 2] } }); G.hack(mid4, x => { x.cups = [1, 1, 1]; });
 eq(G.api({ op: 'post', type: 'tea', d: { id: 'tF1xx', mid: mid4, by: 0, k: 0, t: 3, kind: 'ginseng', ex: 1 } }).reason, 'four', '4구 인삼즙 불가');
+eq(G.api({ op: 'post', type: 'tea', d: { id: 'tF2xx', mid: mid4, by: 0, k: 0, t: 3, kind: 'cassia', ex: 1 } }).reason, 'four', '4구 결명자차 불가');
+eq(G.api({ op: 'post', type: 'chalk', d: { id: 'cF1xx', mid: mid4, by: 0, k: 0, t: 3, ex: 1 } }).reason, 'four', '4구 초크 불가');
 // 예전 경기: cz 없이 이용권이 남아 있는 경기 → sync 하면 cupzero 한 줄 + 0장
 const mid2 = 'mTEA2'; G.api({ op: 'post', type: 'match', d: { id: mid2, t: 1, mode: 'three', players: P, rules: 2, order: [0, 1, 2] } });
 G.hack && G.hack(mid2, x => { delete x.cz; x.cups = [2, 1, 0]; });

@@ -168,7 +168,7 @@ function isOrder_(o) { return Object.prototype.toString.call(o) === '[object Arr
 // 다음 차례: 혼자 방은 같은 사람, 순서(order)가 있으면 그 순서, 예전 경기는 1→2→3
 function nextTurn_(m) { if (m.solo != null) return m.solo; var o = isOrder_(m.order) ? m.order : [0, 1, 2]; return o[(o.indexOf(m.turn) + 1) % 3]; }
 function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
-  if (m.boost != null) return 'already'; if (d.ex && m.tea && m.tea.by === d.by) return 'tea';   // v1.09(ex): 다방커피 마신 샷엔 초크 불가
+  if (m.boost != null) return 'already'; if (d.ex && m.tea && m.tea.by === d.by) return 'tea'; if (d.ex && m.mode === 'four') return 'four';   // v1.10: 4구는 초크 없음   // v1.09(ex): 다방커피 마신 샷엔 초크 불가
   if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.kind === 'ok', pts = (d.sum && d.sum.pts) || 0;
   if (ok && m.boost === by) pts = pts * 1.5;   // 초크 턴은 ×1.5 (2회차 포함) / 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급 — fix2_)
@@ -199,7 +199,7 @@ function fix2_(f) {
 function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; }
 // 다방커피 주문 (게임 화면 match_app.js 의 teaUse 와 똑같이): 내 차례 · 이용권 1장 → 다음 1샷에 효과 (결명자차 cassia / 둥글레차 orbit / 인삼즙 ginseng). 한 번에 하나만
 function teaUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if (m.tea) return 'already';
-  if (d.ex && m.boost === d.by) return 'chalk'; if (d.kind === 'ginseng' && m.mode === 'four') return 'four';   // v1.09: 초크 모드엔 다방커피 불가 · 4구는 인삼즙 불가
+  if (d.ex && m.boost === d.by) return 'chalk'; if (m.mode === 'four') return 'four';   // v1.10: 4구는 다방커피 없음   // v1.09: 초크 모드엔 다방커피 불가 · 4구는 인삼즙 불가
   if (d.k !== m.shots) return 'stale'; if (d.kind !== 'cassia' && d.kind !== 'orbit' && d.kind !== 'ginseng') return 'kind'; if (m.cups[d.by] < 1) return 'none';
   m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind }; return null; }
 // v0.91: 다방커피 정식 시작 — 진행 중인 경기는 세 사람 이용권을 0장으로 (경기마다 한 번, 기록에 'cupzero' 한 줄 + m.cz 표시)

@@ -48,7 +48,7 @@ const isOrder = o => Array.isArray(o) && o.length === 3 && [0, 1, 2].every(i => 
 const orderOf = m => isOrder(m.order) ? m.order : [0, 1, 2];
 function nextTurn(m) { if (m.solo != null) return m.solo; const o = orderOf(m); return o[(o.indexOf(m.turn) + 1) % 3]; }
 function chalkUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
-  if (m.boost != null) return 'already'; if (d.ex && m.tea && m.tea.by === d.by) return 'tea'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
+  if (m.boost != null) return 'already'; if (d.ex && m.tea && m.tea.by === d.by) return 'tea'; if (d.ex && m.mode === 'four') return 'four'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkGain(m, d) { const ok = d.sum && d.sum.kind === 'ok'; let pts = (d.sum && d.sum.pts) || 0;   // 이 샷으로 실제 더해지는 점수
   if (ok && m.boost === d.by) pts = pts * 1.5; if (ok && m.tea && m.tea.by === d.by && m.tea.kind !== 'ginseng') pts = pts * 3; return pts; }   // 결명자차·둥글레차 1샷 ×3 (초크와 겹침). 인삼즙은 ×3 대신 빼앗기   // 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급)
 function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d), ok = d.sum && d.sum.kind === 'ok', out = { pts, cup: false, gain: 0 };
@@ -63,7 +63,7 @@ function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d),
 // cassia = 결명자차(긴 예상 경로), orbit = 둥글레차(수구 둘레 4R 궤도가 2적구에 닿으면 득점). 인삼즙은 준비 중
 // v1.09: 초크 모드와 다방커피는 함께 못 씀(ex 표시된 주문부터) · 4구는 인삼즙 불가 · 다방커피 샷 점수는 초크 충전 등 다른 혜택에 안 셈(tn)
 function teaUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if (m.tea) return 'already';
-  if (d.ex && m.boost === d.by) return 'chalk'; if (d.kind === 'ginseng' && m.mode === 'four') return 'four';
+  if (d.ex && m.boost === d.by) return 'chalk'; if (m.mode === 'four') return 'four';
   if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (d.kind !== 'cassia' && d.kind !== 'orbit' && d.kind !== 'ginseng') return 'kind'; if (m.cups[d.by] < 1) return 'none';
   m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind }; return null; }
 function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; m.tno = (m.tno || 0) + 1; }
@@ -290,7 +290,7 @@ function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.targ
     <div class="abs"><span></span><small> / ${p.target}</small></div></div>`).join(''); }
   MT.players.forEach((p, i) => { const row = bd.querySelector(`.abr[data-i="${i}"]`), pr = presOf(i);   // 위에서부터 샷 순서대로 놓인 줄 중 이 사람 줄 row.hidden = MT.solo != null && i !== MT.solo;
     row.classList.toggle('turn', i === MT.turn && MT.winner == null); row.classList.toggle('won', MT.winner === i);
-    row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]); { const cu = (MT.cups || [])[i] || 0; row.querySelector('.chk').innerHTML = `🧊${(MT.chalks || [])[i] || 0} <span class="cupb${cu ? ' on' : ''}" title="다방커피 이용권">☕다방커피${cu}</span>`; }
+    row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]); { const cu = (MT.cups || [])[i] || 0; row.querySelector('.chk').innerHTML = noItems() ? '' : `🧊${(MT.chalks || [])[i] || 0} <span class="cupb${cu ? ' on' : ''}" title="다방커피 이용권">☕다방커피${cu}</span>`; }
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
     ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
     row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) (abStyle === 'txt' ? abtMove : abMove)(row, false); });
@@ -314,7 +314,7 @@ function itemNode(it) { const d = document.createElement('div');
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
   const s = it.sum, cms = it.comments || [], shown = cms; // 댓글은 줄이지 않고 전부 보여줌
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(pn(it.by))}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
-    <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span><span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 ${(MT.chalks || [])[it.by] || 0}</span><span class="tcup${(MT.cups || [])[it.by] ? ' on' : ''}" title="${esc(pn(it.by))} 지금 보유 다방커피 이용권" aria-label="${esc(pn(it.by))} 보유 다방커피 이용권 ${(MT.cups || [])[it.by] || 0}장">☕ 다방커피${(MT.cups || [])[it.by] || 0}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
+    <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span>${noItems() ? '' : `<span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 ${(MT.chalks || [])[it.by] || 0}</span><span class="tcup${(MT.cups || [])[it.by] ? ' on' : ''}" title="${esc(pn(it.by))} 지금 보유 다방커피 이용권" aria-label="${esc(pn(it.by))} 보유 다방커피 이용권 ${(MT.cups || [])[it.by] || 0}장">☕ 다방커피${(MT.cups || [])[it.by] || 0}</span>`}<span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div data-cid="${esc(c.id)}"${cmNew(c) ? ' class="nw"' : ''}><b>${esc(pn(c.by))}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
     <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
@@ -529,21 +529,23 @@ $('meSel').onchange = e => setMe(+e.target.value);
 /* ---------- 초크바르기 ---------- */
 // 다이 나무틀 위 초크 = 치는 사람이 가진 초크 개수만큼. 자리는 턴마다 새로 랜덤(세 폰 같게 씨앗 난수), 한 턴 안에서 개수가 바뀌어도 남은 초크는 그 자리 그대로
 let chalkRailKey = '';
-function syncChalkRail(by) { if (!MT) return; const n = Math.max(0, Math.min(12, ((MT.chalks || [1, 1, 1])[by]) | 0)), seed = MT.id + ':chalk:' + by + ':' + (MT.tno || 0), key = seed + ':' + n; if (key === chalkRailKey) return;
+// v1.10: 4구는 초크·다방커피 없음 (버튼·다이 위 초크·대기실 표시 모두 숨김)
+const noItems = () => !!(MT && MT.mode === 'four');
+function syncChalkRail(by) { if (!MT) return; const n = noItems() ? 0 : Math.max(0, Math.min(12, ((MT.chalks || [1, 1, 1])[by]) | 0)), seed = MT.id + ':chalk:' + by + ':' + (MT.tno || 0), key = seed + ':' + n; if (key === chalkRailKey) return;
   chalkRailKey = key; chalks = makeChalks(seedRnd(seed), 12).slice(0, n); }
 const boostOn = () => !!(MT && view === 'play' && MT.winner == null && MT.turn === me && MT.boost === me);
 window.cueNeon = boostOn; window.shotBoost = boostOn;
 { const b = $('chalkBtn'); b.hidden = true; const t = $('mTurn'); t.after(b); b.onclick = () => chalkAsk(); }
 // 다방커피 버튼(☕ 다방커피 (n))은 lab2d_app 이 만들고(초크 버튼 바로 옆), 멀티에선 아래 teaHost 로 주문·표시를 맡김
 const myTea = () => (MT && view === 'play' && MT.winner == null && MT.turn === me && MT.tea && MT.tea.by === me) ? MT.tea.kind : null;
-function chalkUI() { const b = $('chalkBtn'), on = view === 'play' && MT; b.hidden = !on;
+function chalkUI() { const b = $('chalkBtn'), on = view === 'play' && MT && !noItems(); b.hidden = !on;
   const tk = myTea(); if (tk !== pTea) { pTea = tk; teaG = null; if (!play) draw(); } teaUI();   // 주문한 차(내 차례)만 가이드·궤도로 보임
   if (!on) return;
   const n = (MT.chalks || [])[me] || 0; b.textContent = boostOn() ? '🧊 초크 ON' : `🧊 초크바르기 (${n})`; b.classList.toggle('on', boostOn()); }
 window.teaHost = {
-  ui(b) { const on = view === 'play' && MT; b.hidden = !on; if (!on) return; const n = (MT.cups || [])[me] || 0, tk = myTea();
+  ui(b) { const on = view === 'play' && MT && !noItems(); b.hidden = !on; if (!on) return; const n = (MT.cups || [])[me] || 0, tk = myTea();
     b.textContent = tk ? `${TEA[tk].icon} ${TEA[tk].name} ON` : `☕ 다방커피 (${n})`; b.classList.toggle('on', !!tk); b.classList.toggle('has', !tk && n > 0); b.classList.toggle('none', !tk && n < 1); },
-  gate() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me) return '';
+  gate() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me || noItems()) return '';
     const tk = myTea(); if (tk) return `이미 ${TEA[tk].name}를 주문했어요. 이번 1샷에 효과가 있어요.`;
     if (MT.boost === me) return '초크 모드에서는 다방커피를 쓸 수 없어요.\n초크 효과가 끝난 뒤(다음 턴부터) 주문하세요.';
     if (!((MT.cups || [])[me] > 0)) return '다방커피 이용권이 없어요.\n초크 턴에서 2번 득점할 때마다 이용권 1장이 생겨요.'; return null; },
@@ -553,7 +555,7 @@ window.teaHost = {
     return true; },
   done() { chalkUI(); draw(); } };
 function chalkMsg(text) { $('chalkQ').textContent = text; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; $('chalkAsk').hidden = false; $('chalkNo').focus(); }
-function chalkAsk() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me) return;
+function chalkAsk() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me || noItems()) return;
   if (MT.boost === me) return chalkMsg('이미 초크를 발랐어요. 이번 턴이 끝날 때까지 효과가 계속돼요.');
   if (myTea()) return chalkMsg('다방커피를 마신 샷에는 초크를 쓸 수 없어요. (둘은 함께 못 써요)');
   if ((MT.chance || 1) !== 1) return chalkMsg('초크바르기는 1회차 샷에서만 가능합니다');

@@ -171,9 +171,12 @@ function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; i
   if (m.boost != null) return 'already'; if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.kind === 'ok', pts = (d.sum && d.sum.pts) || 0;
   if (ok && m.boost === by) pts = pts * 1.5;   // 초크 턴은 ×1.5 (2회차 포함) / 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급 — fix2_)
-  if (ok && m.tea && m.tea.by === by) pts = pts * 3;   // 다방커피(결명자차·둥글레차) 주문한 1샷: 득점 ×3 (초크 ×1.5와 겹침)
-  if (m.tea && m.tea.by === by) m.tea = null;           // 다방커피 효과는 1샷만
+  var tk = m.tea && m.tea.by === by ? m.tea.kind : null;
+  if (ok && tk && tk !== 'ginseng') pts = pts * 3;   // 결명자차·둥글레차 주문한 1샷: 득점 ×3 (초크 ×1.5와 겹침)
+  if (tk) m.tea = null;                               // 다방커피 효과는 1샷만
   m.scores[by] = Math.max(0, m.scores[by] + pts);
+  // 인삼즙: 2·3점짜리 샷(기본 점수 2 이상)으로 득점하면 나 +6, 나머지 두 사람 −3씩 (0점 아래로는 안 감, 나는 그래도 6점)
+  if (ok && tk === 'ginseng' && ((d.sum && d.sum.pts) || 0) >= 2) { m.scores[by] += 6; for (var gi = 0; gi < 3; gi++) if (gi !== by) m.scores[gi] = Math.max(0, m.scores[gi] - 3); }
   if (ok && m.boost === by) { var c; if (d.cc) { if (!m.bc) m.bc = [0, 0, 0]; c = ++m.bc[by]; } else c = m.bh = (m.bh || 0) + 1; if (c % 2 === 0) m.cups[by]++; }   // 초크 턴 득점 2번마다 이용권 1장 — cc(v0.85~)는 그 사람 초크 턴 득점을 턴 넘어서 누적, 예전 기록은 턴마다
   if (d.cv && pts > 0) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; } } }
 // v0.78 소급: 예전에 2회차 득점을 ½로 더했던 경기는 기록을 처음부터 훑어 빠진 ½만큼 점수에 더해 줌 (경기마다 한 번, m.f2 표시)
@@ -193,9 +196,9 @@ function fix2_(f) {
   m.f2 = 1; saveMatch_(f); return true;
 }
 function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; }
-// 다방커피 주문 (게임 화면 match_app.js 의 teaUse 와 똑같이): 내 차례 · 이용권 1장 → 다음 1샷에 효과 (결명자차 cassia / 둥글레차 orbit). 한 번에 하나만
+// 다방커피 주문 (게임 화면 match_app.js 의 teaUse 와 똑같이): 내 차례 · 이용권 1장 → 다음 1샷에 효과 (결명자차 cassia / 둥글레차 orbit / 인삼즙 ginseng). 한 번에 하나만
 function teaUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if (m.tea) return 'already';
-  if (d.k !== m.shots) return 'stale'; if (d.kind !== 'cassia' && d.kind !== 'orbit') return 'kind'; if (m.cups[d.by] < 1) return 'none';
+  if (d.k !== m.shots) return 'stale'; if (d.kind !== 'cassia' && d.kind !== 'orbit' && d.kind !== 'ginseng') return 'kind'; if (m.cups[d.by] < 1) return 'none';
   m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind }; return null; }
 // v0.91: 다방커피 정식 시작 — 진행 중인 경기는 세 사람 이용권을 0장으로 (경기마다 한 번, 기록에 'cupzero' 한 줄 + m.cz 표시)
 function cz_(f) {

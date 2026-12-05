@@ -510,3 +510,4 @@
 - (v1.05) "그만할까요?" 창 위에 김피디가 준 단체 사진(web/icons/quit-photo.jpg, 640px로 줄임) — 창 폭 가득, 최대 높이 46vh. make_pages 가 icons/*.jpg 도 복사.
 - (v1.06) 시뮬레이터 "그만할까요?" 이미지 = 계성고 교표(icons/quit-sim.jpg), 연습은 단체 사진 유지. 메인 버튼 소리 저장소: gh-pages bg/sfx/{practice,multi,option}/ 폴더 소리 중 무작위(GitHub git/trees API 한 번, 10분 기억, 폴더 비면 web/sfx 기본). 멀티는 딸랑딸랑 종 + 폴더 소리.
 - (v1.07) 다방커피 메뉴에 차별 혜택 설명(TEA[k].d + "미스큐 0% · 공 바닥 붙음"), 메뉴 폭 최대 300px. 연습·멀티 공용.
+- (v1.08) 인삼즙(ginseng) 정식: 2·3점짜리(points3 기본 2 이상, 빈쿠션) 득점이면 나 +6, 나머지 두 사람 −3씩(0 아래 안 감, 나는 6 그대로). 1점짜리면 효과 없음. ×3 없음(초크 ×1.5는 샷 점수에만). 서버 teaUse_/chalkShot_, 클라 teaUse/chalkShot/fold 알림, 연습 showResult(+6), 메뉴·배달 화면·가이드·규칙 문구. 4구는 늘 1점이라 효과 없음.

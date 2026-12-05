@@ -50,6 +50,11 @@ eq(t5('ginseng').ok, true, '인삼즙 주문'); s5(false); eq([m5().chance, m5()
 eq(t5('cassia').reason, 'chance2', '2회차엔 결명자차도 주문 불가'); eq(t5('orbit').reason, 'chance2', '2회차엔 둥글레차도 불가');
 s5(true, 3); eq(m5().scores, [13, 5, 5], '2회차 득점은 그냥 3점');
 eq(t5('orbit').ok, true, '1회차 둥글레차'); s5(true, 1); eq(m5().scores[0], 16, '1회차 득점 ×3'); eq(m5().tea, null, '효과 끝');
+// 이용권 2장: 1회차 다방커피 실패 → 2회차 일반으로 득점 → 다음 샷 1회차에 남은 1장으로 다시 주문
+G.hack(mid5, x => { x.cups[x.turn] = 2; }); const tb = m5().turn;
+eq(t5('cassia').ok, true, '2장 중 1장 주문'); s5(false); eq([m5().chance, m5().tea, m5().cups[tb]], [2, null, 1], '1회차 실패 → 해제, 1장 남음');
+eq(t5('orbit').reason, 'chance2', '2회차엔 일반 모드로만'); s5(true, 1); eq([m5().turn, m5().chance], [tb, 1], '2회차 득점 → 다음 샷 다시 1회차');
+eq(t5('orbit').ok, true, '이어지는 1회차에 남은 1장으로 다시 주문'); eq(m5().cups[tb], 0, '이용권 0장'); s5(false); s5(false);
 eq(t5('ginseng', { g2: 1 }).ok, true, 'v1.11 기록 인삼즙'); s5(false, 0, { g2: 1 }); eq(m5().tea && m5().tea.kind, 'ginseng', 'v1.11(g2) 기록은 2회차까지 유지 (옛 기록 재생 그대로)');
 // 예전 경기: cz 없이 이용권이 남아 있는 경기 → sync 하면 cupzero 한 줄 + 0장
 const mid2 = 'mTEA2'; G.api({ op: 'post', type: 'match', d: { id: mid2, t: 1, mode: 'three', players: P, rules: 2, order: [0, 1, 2] } });

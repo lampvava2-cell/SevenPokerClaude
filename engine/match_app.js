@@ -659,7 +659,12 @@ const HOME_URL = 'https://lampvava2-cell.github.io/SevenPokerClaude/';
 const HIST = (window.google && google.script && google.script.history) ? {
   push: () => google.script.history.push({ g: Date.now() }), on: fn => google.script.history.setChangeHandler(fn) } : {
   push: () => history.pushState({ g: Date.now() }, ''), on: fn => addEventListener('popstate', fn) };
-function onBack() { HIST.push();   // 다음 뒤로가기도 다시 여기로 오게
+// v1.24: 크롬은 '사용자가 화면을 누르기 전에' 깔아 둔 칸을 뒤로가기 때 건너뛰어 버림(그래서 가끔 확인 없이 바로 나감)
+//   → 화면을 처음 누를 때(그리고 뒤로가기로 칸을 쓴 뒤 다음에 누를 때) 칸을 하나 더 깔아 둠 = 건너뛰지 않는 칸
+let needArm = true;
+const armBack = () => { if (!needArm) return; needArm = false; try { HIST.push(); } catch (e) {} };
+['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, armBack, true));
+function onBack() { HIST.push(); needArm = true;   // 다음 뒤로가기도 다시 여기로 오게 (+ 다음 터치 때 확실한 칸 한 번 더)
   if (!$('leaveBox').hidden) { $('leaveBox').hidden = true; return; }
   if (view === 'play') { if (play && !playLocked) return; if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(true); return; }   // 공이 굴러가는 중엔 무시
   if (view === 'rv' || view === 'try') { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); return; }

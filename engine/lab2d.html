@@ -1169,7 +1169,7 @@ function drawOrbit(pos) { let c = null, hot = false;
 let teaG = null, teaJob = 0;
 const teaKey = () => [mode, st.stroke, st.phi, st.power, st.a, st.b, st.elev, pBoost, balls.map(b => b.x + ',' + b.y).join(';'), JSON.stringify(params)].join('|');
 function teaCompute() { teaJob = 0; if (pTea !== 'cassia' || play) return; const key = teaKey(); if (teaG && teaG.key === key) return;
-  const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: 1 }; if (pBoost) shot.boost = 1;
+  const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: 1, tea: 'cassia', tg: 1 }; if (pBoost) shot.boost = 1;
   // 수구의 컨택(쿠션 또는 공) 4번째까지 + 그 뒤 0.5초만 굴림
   const hits = [], t0 = performance.now(); let seen = 0, tEnd = null;
   const P = Object.assign({}, simParams(shot), { maxTime: 12, stopFn: (t, ev) => { if (tEnd == null) { for (; seen < ev.length; seen++) { const e = ev[seen];
@@ -1195,13 +1195,14 @@ function drawTeaGuide() { const key = teaKey(), fresh = teaG && teaG.key === key
     ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.font = '800 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(10,30,18,.85)'; ctx.beginPath(); ctx.arc(0, -0.05, 0.028, 0, 7); ctx.fill(); ctx.fillStyle = '#c8ffe0'; ctx.fillText(String(n + 1), 0, -0.048); ctx.restore(); });
   ctx.restore(); }
-const simParams = shot => shot && shot.boost ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
+// 초크(boost)·다방커피(tg: v1.03~ 다방커피 샷 표시) 샷: 미스큐 0% + 공이 바닥에 붙음(glue)
+const simParams = shot => shot && (shot.boost || shot.tg) ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
 function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
   if (!window.IS_MATCH && pBoost) { pBoost = false; pChalkUI(); }   // 연습: 1샷 쓰면 효과 끝 (초크는 그대로 1개)
-  if (pTea) { shot.tea = pTea; if (pTea === 'cassia') shot.roll = 1; if (!window.IS_MATCH) { pTea = null; teaUI(); } }   // 멀티는 서버 기록(MT.tea)이 샷 뒤에 비워짐   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
+  if (pTea) { shot.tea = pTea; shot.tg = 1; if (pTea === 'cassia') shot.roll = 1; if (!window.IS_MATCH) { pTea = null; teaUI(); } }   // 멀티는 서버 기록(MT.tea)이 샷 뒤에 비워짐   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
   maybeSkid(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res);

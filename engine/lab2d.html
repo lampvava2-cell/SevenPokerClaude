@@ -1138,30 +1138,30 @@ $('view').addEventListener('pointerdown', e => { if (window.IS_MATCH || play || 
   const p = toWorld(e); if (chalks.some(c => Math.hypot(c.x - p.x, c.y - p.y) < CHALK_S * 0.95)) { e.stopPropagation(); e.preventDefault(); pChalkAsk(); } }, true);
 pChalkUI();
 /* ---------- 다방커피 (혼자 연습하기 전용) ----------
-   결명자차(cassia): 다음 1샷 동안 실제 물리로 굴린 긴 예상 경로(1적구 맞는 곳 + 그 뒤 짧게) · 득점 ×3
-   둥글레차(orbit): 수구 둘레 반지름 3R 위성 궤도 — 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 2적구에 닿으면 득점(물리 반응 없음) · 득점 ×3
+   결명자차(cassia): 다음 1샷 동안 실제 물리로 굴린 긴 예상 경로(수구 컨택 3번째까지 + 그 뒤 짧게) · 득점 ×3
+   둥글레차(orbit): 수구 둘레 반지름 4R 위성 궤도 — 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 2적구에 닿으면 득점(물리 반응 없음) · 득점 ×3
    인삼즙: 준비 중 */
 let pTea = null;
-const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠, 결명자차 배달왔어염.<br>이거 마시면 눈이 좋아져요<br>오빠 하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (1적구 맞는 곳 + 그 뒤 조금) · 득점하면 점수 ×3' },
+const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠, 결명자차 배달왔어염.<br>이거 마시면 눈이 좋아져요<br>오빠 하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 3번째까지 + 그 뒤 조금) · 득점하면 점수 ×3' },
   orbit: { name: '둥글레차', icon: '🫖', msg: '오빠, 둥글레차 배달왔어염.<br>이거 마시면 둥글둥글 해져요<br>오빠 하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 점수 ×3' },
   ginseng: { name: '인삼즙', icon: '🥤', soon: true } };
 const teaMul = res => (!window.IS_MATCH && res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
 const teaLabel = res => (TEA[res.shot && res.shot.tea] || {}).name || '';
 function teaUI() { const b = $('teaBtn'); if (!b || window.IS_MATCH) return; b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (1샷)` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
   const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; }
-// 둥글레차 판정: 수구 중심과 2적구 중심 거리 ≤ 궤도 반지름(3R) + 공 반지름(R) 이면 궤도가 닿은 것
+// 둥글레차 판정: 수구 중심과 2적구 중심 거리 ≤ 궤도 반지름(4R) + 공 반지름(R) 이면 궤도가 닿은 것
 function orbitHit(res) { const ev = res.events, four = res.mode === 'four', Rr = res.params.R, hz = params.recordHz;
   let tFirst = null, firstObj = null; for (const e of ev) if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { firstObj = e.i === 0 ? e.j : e.i; tFirst = e.t; break; }
   if (tFirst === null || (four && firstObj === 1)) return null;
   if (four && ev.some(e => e.type === 'ball' && (e.i === 0 || e.j === 0) && (e.i === 1 || e.j === 1))) return null;   // 4구: 노란 공 맞히면 파울
   const others = (four ? [2, 3] : [1, 2]).filter(k => k !== firstObj), cushT = ev.filter(e => e.type === 'cushion' && e.i === 0).map(e => e.t), need = four ? 0 : 3, f = res.frames;
   for (let i = Math.ceil(tFirst * hz) + 1; i < f.length; i++) { const t = i / hz, cush = cushT.filter(x => x < t).length; if (cush < need || f[i][7] > 1.5) continue;
-    for (const k of others) if (f[i][k * 8 + 7] < 1.5 && Math.hypot(f[i][0] - f[i][k * 8], f[i][1] - f[i][k * 8 + 1]) <= 4 * Rr) return { t, k, cush }; }
+    for (const k of others) if (f[i][k * 8 + 7] < 1.5 && Math.hypot(f[i][0] - f[i][k * 8], f[i][1] - f[i][k * 8 + 1]) <= 5 * Rr) return { t, k, cush }; }
   return null; }
 function drawOrbit(pos) { let c = null, hot = false;
   if (!play && pTea === 'orbit') c = [balls[0].x, balls[0].y];
   else if (play && pos && play.res.shot && play.res.shot.tea === 'orbit') { c = [pos[0][0], pos[0][1]]; hot = !!(play.res.orbitHit && play.t >= play.res.orbitHit.t); }
-  if (!c) return; const rr = 3 * R, a = performance.now() / 1000 * 9;   // 점이 1초에 1.4바퀴쯤
+  if (!c) return; const rr = 4 * R, a = performance.now() / 1000 * 9;   // 점이 1초에 1.4바퀴쯤
   ctx.save(); ctx.lineWidth = 0.003; ctx.strokeStyle = hot ? 'rgba(255,214,90,.95)' : 'rgba(190,255,220,.6)'; ctx.setLineDash([0.012, 0.008]);
   ctx.beginPath(); ctx.arc(c[0], c[1], rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = hot ? '#ffd65a' : '#c8ffe0'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8 * dpr; ctx.beginPath(); ctx.arc(c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr, 0.009, 0, 7); ctx.fill(); ctx.restore(); }
@@ -1170,21 +1170,29 @@ let teaG = null, teaJob = 0;
 const teaKey = () => [mode, st.stroke, st.phi, st.power, st.a, st.b, st.elev, pBoost, balls.map(b => b.x + ',' + b.y).join(';'), JSON.stringify(params)].join('|');
 function teaCompute() { teaJob = 0; if (pTea !== 'cassia' || play) return; const key = teaKey(); if (teaG && teaG.key === key) return;
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: 1 }; if (pBoost) shot.boost = 1;
-  let tHit = null, seen = 0, hitObj = null; const t0 = performance.now();
-  const P = Object.assign({}, simParams(shot), { maxTime: 10, stopFn: (t, ev) => { if (tHit == null) { for (; seen < ev.length; seen++) { const e = ev[seen]; if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { tHit = e.t; hitObj = e.i === 0 ? e.j : e.i; break; } } return false; } return t > tHit + 0.8; } });
-  const res = BP.simulate(P, balls, shot), f = res.frames, hz = params.recordHz, pre = [], post = [], obj = [];
-  const iHit = tHit == null ? f.length - 1 : Math.min(f.length - 1, Math.round(tHit * hz));
-  for (let i = 0; i <= iHit; i++) if (f[i][7] < 1.5) pre.push([f[i][0], f[i][1]]);
-  if (tHit != null) { let d = 0; for (let i = iHit + 1; i < f.length && d < 0.32; i++) { d += Math.hypot(f[i][0] - f[i - 1][0], f[i][1] - f[i - 1][1]); post.push([f[i][0], f[i][1]]); }
-    let d2 = 0; obj.push([f[iHit][hitObj * 8], f[iHit][hitObj * 8 + 1]]); for (let i = iHit + 1; i < f.length && d2 < 0.22; i++) { d2 += Math.hypot(f[i][hitObj * 8] - f[i - 1][hitObj * 8], f[i][hitObj * 8 + 1] - f[i - 1][hitObj * 8 + 1]); obj.push([f[i][hitObj * 8], f[i][hitObj * 8 + 1]]); } }
-  teaG = { key, pre, post, obj, hit: tHit != null ? [f[iHit][0], f[iHit][1]] : null, ms: performance.now() - t0 }; $('teaMsg') && ($('teaMsg').hidden = true); draw(); }
+  // 수구의 컨택(쿠션 또는 공) 3번째까지 + 그 뒤 0.8초만 굴림
+  const hits = [], t0 = performance.now(); let seen = 0, tEnd = null;
+  const P = Object.assign({}, simParams(shot), { maxTime: 12, stopFn: (t, ev) => { if (tEnd == null) { for (; seen < ev.length; seen++) { const e = ev[seen];
+      if ((e.type === 'cushion' && e.i === 0) || (e.type === 'ball' && (e.i === 0 || e.j === 0))) { hits.push(e); if (hits.length === 3) { tEnd = e.t; break; } } } return false; } return t > tEnd + 0.8; } });
+  const res = BP.simulate(P, balls, shot), f = res.frames, hz = params.recordHz, fi = t => Math.min(f.length - 1, Math.round(t * hz));
+  const iEnd = tEnd == null ? f.length - 1 : fi(tEnd), pre = [], post = [], objs = [];
+  for (let i = 0; i <= iEnd; i++) if (f[i][7] < 1.5) pre.push([f[i][0], f[i][1]]);
+  if (tEnd != null) { let d = 0; post.push([f[iEnd][0], f[iEnd][1]]); for (let i = iEnd + 1; i < f.length && d < 0.32; i++) { d += Math.hypot(f[i][0] - f[i - 1][0], f[i][1] - f[i - 1][1]); post.push([f[i][0], f[i][1]]); } }
+  const marks = hits.map(e => { const g = f[fi(e.t)]; return { x: g[0], y: g[1], ball: e.type === 'ball' }; });
+  hits.filter(e => e.type === 'ball').forEach(e => { const o = e.i === 0 ? e.j : e.i, a = fi(e.t), line = [[f[a][o * 8], f[a][o * 8 + 1]]]; let d2 = 0;   // 맞은 적구가 나가는 방향 (짧게)
+    for (let i = a + 1; i < f.length && d2 < 0.22; i++) { d2 += Math.hypot(f[i][o * 8] - f[i - 1][o * 8], f[i][o * 8 + 1] - f[i - 1][o * 8 + 1]); line.push([f[i][o * 8], f[i][o * 8 + 1]]); } objs.push(line); });
+  teaG = { key, pre, post, objs, marks, ms: performance.now() - t0 }; $('teaMsg') && ($('teaMsg').hidden = true); draw(); }
 function drawTeaGuide() { const key = teaKey(), fresh = teaG && teaG.key === key;
   if (!fresh && !teaJob) { teaJob = setTimeout(teaCompute, 120); const m = $('teaMsg'); if (m && teaG && teaG.ms > 60) { const c = new DOMPoint(L / 2, W).matrixTransform(M); m.style.left = (c.x / dpr) + 'px'; m.style.top = (c.y / dpr + 4) + 'px'; m.hidden = false; } }
   if (!teaG) return; const line = (pts, w, col, dash) => { if (pts.length < 2) return; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.stroke(); ctx.setLineDash([]); };
   ctx.save(); ctx.globalAlpha = fresh ? 1 : 0.35; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   line(teaG.pre, 0.009, 'rgba(120,255,170,.18)'); line(teaG.pre, 0.0035, 'rgba(150,255,190,.95)');
-  if (teaG.hit) { ctx.strokeStyle = 'rgba(150,255,190,.95)'; ctx.lineWidth = 0.003; ctx.beginPath(); ctx.arc(teaG.hit[0], teaG.hit[1], R, 0, 7); ctx.stroke();
-    line([teaG.hit, ...teaG.post], 0.003, 'rgba(150,255,190,.8)', [0.012, 0.008]); line(teaG.obj, 0.003, 'rgba(255,230,150,.75)', [0.006, 0.008]); }
+  teaG.objs.forEach(o => line(o, 0.003, 'rgba(255,230,150,.75)', [0.006, 0.008]));
+  line(teaG.post, 0.003, 'rgba(150,255,190,.8)', [0.012, 0.008]);   // 3번째 컨택 뒤는 짧게
+  teaG.marks.forEach((m, n) => { ctx.strokeStyle = 'rgba(150,255,190,.95)'; ctx.fillStyle = 'rgba(150,255,190,.95)'; ctx.lineWidth = 0.003;
+    if (m.ball) { ctx.beginPath(); ctx.arc(m.x, m.y, R, 0, 7); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(m.x, m.y, 0.011, 0, 7); ctx.fill(); }
+    ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.font = '800 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(10,30,18,.85)'; ctx.beginPath(); ctx.arc(0, -0.05, 0.028, 0, 7); ctx.fill(); ctx.fillStyle = '#c8ffe0'; ctx.fillText(String(n + 1), 0, -0.048); ctx.restore(); });
   ctx.restore(); }
 const simParams = shot => shot && shot.boost ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
 function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();

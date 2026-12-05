@@ -561,9 +561,9 @@ let pTea = null;
 const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠, 결명자차 배달왔어염.<br>이거 마시면 눈이 좋아져요<br>오빠 하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 4번째까지 + 그 뒤 방향만) · 득점하면 점수 ×3' },
   orbit: { name: '둥글레차', icon: '🫖', msg: '오빠, 둥글레차 배달왔어염.<br>이거 마시면 둥글둥글 해져요<br>오빠 하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 점수 ×3' },
   ginseng: { name: '인삼즙', icon: '🥤', soon: true } };
-const teaMul = res => (!window.IS_MATCH && res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
+const teaMul = res => (res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
 const teaLabel = res => (TEA[res.shot && res.shot.tea] || {}).name || '';
-function teaUI() { const b = $('teaBtn'); if (!b || window.IS_MATCH) return; b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (1샷)` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
+function teaUI() { const b = $('teaBtn'); if (!b) return; if (window.IS_MATCH) { if (window.teaHost) window.teaHost.ui(b); const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; return; } b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (1샷)` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
   const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; }
 // 둥글레차 판정: 수구 중심과 2적구 중심 거리 ≤ 궤도 반지름(4R) + 공 반지름(R) 이면 궤도가 닿은 것
 function orbitHit(res) { const ev = res.events, four = res.mode === 'four', Rr = res.params.R, hz = params.recordHz;
@@ -616,7 +616,7 @@ function shoot() { if (play || st.edit) return; if (window.canShoot && !window.c
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
   if (!window.IS_MATCH && pBoost) { pBoost = false; pChalkUI(); }   // 연습: 1샷 쓰면 효과 끝 (초크는 그대로 1개)
-  if (!window.IS_MATCH && pTea) { shot.tea = pTea; if (pTea === 'cassia') shot.roll = 1; pTea = null; teaUI(); }   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
+  if (pTea) { shot.tea = pTea; if (pTea === 'cassia') shot.roll = 1; if (!window.IS_MATCH) { pTea = null; teaUI(); } }   // 멀티는 서버 기록(MT.tea)이 샷 뒤에 비워짐   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
   maybeSkid(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res);
@@ -812,56 +812,36 @@ setTimeout(cushMarks, 600);
 // 상단 공간 최적화: 배치·물리·기록·다이색깔·가이드·다이아 숫자·소리를 '추가옵션 모음' 한 버튼 안으로
 // (개발자모드에서 검증 후 김피디 승인으로 정식 반영 — 혼자 연습하기·개발자모드 모두. 멀티플레이 화면은 제외)
 // 게임 파일에선 lab2d_app 다음에 match_app 이 이어 붙어 IS_MATCH 가 나중에 정해지므로, 스크립트가 다 돈 뒤(setTimeout 0) 확인
-setTimeout(() => { if (!window.IS_MATCH) (() => {
-  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'moreBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'moreBox'); btn.textContent = '⚙ 추가옵션 모음 ▾';
-  ($('chalkBtn') || $('modeSeg')).after(btn);
-  const box = document.createElement('div'); box.id = 'moreBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '추가옵션 모음');
-  box.innerHTML = '<div class="mh">추가옵션 모음</div>'; $('view').appendChild(box);
-  ['menu', 'themeBtn', 'guideBtn', 'numBtn', 'soundBtn'].forEach(id => { const el = $(id); if (el) box.appendChild(el); });   // 원래 버튼을 그대로 옮김(기능·저장값 그대로)
-  const place = () => { const v = $('view').getBoundingClientRect(), r = btn.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
-  const show = on => { box.hidden = !on; btn.setAttribute('aria-expanded', on); btn.textContent = on ? '⚙ 추가옵션 모음 ▴' : '⚙ 추가옵션 모음 ▾'; btn.classList.toggle('on', on); if (on) place(); };
-  btn.onclick = e => { e.stopPropagation(); show(box.hidden); };
-  $('menu').addEventListener('click', () => show(false));   // 배치·물리·기록은 창이 열리므로 모음은 닫음 (켜고 끄는 버튼들은 열어 둔 채 여러 개 바꿀 수 있음)
-  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== btn) show(false); }, true);
-  addEventListener('resize', () => { if (!box.hidden) place(); });
+// ☕ 다방커피 메뉴·확인창·배달 이벤트 화면 — 연습(1샷, 이용권 없음)과 멀티(window.teaHost: 내 차례 · 이용권 1장 · 서버에 주문) 공용
+function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
+  const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'chip'; tb.id = 'teaBtn'; tb.setAttribute('aria-expanded', 'false'); tb.setAttribute('aria-controls', 'teaBox'); ($('chalkBtn') || $('modeSeg')).after(tb);
+  const box = document.createElement('div'); box.id = 'teaBox'; box.hidden = true; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', '다방커피 메뉴');
+  box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}</b>${t.soon ? '<small>준비 중</small>' : ''}</button>`).join('');
+  $('view').appendChild(box);
+  const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
+  ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
+  const fx = document.createElement('div'); fx.id = 'teaFx'; fx.hidden = true; fx.setAttribute('role', 'dialog'); fx.setAttribute('aria-modal', 'true'); fx.setAttribute('aria-labelledby', 'teaFxT');
+  fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><button type="button" id="teaOk">숙지완료</button></div>';
+  document.body.appendChild(fx);
+  const msg = document.createElement('div'); msg.id = 'teaMsg'; msg.hidden = true; msg.textContent = '🍵 예상 경로 계산 중…'; $('view').appendChild(msg);
+  let pick = null;
+  const place = () => { const v = $('view').getBoundingClientRect(), r = tb.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
+  const show = on => { box.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) place(); };
+  const note = t => { $('teaQ').innerHTML = esc2(t).replace(/\n/g, '<br>'); $('teaYes').hidden = true; $('teaNo').textContent = '확인'; ask.querySelector('.btns').classList.add('one'); ask.hidden = false; $('teaNo').focus(); };
+  tb.onclick = e => { e.stopPropagation(); if (play) return; if (H) { const g = H.gate(); if (g === '') return; if (g) { show(false); note(g); return; } } show(box.hidden); };
+  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== tb) show(false); }, true);
+  box.querySelectorAll('button[data-tea]').forEach(b => b.onclick = () => { const k = b.dataset.tea; if (TEA[k].soon) return; show(false); pick = k;
+    $('teaQ').innerHTML = `다방커피 이걸로 주문할까요?<b>${TEA[k].icon} ${TEA[k].name}</b>${H ? H.ask(k) : pTea && pTea !== k ? `<small>지금 마시던 ${TEA[pTea].name}는 취소돼요</small>` : ''}`; $('teaYes').hidden = false; $('teaNo').textContent = 'NO'; ask.querySelector('.btns').classList.remove('one'); ask.hidden = false; $('teaYes').focus(); });
+  $('teaNo').onclick = () => { ask.hidden = true; pick = null; };
+  $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; if (H && !H.order(pick)) { pick = null; return; } const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
+    fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
+  $('teaOk').onclick = () => { fx.hidden = true; if (H) { pick = null; teaG = null; H.done(); return; } pTea = pick; pick = null; teaG = null; teaUI(); draw(); };
+  teaUI();
   const css = document.createElement('style'); css.textContent = `
-#moreBtn.on{border-color:var(--brass);color:var(--brass)}
-#moreBox{position:absolute;z-index:30;display:flex;flex-wrap:wrap;gap:6px;max-width:min(340px,calc(100% - 12px));padding:10px;border-radius:12px;background:rgba(16,21,28,.96);border:1px solid var(--brass);box-shadow:0 8px 24px rgba(0,0,0,.5)}
-#moreBox[hidden]{display:none}
-#moreBox .mh{width:100%;font-size:11px;font-weight:700;color:var(--brass);margin-bottom:2px}
-#moreBox .chip{font-size:13px;padding:7px 11px}
-#moreBox>.chip[aria-pressed="false"]{opacity:.55;border-style:dashed}
-#moreBox>.chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}`; document.head.appendChild(css);
-  // 다이 기본색 = 회색(11번). 회색 기본으로 바뀌면서 새 저장 칸(tableTheme2)을 씀 → 예전 파랑 설정이 남아 있어도 처음엔 회색
-  { let t = null; try { t = localStorage.getItem('tableTheme2'); } catch (e) {} themeIdx = t == null ? 10 : Math.min(THEMES.length - 1, Math.max(0, +t || 0));
-    $('themeBtn').textContent = themeName(themeIdx);
-    $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme2', themeIdx); } catch (e) {} draw(); }; }
-  // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 → 다방커피 (샷 결과 칩은 맨 끝)
-  // ☕ 다방커피: 상단 버튼 → 차 목록 → '다방커피 이걸로 주문할까요?' YES → 배달 이벤트 화면 → 숙지완료 → 다음 1샷에 효과
-  { const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'chip'; tb.id = 'teaBtn'; tb.setAttribute('aria-expanded', 'false'); tb.setAttribute('aria-controls', 'teaBox'); ($('chalkBtn') || $('modeSeg')).after(tb);
-    const box = document.createElement('div'); box.id = 'teaBox'; box.hidden = true; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', '다방커피 메뉴');
-    box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}</b>${t.soon ? '<small>준비 중</small>' : ''}</button>`).join('');
-    $('view').appendChild(box);
-    const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
-    ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
-    const fx = document.createElement('div'); fx.id = 'teaFx'; fx.hidden = true; fx.setAttribute('role', 'dialog'); fx.setAttribute('aria-modal', 'true'); fx.setAttribute('aria-labelledby', 'teaFxT');
-    fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><button type="button" id="teaOk">숙지완료</button></div>';
-    document.body.appendChild(fx);
-    const msg = document.createElement('div'); msg.id = 'teaMsg'; msg.hidden = true; msg.textContent = '🍵 예상 경로 계산 중…'; $('view').appendChild(msg);
-    let pick = null;
-    const place = () => { const v = $('view').getBoundingClientRect(), r = tb.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
-    const show = on => { box.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) place(); };
-    tb.onclick = e => { e.stopPropagation(); if (play) return; show(box.hidden); };
-    document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== tb) show(false); }, true);
-    box.querySelectorAll('button[data-tea]').forEach(b => b.onclick = () => { const k = b.dataset.tea; if (TEA[k].soon) return; show(false); pick = k;
-      $('teaQ').innerHTML = `다방커피 이걸로 주문할까요?<b>${TEA[k].icon} ${TEA[k].name}</b>${pTea && pTea !== k ? `<small>지금 마시던 ${TEA[pTea].name}는 취소돼요</small>` : ''}`; ask.hidden = false; $('teaYes').focus(); });
-    $('teaNo').onclick = () => { ask.hidden = true; pick = null; };
-    $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
-      fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
-    $('teaOk').onclick = () => { fx.hidden = true; pTea = pick; pick = null; teaG = null; teaUI(); draw(); };
-    teaUI();
-    const css = document.createElement('style'); css.textContent = `
 #teaBtn.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}
+#teaBtn.has{border-color:#e0a84a;color:#ffd68a;background:rgba(120,72,20,.45);box-shadow:0 0 10px rgba(255,190,90,.45);font-weight:700}
+#teaBtn.none{opacity:.45;filter:grayscale(1)}
+#teaAsk .btns.one{grid-template-columns:1fr}
 #teaBox{position:absolute;z-index:30;display:grid;gap:6px;min-width:190px;padding:10px;border-radius:12px;background:rgba(16,21,28,.97);border:1px solid #c8942f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #teaBox[hidden]{display:none}
 #teaBox .mh{font-size:11px;font-weight:700;color:var(--brass)}
@@ -894,6 +874,35 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
 @keyframes teaIn{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes steam{0%{transform:translateY(8px) scaleY(.6);opacity:0}40%{opacity:1}100%{transform:translateY(-22px) scaleY(1.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){#teaFx.go .cup,#teaFx .steam i{animation:none}}`; document.head.appendChild(css); }
+const esc2 = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+setTimeout(() => { if (window.IS_MATCH) teaBuild(); }, 0);
+setTimeout(() => { if (!window.IS_MATCH) (() => {
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'moreBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'moreBox'); btn.textContent = '⚙ 추가옵션 모음 ▾';
+  ($('chalkBtn') || $('modeSeg')).after(btn);
+  const box = document.createElement('div'); box.id = 'moreBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '추가옵션 모음');
+  box.innerHTML = '<div class="mh">추가옵션 모음</div>'; $('view').appendChild(box);
+  ['menu', 'themeBtn', 'guideBtn', 'numBtn', 'soundBtn'].forEach(id => { const el = $(id); if (el) box.appendChild(el); });   // 원래 버튼을 그대로 옮김(기능·저장값 그대로)
+  const place = () => { const v = $('view').getBoundingClientRect(), r = btn.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
+  const show = on => { box.hidden = !on; btn.setAttribute('aria-expanded', on); btn.textContent = on ? '⚙ 추가옵션 모음 ▴' : '⚙ 추가옵션 모음 ▾'; btn.classList.toggle('on', on); if (on) place(); };
+  btn.onclick = e => { e.stopPropagation(); show(box.hidden); };
+  $('menu').addEventListener('click', () => show(false));   // 배치·물리·기록은 창이 열리므로 모음은 닫음 (켜고 끄는 버튼들은 열어 둔 채 여러 개 바꿀 수 있음)
+  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== btn) show(false); }, true);
+  addEventListener('resize', () => { if (!box.hidden) place(); });
+  const css = document.createElement('style'); css.textContent = `
+#moreBtn.on{border-color:var(--brass);color:var(--brass)}
+#moreBox{position:absolute;z-index:30;display:flex;flex-wrap:wrap;gap:6px;max-width:min(340px,calc(100% - 12px));padding:10px;border-radius:12px;background:rgba(16,21,28,.96);border:1px solid var(--brass);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#moreBox[hidden]{display:none}
+#moreBox .mh{width:100%;font-size:11px;font-weight:700;color:var(--brass);margin-bottom:2px}
+#moreBox .chip{font-size:13px;padding:7px 11px}
+#moreBox>.chip[aria-pressed="false"]{opacity:.55;border-style:dashed}
+#moreBox>.chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}`; document.head.appendChild(css);
+  // 다이 기본색 = 회색(11번). 회색 기본으로 바뀌면서 새 저장 칸(tableTheme2)을 씀 → 예전 파랑 설정이 남아 있어도 처음엔 회색
+  { let t = null; try { t = localStorage.getItem('tableTheme2'); } catch (e) {} themeIdx = t == null ? 10 : Math.min(THEMES.length - 1, Math.max(0, +t || 0));
+    $('themeBtn').textContent = themeName(themeIdx);
+    $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme2', themeIdx); } catch (e) {} draw(); }; }
+  // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 → 다방커피 (샷 결과 칩은 맨 끝)
+  // ☕ 다방커피: 상단 버튼 → 차 목록 → '다방커피 이걸로 주문할까요?' YES → 배달 이벤트 화면 → 숙지완료 → 다음 1샷에 효과
+  teaBuild();
   ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'teaBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
   // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
   const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };

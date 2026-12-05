@@ -95,7 +95,7 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
     <li>시작할 땐 <b class="k">목표 점수만큼 알이 왼쪽</b>에 모여 있어요. 득점할 때마다 한 알씩 '딱!' 하고 오른쪽으로 넘어가요. → <b>왼쪽 알이 다 넘어가면 승리!</b></li>
     <li>0.5점(초크 ×1.5로 생겨요)을 따면 알 <b>위쪽 반쪽만</b> 넘어가요.</li>
     <li>오른쪽 끝 숫자는 <b>내 점수 / 목표</b>, 금색 테두리 줄이 <b>지금 차례인 사람</b>이에요. 이름 밑엔 그 사람이 지금 뭘 하는지(대기실, 조준 중, 오프라인 …)가 떠요.</li>
-    <li>이름 옆 <b>🧊 숫자</b>는 가진 초크 개수, <b>☕ 숫자</b>는 모은 다방커피 이용권이에요.</li>
+    <li>이름 옆 <b>🧊 숫자</b>는 가진 초크 개수, <b>☕다방커피 숫자</b>는 가진 다방커피 이용권이에요 (0장이면 어둡게).</li>
     <li>점수판을 <b>톡 누르면</b> 글자 주판 ↔ 그림 주판으로 바뀌어요. 취향대로 골라 쓰세요.</li></ul>
   <div class="shots"><figure><img src="guide/15_abacus.jpg" alt="샷 채팅창 위쪽 주판 점수판" loading="lazy"><figcaption>주판 점수판</figcaption></figure></div>
 </div></section>
@@ -169,7 +169,7 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
     <li><b>미스큐 0%</b> — 당점을 어디 줘도 틱사그리 없어요.</li>
     <li>공이 <b>다이 바닥에 착 붙어서</b> 굴러가요. 튀지도, 장외로 나가지도 않아요.</li>
     <li>득점하면 <b class="k">점수 ×1.5</b> — 빈쿠션 3점이면 4.5점! <b>2회차 득점도 똑같이 ×1.5</b>예요.</li>
-    <li>초크 턴 득점 <b>2번마다 ☕ 다방커피 이용권 1장</b>. 한 초크 턴에 연속 2번이어도, 이번 초크 턴 1번 + 다른 초크 턴 1번이어도 <b>합쳐서 2번이면 1장</b>이에요. 받을 때마다 획득 화면이 떠요. 보유량은 치는 화면 위쪽에 보여요.</li>
+    <li>초크 턴 득점 <b>2번마다 ☕ 다방커피 이용권 1장</b>. 한 초크 턴에 연속 2번이어도, 이번 초크 턴 1번 + 다른 초크 턴 1번이어도 <b>합쳐서 2번이면 1장</b>이에요. 받을 때마다 획득 화면이 떠요. 쓰는 법은 다음 장!</li>
     <li>1회차에 실패해도 <b>2회차도 초크 모드</b>로 쳐요. 득점하면(1회차든 2회차든) <b>다음 샷 1회차도 초크 그대로</b> — 득점이 이어지는 한 계속돼요.</li>
     <li><b>2회차까지 실패</b>하면 초크 해제, 다음 사람 차례. <b>얻은 점수 · 이용권은 그대로</b> 남아요.</li></ul>
   <div class="shots"><figure><img src="guide/18_chalk_neon.jpg" alt="초크 바른 뒤 형광으로 빛나는 큐" loading="lazy"><figcaption>형광 큐 · 초크 ON</figcaption></figure>
@@ -177,7 +177,19 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 </div></section>
 
 <section class="slide" aria-label="11"><div class="inner">
-  <span class="step">10 · 한마디 (신경전 😏)</span>
+  <span class="step">10 · 다방커피</span>
+  <h2>☕ 이용권으로 다방커피 주문!</h2>
+  <ul><li>초크 턴 득점 2번마다 받는 <b class="k">다방커피 이용권</b>으로 차를 주문해요. 치는 화면 위쪽 <span class="chipx">🧊 초크바르기</span> 옆 <span class="chipx">☕ 다방커피 (장수)</span> 버튼 → 차 고르기 → "이걸로 주문할까요?" <b>YES</b> → 배달 화면 → <b>숙지완료</b></li>
+    <li>이용권이 <b>0장이면 버튼이 어둡고</b>, 1장이라도 있으면 <b>금빛으로 반짝</b>여요. 대기실 점수판·샷 카드에도 <b>☕다방커피 n</b>으로 보여요.</li>
+    <li>내 차례에 언제든(1회차·2회차 모두) 주문할 수 있고, 이용권 <b>1장</b>이 들어요. 효과는 <b>바로 다음 1샷</b>, 한 번에 한 잔만.</li>
+    <li>🍵 <b class="k">결명자차</b>: 눈이 좋아져요 — 수구 예상 경로가 <b>컨택 4번째까지</b> 길게 보여요(그 뒤는 방향만 짧게). 득점하면 <b>×3</b></li>
+    <li>🫖 <b class="k">둥글레차</b>: 수구 둘레에 <b>큰 궤도</b>(공 반지름 4배)가 생겨요. 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 <b>2적구에 닿기만 해도 득점</b>! 득점하면 <b>×3</b></li>
+    <li>🥤 인삼즙은 준비 중이에요.</li>
+    <li>초크와 <b>겹쳐요</b>: 초크 턴에 다방커피로 득점하면 ×1.5 × 3 = <b>×4.5</b>!</li></ul>
+</div></section>
+
+<section class="slide" aria-label="12"><div class="inner">
+  <span class="step">11 · 한마디 (신경전 😏)</span>
   <h2>글은 언제나 '샷'에 남겨요</h2>
   <ul><li>샷 카드마다 <span class="chipx">이 샷에 한마디</span> 칸이 있어요. 칭찬, 놀림, 훈수 다 여기에! (따로 수다 떠는 입력창은 없어요)</li>
     <li>맨 아래 <b>'치는 중' 카드</b>에 쓰면, 지금 고민 중인 사람 <b class="k">당구대 바닥에 실시간으로 투명하게</b> 떠요. 신경전 포인트예요 ㅋㅋ</li>
@@ -186,8 +198,8 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
     <figure><img src="guide/09_talk.jpg" alt="치는 사람 당구대 바닥에 투명하게 뜬 글" loading="lazy"><figcaption>치는 사람: 바닥에 글이 떠요</figcaption></figure></div>
 </div></section>
 
-<section class="slide" aria-label="12"><div class="inner">
-  <span class="step">11 · 다시 보기 · 꿀팁</span>
+<section class="slide" aria-label="13"><div class="inner">
+  <span class="step">12 · 다시 보기 · 꿀팁</span>
   <h2>썸네일을 한 번, 두 번 눌러 보세요</h2>
   <ul><li><b class="k">한 번</b> 누르면 썸네일 안에서 바로 리플레이해요. 수구가 반짝인 뒤에 출발해요.</li>
     <li><b class="k">두 번</b> 누르면 큰 당구대에서 리플레이 + 댓글을 볼 수 있어요. <span class="chipx">내가 쳐보기</span>로 그 배치를 직접 쳐볼 수도 있어요. <b>점수엔 안 남는 연습</b>이니 마음껏!</li>

@@ -1,0 +1,29 @@
+// 개발용: 다방커피(멀티) — 주문 조건 / 이용권 1장 소모 / 1샷 득점 ×3(초크와 겹침) / 진행 중 예전 경기는 이용권 0장으로 (cupzero 한 번)
+const { makeGAS } = require('./gas_mock'); const G = makeGAS(''); G.setup();
+const P = [{ name: 'a', target: 99 }, { name: 'b', target: 99 }, { name: 'c', target: 99 }], mid = 'mTEA1';
+let fail = 0; const eq = (a, b, s) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fail++; console.log(ok ? 'OK  ' : 'FAIL', s, JSON.stringify(a)); };
+G.api({ op: 'post', type: 'match', d: { id: mid, t: 1, mode: 'three', players: P, rules: 2, order: [0, 1, 2] } });
+const m = () => G.api({ op: 'list' }).matches.find(x => x.id === mid); let k = 0, n = 0;
+const shot = (ok, pts = 2) => { const r = G.api({ op: 'post', type: 'shot', d: { id: 'sTEA' + (n++) + 'xx', mid, by: m().turn, t: 2, k, chance: m().chance, cv: 1, full2: 1, cc: 1, sum: { kind: ok ? 'ok' : 'no', pts: ok ? pts : 0 } } }); if (r.ok) k++; return r; };
+const tea = (kind, by) => G.api({ op: 'post', type: 'tea', d: { id: 'tTEA' + (n++) + 'xx', mid, by: by == null ? m().turn : by, k, t: 3, kind } });
+const chalk = () => G.api({ op: 'post', type: 'chalk', d: { id: 'cTEA' + (n++) + 'xx', mid, by: m().turn, k, t: 3 } });
+eq(m().cz, 1, '새 경기는 cz 표시');
+eq(tea('cassia').reason, 'none', '이용권 없으면 주문 불가');
+// 초크 턴 2득점 → 이용권 1장
+chalk(); shot(true); shot(true); eq(m().cups[0], 1, '초크 2득점 → 이용권 1');
+eq(tea('cassia', 1).reason, 'turn', '내 차례 아니면 불가');
+eq(tea('ginseng').reason, 'kind', '인삼즙은 아직');
+eq(tea('orbit').ok, true, '둥글레차 주문'); eq(m().cups[0], 0, '이용권 1장 소모');
+eq(tea('cassia').reason, 'already', '한 번에 하나만');
+const s0 = m().scores[0]; shot(true, 2); eq(m().scores[0] - s0, 9, '초크 턴 + 둥글레차: 2 × 1.5 × 3 = 9');
+const s1 = m().scores[0]; shot(true, 2); eq(m().scores[0] - s1, 3, '다음 샷은 효과 끝 (초크만 ×1.5)');
+eq(m().tea, null, 'tea 비워짐');
+// 예전 경기: cz 없이 이용권이 남아 있는 경기 → sync 하면 cupzero 한 줄 + 0장
+G.hack = (id, fn) => { const f = G.ctx.findMatch_(id); fn(f.m); G.ctx.saveMatch_(f); const C = G.ctx.CacheService.getScriptCache(); C.remove('CZ_' + id); C.remove('LIST'); };
+const mid2 = 'mTEA2'; G.api({ op: 'post', type: 'match', d: { id: mid2, t: 1, mode: 'three', players: P, rules: 2, order: [0, 1, 2] } });
+G.hack && G.hack(mid2, x => { delete x.cz; x.cups = [2, 1, 0]; });
+const m2 = () => G.api({ op: 'list' }).matches.find(x => x.id === mid2);
+if (G.hack) { eq(m2().cups, [2, 1, 0], '예전 경기 이용권 그대로(보정 전)'); const r = G.api({ op: 'sync', mid: mid2, since: 0 }); eq(r.events.map(e => e.type), ['match', 'cupzero'], 'sync → cupzero 한 줄');
+  eq(m2().cups, [0, 0, 0], '세 사람 모두 0장'); const r2 = G.api({ op: 'sync', mid: mid2, since: 0 }); eq(r2.events.length, 2, '두 번째 sync 엔 다시 안 넣음'); }
+else console.log('SKIP gas_mock 에 hack 없음');
+console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);

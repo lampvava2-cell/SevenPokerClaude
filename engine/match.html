@@ -453,7 +453,11 @@ body.try #retry { display: block !important; }
 body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 
 /* 초크바르기 */
-#cupChip { color: #ffd68a; border-color: #b8873a; font-weight: 700; }
+/* 다방커피 이용권: 0장이면 어둡게, 1장 이상이면 초크처럼 색 하이라이트 */
+.abn .cupb { opacity: .38; filter: grayscale(1); }
+.abn .cupb.on { opacity: 1; filter: none; color: #ffd68a; font-weight: 700; text-shadow: 0 0 6px rgba(255, 190, 90, .55); }
+.shot .tcup { justify-self: start; font-size: 12px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(8, 12, 18, .78); border: 1px solid #5d6672; color: #8b95a1; opacity: .6; filter: grayscale(1); }
+.shot .tcup.on { border-color: #e0a84a; color: #ffd68a; opacity: 1; filter: none; box-shadow: 0 0 8px rgba(255, 190, 90, .35); }
 .abn .chk { margin-left: 6px; font-size: 11px; color: #cfe3ff; white-space: nowrap; }
 /* 점수판 정리(김피디 스케치 · 개발자모드 검증 후 정식 반영): 행 맨 위 12px 띠에 '● 이름 · 상태 · 🧊n' 한 줄, 그 아래 주판·점수는 원래 크기·칸 그대로.
    세로 절약: 예전엔 왼쪽 칸 글자 3줄(이름·상태·초크)이 행 높이를 정했음 → 이제 행 높이 = 글자 띠 12px + 주판(원래 높이) + 여백, 점수는 두 줄 높이 가운데 */
@@ -577,6 +581,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
       <li>초크 턴 득점 <b>2번마다 ☕ 다방커피 이용권 1장</b>! 이번 초크 턴에 1번, 다음 초크 턴에 1번이어도 합쳐서 2번이면 1장</li>
       <li>1회차 실패해도 <b>2회차도 초크</b>로 쳐요. 득점하면 다음 샷 1회차도 초크 그대로!</li>
       <li><b>2회차까지 실패</b>하면 초크 해제 (얻은 점수·이용권은 그대로)</li>
+      <li>이용권은 <b>☕ 다방커피</b> 버튼에서 결명자차·둥글레차 주문에 써요 (다음 1샷 득점 ×3)</li>
     </ul>
     </div>
     <div id="chalkMedia">
@@ -1544,9 +1549,9 @@ let pTea = null;
 const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠, 결명자차 배달왔어염.<br>이거 마시면 눈이 좋아져요<br>오빠 하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 4번째까지 + 그 뒤 방향만) · 득점하면 점수 ×3' },
   orbit: { name: '둥글레차', icon: '🫖', msg: '오빠, 둥글레차 배달왔어염.<br>이거 마시면 둥글둥글 해져요<br>오빠 하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 점수 ×3' },
   ginseng: { name: '인삼즙', icon: '🥤', soon: true } };
-const teaMul = res => (!window.IS_MATCH && res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
+const teaMul = res => (res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
 const teaLabel = res => (TEA[res.shot && res.shot.tea] || {}).name || '';
-function teaUI() { const b = $('teaBtn'); if (!b || window.IS_MATCH) return; b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (1샷)` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
+function teaUI() { const b = $('teaBtn'); if (!b) return; if (window.IS_MATCH) { if (window.teaHost) window.teaHost.ui(b); const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; return; } b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (1샷)` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
   const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; }
 // 둥글레차 판정: 수구 중심과 2적구 중심 거리 ≤ 궤도 반지름(4R) + 공 반지름(R) 이면 궤도가 닿은 것
 function orbitHit(res) { const ev = res.events, four = res.mode === 'four', Rr = res.params.R, hz = params.recordHz;
@@ -1599,7 +1604,7 @@ function shoot() { if (play || st.edit) return; if (window.canShoot && !window.c
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
   if (!window.IS_MATCH && pBoost) { pBoost = false; pChalkUI(); }   // 연습: 1샷 쓰면 효과 끝 (초크는 그대로 1개)
-  if (!window.IS_MATCH && pTea) { shot.tea = pTea; if (pTea === 'cassia') shot.roll = 1; pTea = null; teaUI(); }   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
+  if (pTea) { shot.tea = pTea; if (pTea === 'cassia') shot.roll = 1; if (!window.IS_MATCH) { pTea = null; teaUI(); } }   // 멀티는 서버 기록(MT.tea)이 샷 뒤에 비워짐   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
   maybeSkid(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res);
@@ -1795,56 +1800,36 @@ setTimeout(cushMarks, 600);
 // 상단 공간 최적화: 배치·물리·기록·다이색깔·가이드·다이아 숫자·소리를 '추가옵션 모음' 한 버튼 안으로
 // (개발자모드에서 검증 후 김피디 승인으로 정식 반영 — 혼자 연습하기·개발자모드 모두. 멀티플레이 화면은 제외)
 // 게임 파일에선 lab2d_app 다음에 match_app 이 이어 붙어 IS_MATCH 가 나중에 정해지므로, 스크립트가 다 돈 뒤(setTimeout 0) 확인
-setTimeout(() => { if (!window.IS_MATCH) (() => {
-  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'moreBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'moreBox'); btn.textContent = '⚙ 추가옵션 모음 ▾';
-  ($('chalkBtn') || $('modeSeg')).after(btn);
-  const box = document.createElement('div'); box.id = 'moreBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '추가옵션 모음');
-  box.innerHTML = '<div class="mh">추가옵션 모음</div>'; $('view').appendChild(box);
-  ['menu', 'themeBtn', 'guideBtn', 'numBtn', 'soundBtn'].forEach(id => { const el = $(id); if (el) box.appendChild(el); });   // 원래 버튼을 그대로 옮김(기능·저장값 그대로)
-  const place = () => { const v = $('view').getBoundingClientRect(), r = btn.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
-  const show = on => { box.hidden = !on; btn.setAttribute('aria-expanded', on); btn.textContent = on ? '⚙ 추가옵션 모음 ▴' : '⚙ 추가옵션 모음 ▾'; btn.classList.toggle('on', on); if (on) place(); };
-  btn.onclick = e => { e.stopPropagation(); show(box.hidden); };
-  $('menu').addEventListener('click', () => show(false));   // 배치·물리·기록은 창이 열리므로 모음은 닫음 (켜고 끄는 버튼들은 열어 둔 채 여러 개 바꿀 수 있음)
-  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== btn) show(false); }, true);
-  addEventListener('resize', () => { if (!box.hidden) place(); });
+// ☕ 다방커피 메뉴·확인창·배달 이벤트 화면 — 연습(1샷, 이용권 없음)과 멀티(window.teaHost: 내 차례 · 이용권 1장 · 서버에 주문) 공용
+function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
+  const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'chip'; tb.id = 'teaBtn'; tb.setAttribute('aria-expanded', 'false'); tb.setAttribute('aria-controls', 'teaBox'); ($('chalkBtn') || $('modeSeg')).after(tb);
+  const box = document.createElement('div'); box.id = 'teaBox'; box.hidden = true; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', '다방커피 메뉴');
+  box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}</b>${t.soon ? '<small>준비 중</small>' : ''}</button>`).join('');
+  $('view').appendChild(box);
+  const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
+  ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
+  const fx = document.createElement('div'); fx.id = 'teaFx'; fx.hidden = true; fx.setAttribute('role', 'dialog'); fx.setAttribute('aria-modal', 'true'); fx.setAttribute('aria-labelledby', 'teaFxT');
+  fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><button type="button" id="teaOk">숙지완료</button></div>';
+  document.body.appendChild(fx);
+  const msg = document.createElement('div'); msg.id = 'teaMsg'; msg.hidden = true; msg.textContent = '🍵 예상 경로 계산 중…'; $('view').appendChild(msg);
+  let pick = null;
+  const place = () => { const v = $('view').getBoundingClientRect(), r = tb.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
+  const show = on => { box.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) place(); };
+  const note = t => { $('teaQ').innerHTML = esc2(t).replace(/\n/g, '<br>'); $('teaYes').hidden = true; $('teaNo').textContent = '확인'; ask.querySelector('.btns').classList.add('one'); ask.hidden = false; $('teaNo').focus(); };
+  tb.onclick = e => { e.stopPropagation(); if (play) return; if (H) { const g = H.gate(); if (g === '') return; if (g) { show(false); note(g); return; } } show(box.hidden); };
+  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== tb) show(false); }, true);
+  box.querySelectorAll('button[data-tea]').forEach(b => b.onclick = () => { const k = b.dataset.tea; if (TEA[k].soon) return; show(false); pick = k;
+    $('teaQ').innerHTML = `다방커피 이걸로 주문할까요?<b>${TEA[k].icon} ${TEA[k].name}</b>${H ? H.ask(k) : pTea && pTea !== k ? `<small>지금 마시던 ${TEA[pTea].name}는 취소돼요</small>` : ''}`; $('teaYes').hidden = false; $('teaNo').textContent = 'NO'; ask.querySelector('.btns').classList.remove('one'); ask.hidden = false; $('teaYes').focus(); });
+  $('teaNo').onclick = () => { ask.hidden = true; pick = null; };
+  $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; if (H && !H.order(pick)) { pick = null; return; } const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
+    fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
+  $('teaOk').onclick = () => { fx.hidden = true; if (H) { pick = null; teaG = null; H.done(); return; } pTea = pick; pick = null; teaG = null; teaUI(); draw(); };
+  teaUI();
   const css = document.createElement('style'); css.textContent = `
-#moreBtn.on{border-color:var(--brass);color:var(--brass)}
-#moreBox{position:absolute;z-index:30;display:flex;flex-wrap:wrap;gap:6px;max-width:min(340px,calc(100% - 12px));padding:10px;border-radius:12px;background:rgba(16,21,28,.96);border:1px solid var(--brass);box-shadow:0 8px 24px rgba(0,0,0,.5)}
-#moreBox[hidden]{display:none}
-#moreBox .mh{width:100%;font-size:11px;font-weight:700;color:var(--brass);margin-bottom:2px}
-#moreBox .chip{font-size:13px;padding:7px 11px}
-#moreBox>.chip[aria-pressed="false"]{opacity:.55;border-style:dashed}
-#moreBox>.chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}`; document.head.appendChild(css);
-  // 다이 기본색 = 회색(11번). 회색 기본으로 바뀌면서 새 저장 칸(tableTheme2)을 씀 → 예전 파랑 설정이 남아 있어도 처음엔 회색
-  { let t = null; try { t = localStorage.getItem('tableTheme2'); } catch (e) {} themeIdx = t == null ? 10 : Math.min(THEMES.length - 1, Math.max(0, +t || 0));
-    $('themeBtn').textContent = themeName(themeIdx);
-    $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme2', themeIdx); } catch (e) {} draw(); }; }
-  // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 → 다방커피 (샷 결과 칩은 맨 끝)
-  // ☕ 다방커피: 상단 버튼 → 차 목록 → '다방커피 이걸로 주문할까요?' YES → 배달 이벤트 화면 → 숙지완료 → 다음 1샷에 효과
-  { const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'chip'; tb.id = 'teaBtn'; tb.setAttribute('aria-expanded', 'false'); tb.setAttribute('aria-controls', 'teaBox'); ($('chalkBtn') || $('modeSeg')).after(tb);
-    const box = document.createElement('div'); box.id = 'teaBox'; box.hidden = true; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', '다방커피 메뉴');
-    box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}</b>${t.soon ? '<small>준비 중</small>' : ''}</button>`).join('');
-    $('view').appendChild(box);
-    const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
-    ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
-    const fx = document.createElement('div'); fx.id = 'teaFx'; fx.hidden = true; fx.setAttribute('role', 'dialog'); fx.setAttribute('aria-modal', 'true'); fx.setAttribute('aria-labelledby', 'teaFxT');
-    fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><button type="button" id="teaOk">숙지완료</button></div>';
-    document.body.appendChild(fx);
-    const msg = document.createElement('div'); msg.id = 'teaMsg'; msg.hidden = true; msg.textContent = '🍵 예상 경로 계산 중…'; $('view').appendChild(msg);
-    let pick = null;
-    const place = () => { const v = $('view').getBoundingClientRect(), r = tb.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
-    const show = on => { box.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) place(); };
-    tb.onclick = e => { e.stopPropagation(); if (play) return; show(box.hidden); };
-    document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== tb) show(false); }, true);
-    box.querySelectorAll('button[data-tea]').forEach(b => b.onclick = () => { const k = b.dataset.tea; if (TEA[k].soon) return; show(false); pick = k;
-      $('teaQ').innerHTML = `다방커피 이걸로 주문할까요?<b>${TEA[k].icon} ${TEA[k].name}</b>${pTea && pTea !== k ? `<small>지금 마시던 ${TEA[pTea].name}는 취소돼요</small>` : ''}`; ask.hidden = false; $('teaYes').focus(); });
-    $('teaNo').onclick = () => { ask.hidden = true; pick = null; };
-    $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
-      fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
-    $('teaOk').onclick = () => { fx.hidden = true; pTea = pick; pick = null; teaG = null; teaUI(); draw(); };
-    teaUI();
-    const css = document.createElement('style'); css.textContent = `
 #teaBtn.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}
+#teaBtn.has{border-color:#e0a84a;color:#ffd68a;background:rgba(120,72,20,.45);box-shadow:0 0 10px rgba(255,190,90,.45);font-weight:700}
+#teaBtn.none{opacity:.45;filter:grayscale(1)}
+#teaAsk .btns.one{grid-template-columns:1fr}
 #teaBox{position:absolute;z-index:30;display:grid;gap:6px;min-width:190px;padding:10px;border-radius:12px;background:rgba(16,21,28,.97);border:1px solid #c8942f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #teaBox[hidden]{display:none}
 #teaBox .mh{font-size:11px;font-weight:700;color:var(--brass)}
@@ -1877,6 +1862,35 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
 @keyframes teaIn{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes steam{0%{transform:translateY(8px) scaleY(.6);opacity:0}40%{opacity:1}100%{transform:translateY(-22px) scaleY(1.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){#teaFx.go .cup,#teaFx .steam i{animation:none}}`; document.head.appendChild(css); }
+const esc2 = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+setTimeout(() => { if (window.IS_MATCH) teaBuild(); }, 0);
+setTimeout(() => { if (!window.IS_MATCH) (() => {
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'moreBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'moreBox'); btn.textContent = '⚙ 추가옵션 모음 ▾';
+  ($('chalkBtn') || $('modeSeg')).after(btn);
+  const box = document.createElement('div'); box.id = 'moreBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '추가옵션 모음');
+  box.innerHTML = '<div class="mh">추가옵션 모음</div>'; $('view').appendChild(box);
+  ['menu', 'themeBtn', 'guideBtn', 'numBtn', 'soundBtn'].forEach(id => { const el = $(id); if (el) box.appendChild(el); });   // 원래 버튼을 그대로 옮김(기능·저장값 그대로)
+  const place = () => { const v = $('view').getBoundingClientRect(), r = btn.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
+  const show = on => { box.hidden = !on; btn.setAttribute('aria-expanded', on); btn.textContent = on ? '⚙ 추가옵션 모음 ▴' : '⚙ 추가옵션 모음 ▾'; btn.classList.toggle('on', on); if (on) place(); };
+  btn.onclick = e => { e.stopPropagation(); show(box.hidden); };
+  $('menu').addEventListener('click', () => show(false));   // 배치·물리·기록은 창이 열리므로 모음은 닫음 (켜고 끄는 버튼들은 열어 둔 채 여러 개 바꿀 수 있음)
+  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== btn) show(false); }, true);
+  addEventListener('resize', () => { if (!box.hidden) place(); });
+  const css = document.createElement('style'); css.textContent = `
+#moreBtn.on{border-color:var(--brass);color:var(--brass)}
+#moreBox{position:absolute;z-index:30;display:flex;flex-wrap:wrap;gap:6px;max-width:min(340px,calc(100% - 12px));padding:10px;border-radius:12px;background:rgba(16,21,28,.96);border:1px solid var(--brass);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#moreBox[hidden]{display:none}
+#moreBox .mh{width:100%;font-size:11px;font-weight:700;color:var(--brass);margin-bottom:2px}
+#moreBox .chip{font-size:13px;padding:7px 11px}
+#moreBox>.chip[aria-pressed="false"]{opacity:.55;border-style:dashed}
+#moreBox>.chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}`; document.head.appendChild(css);
+  // 다이 기본색 = 회색(11번). 회색 기본으로 바뀌면서 새 저장 칸(tableTheme2)을 씀 → 예전 파랑 설정이 남아 있어도 처음엔 회색
+  { let t = null; try { t = localStorage.getItem('tableTheme2'); } catch (e) {} themeIdx = t == null ? 10 : Math.min(THEMES.length - 1, Math.max(0, +t || 0));
+    $('themeBtn').textContent = themeName(themeIdx);
+    $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme2', themeIdx); } catch (e) {} draw(); }; }
+  // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 → 다방커피 (샷 결과 칩은 맨 끝)
+  // ☕ 다방커피: 상단 버튼 → 차 목록 → '다방커피 이걸로 주문할까요?' YES → 배달 이벤트 화면 → 숙지완료 → 다음 1샷에 효과
+  teaBuild();
   ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'teaBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
   // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
   const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };
@@ -1920,11 +1934,12 @@ function srvHandle(S, req, save) {
     const now = Date.now(), P = x.pres = x.pres || {}; if (req.pres && req.pres.who >= 0) { P[req.pres.who] = { s: req.pres.s, t: now }; save(); }
     return { mid: req.mid, last: x.m.last, events: x.rows.filter(r => r.seq > (req.since || 0)), pres: { now, who: P } }; }
   if (req.op === 'post') { const d = req.d, type = req.type; let x;
-    if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (isOrder(d.order)) { x.m.order = d.order; x.m.turn = d.order[0]; } if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
+    if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1, cz: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (isOrder(d.order)) { x.m.order = d.order; x.m.turn = d.order[0]; } if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
     else { x = S.matches[d.mid]; if (!x) return { ok: false, reason: 'no-match' }; }
     if (x.rows.some(r => r.d.id === d.id) && type !== 'match') return { ok: true, dup: true };
     if (type === 'rules') { if ((x.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; x.m.rules = 2; x.m.chance = 1; }
     if (type === 'chalk') { const r = chalkUse(x.m, d); if (r) return { ok: false, reason: r }; }
+    if (type === 'tea') { const r = teaUse(x.m, d); if (r) return { ok: false, reason: r }; }
     if (type === 'shot') { const m = x.m; if (d.k !== m.shots || m.winner != null) return { ok: false, reason: 'stale' };
       chalkShot(m, d); m.shots++;
       if (m.scores[d.by] >= m.players[d.by].target) m.winner = d.by;
@@ -1942,13 +1957,18 @@ function nextTurn(m) { if (m.solo != null) return m.solo; const o = orderOf(m); 
 function chalkUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
   if (m.boost != null) return 'already'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkGain(m, d) { const ok = d.sum && d.sum.kind === 'ok'; let pts = (d.sum && d.sum.pts) || 0;   // 이 샷으로 실제 더해지는 점수
-  if (ok && m.boost === d.by) pts = pts * 1.5; return pts; }   // 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급)
+  if (ok && m.boost === d.by) pts = pts * 1.5; if (ok && m.tea && m.tea.by === d.by) pts = pts * 3; return pts; }   // 다방커피 1샷 ×3 (초크와 겹침)   // 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급)
 function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d), ok = d.sum && d.sum.kind === 'ok', out = { pts, cup: false, gain: 0 };
-  m.scores[by] = Math.max(0, m.scores[by] + pts);
+  m.scores[by] = Math.max(0, m.scores[by] + pts); if (m.tea && m.tea.by === by) { out.tea = m.tea.kind; m.tea = null; }   // 다방커피 효과는 1샷만
   if (ok && m.boost === by) { let c; if (d.cc) { if (!m.bc) m.bc = [0, 0, 0]; c = ++m.bc[by]; } else c = m.bh = (m.bh || 0) + 1; out.n = c; if (c % 2 === 0) { m.cups[by]++; out.cup = true; } else out.half = true; }
   // 이용권: 초크 턴 득점 2번마다 1장. cc(v0.85~): 그 사람의 초크 턴 득점을 턴이 바뀌어도 이어서 셈(다른 초크 턴 1점 + 1점 = 1장). 예전 기록(cc 없음)은 턴마다 새로 셈
   if (d.cv && pts > 0) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; out.gain++; } }
   return out; }
+// ---- 다방커피 (서버 Code.gs 의 teaUse_ 와 똑같이): 내 차례에 이용권 1장 → 다음 1샷에 효과 · 득점 ×3. 한 번에 하나만
+// cassia = 결명자차(긴 예상 경로), orbit = 둥글레차(수구 둘레 4R 궤도가 2적구에 닿으면 득점). 인삼즙은 준비 중
+function teaUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if (m.tea) return 'already';
+  if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (d.kind !== 'cassia' && d.kind !== 'orbit') return 'kind'; if (m.cups[d.by] < 1) return 'none';
+  m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind }; return null; }
 function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; m.tno = (m.tno || 0) + 1; }
 // ---- 접속 상태: 누가 어디서 뭘 하는 중인지 (sync 때마다 내 상태를 보내고 세 사람 상태를 받음) ----
 const PRES_TXT = { chat: '대기실(샷 채팅창)', typing: '한마디 쓰는 중', aim: '큐 조준 중', shoot: '샷 치는 중', review: '지난 샷 복습 중', try: '지난 샷 따라 쳐보는 중', setup: '새 경기 만드는 중', away: '화면 꺼둠' };
@@ -1999,11 +2019,13 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
     if (!m || d.mid !== m.id) continue;
     if (e.type === 'rules') { if (m.rules < 2) { m.rules = d.rules || 2; m.chance = 1; m.items.push({ id: d.id + 'r', kind: 'sys', t: d.t, text: '📢 이 경기도 지금부터 한 턴에 기회 2번 (2회차 득점도 1회차와 같은 점수)' }); } continue; }
     if (e.type === 'chalk') { const nm0 = `${d.by + 1}${m.players[d.by].name}`; if (!chalkUse(m, d)) m.items.push({ id: d.id + 'k', kind: 'sys', chalk: true, t: d.t, text: `🧊 ${nm0} 초크바르기! 이번 턴 득점 ×1.5 · 미스큐·점프 없음 (남은 초크 ${m.chalks[d.by]}개)` }); continue; }
+    if (e.type === 'tea') { const nm0 = `${d.by + 1}${m.players[d.by].name}`, t = TEA[d.kind] || {}; if (!teaUse(m, d)) m.items.push({ id: d.id + 'e', kind: 'sys', t: d.t, text: `${t.icon || '☕'} ${nm0} 다방커피 ${t.name || ''} 주문! 이번 1샷 득점 ×3${d.kind === 'orbit' ? ' · 수구 궤도가 2적구에 닿아도 득점' : ' · 긴 예상 경로'} (남은 이용권 ${m.cups[d.by]}장)` }); continue; }
+    if (e.type === 'cupzero') { chalkInit(m); m.cups = [0, 0, 0]; m.tea = null; m.items.push({ id: d.id + 'z', kind: 'sys', t: d.t, text: '☕ 다방커피 정식 오픈! 진행 중인 이 경기는 세 사람 모두 이용권 0장에서 시작 (결명자차·둥글레차 주문 가능 · 인삼즙은 준비 중)' }); continue; }
     if (e.type === 'comment') { (cms[d.k] = cms[d.k] || []).push({ id: d.id, by: d.by, text: d.text, t: d.t }); continue; }
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;
       const it = { id: d.id, kind: 'shot', by, t: d.t, k: d.k, inning: m.inning, cue: m.cueAlt ? m.cue : 0, boost: m.boost === by, before: d.before, shot: d.shot, sum: d.sum, comments: (cms[d.k] = cms[d.k] || []) };
       // 규칙 2(한 턴에 기회 2번): 1회차 득점 = 점수 그대로, 2회차 득점 = 점수 ÷ 2. 1회차 실패면 같은 사람이 2회차, 2회차 실패면 턴 끝
-      it.chance = m.chance; m.items.push(it); m.shots.push(it); const cr = chalkShot(m, d); it.gain = cr.pts; m.layout = d.after;
+      it.chance = m.chance; m.items.push(it); m.shots.push(it); const cr = chalkShot(m, d); it.gain = cr.pts; it.tea = cr.tea || null; m.layout = d.after;
       const nm = i => `${i + 1}${m.players[i].name}`;
       if (cr.half) m.items.push({ id: d.id + 'h', kind: 'sys', t: d.t, text: `☕ ${nm(by)} 초크 득점 ${d.cc ? '누적 ' : ''}${cr.n}번 — ${d.cc ? '초크 턴에서' : ''} 한 번 더 득점하면 다방커피 이용권!` });
       if (cr.cup) m.items.push({ id: d.id + 'q', kind: 'sys', cup: true, by, t: d.t, text: `☕ ${nm(by)} 초크 득점 ${d.cc ? '누적 ' : ''}${cr.n}번 → 다방커피 이용권 1장 획득! (보유 ${m.cups[by]}장)` });
@@ -2037,7 +2059,7 @@ const curCue = () => (MT && MT.cueAlt ? MT.cue : 0);
 function simItem(it) { if (it.pending) { const cm = cuePerm(it.cue || 0, it.before.length), f = new Float32Array(it.before.length * 8); cm.forEach((c, k) => f.set([it.before[c].x, it.before[c].y, 0, 1, 0, 0, 0, 0], k * 8)); return { frames: [f], events: [], duration: 0, cm }; }
   if (resCache.has(it.id)) return resCache.get(it.id);
   const P = matchParams(MT), cm = cuePerm(it.cue || 0, it.before.length), bs = cm.map((c, k) => BP.makeBall(IDS[MT.mode][c], it.before[c].x, it.before[c].y, P));
-  const res = BP.simulate(it.shot.boost ? Object.assign({}, P, { noMiscue: true, glue: true }) : P, bs, it.shot); res.shot = it.shot; res.mode = MT.mode; res.before = it.before; res.cm = cm; resCache.set(it.id, res); return res; }
+  const res = BP.simulate(it.shot.boost ? Object.assign({}, P, { noMiscue: true, glue: true }) : P, bs, it.shot); res.shot = it.shot; res.mode = MT.mode; res.before = it.before; res.cm = cm; if (it.shot.tea === 'orbit') res.orbitHit = orbitHit(res); resCache.set(it.id, res); return res; }
 
 /* ---------- 썸네일: 당구대 + 공 궤적 + 멈춘 자리 ---------- */
 function drawThumb(cvs, it, prog = 1, bold = false, glow = 0) { const res = simItem(it), cm = res.cm || cuePerm(0, it.before.length), r = cvs.getBoundingClientRect(), dp = window.devicePixelRatio || 1;
@@ -2087,10 +2109,12 @@ function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable'
     if (j.foul) return { kind: 'foul', pts: -1, tag: '파울 −1', name: `${tableCue ? '흰' : '노란'} 공(상대 수구) 맞힘` };
     if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
     if (j.ok) { const n = classify4(res); return { kind: 'ok', pts: 1, tag: '득점 +1', name: n[0] }; }
+    if (res.orbitHit) return { kind: 'ok', pts: 1, tag: '득점 +1', name: '둥글레차 궤도' };
     return { kind: 'no', pts: 0, tag: '실패', name: j.n === 1 ? '빨강 하나만' : '빨강 못 맞힘' }; }
   if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
   const j = judge(res);
   if (j.ok) { const n = classify3(res), p = points3(res); return { kind: 'ok', pts: p, tag: `득점 +${p}`, name: n[0] }; }
+  if (res.orbitHit) { const p = points3(res); return { kind: 'ok', pts: p, tag: `득점 +${p}`, name: '둥글레차 궤도' }; }
   return { kind: 'no', pts: 0, tag: '실패', name: j.hit.length === 0 ? '적구 못 맞힘' : j.hit.length === 1 ? '제2적구 미스' : `쿠션 ${j.at2}회` }; }
 
 /* ---------- 샷 채팅창 그리기 ---------- */
@@ -2156,7 +2180,7 @@ function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.targ
     <div class="abs"><span></span><small> / ${p.target}</small></div></div>`).join(''); }
   MT.players.forEach((p, i) => { const row = bd.querySelector(`.abr[data-i="${i}"]`), pr = presOf(i);   // 위에서부터 샷 순서대로 놓인 줄 중 이 사람 줄 row.hidden = MT.solo != null && i !== MT.solo;
     row.classList.toggle('turn', i === MT.turn && MT.winner == null); row.classList.toggle('won', MT.winner === i);
-    row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]); row.querySelector('.chk').textContent = `🧊${(MT.chalks || [])[i] || 0}${(MT.cups || [])[i] ? ' ☕' + MT.cups[i] : ''}`;
+    row.querySelector('.abs span').textContent = fmtPt(MT.scores[i]); { const cu = (MT.cups || [])[i] || 0; row.querySelector('.chk').innerHTML = `🧊${(MT.chalks || [])[i] || 0} <span class="cupb${cu ? ' on' : ''}" title="다방커피 이용권">☕다방커피${cu}</span>`; }
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
     ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
     row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) (abStyle === 'txt' ? abtMove : abMove)(row, false); });
@@ -2180,7 +2204,7 @@ function itemNode(it) { const d = document.createElement('div');
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
   const s = it.sum, cms = it.comments || [], shown = cms; // 댓글은 줄이지 않고 전부 보여줌
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(pn(it.by))}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
-    <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span><span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 ${(MT.chalks || [])[it.by] || 0}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
+    <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span><span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 ${(MT.chalks || [])[it.by] || 0}</span><span class="tcup${(MT.cups || [])[it.by] ? ' on' : ''}" title="${esc(pn(it.by))} 지금 보유 다방커피 이용권" aria-label="${esc(pn(it.by))} 보유 다방커피 이용권 ${(MT.cups || [])[it.by] || 0}장">☕ 다방커피${(MT.cups || [])[it.by] || 0}</span><span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div><b>${esc(pn(c.by))}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
     <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
@@ -2311,10 +2335,12 @@ function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkid
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
-  const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn; if (sum.kind === 'ok' && bst) sum.tag = `득점 +${fmtPt(sum.pts * 1.5)} (초크 ×1.5${chance === 2 ? ' · 2회차' : ''})`; else if (sum.kind === 'ok' && MT.rules >= 2 && chance === 2) sum.tag += ' (2회차)'; else if (MT.rules >= 2 && chance === 2 && sum.kind !== 'ok') sum.tag += ' (2회차)';
+  const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn, tk = MT.tea && MT.tea.by === MT.turn ? MT.tea.kind : null;
+  if (sum.kind === 'ok' && tk) sum.tag = `득점 +${fmtPt(sum.pts * (bst ? 1.5 : 1) * 3)} (${TEA[tk].name} ×3${bst ? ' · 초크 ×1.5' : ''}${chance === 2 ? ' · 2회차' : ''})`;
+  else if (sum.kind === 'ok' && bst) sum.tag = `득점 +${fmtPt(sum.pts * 1.5)} (초크 ×1.5${chance === 2 ? ' · 2회차' : ''})`; else if (sum.kind === 'ok' && MT.rules >= 2 && chance === 2) sum.tag += ' (2회차)'; else if (MT.rules >= 2 && chance === 2 && sum.kind !== 'ok') sum.tag += ' (2회차)';
   const by = MT.turn, id = uid('s'), k = MT.shots.length, before = permL(res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) })), tableCue);
   resCache.set(id, Object.assign(res, { before, cm: cuePerm(tableCue, before.length) }));
-  const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll }; if (res.shot.boost) shot.boost = 1;
+  const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll }; if (res.shot.boost) shot.boost = 1; if (res.shot.tea) shot.tea = res.shot.tea;
   NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, full2: 1, cc: 1, cv: 1, cue: tableCue, before, shot, sum, after: permL(layoutOf(balls), tableCue) }).then(r => { if (r && (r.reason === 'deleted' || r.reason === 'no-match')) matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
   turnChip(); renderTalk(); saveOpts();
   if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 1회차 직전 배치로 되돌려 2회차 (샷 구성도 처음부터 다시)
@@ -2395,11 +2421,24 @@ function syncChalkRail(by) { if (!MT) return; const n = Math.max(0, Math.min(12,
   chalkRailKey = key; chalks = makeChalks(seedRnd(seed), 12).slice(0, n); }
 const boostOn = () => !!(MT && view === 'play' && MT.winner == null && MT.turn === me && MT.boost === me);
 window.cueNeon = boostOn; window.shotBoost = boostOn;
-{ const b = $('chalkBtn'), c = document.createElement('span'); b.hidden = true;
-  c.className = 'chip'; c.id = 'cupChip'; c.hidden = true; const t = $('mTurn'); t.after(b); b.after(c); b.onclick = () => chalkAsk(); }
-function chalkUI() { const b = $('chalkBtn'), c = $('cupChip'), on = view === 'play' && MT; b.hidden = c.hidden = !on; if (!on) return;
-  const n = (MT.chalks || [])[me] || 0; b.textContent = boostOn() ? '🧊 초크 ON' : `🧊 초크바르기 (${n})`; b.classList.toggle('on', boostOn());
-  c.textContent = `☕ 다방커피 이용권 ${(MT.cups || [])[me] || 0}장`; }
+{ const b = $('chalkBtn'); b.hidden = true; const t = $('mTurn'); t.after(b); b.onclick = () => chalkAsk(); }
+// 다방커피 버튼(☕ 다방커피 (n))은 lab2d_app 이 만들고(초크 버튼 바로 옆), 멀티에선 아래 teaHost 로 주문·표시를 맡김
+const myTea = () => (MT && view === 'play' && MT.winner == null && MT.turn === me && MT.tea && MT.tea.by === me) ? MT.tea.kind : null;
+function chalkUI() { const b = $('chalkBtn'), on = view === 'play' && MT; b.hidden = !on;
+  const tk = myTea(); if (tk !== pTea) { pTea = tk; teaG = null; if (!play) draw(); } teaUI();   // 주문한 차(내 차례)만 가이드·궤도로 보임
+  if (!on) return;
+  const n = (MT.chalks || [])[me] || 0; b.textContent = boostOn() ? '🧊 초크 ON' : `🧊 초크바르기 (${n})`; b.classList.toggle('on', boostOn()); }
+window.teaHost = {
+  ui(b) { const on = view === 'play' && MT; b.hidden = !on; if (!on) return; const n = (MT.cups || [])[me] || 0, tk = myTea();
+    b.textContent = tk ? `${TEA[tk].icon} ${TEA[tk].name} ON` : `☕ 다방커피 (${n})`; b.classList.toggle('on', !!tk); b.classList.toggle('has', !tk && n > 0); b.classList.toggle('none', !tk && n < 1); },
+  gate() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me) return '';
+    const tk = myTea(); if (tk) return `이미 ${TEA[tk].name}를 주문했어요. 이번 1샷에 효과가 있어요.`;
+    if (!((MT.cups || [])[me] > 0)) return '다방커피 이용권이 없어요.\n초크 턴에서 2번 득점할 때마다 이용권 1장이 생겨요.'; return null; },
+  ask(k) { return `<small>이용권 1장 사용 (보유 ${(MT.cups || [])[me] || 0}장) · 이번 1샷 득점 ×3</small>`; },
+  order(k) { if (this.gate() !== null) return false;
+    NET.post('tea', { id: uid('e'), mid: MT.id, by: me, t: nowT(), k: MT.shots.length, kind: k }).then(r => { if (r && r.ok === false && r.reason !== 'network') alertBox('다방커피 주문이 서버에 반영되지 않았어요 (' + r.reason + ')'); });
+    return true; },
+  done() { chalkUI(); draw(); } };
 function chalkMsg(text) { $('chalkQ').textContent = text; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; $('chalkAsk').hidden = false; $('chalkNo').focus(); }
 function chalkAsk() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me) return;
   if (MT.boost === me) return chalkMsg('이미 초크를 발랐어요. 이번 턴이 끝날 때까지 효과가 계속돼요.');
@@ -2428,7 +2467,7 @@ function cupArt() { $('cupImg').hidden = !cupImgOk; $('cupSvg').style.display = 
 { const im = $('cupImg'); im.onload = () => { cupImgOk = true; cupArt(); }; im.onerror = () => { cupImgOk = false; cupArt(); }; im.src = CHALK_IMG().replace('chalk-event', 'cup-event'); }
 $('chalkFxOk').onclick = () => { $('chalkFx').hidden = true; fxStop(); chalkStop(); chalkUI(); turnChip(); syncChalkRail(me); draw(); };
 $('cupFxOk').onclick = () => { $('cupFx').hidden = true; fxStop(); };
-function cupShow(n) { $('cupFxTxt').textContent = `초크바르기 득점 2번 성공! 다방커피 이용권 보유 ${n}장`; cupArt(); $('cupFx').hidden = false; $('cupFxOk').focus(); fxTune('cup'); }
+function cupShow(n) { $('cupFxTxt').textContent = `초크바르기 득점 2번 성공! 다방커피 이용권 보유 ${n}장 · 치는 화면 ☕ 다방커피 버튼에서 주문하세요`; cupArt(); $('cupFx').hidden = false; $('cupFxOk').focus(); fxTune('cup'); }
 // 다이 위 초크를 직접 눌러도 초크바르기 (조준보다 먼저 가로챔)
 $('view').addEventListener('pointerdown', e => { if (view !== 'play' || !MT || play || MT.turn !== me || e.target !== cv || !chalks.length) return;
   const p = toWorld(e); if (chalks.some(c => Math.hypot(c.x - p.x, c.y - p.y) < CHALK_S * 0.95)) { e.stopPropagation(); e.preventDefault(); chalkAsk(); } }, true);

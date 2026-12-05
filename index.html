@@ -63,6 +63,7 @@ button .spin { width: 16px; height: 16px; display: inline-block; vertical-align:
 #delBox button { font: inherit; font-weight: 700; padding: 11px; border-radius: 10px; border: 1px solid #c8d2de; background: #fff; cursor: pointer; }
 #delBox #delYes { background: #c0392b; color: #fff; border: 0; }
 /* 감상 화면: 메뉴를 고르면 1초 동안 배경 사진 원본 전체를 아무것도 가리지 않고 보여준 뒤 다음 단계로 */
+.gend { color: #b42318; font-size: .85em; font-weight: 800; white-space: nowrap; }
 #gallery { position: fixed; inset: 0; z-index: 100; background: #000 center / contain no-repeat; opacity: 0; pointer-events: none; transition: opacity .25s; }
 #gallery.on { opacity: 1; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { #gallery { transition: none; } }
@@ -125,7 +126,7 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .g .meta { font-size: .78rem; color: var(--mut); }
 .g .sc { font-size: .86rem; font-variant-numeric: tabular-nums; }
 .g .st { font-size: .84rem; font-weight: 700; color: #a06a10; }
-.g.done { opacity: .6; } .g.done .st { color: var(--mut); }
+.g.done { opacity: .85; } .g.done .st { color: var(--mut); }
 .newg { display: block; text-align: center; padding: 13px; border-radius: 14px; border: 1.5px dashed #c8942f; color: #8a5a0a; text-decoration: none; font-weight: 700; background: rgba(255, 248, 230, .7); }
 .noti { display: grid; gap: 8px; border-top: 1px solid #d6dee8; padding-top: 12px; }
 .noti button, .inst { font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 13px; cursor: pointer; background: linear-gradient(180deg, #2a5a86, #1b3c5c); color: #fff; }
@@ -320,7 +321,7 @@ function gamesHtml(ms) { ms = ms.filter(m => !m.dev);   // 개발자모드 시�
   return ms.map(m => { const done = m.winner != null, mode = m.mode === 'four' ? '4구' : '3쿠션';
       const ord = Array.isArray(m.order) && m.order.length === 3 ? m.order : [0, 1, 2], sc = ord.map(i => `${i + 1}${esc(m.players[i].name)} ${m.scores[i]}/${m.players[i].target}`).join(' → ');   // 샷 순서대로
       const stt = done ? `🏆 ${m.winner + 1}${esc(m.players[m.winner].name)} 승리 · 경기 끝` : `진행 중 · ${m.turn + 1}${esc(m.players[m.turn].name)} 차례${m.turn === who ? ' (내 차례!)' : ''}`;
-      return `<div class="gw">${who === 2 ? `<button type="button" class="gdel" data-m="${esc(m.id)}" data-n="${esc(m.name || mode + ' 경기')}" aria-label="${esc(m.name || mode)} 경기 삭제">🗑</button>` : ''}<a class="g${done ? ' done' : ''}" href="${enterUrl('&m=' + encodeURIComponent(m.id))}"><span class="top"><span class="nm">${esc(m.name || mode + ' 경기')}</span><span class="md">${mode}</span></span>
+      return `<div class="gw">${who === 2 ? `<button type="button" class="gdel" data-m="${esc(m.id)}" data-n="${esc(m.name || mode + ' 경기')}" aria-label="${esc(m.name || mode)} 경기 삭제">🗑</button>` : ''}<a class="g${done ? ' done' : ''}" href="${enterUrl('&m=' + encodeURIComponent(m.id))}"><span class="top"><span class="nm">${esc(m.name || mode + ' 경기')}${done ? ` <b class="gend">[게임종료 · 🏆 ${m.winner + 1}${esc(m.players[m.winner].name)} 우승]</b>` : ''}</span><span class="md">${mode}</span></span>
         <span class="meta">개시 ${day(m.created)} · 샷 ${m.shots}개 · 마지막 활동 ${ago(m.lastT)}</span><span class="sc">${sc}</span><span class="st">${stt}</span>${(m.rules || 1) < 2 && !done ? '<span class="rl">기회 1번 규칙 (예전 경기)</span>' : ''}</a>${who === 2 && (m.rules || 1) < 2 && !done ? `<button type="button" class="grule" data-m="${esc(m.id)}" data-n="${esc(m.name || mode + ' 경기')}">기회 2번 규칙 적용</button>` : ''}</div>`; }).join('');
 }
 let listReq = 0;

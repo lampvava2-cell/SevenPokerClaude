@@ -221,6 +221,20 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 <g class="xs-star"><path d="M50 1 l4.3 9.2 10.2 1.2 -7.6 7 2.1 10 -9 -5.2 -9 5.2 2.1 -10 -7.6 -7 10.2 -1.2z" fill="#ffd54a" stroke="#fff3b0" stroke-width=".8"/>
 <text x="50" y="18.5" font-size="7" font-weight="800" text-anchor="middle" fill="#7a3f00" font-family="sans-serif">탑</text></g></svg></div>
 <script>/* 🎄 2027-01-01 0시(한국 시간)부터 트리 자동 삭제 */ if (Date.now() >= Date.parse('2027-01-01T00:00:00+09:00')) { const x = document.querySelector('.xmas'); if (x) x.remove(); document.documentElement.classList.add('notree'); }</script>
+<script>/* 🔊 메인 버튼 소리 저장소 (v1.06): GitHub gh-pages 의 bg/sfx/practice · bg/sfx/multi · bg/sfx/option 폴더에 올린 소리 중 무작위 1개.
+   폴더 안 파일 이름은 자유 (mp3·m4a·wav·ogg·aac). 목록은 GitHub 에 한 번에 물어봄(10분 기억 + 방문마다 뒤에서 새로 확인). 폴더가 비면 기본 소리(sfx/…) */
+window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1', DEF = { practice: 'sfx/practice.mp3', multi: 'sfx/door-voice.mp3', option: 'sfx/option.mp3' };
+  let map = {}, c = null; try { c = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) {} if (c && c.map) map = c.map;
+  const ok = p => /^(practice|multi|option)\/[^/]+\.(mp3|m4a|wav|ogg|aac)$/i.test(p);
+  const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
+  fetch('https://api.github.com/repos/lampvava2-cell/sevenpokerclaude/git/trees/gh-pages:bg/sfx?recursive=1', { signal: ctl.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())
+    .then(j => { const m = {}; (j.tree || []).forEach(x => { if (x.type === 'blob' && ok(x.path)) { const k = x.path.split('/')[0]; (m[k] = m[k] || []).push(x.path); } }); map = m; prep();
+      try { localStorage.setItem(LK, JSON.stringify({ t: Date.now(), map: m })); } catch (e) {} }).catch(() => {});
+  const url = kind => { const l = map[kind] || []; if (!l.length) return DEF[kind]; const p = l[Math.floor(Math.random() * l.length)]; return 'bg/sfx/' + p.split('/').map(encodeURIComponent).join('/') + '?v=' + v; };
+  const next = {}; const prep = () => ['practice', 'multi', 'option'].forEach(k => { const a = new Audio(url(k)); a.preload = 'auto'; a.onerror = () => { if (!a._def) { a._def = 1; a.src = DEF[k]; } }; next[k] = a; });
+  prep();
+  // take(k): 이번에 틀 소리(미리 받아 둔 것)를 넘겨주고, 다음 번 것을 새로 무작위로 준비
+  return { take(k) { const a = next[k]; const b = new Audio(url(k)); b.preload = 'auto'; b.onerror = () => { if (!b._def) { b._def = 1; b.src = DEF[k]; } }; next[k] = b; return a; } }; })();</script>
 <main>
   <div id="chromeBar" role="alert" hidden><span>이 화면은 <b>크롬</b>에서 열어야 내 차례 알림 등이 제대로 동작합니다.</span><a id="toChrome" href="#">크롬으로 열기</a></div>
   <header>
@@ -399,8 +413,7 @@ function showcase(next) { const g = document.getElementById('gallery'); if (!doc
   g.classList.add('on'); setTimeout(() => { next(); setTimeout(() => g.classList.remove('on'), 150); }, 1250); }
 // 혼자 연습하기 (v1.01): 누르면 소리(sfx/practice.mp3) 재생 + 배경 사진 감상 → 소리가 끝나는 순간(ended) 연습장으로. 사진은 이동할 때까지 그대로 (메인이 다시 비치지 않게)
 // 소리를 못 틀면 사진 1.25초(사진 없으면 바로) 뒤 이동. 'ended'가 안 오는 폰 대비 길이+0.4초 안전장치
-const pracSnd = new Audio('sfx/practice.mp3'); pracSnd.preload = 'auto';
-document.querySelector('a[href="practice.html"]').addEventListener('click', e => { e.preventDefault(); const href = e.currentTarget.href, photo = document.body.classList.contains('has-photo'); let gone = false, tm = 0;
+document.querySelector('a[href="practice.html"]').addEventListener('click', e => { e.preventDefault(); const pracSnd = SFX.take('practice'), href = e.currentTarget.href, photo = document.body.classList.contains('has-photo'); let gone = false, tm = 0;
   const go = () => { if (gone) return; gone = true; clearTimeout(tm); pracSnd.onended = null; busy('연습장을 여는 중…'); location.href = href; };
   if (photo) document.getElementById('gallery').classList.add('on');
   const fallback = () => { tm = setTimeout(go, photo ? 1250 : 0); };
@@ -411,8 +424,8 @@ document.querySelector('#multi > button').onclick = () => { if (document.getElem
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
 document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 document.querySelector('a[href="simulator.html"]').addEventListener('click', () => busy('당구엔진 시뮬레이터를 여는 중…'));
-const optSnd = new Audio('sfx/option.mp3'); optSnd.preload = 'auto';   // 옵션 소리 (v1.00): 김피디가 올린 음원, 메뉴를 열 때만
-document.querySelector('#opt > button').onclick = () => { if (!document.getElementById('opt').classList.contains('open')) { try { optSnd.currentTime = 0; optSnd.play().catch(() => {}); } catch (e) {} } toggle('opt'); };   // 옵션: 비밀번호 없이 누구나
+// 옵션 소리: bg/sfx/option 폴더 중 무작위 (메뉴를 열 때만)
+document.querySelector('#opt > button').onclick = () => { if (!document.getElementById('opt').classList.contains('open')) { try { SFX.take('option').play().catch(() => {}); } catch (e) {} } toggle('opt'); };   // 옵션: 비밀번호 없이 누구나
 </script>
 <script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
   var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); tint(); }
@@ -465,7 +478,7 @@ document.querySelector('#opt > button').onclick = () => { if (!document.getEleme
     el.style.fontSize = ''; for (let f = 14; f > 9 && el.scrollWidth > el.clientWidth; f -= 0.5) el.style.fontSize = f + 'px'; };   // 한 줄에 들어갈 때까지 글자 줄임
   show(); addEventListener('resize', show); document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); }); })();</script>
 <script>/* 🔔 멀티플레이 버튼 (v0.98): 가게 문 종 '딸랑딸랑'(시안 2번, 즉석 합성) + 김피디가 올린 목소리 sfx/door-voice.mp3 */
-(() => { let C = null; const voice = new Audio('sfx/door-voice.mp3'); voice.preload = 'auto';
+(() => { let C = null;   // 목소리는 bg/sfx/multi 폴더 중 무작위 (SFX)
   const ac = () => { try { if (!C) C = new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); } catch (e) {} return C; };
   function strike(dst, t, f, amp, dec) { const c = C, R = [1, 2.32, 4.25, 6.63, 9.38], A = [1, .55, .32, .18, .1];
     R.forEach((r, i) => { for (const dt of [-0.7, 0.7]) { const o = c.createOscillator(), g = c.createGain(), a = amp * A[i] * 0.5, d = dec / (1 + i * 0.55); o.frequency.value = f * r + dt * (i + 1);
@@ -476,6 +489,6 @@ document.querySelector('#opt > button').onclick = () => { if (!document.getEleme
     const t = c.currentTime + 0.02; [[0, 1], [.11, .75], [.2, .6], [.34, .42], [.46, .3], [.63, .2], [.82, .12]].forEach(([dt, a], i) => strike(g, t + dt, i % 2 ? 1890 : 1830, a, 1.2)); }
   // 메뉴를 열 때만 (닫을 땐 조용히): 딸랑딸랑 → 0.4초 뒤 목소리
   document.querySelector('#multi > button').addEventListener('click', () => { if (document.getElementById('multi').classList.contains('open')) return;
-    bell(); try { voice.pause(); voice.currentTime = 0; } catch (e) {} setTimeout(() => { voice.play().catch(() => {}); }, 400); }, true); })();</script>
+    bell(); const voice = SFX.take('multi'); setTimeout(() => { voice.play().catch(() => {}); }, 400); }, true); })();</script>
 </body>
 </html>

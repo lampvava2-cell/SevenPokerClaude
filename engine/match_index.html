@@ -2711,8 +2711,9 @@ function winStatsRender() { const box = $('winStats'), id = MT.id, shots = MT.sh
     if (k < shots.length) return setTimeout(step, 0);
     try { localStorage.setItem('tb_wst_' + id, JSON.stringify({ n: shots.length, rows })); } catch (e) {} winDraw(rows); };
   setTimeout(step, 30); }
-function winDraw(rows) { const P = [0, 1, 2], S = P.map(i => { const r = rows.filter(x => x.by === i), n = r.length, ok = r.filter(x => x.ok).length, bk = r.filter(x => x.bank), bok = bk.filter(x => x.ok).length;
-    return { n, ok, hit: n ? ok / n : 0, mis: n ? r.filter(x => x.mis).length / n : 0, misN: r.filter(x => x.mis).length, bank: n ? bk.length / n : 0, bankN: bk.length, bankOk: bk.length ? bok / bk.length : 0, bokN: bok, spin: n ? r.reduce((a, x) => a + x.off, 0) / n : 0 }; });
+function winDraw(rows) { const run = [0, 0, 0], best = [0, 0, 0]; rows.forEach(x => { run[x.by] = x.ok ? run[x.by] + 1 : 0; best[x.by] = Math.max(best[x.by], run[x.by]); });   // 최대 연속 득점: 같은 사람이 실패 없이 이어서 득점한 횟수 (1회차 실패도 끊김)
+  const P = [0, 1, 2], S = P.map(i => { const r = rows.filter(x => x.by === i), n = r.length, ok = r.filter(x => x.ok).length, bk = r.filter(x => x.bank), bok = bk.filter(x => x.ok).length;
+    return { n, ok, hit: n ? ok / n : 0, mis: n ? r.filter(x => x.mis).length / n : 0, misN: r.filter(x => x.mis).length, bank: n ? bk.length / n : 0, bankN: bk.length, bankOk: bk.length ? bok / bk.length : 0, bokN: bok, spin: n ? r.reduce((a, x) => a + x.off, 0) / n : 0, run: best[i] }; });
   const pct = v => Math.round(v * 100) + '%';
   const chart = (title, sub, val, max, txt, note) => `<div class="wc"><h4>${title}</h4><p class="sub">${sub}</p>${P.map(i => { const v = val(S[i]), w = max > 0 ? Math.max(0, Math.min(1, v / max)) * 100 : 0;
       return `<div class="wr" title="${esc(pn(i))} · ${txt(S[i])}${note ? ' · ' + note(S[i]) : ''}"><span class="nm${i === MT.winner ? ' win' : ''}">${i === MT.winner ? '🏆' : ''}${esc(pn(i))}</span><span class="tr"><span class="bar" style="width:${w}%;background:${WIN_COL[i]}${w ? '' : ';min-width:0'}"></span></span><span class="v">${txt(S[i])}${note ? `<small>${note(S[i])}</small>` : ''}</span></div>`; }).join('')}</div>`;
@@ -2720,6 +2721,7 @@ function winDraw(rows) { const P = [0, 1, 2], S = P.map(i => { const r = rows.fi
   $('winStats').innerHTML = `<div class="wkey">${P.map(i => `<span><i style="background:${WIN_COL[i]}"></i>${esc(pn(i))}</span>`).join('')}</div>`
     + chart('🎱 총 샷 횟수', '경기 동안 친 샷 수 (1회차·2회차 모두)', s => s.n, maxN, s => s.n + '번')
     + chart('🎯 득점 타율', '득점 횟수 ÷ 시도 횟수', s => s.hit, 1, s => s.n ? pct(s.hit) : '—', s => `${s.ok}/${s.n}`)
+    + chart('🔥 최대 연속 득점', '실패 없이 이어서 득점한 가장 긴 횟수 (1회차 실패도 끊김)', s => s.run, Math.max(1, ...S.map(s => s.run)), s => s.n ? s.run + '연속' : '—')
     + chart('💥 미스큐 비율', '미스큐 난 샷 ÷ 전체 샷 (초크·다방커피 샷은 미스큐 없음)', s => s.mis, Math.max(0.2, ...S.map(s => s.mis)), s => s.n ? pct(s.mis) : '—', s => `${s.misN}/${s.n}`)
     + chart('↩️ 뱅크샷 시도 비율', '수구가 공보다 쿠션을 먼저 맞힌 샷 ÷ 전체 샷', s => s.bank, 1, s => s.n ? pct(s.bank) : '—', s => `${s.bankN}/${s.n}`)
     + chart('✅ 뱅크샷 득점 성공 비율', '뱅크샷으로 득점 ÷ 뱅크샷 시도', s => s.bankOk, 1, s => s.bankN ? pct(s.bankOk) : '—', s => `${s.bokN}/${s.bankN}`)

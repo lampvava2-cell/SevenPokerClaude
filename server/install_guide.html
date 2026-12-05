@@ -237,7 +237,7 @@ function fix2_(f) {
 function chalkTurnEnd_(m) { chalkInit_(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; }
 // 다방커피 주문 (게임 화면 match_app.js 의 teaUse 와 똑같이): 내 차례 · 이용권 1장 → 다음 1샷에 효과 (결명자차 cassia / 둥글레차 orbit / 인삼즙 ginseng). 한 번에 하나만
 function teaUse_(m, d) { chalkInit_(m); if (m.winner != null) return &#x27;over&#x27;; if (d.by !== m.turn) return &#x27;turn&#x27;; if (m.tea) return &#x27;already&#x27;;
-  if (d.ex &amp;&amp; m.boost === d.by) return &#x27;chalk&#x27;; if (m.mode === &#x27;four&#x27;) return &#x27;four&#x27;; if (d.g2 &amp;&amp; d.kind === &#x27;ginseng&#x27; &amp;&amp; (m.chance || 1) !== 1) return &#x27;chance2&#x27;;   // v1.11: 인삼즙은 1회차에만 주문(두 번 기회)   // v1.10: 4구는 다방커피 없음   // v1.09: 초크 모드엔 다방커피 불가 · 4구는 인삼즙 불가
+  if (d.ex &amp;&amp; m.boost === d.by) return &#x27;chalk&#x27;; if (m.mode === &#x27;four&#x27;) return &#x27;four&#x27;; if ((d.c1 || (d.g2 &amp;&amp; d.kind === &#x27;ginseng&#x27;)) &amp;&amp; (m.chance || 1) !== 1) return &#x27;chance2&#x27;;   // v1.12(c1): 다방커피는 1회차에만 주문 (실패하면 해제 → 2회차 일반 모드). g2는 잠깐 있던 v1.11 기록용   // v1.10: 4구는 다방커피 없음   // v1.09: 초크 모드엔 다방커피 불가 · 4구는 인삼즙 불가
   if (d.k !== m.shots) return &#x27;stale&#x27;; if (d.kind !== &#x27;cassia&#x27; &amp;&amp; d.kind !== &#x27;orbit&#x27; &amp;&amp; d.kind !== &#x27;ginseng&#x27;) return &#x27;kind&#x27;; if (m.cups[d.by] &lt; 1) return &#x27;none&#x27;;
   m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind }; return null; }
 // v0.91: 다방커피 정식 시작 — 진행 중인 경기는 세 사람 이용권을 0장으로 (경기마다 한 번, 기록에 &#x27;cupzero&#x27; 한 줄 + m.cz 표시)

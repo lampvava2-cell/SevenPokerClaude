@@ -416,7 +416,11 @@ function showcase(next, keep) { const g = document.getElementById('gallery'); if
 document.querySelector('a[href="practice.html"]').addEventListener('click', e => { e.preventDefault(); const href = e.currentTarget.href;
   try { const s = SFX.take('practice'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}
   showcase(() => { busy('연습장을 여는 중…'); location.href = href; }, true); });
-document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
+document.querySelector('#multi > button').onclick = () => toggle('multi');   // 멀티플레이: 조용히 메뉴만 펼침
+// 경기 입장·새 경기 만들기를 누르면: 딸랑+목소리 + 배경 사진 2초 → 경기 화면으로 (v1.18)
+document.addEventListener('click', e => { const a = e.target.closest('a.g, a#newGame'); if (!a || e.defaultPrevented || !a.href || a.getAttribute('href') === '#') return; e.preventDefault(); e.stopImmediatePropagation();
+  if (document.getElementById('gallery').classList.contains('on')) return; const href = a.href, isNew = a.id === 'newGame'; try { window.multiSnd && window.multiSnd(); } catch (err) {}
+  showcase(() => { busy(isNew ? '새 경기 화면을 여는 중…' : '경기 화면을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요'); location.href = href; }, true); }, true);
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
 document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 // 옵션 소리: bg/sfx/option 폴더 중 무작위 (메뉴를 열 때만)
@@ -486,8 +490,7 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     const hp = c.createBiquadFilter(), ng = c.createGain(); hp.type = 'highpass'; hp.frequency.value = 4000; ng.gain.value = amp * 0.35; n.buffer = b; n.connect(hp); hp.connect(ng); ng.connect(dst); n.start(t); }
   function bell() { const c = ac(); if (!c) return; const g = c.createGain(), comp = c.createDynamicsCompressor(); g.gain.value = 0.6; g.connect(comp); comp.connect(c.destination);
     const t = c.currentTime + 0.02; [[0, 1], [.11, .75], [.2, .6], [.34, .42], [.46, .3], [.63, .2], [.82, .12]].forEach(([dt, a], i) => strike(g, t + dt, i % 2 ? 1890 : 1830, a, 1.2)); }
-  // 메뉴를 열 때만 (닫을 땐 조용히): 딸랑딸랑 → 0.4초 뒤 목소리
-  document.querySelector('#multi > button').addEventListener('click', () => { if (document.getElementById('multi').classList.contains('open')) return;
-    bell(); const voice = SFX.take('multi'); setTimeout(() => { voice.play().catch(() => {}); }, 400); }, true); })();</script>
+  // v1.18: 메뉴 열 땐 조용히 — 경기 입장·새 경기 누를 때 딸랑딸랑 → 0.4초 뒤 목소리
+  window.multiSnd = () => { bell(); const voice = SFX.take('multi'); setTimeout(() => { voice.play().catch(() => {}); }, 400); }; })();</script>
 </body>
 </html>

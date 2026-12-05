@@ -397,7 +397,13 @@ document.addEventListener('click', e => { const a = e.target.closest('a.g, a#new
 // 사진 감상 1초 후 진행 (사진이 없으면 바로 진행)
 function showcase(next) { const g = document.getElementById('gallery'); if (!document.body.classList.contains('has-photo')) return next();
   g.classList.add('on'); setTimeout(() => { next(); setTimeout(() => g.classList.remove('on'), 150); }, 1250); }
-document.querySelector('a[href="practice.html"]').addEventListener('click', e => { if (!document.body.classList.contains('has-photo')) return; e.preventDefault(); const href = e.currentTarget.href; showcase(() => { busy('연습장을 여는 중…'); location.href = href; }); });
+// 혼자 연습하기 (v0.99): 누르면 김피디가 올린 소리(sfx/practice.mp3, 약 2.3초)를 끝까지 들려준 뒤 연습장으로 (사진 감상 1.25초와 겹쳐 진행, 소리를 못 틀면 바로)
+const pracSnd = new Audio('sfx/practice.mp3'); pracSnd.preload = 'auto';
+document.querySelector('a[href="practice.html"]').addEventListener('click', e => { e.preventDefault(); const href = e.currentTarget.href, t0 = performance.now(); let need = 0, gone = false;
+  const go = () => { if (gone) return; gone = true; busy('연습장을 여는 중…'); location.href = href; };
+  const wait = () => setTimeout(go, Math.max(0, need - (performance.now() - t0)));
+  try { pracSnd.currentTime = 0; need = Math.min(2600, (isFinite(pracSnd.duration) && pracSnd.duration ? pracSnd.duration * 1000 : 2300) + 50); pracSnd.play().catch(() => { need = 0; }); } catch (err) { need = 0; }
+  if (document.body.classList.contains('has-photo')) showcase(wait); else setTimeout(wait, 30); });
 document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
 document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));

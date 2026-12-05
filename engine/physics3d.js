@@ -343,6 +343,7 @@ const BilliardPhysics = (() => {
       for (const b of B) { if (b.still || b.off) continue; if (moving(P, b)) any = true; else { b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; b.still = true; } }
       if (step % recEvery === 0) rec(t);
       if (!any) break;
+      if (P.stopFn && P.stopFn(t, ev)) break;   // 미리보기(결명자차 가이드)용: 필요한 만큼만 굴리고 멈춤
     }
     rec(t);
     return { frames, events: ev, balls: B, duration: t, strike: info, params: P };

@@ -570,6 +570,7 @@ const BilliardPhysics = (() => {
       for (const b of B) { if (b.still || b.off) continue; if (moving(P, b)) any = true; else { b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; b.still = true; } }
       if (step % recEvery === 0) rec(t);
       if (!any) break;
+      if (P.stopFn && P.stopFn(t, ev)) break;   // 미리보기(결명자차 가이드)용: 필요한 만큼만 굴리고 멈춤
     }
     rec(t);
     return { frames, events: ev, balls: B, duration: t, strike: info, params: P };
@@ -681,6 +682,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   if (st.path && st.pathMode === 'on' && prev && !play) drawPaths(prev, prev.frames.length - 1, true); // '궤적 켜짐'만 이전 샷을 점선으로 겹쳐 보여줌 ('직전샷만'이 기본)
   if (st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
   if (!play && st.guide) drawGuide();
+  if (!play && pTea === 'cassia') drawTeaGuide();   // 결명자차: 실제 물리로 굴린 긴 예상 경로
   const bs = pos || balls.map(b => [b.x, b.y, b.z, 0, b.q]);
   if (!play) drawCue();
   // 튀는 공 주변 전기 효과 (프레임마다 모양·밝기가 바뀌며 깜빡임)
@@ -696,6 +698,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
     const g = ctx.createRadialGradient(p[0] - r * 0.35, p[1] + r * 0.4, r * 0.1, p[0], p[1], r); g.addColorStop(0, COLORS[k][0]); g.addColorStop(1, COLORS[k][1]);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
     if (p[4]) drawDots(p[0], p[1], r, p[4], DOTCOL[k] || '#c33a2e'); });
+  drawOrbit(pos);   // 둥글레차: 수구 둘레 위성 궤도
   { const mc = $('miscue'), mon = !!(play && play.res.strike && play.res.strike.miscue); // 미스큐: 샷이 끝날 때까지 당구대에 크게 표시
     if (mon) { const c = new DOMPoint(L / 2, W / 2).matrixTransform(M); mc.style.left = (c.x / dpr) + 'px'; mc.style.top = (c.y / dpr) + 'px'; mc.style.fontSize = Math.max(16, Math.min(64, (rot ? W : L) * scale * 0.9 / 13)) + 'px'; }
     if (mon && !play.res.miscueMsg) play.res.miscueMsg = MISCUE_MSG[Math.floor(Math.random() * MISCUE_MSG.length)];
@@ -1134,15 +1137,65 @@ $('chalkYes').onclick = () => { $('chalkAsk').hidden = true; pBoost = true; pCha
 $('view').addEventListener('pointerdown', e => { if (window.IS_MATCH || play || e.target !== cv || !chalks.length) return;
   const p = toWorld(e); if (chalks.some(c => Math.hypot(c.x - p.x, c.y - p.y) < CHALK_S * 0.95)) { e.stopPropagation(); e.preventDefault(); pChalkAsk(); } }, true);
 pChalkUI();
+/* ---------- 다방커피 (혼자 연습하기 전용) ----------
+   결명자차(cassia): 다음 1샷 동안 실제 물리로 굴린 긴 예상 경로(1적구 맞는 곳 + 그 뒤 짧게) · 득점 ×3
+   둥글레차(orbit): 수구 둘레 반지름 3R 위성 궤도 — 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 2적구에 닿으면 득점(물리 반응 없음) · 득점 ×3
+   인삼즙: 준비 중 */
+let pTea = null;
+const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠, 결명자차 배달왔어염.<br>이거 마시면 눈이 좋아져요<br>오빠 하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (1적구 맞는 곳 + 그 뒤 조금) · 득점하면 점수 ×3' },
+  orbit: { name: '둥글레차', icon: '🫖', msg: '오빠, 둥글레차 배달왔어염.<br>이거 마시면 둥글둥글 해져요<br>오빠 하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 점수 ×3' },
+  ginseng: { name: '인삼즙', icon: '🥤', soon: true } };
+const teaMul = res => (!window.IS_MATCH && res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
+const teaLabel = res => (TEA[res.shot && res.shot.tea] || {}).name || '';
+function teaUI() { const b = $('teaBtn'); if (!b || window.IS_MATCH) return; b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (1샷)` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
+  const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; }
+// 둥글레차 판정: 수구 중심과 2적구 중심 거리 ≤ 궤도 반지름(3R) + 공 반지름(R) 이면 궤도가 닿은 것
+function orbitHit(res) { const ev = res.events, four = res.mode === 'four', Rr = res.params.R, hz = params.recordHz;
+  let tFirst = null, firstObj = null; for (const e of ev) if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { firstObj = e.i === 0 ? e.j : e.i; tFirst = e.t; break; }
+  if (tFirst === null || (four && firstObj === 1)) return null;
+  if (four && ev.some(e => e.type === 'ball' && (e.i === 0 || e.j === 0) && (e.i === 1 || e.j === 1))) return null;   // 4구: 노란 공 맞히면 파울
+  const others = (four ? [2, 3] : [1, 2]).filter(k => k !== firstObj), cushT = ev.filter(e => e.type === 'cushion' && e.i === 0).map(e => e.t), need = four ? 0 : 3, f = res.frames;
+  for (let i = Math.ceil(tFirst * hz) + 1; i < f.length; i++) { const t = i / hz, cush = cushT.filter(x => x < t).length; if (cush < need || f[i][7] > 1.5) continue;
+    for (const k of others) if (f[i][k * 8 + 7] < 1.5 && Math.hypot(f[i][0] - f[i][k * 8], f[i][1] - f[i][k * 8 + 1]) <= 4 * Rr) return { t, k, cush }; }
+  return null; }
+function drawOrbit(pos) { let c = null, hot = false;
+  if (!play && pTea === 'orbit') c = [balls[0].x, balls[0].y];
+  else if (play && pos && play.res.shot && play.res.shot.tea === 'orbit') { c = [pos[0][0], pos[0][1]]; hot = !!(play.res.orbitHit && play.t >= play.res.orbitHit.t); }
+  if (!c) return; const rr = 3 * R, a = performance.now() / 1000 * 9;   // 점이 1초에 1.4바퀴쯤
+  ctx.save(); ctx.lineWidth = 0.003; ctx.strokeStyle = hot ? 'rgba(255,214,90,.95)' : 'rgba(190,255,220,.6)'; ctx.setLineDash([0.012, 0.008]);
+  ctx.beginPath(); ctx.arc(c[0], c[1], rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = hot ? '#ffd65a' : '#c8ffe0'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8 * dpr; ctx.beginPath(); ctx.arc(c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr, 0.009, 0, 7); ctx.fill(); ctx.restore(); }
+// 결명자차 가이드: 지금 조준·힘·당점·스트로크·기울기로 실제 물리(simulate)를 1적구 맞힌 뒤 0.8초까지만 굴림. 바뀔 때마다 0.12초 쉬었다 다시 계산
+let teaG = null, teaJob = 0;
+const teaKey = () => [mode, st.stroke, st.phi, st.power, st.a, st.b, st.elev, pBoost, balls.map(b => b.x + ',' + b.y).join(';'), JSON.stringify(params)].join('|');
+function teaCompute() { teaJob = 0; if (pTea !== 'cassia' || play) return; const key = teaKey(); if (teaG && teaG.key === key) return;
+  const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: 1 }; if (pBoost) shot.boost = 1;
+  let tHit = null, seen = 0, hitObj = null; const t0 = performance.now();
+  const P = Object.assign({}, simParams(shot), { maxTime: 10, stopFn: (t, ev) => { if (tHit == null) { for (; seen < ev.length; seen++) { const e = ev[seen]; if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { tHit = e.t; hitObj = e.i === 0 ? e.j : e.i; break; } } return false; } return t > tHit + 0.8; } });
+  const res = BP.simulate(P, balls, shot), f = res.frames, hz = params.recordHz, pre = [], post = [], obj = [];
+  const iHit = tHit == null ? f.length - 1 : Math.min(f.length - 1, Math.round(tHit * hz));
+  for (let i = 0; i <= iHit; i++) if (f[i][7] < 1.5) pre.push([f[i][0], f[i][1]]);
+  if (tHit != null) { let d = 0; for (let i = iHit + 1; i < f.length && d < 0.32; i++) { d += Math.hypot(f[i][0] - f[i - 1][0], f[i][1] - f[i - 1][1]); post.push([f[i][0], f[i][1]]); }
+    let d2 = 0; obj.push([f[iHit][hitObj * 8], f[iHit][hitObj * 8 + 1]]); for (let i = iHit + 1; i < f.length && d2 < 0.22; i++) { d2 += Math.hypot(f[i][hitObj * 8] - f[i - 1][hitObj * 8], f[i][hitObj * 8 + 1] - f[i - 1][hitObj * 8 + 1]); obj.push([f[i][hitObj * 8], f[i][hitObj * 8 + 1]]); } }
+  teaG = { key, pre, post, obj, hit: tHit != null ? [f[iHit][0], f[iHit][1]] : null, ms: performance.now() - t0 }; $('teaMsg') && ($('teaMsg').hidden = true); draw(); }
+function drawTeaGuide() { const key = teaKey(), fresh = teaG && teaG.key === key;
+  if (!fresh && !teaJob) { teaJob = setTimeout(teaCompute, 120); const m = $('teaMsg'); if (m && teaG && teaG.ms > 60) { const c = new DOMPoint(L / 2, W).matrixTransform(M); m.style.left = (c.x / dpr) + 'px'; m.style.top = (c.y / dpr + 4) + 'px'; m.hidden = false; } }
+  if (!teaG) return; const line = (pts, w, col, dash) => { if (pts.length < 2) return; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.stroke(); ctx.setLineDash([]); };
+  ctx.save(); ctx.globalAlpha = fresh ? 1 : 0.35; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  line(teaG.pre, 0.009, 'rgba(120,255,170,.18)'); line(teaG.pre, 0.0035, 'rgba(150,255,190,.95)');
+  if (teaG.hit) { ctx.strokeStyle = 'rgba(150,255,190,.95)'; ctx.lineWidth = 0.003; ctx.beginPath(); ctx.arc(teaG.hit[0], teaG.hit[1], R, 0, 7); ctx.stroke();
+    line([teaG.hit, ...teaG.post], 0.003, 'rgba(150,255,190,.8)', [0.012, 0.008]); line(teaG.obj, 0.003, 'rgba(255,230,150,.75)', [0.006, 0.008]); }
+  ctx.restore(); }
 const simParams = shot => shot && shot.boost ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
 function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
   if (!window.IS_MATCH && pBoost) { pBoost = false; pChalkUI(); }   // 연습: 1샷 쓰면 효과 끝 (초크는 그대로 1개)
+  if (!window.IS_MATCH && pTea) { shot.tea = pTea; if (pTea === 'cassia') shot.roll = 1; pTea = null; teaUI(); }   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
   maybeSkid(shot);
   $('busy').hidden = false;
-  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true;
+  setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res);
     if (last) prev = last; last = res; startPlay(res); snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); }, 20); }
 // 눈에 보이는 움직임이 끝나는 시점: 이후 모든 공이 최종 위치에서 2mm 이내
 function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
@@ -1282,15 +1335,18 @@ function showResult(res) { const off = res.events.find(e => e.type === 'offtable
   if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
   if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
     v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-    if (j.ok) { const n = classify4(res); v.textContent = '득점 · ' + n[0] + (!window.IS_MATCH && res.shot && res.shot.boost ? ' · +1.5점 (초크 ×1.5)' : ''); showShotName(res, n); flashTable(); }
+    if (j.ok) { const n = classify4(res), tm = teaMul(res), bx = !window.IS_MATCH && res.shot && res.shot.boost; v.textContent = '득점 · ' + n[0] + (bx || tm > 1 ? ` · +${(bx ? 1.5 : 1) * tm}점 (${[bx ? '초크 ×1.5' : '', tm > 1 ? teaLabel(res) + ' ×3' : ''].filter(Boolean).join(' · ')})` : ''); showShotName(res, tm > 1 ? [`+${(bx ? 1.5 : 1) * tm}점`, ...n] : n); flashTable(); }
+    else if (!j.foul && res.orbitHit) { const bx = !window.IS_MATCH && res.shot && res.shot.boost, pts = (bx ? 1.5 : 1) * 3; v.textContent = `득점 +${pts}점 (둥글레차 궤도 ×3${bx ? ' · 초크 ×1.5' : ''})`; v.className = 'chip good'; showShotName(res, [`+${pts}점`, '🫖 둥글레차 궤도 득점']); flashTable(); }
     else if (!j.foul) { const nm = nearMiss(res, [2, 3], 0); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
       v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.four.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
     return showDetail(res); }
   const j = judge(res), v = $('verdict');
   v.textContent = j.ok ? `득점 · 쿠션 ${j.at2}회${j.first === 'rail' ? ' (빈쿠션)' : ''}` : j.hit.length === 0 ? '실패 · 적구 못 맞힘' : j.hit.length === 1 ? `실패 · 제2적구 미스 (쿠션 ${j.cush})` : `실패 · 쿠션 ${j.at2}회`;
   v.className = 'chip ' + (j.ok ? 'good' : 'bad');
-  if (j.ok) { const n = classify3(res), bx = !window.IS_MATCH && res.shot && res.shot.boost, pts = points3(res) * (bx ? 1.5 : 1); v.textContent = `득점 +${pts}점${bx ? ' (초크 ×1.5)' : ''} · ${n[0]} · 쿠션 ${j.at2}회`;
+  if (j.ok) { const n = classify3(res), bx = !window.IS_MATCH && res.shot && res.shot.boost, tm = teaMul(res), pts = points3(res) * (bx ? 1.5 : 1) * tm, why = [bx ? '초크 ×1.5' : '', tm > 1 ? teaLabel(res) + ' ×3' : ''].filter(Boolean).join(' · '); v.textContent = `득점 +${pts}점${why ? ` (${why})` : ''} · ${n[0]} · 쿠션 ${j.at2}회`;
     if (!res.counted) { res.counted = true; st.total += pts; } $('total').textContent = `누적 ${st.total}점`; showShotName(res, [`+${pts}점`, ...n]); flashTable(); }
+  else if (res.orbitHit) { const bx = !window.IS_MATCH && res.shot && res.shot.boost, pts = points3(res) * (bx ? 1.5 : 1) * 3; v.textContent = `득점 +${pts}점 (둥글레차 궤도 ×3${bx ? ' · 초크 ×1.5' : ''}) · 쿠션 ${res.orbitHit.cush}회`; v.className = 'chip good';
+    if (!res.counted) { res.counted = true; st.total += pts; } $('total').textContent = `누적 ${st.total}점`; showShotName(res, [`+${pts}점`, '🫖 둥글레차 궤도 득점']); flashTable(); }
   else { const nm = nearMiss(res, [1, 2], 3); if (nm) { if (!res.nearMsg) res.nearMsg = NEAR_MSG[Math.floor(Math.random() * NEAR_MSG.length)];
     v.textContent = `실패 · ${res.nearMsg} (${(nm.gap * 100).toFixed(1)}cm 차이)`; showShotName(res, [res.nearMsg, `${MODES.three.full[nm.k]}까지 ${(nm.gap * 100).toFixed(1)}cm 차이`]); } }
   showDetail(res); }
@@ -1308,6 +1364,7 @@ let blinkT = 0;
 function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (play) stepPlay(dt);
   else if (flightActive()) draw(); // 장외로 날아가는 공 애니메이션
   else if (window.cueNeon && window.cueNeon() && now - blinkT > 50 && !drag) { blinkT = now; draw(); } // 형광 큐 색 바뀜
+  else if (pTea === 'orbit' && now - blinkT > 30 && !drag) { blinkT = now; draw(); } // 둥글레차 궤도의 점이 빙글빙글
   else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
   requestAnimationFrame(frame); }
 buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION;
@@ -1355,8 +1412,65 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   { let t = null; try { t = localStorage.getItem('tableTheme2'); } catch (e) {} themeIdx = t == null ? 10 : Math.min(THEMES.length - 1, Math.max(0, +t || 0));
     $('themeBtn').textContent = themeName(themeIdx);
     $('themeBtn').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; $('themeBtn').textContent = themeName(themeIdx); try { localStorage.setItem('tableTheme2', themeIdx); } catch (e) {} draw(); }; }
-  // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 (샷 결과 칩은 맨 끝)
-  ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
+  // 상단 순서: v4.9 → 3쿠션·4구 → 추가옵션 모음 → 누적 점수 → 조준 → 궤적 → 초크바르기 → 다방커피 (샷 결과 칩은 맨 끝)
+  // ☕ 다방커피: 상단 버튼 → 차 목록 → '다방커피 이걸로 주문할까요?' YES → 배달 이벤트 화면 → 숙지완료 → 다음 1샷에 효과
+  { const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'chip'; tb.id = 'teaBtn'; tb.setAttribute('aria-expanded', 'false'); tb.setAttribute('aria-controls', 'teaBox'); ($('chalkBtn') || $('modeSeg')).after(tb);
+    const box = document.createElement('div'); box.id = 'teaBox'; box.hidden = true; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', '다방커피 메뉴');
+    box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}</b>${t.soon ? '<small>준비 중</small>' : ''}</button>`).join('');
+    $('view').appendChild(box);
+    const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
+    ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
+    const fx = document.createElement('div'); fx.id = 'teaFx'; fx.hidden = true; fx.setAttribute('role', 'dialog'); fx.setAttribute('aria-modal', 'true'); fx.setAttribute('aria-labelledby', 'teaFxT');
+    fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><button type="button" id="teaOk">숙지완료</button></div>';
+    document.body.appendChild(fx);
+    const msg = document.createElement('div'); msg.id = 'teaMsg'; msg.hidden = true; msg.textContent = '🍵 예상 경로 계산 중…'; $('view').appendChild(msg);
+    let pick = null;
+    const place = () => { const v = $('view').getBoundingClientRect(), r = tb.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
+    const show = on => { box.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) place(); };
+    tb.onclick = e => { e.stopPropagation(); if (play) return; show(box.hidden); };
+    document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== tb) show(false); }, true);
+    box.querySelectorAll('button[data-tea]').forEach(b => b.onclick = () => { const k = b.dataset.tea; if (TEA[k].soon) return; show(false); pick = k;
+      $('teaQ').innerHTML = `다방커피 이걸로 주문할까요?<b>${TEA[k].icon} ${TEA[k].name}</b>${pTea && pTea !== k ? `<small>지금 마시던 ${TEA[pTea].name}는 취소돼요</small>` : ''}`; ask.hidden = false; $('teaYes').focus(); });
+    $('teaNo').onclick = () => { ask.hidden = true; pick = null; };
+    $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
+      fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
+    $('teaOk').onclick = () => { fx.hidden = true; pTea = pick; pick = null; teaG = null; teaUI(); draw(); };
+    teaUI();
+    const css = document.createElement('style'); css.textContent = `
+#teaBtn.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}
+#teaBox{position:absolute;z-index:30;display:grid;gap:6px;min-width:190px;padding:10px;border-radius:12px;background:rgba(16,21,28,.97);border:1px solid #c8942f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#teaBox[hidden]{display:none}
+#teaBox .mh{font-size:11px;font-weight:700;color:var(--brass)}
+#teaBox button{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;font-size:15px;text-align:left}
+#teaBox button span{font-size:20px} #teaBox button small{margin-left:auto;font-size:11px;color:var(--muted)}
+#teaBox button:disabled{opacity:.5}
+#teaAsk{position:fixed;inset:0;z-index:70;background:rgba(8,11,15,.72);display:grid;place-items:center;padding:20px}
+#teaAsk[hidden],#teaFx[hidden],#teaMsg[hidden]{display:none}
+#teaAsk .box{background:#161d26;border:1px solid #c8942f;border-radius:14px;padding:18px;display:grid;gap:14px;max-width:320px;width:100%}
+#teaAsk p{margin:0;font-size:16px;font-weight:700;text-align:center;line-height:1.5}
+#teaAsk p b{display:block;font-size:22px;margin-top:6px;color:#ffd68a}
+#teaAsk p small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:4px}
+#teaAsk .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#teaAsk button{padding:11px;border-radius:10px;font-weight:700;font-size:15px}
+#teaYes{background:#c8942f;color:#1a1206;border-color:#c8942f}
+#teaFx{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(circle at 50% 32%,#7a4a22 0%,#2a170b 58%,#0d0804 100%)}
+#teaFx .tbox{max-width:400px;width:100%;display:grid;gap:12px;justify-items:center;text-align:center;color:#fff3dc}
+#teaFx .cup{font-size:88px;line-height:1;filter:drop-shadow(0 6px 18px rgba(255,190,110,.45))}
+#teaFx.go .cup{animation:teaIn .7s cubic-bezier(.2,1.4,.4,1) both}
+#teaFx .steam{position:relative;height:34px;width:80px;margin-bottom:-14px}
+#teaFx .steam i{position:absolute;bottom:0;width:8px;height:30px;border-radius:50%;background:rgba(255,255,255,.35);filter:blur(4px);animation:steam 2.2s ease-in-out infinite}
+#teaFx .steam i:nth-child(1){left:18px}#teaFx .steam i:nth-child(2){left:36px;animation-delay:.6s}#teaFx .steam i:nth-child(3){left:54px;animation-delay:1.2s}
+#teaFx .tag{font-size:12px;font-weight:700;letter-spacing:.08em;color:#ffd68a;border:1px solid #c8942f;border-radius:999px;padding:4px 12px}
+#teaFx h2{margin:0;font-size:30px;color:#ffd68a}
+#teaFx .say{margin:0;padding:14px 18px;border-radius:18px;background:#fff6e6;color:#3a2210;font-size:18px;font-weight:700;line-height:1.55;box-shadow:0 6px 20px rgba(0,0,0,.4);position:relative}
+#teaFx .say::after{content:'';position:absolute;left:50%;top:-10px;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom-color:#fff6e6}
+#teaFx .eff{margin:0;font-size:13px;line-height:1.5;color:#f0d9b8}
+#teaOk{padding:12px 34px;border-radius:12px;font-weight:800;font-size:16px;background:#c8942f;color:#1a1206;border-color:#c8942f}
+#teaMsg{position:absolute;z-index:6;transform:translate(-50%,0);pointer-events:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(8,12,18,.8);border:1px solid #7fe0a8;color:#c8ffe0}
+@keyframes teaIn{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes steam{0%{transform:translateY(8px) scaleY(.6);opacity:0}40%{opacity:1}100%{transform:translateY(-22px) scaleY(1.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){#teaFx.go .cup,#teaFx .steam i{animation:none}}`; document.head.appendChild(css); }
+  ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'teaBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
   // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
   const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };
   new MutationObserver(idle).observe(vd, { childList: true, characterData: true, subtree: true }); idle();

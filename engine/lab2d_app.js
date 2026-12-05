@@ -907,7 +907,7 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   teaBuild();
   // 폰 '뒤로가기' (v1.04, 혼자 연습하기·시뮬레이터): 바로 나가지 않고 '그만할까요?' YES/NO — YES면 메인메뉴로
   { const q = document.createElement('div'); q.id = 'quitAsk'; q.hidden = true; q.setAttribute('role', 'dialog'); q.setAttribute('aria-modal', 'true'); q.setAttribute('aria-labelledby', 'quitQ');
-    q.innerHTML = '<div class="box"><p id="quitQ">그만할까요?</p><div class="btns"><button type="button" id="quitNo">NO</button><button type="button" id="quitYes">YES</button></div></div>'; document.body.appendChild(q);
+    q.innerHTML = '<div class="box"><img class="qimg" src="icons/quit-photo.jpg" alt="교복 입은 친구들 단체 사진" onerror="this.remove()"><p id="quitQ">그만할까요?</p><div class="btns"><button type="button" id="quitNo">NO</button><button type="button" id="quitYes">YES</button></div></div>'; document.body.appendChild(q);
     const guard = () => { try { history.pushState({ g: Date.now() }, ''); } catch (e) {} };
     addEventListener('popstate', () => { guard(); if (!q.hidden) { q.hidden = true; return; } q.hidden = false; $('quitNo').focus(); });
     $('quitNo').onclick = () => { q.hidden = true; };
@@ -916,7 +916,8 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
     const css = document.createElement('style'); css.textContent = `
 #quitAsk{position:fixed;inset:0;z-index:90;background:rgba(8,11,15,.72);display:grid;place-items:center;padding:20px}
 #quitAsk[hidden]{display:none}
-#quitAsk .box{background:#161d26;border:1px solid var(--brass);border-radius:14px;padding:20px 18px 18px;display:grid;gap:16px;max-width:300px;width:100%}
+#quitAsk .box{background:#161d26;border:1px solid var(--brass);border-radius:14px;padding:12px 12px 16px;display:grid;gap:14px;max-width:320px;width:100%}
+#quitAsk .qimg{display:block;width:100%;max-height:min(46vh,380px);object-fit:cover;object-position:50% 30%;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 #quitAsk p{margin:0;font-size:18px;font-weight:700;text-align:center}
 #quitAsk .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #quitAsk button{padding:12px;border-radius:10px;font-weight:700;font-size:16px}

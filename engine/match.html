@@ -1357,7 +1357,7 @@ function drawSpin() { const s = 168, c = s / 2, r = 78; sx.clearRect(0, 0, s, s)
   sx.fillStyle = '#1d5aa6'; sx.beginPath(); sx.arc(c + st.a * r, c - st.b * r, 9, 0, 7); sx.fill(); sx.strokeStyle = '#fff'; sx.lineWidth = 2; sx.stroke(); }
 // 당점: 패드를 누른 곳으로 바로 이동하지 않고, 끄는 만큼 천천히 상대 이동(감도 0.5) → 손가락을 떼도 틀어지지 않음
 function setSpin(a, b) { const m = Math.hypot(a, b), lim = 0.9; // 한계(미스큐) 너머까지 움직일 수 있음 if (m > lim) { a *= lim / m; b *= lim / m; }
-  st.a = Math.abs(a) < 0.005 ? 0 : a; st.b = Math.abs(b) < 0.005 ? 0 : b; drawSpin(); ui(); }
+  st.a = Math.abs(a) < 0.005 ? 0 : a; st.b = Math.abs(b) < 0.005 ? 0 : b; drawSpin(); ui(); if (pTea === 'cassia' && !play) draw(); }   // 결명자차 가이드는 당점도 반영 → 다이를 다시 그려 재계산
 // 당점 패드(공과 분리된 조작 영역)와 공 그림 모두 '문지르기' 상대 이동. 패드는 감도 낮게(정밀), 공 그림은 보통
 let spinDrag = null;
 function spinStart(el, gain) { return e => { el.setPointerCapture(e.pointerId); spinDrag = { el, gain, x: e.clientX, y: e.clientY, hist: [] }; el.classList.add('on'); }; }
@@ -1372,7 +1372,7 @@ $('spinPad').addEventListener('keydown', e => { const k = { ArrowLeft: [-1, 0], 
 document.querySelectorAll('#spinBtns button[data-da]').forEach(b => { let t1, t2; const go = () => setSpin(st.a + b.dataset.da * 0.02, st.b + b.dataset.db * 0.02);
   b.addEventListener('pointerdown', e => { e.preventDefault(); go(); t1 = setTimeout(() => { t2 = setInterval(go, 70); }, 350); });
   const stop = () => { clearTimeout(t1); clearInterval(t2); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, stop)); });
-$('spinReset').onclick = () => { st.a = st.b = 0; drawSpin(); ui(); };
+$('spinReset').onclick = () => { setSpin(0, 0); };
 $('elev').oninput = e => { st.elev = +e.target.value; ui(); };
 $('pow').oninput = e => { st.power = e.target.value / 1000; ui(); draw(); };
 document.querySelectorAll('#strokeSeg button').forEach(b => b.onclick = () => { st.stroke = b.dataset.s; document.querySelectorAll('#strokeSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); ui(); draw(); });

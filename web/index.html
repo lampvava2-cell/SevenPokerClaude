@@ -408,24 +408,20 @@ document.addEventListener('click', e => { const a = e.target.closest('a.g, a#new
   if (a.matches('a.g')) busy('경기 화면을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요');
   else if (a.id === 'newGame') busy('새 경기 화면을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요');
   else busy('연습장을 여는 중…'); });
-// 사진 감상 1초 후 진행 (사진이 없으면 바로 진행)
-function showcase(next) { const g = document.getElementById('gallery'); if (!document.body.classList.contains('has-photo')) return next();
-  g.classList.add('on'); setTimeout(() => { next(); setTimeout(() => g.classList.remove('on'), 150); }, 1250); }
-// 혼자 연습하기 (v1.01): 누르면 소리(sfx/practice.mp3) 재생 + 배경 사진 감상 → 소리가 끝나는 순간(ended) 연습장으로. 사진은 이동할 때까지 그대로 (메인이 다시 비치지 않게)
-// 소리를 못 틀면 사진 1.25초(사진 없으면 바로) 뒤 이동. 'ended'가 안 오는 폰 대비 길이+0.4초 안전장치
-document.querySelector('a[href="practice.html"]').addEventListener('click', e => { e.preventDefault(); const pracSnd = SFX.take('practice'), href = e.currentTarget.href, photo = document.body.classList.contains('has-photo'); let gone = false, tm = 0;
-  const go = () => { if (gone) return; gone = true; clearTimeout(tm); pracSnd.onended = null; busy('연습장을 여는 중…'); location.href = href; };
-  if (photo) document.getElementById('gallery').classList.add('on');
-  const fallback = () => { tm = setTimeout(go, photo ? 1250 : 0); };
-  try { pracSnd.currentTime = 0; pracSnd.onended = go; const p = pracSnd.play();
-    tm = setTimeout(go, (isFinite(pracSnd.duration) && pracSnd.duration ? pracSnd.duration * 1000 : 2300) + 400);
-    if (p && p.catch) p.catch(() => { clearTimeout(tm); fallback(); }); } catch (err) { fallback(); } });
+// 사진 감상 2초 후 진행 (v1.14: 메인 버튼 3개 모두 소리와 상관없이 2초 고정 · 사진이 없으면 바로 진행)
+const SHOW_MS = 2000;
+function showcase(next, keep) { const g = document.getElementById('gallery'); if (!document.body.classList.contains('has-photo')) return next(); if (g.classList.contains('on')) return;   // 2초 도는 중 또 누르면 무시
+  g.classList.add('on'); setTimeout(() => { next(); if (!keep) setTimeout(() => g.classList.remove('on'), 150); }, SHOW_MS); }
+// 혼자 연습하기: 누르면 소리 재생 + 배경 사진 2초 → 연습장으로 (사진은 이동할 때까지 그대로 — 메인이 다시 비치지 않게)
+document.querySelector('a[href="practice.html"]').addEventListener('click', e => { e.preventDefault(); const href = e.currentTarget.href;
+  try { const s = SFX.take('practice'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}
+  showcase(() => { busy('연습장을 여는 중…'); location.href = href; }, true); });
 document.querySelector('#multi > button').onclick = () => { if (document.getElementById('multi').classList.contains('open')) return toggle('multi'); showcase(() => toggle('multi')); };
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
 document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 document.querySelector('a[href="simulator.html"]').addEventListener('click', () => busy('당구엔진 시뮬레이터를 여는 중…'));
 // 옵션 소리: bg/sfx/option 폴더 중 무작위 (메뉴를 열 때만)
-document.querySelector('#opt > button').onclick = () => { if (!document.getElementById('opt').classList.contains('open')) { try { SFX.take('option').play().catch(() => {}); } catch (e) {} } toggle('opt'); };   // 옵션: 비밀번호 없이 누구나
+document.querySelector('#opt > button').onclick = () => { if (document.getElementById('opt').classList.contains('open')) return toggle('opt'); try { SFX.take('option').play().catch(() => {}); } catch (e) {} showcase(() => toggle('opt')); };   // 옵션: 비밀번호 없이 누구나
 </script>
 <script>/* 사진/색 경계선 = [혼자 연습하기] 버튼 바로 위 (화면 크기 바뀌면 다시 맞춤) */(function () { function fit() { var it = document.querySelector('.menu .item'); if (!it) return;
   var y = it.getBoundingClientRect().top + window.scrollY - 14; if (y > 80) document.documentElement.style.setProperty('--split', Math.round(y) + 'px'); tint(); }

@@ -751,7 +751,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
     close: t => tone(900, t, 0.1, 0.16, 'sine', 480),                                         // 뽁↓
     nav: t => { tone(1046.5, t, 0.22, 0.15, 'triangle'); tone(2093, t, 0.12, 0.05); },        // 딩
     tick: t => { tone(1700, t, 0.045, 0.13, 'triangle'); tone(3400, t, 0.02, 0.04); } };      // 틱
-  const kind = el => { const tx = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim(), id = (el.id || '') + ' ' + (el.className || '');
+  const kind = el => { if (window.TB_SND_POP && el.matches(window.TB_SND_POP)) return 'open'; const tx = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim(), id = (el.id || '') + ' ' + (el.className || '');
     if (/^(NO|닫기|취소|아니|✕|×|←|뒤로)/i.test(tx) || /(^|[\s_-])(no|close|cancel|back|ox|tx)\b|No\b|Close\b/.test(id)) return 'no';
     if (/(YES|확인|숙지|시작|만들기|입장|저장|보내기|완료|좋아요|^OK|주문|치기|들어가기)/i.test(tx) || /Yes\b|Ok\b|ok\b/.test(id)) return 'ok';
     if (el.hasAttribute('aria-expanded')) return el.getAttribute('aria-expanded') === 'true' ? 'close' : 'open';
@@ -1604,6 +1604,11 @@ function burst(t0, dur, amp, type, freq, q, wet) { const C = AU.ctx, s = C.creat
 function orbitSnd() { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t = C.currentTime + 0.01, o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.13);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.45, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g); g.connect(AU.dry); o.start(t); o.stop(t + 0.3); }
+// v1.55 당구 치는 화면의 상단 메뉴(#topbar·추가옵션 모음)만: 메인메뉴 '옵션' 드롭다운 열 때와 같은 '뽁↑' (600→1150Hz 0.1초)
+function popSnd() { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
+  const t = C.currentTime + 0.005, o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(600, t); o.frequency.exponentialRampToValueAtTime(1150, t + 0.06);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + 0.12); }
+document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('#topbar button, #topbar a[href], #topbar [role=button], #moreBox button, #moreBox label'); if (!el || el.disabled) return; popSnd(); }, true);
 function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t0 = C.currentTime + 0.005, v = Math.min(1, Math.pow(Math.max(0.02, speed) / 4, 0.75)), j = 1 + (Math.random() - 0.5) * 0.06;
   const four = ((play && play.res.mode) || mode) === 'four';

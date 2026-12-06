@@ -492,7 +492,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
     close: t => tone(900, t, 0.1, 0.16, 'sine', 480),                                         // 뽁↓
     nav: t => { tone(1046.5, t, 0.22, 0.15, 'triangle'); tone(2093, t, 0.12, 0.05); },        // 딩
     tick: t => { tone(1700, t, 0.045, 0.13, 'triangle'); tone(3400, t, 0.02, 0.04); } };      // 틱
-  const kind = el => { const tx = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim(), id = (el.id || '') + ' ' + (el.className || '');
+  const kind = el => { if (window.TB_SND_POP && el.matches(window.TB_SND_POP)) return 'open'; const tx = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim(), id = (el.id || '') + ' ' + (el.className || '');
     if (/^(NO|닫기|취소|아니|✕|×|←|뒤로)/i.test(tx) || /(^|[\s_-])(no|close|cancel|back|ox|tx)\b|No\b|Close\b/.test(id)) return 'no';
     if (/(YES|확인|숙지|시작|만들기|입장|저장|보내기|완료|좋아요|^OK|주문|치기|들어가기)/i.test(tx) || /Yes\b|Ok\b|ok\b/.test(id)) return 'ok';
     if (el.hasAttribute('aria-expanded')) return el.getAttribute('aria-expanded') === 'true' ? 'close' : 'open';

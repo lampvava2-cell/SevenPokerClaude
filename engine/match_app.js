@@ -50,7 +50,7 @@ function nextTurn(m) { if (m.solo != null) return m.solo; const o = orderOf(m); 
 function chalkUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if ((m.chance || 1) !== 1) return 'chance2';
   if (m.boost != null) return 'already'; if (d.ex && m.tea && m.tea.by === d.by) return 'tea'; if (d.ex && m.mode === 'four') return 'four'; if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkGain(m, d) { const ok = d.sum && d.sum.kind === 'ok'; let pts = (d.sum && d.sum.pts) || 0;   // 이 샷으로 실제 더해지는 점수
-  if (ok && m.boost === d.by) pts = pts * 1.5; if (ok && m.tea && m.tea.by === d.by && m.tea.kind !== 'ginseng') pts = pts * 3; return pts; }   // 결명자차·둥글레차 1샷 ×3 (초크와 겹침). 인삼즙은 ×3 대신 빼앗기   // 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급)
+  if (ok && m.boost === d.by) pts = pts * 1.5; if (ok && m.tea && m.tea.by === d.by && m.tea.kind !== 'ginseng') pts = m.tea.p2 ? (m.tea.kind === 'orbit' ? 6 : pts * 2) : pts * 3; return pts; }   // v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 6점 (p2 없는 예전 주문은 ×3 그대로)   // 결명자차·둥글레차 1샷 ×3 (초크와 겹침). 인삼즙은 ×3 대신 빼앗기   // 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급)
 function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d), ok = d.sum && d.sum.kind === 'ok', out = { pts, cup: false, gain: 0 };
   m.scores[by] = Math.max(0, m.scores[by] + pts); if (m.tea && m.tea.by === by) { out.tea = m.tea.kind; if (d.g2 && out.tea === 'ginseng' && !ok && (m.rules || 1) >= 2 && (m.chance || 1) === 1) out.keep = true; else m.tea = null; }   // 다방커피 효과는 1샷만 — v1.11(g2): 인삼즙은 1회차 실패면 2회차까지 유지
   // 인삼즙: 2·3점짜리 샷(기본 점수 2 이상)으로 득점하면 나 +6, 나머지 두 사람 −3씩 (0점 아래로는 안 감)
@@ -59,13 +59,13 @@ function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d),
   // 이용권: 초크 턴 득점 2번마다 1장. cc(v0.85~): 그 사람의 초크 턴 득점을 턴이 바뀌어도 이어서 셈(다른 초크 턴 1점 + 1점 = 1장). 예전 기록(cc 없음)은 턴마다 새로 셈
   if (d.cv && pts > 0 && !(d.tn && out.tea)) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; out.gain++; } }
   return out; }
-// ---- 다방커피 (서버 Code.gs 의 teaUse_ 와 똑같이): 내 차례에 이용권 1장 → 다음 1샷에 효과 · 득점 ×3. 한 번에 하나만
+// ---- 다방커피 (서버 Code.gs 의 teaUse_ 와 똑같이): 내 차례에 이용권 1장 → 다음 1샷에 효과 · 결명자차 ×2 · 둥글레차 일괄 6점 · 인삼즙 빼앗기. 한 번에 하나만
 // cassia = 결명자차(긴 예상 경로), orbit = 둥글레차(수구 둘레 4R 궤도가 2적구에 닿으면 득점). 인삼즙은 준비 중
 // v1.09: 초크 모드와 다방커피는 함께 못 씀(ex 표시된 주문부터) · 4구는 인삼즙 불가 · 다방커피 샷 점수는 초크 충전 등 다른 혜택에 안 셈(tn)
 function teaUse(m, d) { chalkInit(m); if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if (m.tea) return 'already';
   if (d.ex && m.boost === d.by) return 'chalk'; if (m.mode === 'four') return 'four'; if ((d.c1 || (d.g2 && d.kind === 'ginseng')) && (m.chance || 1) !== 1) return 'chance2';
   if (d.k !== (Array.isArray(m.shots) ? m.shots.length : m.shots)) return 'stale'; if (d.kind !== 'cassia' && d.kind !== 'orbit' && d.kind !== 'ginseng') return 'kind'; if (m.cups[d.by] < 1) return 'none';
-  m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind }; return null; }
+  m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind, p2: d.p2 ? 1 : 0 }; return null; }
 function chalkTurnEnd(m) { chalkInit(m); m.boost = null; m.tp = 0; m.ta = 0; m.bh = 0; m.tno = (m.tno || 0) + 1; }
 // ---- 접속 상태: 누가 어디서 뭘 하는 중인지 (sync 때마다 내 상태를 보내고 세 사람 상태를 받음) ----
 const PRES_TXT = { chat: '대기실(샷 채팅창)', typing: '한마디 쓰는 중', aim: '큐 조준 중', shoot: '샷 치는 중', review: '지난 샷 복습 중', try: '지난 샷 따라 쳐보는 중', setup: '새 경기 만드는 중', away: '화면 꺼둠' };
@@ -116,7 +116,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
     if (!m || d.mid !== m.id) continue;
     if (e.type === 'rules') { if (m.rules < 2) { m.rules = d.rules || 2; m.chance = 1; m.items.push({ id: d.id + 'r', kind: 'sys', t: d.t, text: '📢 이 경기도 지금부터 한 턴에 기회 2번 (2회차 득점도 1회차와 같은 점수)' }); } continue; }
     if (e.type === 'chalk') { const nm0 = `${d.by + 1}${m.players[d.by].name}`; if (!chalkUse(m, d)) m.items.push({ id: d.id + 'k', kind: 'sys', chalk: true, t: d.t, text: `🧊 ${nm0} 초크바르기! 이번 턴 득점 ×1.5 · 미스큐·점프 없음 (남은 초크 ${m.chalks[d.by]}개)` }); continue; }
-    if (e.type === 'tea') { const nm0 = `${d.by + 1}${m.players[d.by].name}`, t = TEA[d.kind] || {}; if (!teaUse(m, d)) m.items.push({ id: d.id + 'e', kind: 'sys', t: d.t, text: `${t.icon || '☕'} ${nm0} 다방커피 ${t.name || ''} 주문! ${d.kind === 'ginseng' ? (d.g2 ? '1회차·2회차 중 2·3점짜리(빈쿠션)로 득점하면 상대 2명에게서 3점씩 빼앗아 +6' : '이번 1회차 샷 2·3점짜리로 득점하면 상대 2명에게서 3점씩 빼앗아 +6') : `이번 1샷 득점 ×3${d.kind === 'orbit' ? ' · 수구 궤도가 2적구에 닿아도 득점' : ' · 긴 예상 경로'}`} (남은 이용권 ${m.cups[d.by]}장)` }); continue; }
+    if (e.type === 'tea') { const nm0 = `${d.by + 1}${m.players[d.by].name}`, t = TEA[d.kind] || {}; if (!teaUse(m, d)) m.items.push({ id: d.id + 'e', kind: 'sys', t: d.t, text: `${t.icon || '☕'} ${nm0} 다방커피 ${t.name || ''} 주문! ${d.kind === 'ginseng' ? (d.g2 ? '1회차·2회차 중 2·3점짜리(빈쿠션)로 득점하면 상대 2명에게서 3점씩 빼앗아 +6' : '이번 1회차 샷 2·3점짜리로 득점하면 상대 2명에게서 3점씩 빼앗아 +6') : (d.kind === 'orbit' ? `이번 1샷 득점하면 ${d.p2 ? '일괄 6점' : '×3'} · 수구 궤도가 2적구에 닿아도 득점` : `이번 1샷 득점 ×${d.p2 ? 2 : 3} · 긴 예상 경로`)} (남은 이용권 ${m.cups[d.by]}장)` }); continue; }
     if (e.type === 'cupzero') { chalkInit(m); m.cups = [0, 0, 0]; m.tea = null; continue; }   // v1.17: 대기실 공지(다방커피 오픈 안내)는 안 띄움 — 이용권 0장 맞춤만
     if (e.type === 'comment') { (cms[d.k] = cms[d.k] || []).push({ id: d.id, by: d.by, text: d.text, t: d.t }); continue; }
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;
@@ -449,7 +449,7 @@ window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner ==
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
   const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn, tk = MT.tea && MT.tea.by === MT.turn ? MT.tea.kind : null;
   if (sum.kind === 'ok' && tk === 'ginseng') { const gs = sum.pts >= 2, v = sum.pts * (bst ? 1.5 : 1) + (gs ? 6 : 0); sum.tag = `득점 +${fmtPt(v)} (${gs ? '인삼즙 빼앗기 +6' : '인삼즙 효과 없음'}${bst ? ' · 초크 ×1.5' : ''}${chance === 2 ? ' · 2회차' : ''})`; }
-  else if (sum.kind === 'ok' && tk) sum.tag = `득점 +${fmtPt(sum.pts * (bst ? 1.5 : 1) * 3)} (${TEA[tk].name} ×3${bst ? ' · 초크 ×1.5' : ''}${chance === 2 ? ' · 2회차' : ''})`;
+  else if (sum.kind === 'ok' && tk) { const p2 = MT.tea.p2, b = sum.pts * (bst ? 1.5 : 1); sum.tag = p2 && tk === 'orbit' ? `득점 +6 (둥글레차 일괄 6점${chance === 2 ? ' · 2회차' : ''})` : `득점 +${fmtPt(b * (p2 ? 2 : 3))} (${TEA[tk].name} ×${p2 ? 2 : 3}${bst ? ' · 초크 ×1.5' : ''}${chance === 2 ? ' · 2회차' : ''})`; }
   else if (sum.kind === 'ok' && bst) sum.tag = `득점 +${fmtPt(sum.pts * 1.5)} (초크 ×1.5${chance === 2 ? ' · 2회차' : ''})`; else if (sum.kind === 'ok' && MT.rules >= 2 && chance === 2) sum.tag += ' (2회차)'; else if (MT.rules >= 2 && chance === 2 && sum.kind !== 'ok') sum.tag += ' (2회차)';
   const by = MT.turn, id = uid('s'), k = MT.shots.length, before = permL(res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) })), tableCue);
   resCache.set(id, Object.assign(res, { before, cm: cuePerm(tableCue, before.length) }));
@@ -554,9 +554,9 @@ window.teaHost = {
     if ((MT.chance || 1) !== 1) return '다방커피는 1회차 샷에서만 주문할 수 있어요.\n(실패하면 2회차는 일반 모드)';
     if (MT.boost === me) return '초크 모드에서는 다방커피를 쓸 수 없어요.\n초크 효과가 끝난 뒤(다음 턴부터) 주문하세요.';
     if (!((MT.cups || [])[me] > 0)) return '다방커피 이용권이 없어요.\n초크 턴에서 2번 득점할 때마다 이용권 1장이 생겨요.'; return null; },
-  ask(k) { return `<small>이용권 1장 사용 (보유 ${(MT.cups || [])[me] || 0}장) · ${k === 'ginseng' ? '이번 1회차 샷 2·3점짜리 득점 시 상대 2명에게서 3점씩 빼앗기' : '이번 1회차 샷 득점 ×3'} · 실패하면 해제, 2회차는 일반 모드</small>`; },
+  ask(k) { return `<small>이용권 1장 사용 (보유 ${(MT.cups || [])[me] || 0}장) · ${k === 'ginseng' ? '이번 1회차 샷 2·3점짜리 득점 시 상대 2명에게서 3점씩 빼앗기' : (k === 'orbit' ? '이번 1회차 샷 득점하면 일괄 6점' : '이번 1회차 샷 득점 ×2')} · 실패하면 해제, 2회차는 일반 모드</small>`; },
   order(k) { if (this.gate() !== null) return false;
-    NET.post('tea', { id: uid('e'), mid: MT.id, by: me, t: nowT(), k: MT.shots.length, kind: k, ex: 1, c1: 1 }).then(r => { if (r && r.ok === false && r.reason !== 'network') alertBox('다방커피 주문이 서버에 반영되지 않았어요 (' + r.reason + ')'); });
+    NET.post('tea', { id: uid('e'), mid: MT.id, by: me, t: nowT(), k: MT.shots.length, kind: k, ex: 1, c1: 1, p2: 1 }).then(r => { if (r && r.ok === false && r.reason !== 'network') alertBox('다방커피 주문이 서버에 반영되지 않았어요 (' + r.reason + ')'); });
     return true; },
   done() { chalkUI(); draw(); } };
 function chalkMsg(text) { $('chalkQ').textContent = text; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; $('chalkAsk').hidden = false; $('chalkNo').focus(); }

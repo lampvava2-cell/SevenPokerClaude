@@ -65,4 +65,14 @@ const m2 = () => G.api({ op: 'list' }).matches.find(x => x.id === mid2);
 if (G.hack) { eq(m2().cups, [2, 1, 0], '예전 경기 이용권 그대로(보정 전)'); const r = G.api({ op: 'sync', mid: mid2, since: 0 }); eq(r.events.map(e => e.type), ['match', 'cupzero'], 'sync → cupzero 한 줄');
   eq(m2().cups, [0, 0, 0], '세 사람 모두 0장'); const r2 = G.api({ op: 'sync', mid: mid2, since: 0 }); eq(r2.events.length, 2, '두 번째 sync 엔 다시 안 넣음'); }
 else console.log('SKIP gas_mock 에 hack 없음');
+// v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 6점 · 인삼즙 그대로
+{ const mid6 = 'mTEA6'; G.api({ op: 'post', type: 'match', d: { id: mid6, t: 1, mode: 'three', players: P, rules: 2, order: [0, 1, 2] } }); G.hack(mid6, x => { x.cups = [9, 9, 9]; x.scores = [10, 10, 10]; });
+  const m6 = () => G.api({ op: 'list' }).matches.find(x => x.id === mid6); let k6 = 0;
+  const t6 = kind => G.api({ op: 'post', type: 'tea', d: { id: 'tP' + (n++) + 'xx', mid: mid6, by: m6().turn, k: k6, t: 3, kind, ex: 1, c1: 1, p2: 1 } });
+  const s6 = (ok, pts) => { const r = G.api({ op: 'post', type: 'shot', d: { id: 'sP' + (n++) + 'xx', mid: mid6, by: m6().turn, t: 2, k: k6, chance: m6().chance, cv: 1, full2: 1, cc: 1, tn: 1, sum: { kind: ok ? 'ok' : 'no', pts: ok ? pts : 0 } } }); if (r.ok) k6++; return r; };
+  let by = m6().turn, s = m6().scores[by]; eq(t6('cassia').ok, true, 'p2 결명자차 주문'); s6(true, 3); eq(m6().scores[by] - s, 6, 'p2 결명자차 3점 ×2 = 6');
+  s = m6().scores[by]; eq(t6('orbit').ok, true, 'p2 둥글레차 주문'); s6(true, 1); eq(m6().scores[by] - s, 6, 'p2 둥글레차 1점짜리도 일괄 6');
+  s = m6().scores[by]; t6('orbit'); s6(true, 3); eq(m6().scores[by] - s, 6, 'p2 둥글레차 3점짜리도 일괄 6');
+  s = m6().scores[by]; t6('cassia'); s6(true, 1); eq(m6().scores[by] - s, 2, 'p2 결명자차 1점 ×2 = 2');
+  const sc = m6().scores.slice(); t6('ginseng'); s6(true, 2); eq(m6().scores[by] - sc[by], 8, 'p2 인삼즙 2점 + 6 그대로'); }
 console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);

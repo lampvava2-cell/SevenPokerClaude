@@ -836,7 +836,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
   ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
   const fx = document.createElement('div'); fx.id = 'teaFx'; fx.hidden = true; fx.setAttribute('role', 'dialog'); fx.setAttribute('aria-modal', 'true'); fx.setAttribute('aria-labelledby', 'teaFxT');
-  fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><div class="tartw" id="teaFxArt" hidden><img class="tart" id="teaFxImg" alt=""><b class="tov" id="teaFxOv"></b></div><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><button type="button" id="teaOk">숙지완료</button></div>';
+  fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><div class="tartw" id="teaFxArt" hidden><img class="tart" id="teaFxImg" alt=""><b class="tov" id="teaFxOv"></b></div><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><div class="tguide" id="teaFxG" hidden></div><button type="button" id="teaOk">숙지완료</button></div>';
   document.body.appendChild(fx);
   const msg = document.createElement('div'); msg.id = 'teaMsg'; msg.hidden = true; msg.textContent = '🍵 예상 경로 계산 중…'; $('view').appendChild(msg);
   let pick = null;
@@ -853,11 +853,25 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   box.querySelectorAll('button[data-tea]').forEach(b => b.onclick = () => { const k = b.dataset.tea; if (TEA[k].soon) return; show(false); pick = k;
     $('teaQ').innerHTML = `다방커피 이걸로 주문할까요?<b>${TEA[k].icon} ${TEA[k].name}</b>${H ? H.ask(k) : pTea && pTea !== k ? `<small>지금 마시던 ${TEA[pTea].name}는 취소돼요</small>` : ''}`; $('teaYes').hidden = false; $('teaNo').textContent = 'NO'; ask.querySelector('.btns').classList.remove('one'); ask.hidden = false; $('teaYes').focus(); });
   $('teaNo').onclick = () => { ask.hidden = true; pick = null; };
-  $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; if (H && !H.order(pick)) { pick = null; return; } const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; teaArt(pick); $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
+  $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; if (H && !H.order(pick)) { pick = null; return; } const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; teaArt(pick); $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff; teaGuide(pick);
     fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
   // v1.29: 배달 화면 그림 — gh-pages bg/tea-<종류>.jpg (cassia 결명자차 · orbit 둥글레차 · ginseng 인삼즙). 없으면 이모지 찻잔. 10분마다 새로 받음
   // v1.30: 그림이 있으면 그림 위에 짧은 문구만 겹쳐 씀(검정 글자 + 흰 테두리) — 제목·사투리·효과 설명은 숨김. 그림이 없으면 예전 화면 그대로
   const TEA_OV = { cassia: '결명자차, 하이틴!!', orbit: '둥글레차, 하이틴!!', ginseng: '즙을 짜, 하이틴!!' };
+  // v1.34: 배달 화면 안내·교육 문구 — 혜택(✅)과 알아둘 점(⚠️). 그림이 있든 없든 그림 아래에 늘 보여 줌
+  const TEA_HOW = {
+    cassia: { get: ['수구 <b>예상 경로가 길게</b> 보여요 — 쿠션·공에 맞는 <b>4번째 컨택까지</b> 선으로, 그 뒤는 방향만', '이 샷으로 득점하면 <b>점수 ×3</b>'],
+      know: ['경로는 <b>예상</b>이에요 — 당점·힘·두께에 따라 실제 공은 조금씩 달라져요', '길게 보이는 건 <b>수구 경로</b>뿐이에요. 득점은 평소처럼 3쿠션 규칙대로'] },
+    orbit: { get: ['수구 둘레에 <b>큰 궤도(원)</b>가 생겨요', '1적구를 맞히고 <b>쿠션 3번 이상</b> 뒤에 궤도가 <b>2적구에 닿기만 해도 득점</b>', '득점하면 <b>점수 ×3</b>'],
+      know: ['<b>1적구는 반드시 수구로 직접</b> 맞혀야 해요 (궤도로는 안 돼요)', '쿠션 3번을 채우기 <b>전에</b> 궤도가 닿은 건 득점이 아니에요'] },
+    ginseng: { get: ['<b>2점·3점짜리 샷</b>(빈쿠션 등)으로 득점하면 상대 2명에게서 <b>3점씩 빼앗아 +6점</b>'],
+      know: ['<b>1점짜리 보통 득점이면 효과 없음</b> — 평소 점수만 받아요', '상대 점수는 0점 아래로 안 내려가요 (그래도 내 +6은 그대로)'] } };
+  function teaGuide(k) { const h = TEA_HOW[k], el = $('teaFxG'); if (!el) return; if (!h) { el.hidden = true; return; } el.hidden = false;
+    const li = a => a.map(x => '<li>' + x + '</li>').join('');
+    const common = window.SIM_MODE ? ['시뮬레이터에선 <b>메뉴에서 끌 때까지 계속 ON</b> — 마음껏 연습해 보세요'] :
+      window.IS_MATCH ? ['효과는 <b>바로 다음 1샷</b>(1회차 샷)에만 있어요', '<b>실패하면 바로 해제</b>되고 2회차 샷은 일반 모드예요 (이용권은 이미 쓴 거예요)', '이 샷엔 <b>초크를 못 써요</b> · 다방커피로 얻은 점수엔 초크 충전 같은 다른 혜택이 없어요'] :
+      ['효과는 <b>바로 다음 1샷</b>에만 있어요', '멀티게임에선 <b>1회차 샷에만</b> 주문할 수 있고, 실패하면 바로 해제 → 2회차는 일반 모드예요', '다방커피 샷엔 <b>초크를 함께 못 써요</b>'];
+    el.innerHTML = '<div class="gh">✅ 이런 혜택이 있어요</div><ul>' + li(h.get) + '</ul><div class="gh">⚠️ 꼭 알아 두세요</div><ul>' + li(h.know.concat(common)) + '</ul>'; }
   function teaArt(k) { const im = $('teaFxImg'), wr = $('teaFxArt'), parts = [fx.querySelector('.steam'), $('teaFxIcon'), fx.querySelector('.tag'), $('teaFxT'), $('teaFxSay'), $('teaFxEff')];
     const art = on => { wr.hidden = !on; parts.forEach(e => { if (e) e.hidden = on; }); }; art(false); $('teaFxOv').textContent = TEA_OV[k] || '';
     im.onload = () => art(true); im.onerror = () => art(false);
@@ -887,11 +901,15 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
 #teaAsk .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #teaAsk button{padding:11px;border-radius:10px;font-weight:700;font-size:15px}
 #teaYes{background:#c8942f;color:#1a1206;border-color:#c8942f}
-#teaFx{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(circle at 50% 32%,#7a4a22 0%,#2a170b 58%,#0d0804 100%)}
-#teaFx .tbox{max-width:400px;width:100%;display:grid;gap:12px;justify-items:center;text-align:center;color:#fff3dc}
-#teaFx .tartw{position:relative;width:min(88vw,380px)}#teaFx.go .tartw{animation:teaIn .7s cubic-bezier(.2,1.4,.4,1) both}#teaFx .tart{display:block;width:100%;max-height:68vh;object-fit:contain;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+#teaFx{position:fixed;inset:0;z-index:80;display:flex;padding:16px;overflow:auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 32%,#7a4a22 0%,#2a170b 58%,#0d0804 100%)}
+#teaFx .tbox{margin:auto;max-width:400px;width:100%;display:grid;gap:12px;justify-items:center;text-align:center;color:#fff3dc}
+#teaFx .tartw{position:relative;width:min(88vw,380px)}#teaFx.go .tartw{animation:teaIn .7s cubic-bezier(.2,1.4,.4,1) both}#teaFx .tart{display:block;width:100%;max-height:46svh;object-fit:contain;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
 #teaFx .tov{position:absolute;left:6px;right:6px;bottom:7%;text-align:center;font-size:clamp(26px,8.5vw,40px);font-weight:900;line-height:1.2;letter-spacing:.02em;color:#000;-webkit-text-stroke:7px #fff;paint-order:stroke fill;text-shadow:0 0 6px rgba(255,255,255,.9)}
 #teaFx [hidden]{display:none!important}
+#teaFx .tguide{width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:rgba(20,12,6,.72);border:1px solid #c8942f;font-size:13.5px;line-height:1.55;color:#fff3dc}
+#teaFx .tguide .gh{font-weight:800;color:#ffd68a;margin:2px 0 4px}#teaFx .tguide .gh+ul+.gh{margin-top:10px}
+#teaFx .tguide ul{margin:0;padding-left:18px;display:grid;gap:3px}#teaFx .tguide b{color:#ffe2a8}
+@media (orientation:landscape) and (max-height:560px){#teaFx .tbox{max-width:760px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;column-gap:16px}#teaFx .tbox>*{grid-column:1}#teaFx .tartw{grid-row:1/span 2}#teaFx .tguide{grid-column:2;grid-row:1;align-self:end;font-size:12.5px}#teaFx #teaOk{grid-column:2;grid-row:2;align-self:start}#teaFx .tart{max-height:calc(100svh - 32px)}#teaFx .tartw{width:100%}}
 #teaFx .cup{font-size:88px;line-height:1;filter:drop-shadow(0 6px 18px rgba(255,190,110,.45))}
 #teaFx.go .cup{animation:teaIn .7s cubic-bezier(.2,1.4,.4,1) both}
 #teaFx .steam{position:relative;height:34px;width:80px;margin-bottom:-14px}

@@ -670,8 +670,8 @@ function onBack() { HIST.push(); needArm = true;   // 다음 뒤로가기도 다
   if (view === 'rv' || view === 'try') { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); return; }
   if (view === 'setup' && MT) { showChat(); return; }
   $('leaveBox').hidden = false; $('leaveYes').focus(); }
-$('leaveYes').onclick = () => { $('leaveBox').hidden = true; const a = document.createElement('a'); a.href = HOME_URL; a.target = '_top'; document.body.appendChild(a); a.click(); };
-$('leaveNo').onclick = () => { $('leaveBox').hidden = true; };
+$('leaveYes').onclick = () => { $('leaveBox').hidden = true; const go = () => { const a = document.createElement('a'); a.href = HOME_URL; a.target = '_top'; document.body.appendChild(a); a.click(); }; try { window.quitSnd('yes', go); } catch (e) { go(); } };   // v1.41 YES/NO 소리 (bg/sfx/yes · no)
+$('leaveNo').onclick = () => { $('leaveBox').hidden = true; try { window.quitSnd('no'); } catch (e) {} };
 try { HIST.push(); HIST.on(onBack); } catch (e) {}
 $('homeBtn').href = HOME_URL;
 if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;

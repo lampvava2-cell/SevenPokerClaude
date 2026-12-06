@@ -2012,8 +2012,8 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
     let needArm = true; const arm = () => { if (needArm) { needArm = false; guard(); } };   // v1.24: 화면을 누른 뒤 깐 칸이어야 크롬이 안 건너뜀
     ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
     addEventListener('popstate', () => { guard(); needArm = true; if (!q.hidden) { q.hidden = true; return; } q.hidden = false; $('quitNo').focus(); });
-    $('quitNo').onclick = () => { q.hidden = true; };
-    $('quitYes').onclick = () => { q.hidden = true; location.replace('./'); };
+    $('quitNo').onclick = () => { q.hidden = true; try { quitSnd('no'); } catch (e) {} };
+    $('quitYes').onclick = () => { q.hidden = true; const go = () => location.replace('./'); try { quitSnd('yes', go); } catch (e) { go(); } };
     guard();
     const css = document.createElement('style'); css.textContent = `
 #quitAsk{position:fixed;inset:0;z-index:90;background:rgba(8,11,15,.72);display:grid;place-items:center;padding:20px}
@@ -2057,6 +2057,23 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   ['touchend', 'click'].forEach(t => D.addEventListener(t, auto, true));
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => D.addEventListener(t, () => { ui(); try { dispatchEvent(new Event('resize')); } catch (e) {} }));
   ui(); }, 0);
+
+// v1.41 메인메뉴로 나가기 확인창 YES/NO 소리 — 김피디가 GitHub gh-pages 의 bg/sfx/yes · bg/sfx/no 폴더에 올린 소리 중 무작위 1개
+// (혼자 연습하기·시뮬레이터·멀티게임 공통. 파일 이름 자유, mp3·m4a·wav·ogg·aac. 폴더가 비어 있으면 소리 없이 그대로)
+// YES 는 소리가 끝난 뒤(최대 2초) 메인메뉴로 이동 — 바로 넘어가면 소리가 끊기니까
+window.quitSnd = (() => { const BASE = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/sfx/', LK = 'tb_sfx_q1', v = Math.floor(Date.now() / 300000);
+  let map = {}; try { const c = JSON.parse(localStorage.getItem(LK) || 'null'); if (c && c.map) map = c.map; } catch (e) {}
+  const ready = {}, prep = () => ['yes', 'no'].forEach(k => { const l = map[k] || []; if (!l.length) { ready[k] = null; return; }
+    const p = l[Math.floor(Math.random() * l.length)], a = new Audio(BASE + p.split('/').map(encodeURIComponent).join('/') + '?v=' + v); a.preload = 'auto'; ready[k] = a; });
+  prep();
+  try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
+    fetch('https://api.github.com/repos/lampvava2-cell/sevenpokerclaude/git/trees/gh-pages:bg/sfx?recursive=1', { signal: ctl.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())
+      .then(j => { const m = {}; (j.tree || []).forEach(x => { const g = x.type === 'blob' && /^(yes|no)\/[^/]+\.(mp3|m4a|wav|ogg|aac)$/i.exec(x.path); if (g) (m[g[1].toLowerCase()] = m[g[1].toLowerCase()] || []).push(x.path); });
+        map = m; prep(); try { localStorage.setItem(LK, JSON.stringify({ t: Date.now(), map: m })); } catch (e) {} }).catch(() => {}); } catch (e) {}
+  return (k, then) => { const a = ready[k]; let done = false; const go = () => { if (done) return; done = true; if (then) then(); };
+    if (a && st.sound !== false) { try { a.currentTime = 0; } catch (e) {} const p = a.play(); if (p && p.catch) p.catch(go); a.onended = go; a.onerror = go; setTimeout(go, then ? 2000 : 0); if (!then) done = true; }
+    else go();
+    if (a) setTimeout(prep, 50); }; })();
 window.IS_MATCH = true;   // 실험실(lab2d_app.js)의 1인 연습 전용 동작 끄기
 
 /* ===================== 샷 채팅창 (멀티플레이) =====================
@@ -2729,8 +2746,8 @@ function onBack() { HIST.push(); needArm = true;   // 다음 뒤로가기도 다
   if (view === 'rv' || view === 'try') { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); return; }
   if (view === 'setup' && MT) { showChat(); return; }
   $('leaveBox').hidden = false; $('leaveYes').focus(); }
-$('leaveYes').onclick = () => { $('leaveBox').hidden = true; const a = document.createElement('a'); a.href = HOME_URL; a.target = '_top'; document.body.appendChild(a); a.click(); };
-$('leaveNo').onclick = () => { $('leaveBox').hidden = true; };
+$('leaveYes').onclick = () => { $('leaveBox').hidden = true; const go = () => { const a = document.createElement('a'); a.href = HOME_URL; a.target = '_top'; document.body.appendChild(a); a.click(); }; try { window.quitSnd('yes', go); } catch (e) { go(); } };   // v1.41 YES/NO 소리 (bg/sfx/yes · no)
+$('leaveNo').onclick = () => { $('leaveBox').hidden = true; try { window.quitSnd('no'); } catch (e) {} };
 try { HIST.push(); HIST.on(onBack); } catch (e) {}
 $('homeBtn').href = HOME_URL;
 if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;

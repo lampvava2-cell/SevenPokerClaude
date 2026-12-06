@@ -262,6 +262,7 @@ addEventListener('resize', () => go(idx())); upd();
     for (let k = 0; k < 6; k++) { const s = document.createElement('i'); s.style.setProperty('--a', (k * 60) + 'deg'); r.appendChild(s); }
     document.body.appendChild(r); setTimeout(() => r.remove(), 480);
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {} }, true); })();</script>
+<script>window.TB_SND_POP = '#prev, #next, a[href="./"]';   /* v1.55 이전·다음·메인 버튼 = 옵션 열 때 소리(뽁↑) */</script>
 <script>/* v1.54 소리가 따로 없는 버튼에 짧은 효과음 (즉석 합성, 파일 없음) — 당구대 화면(body.match)·이미 소리 있는 버튼(TB_SND_SKIP)은 제외
    종류: 확인(띠링↑) · 취소/닫기(톡↓) · 펼치기/켜고끄기(뽁) · 이동 링크(딩) · 그 밖(틱) */
 (() => { let C = null; const ac = () => { try { if (!C) C = new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); } catch (e) { C = null; } return C; };
@@ -274,7 +275,7 @@ addEventListener('resize', () => go(idx())); upd();
     close: t => tone(900, t, 0.1, 0.16, 'sine', 480),                                         // 뽁↓
     nav: t => { tone(1046.5, t, 0.22, 0.15, 'triangle'); tone(2093, t, 0.12, 0.05); },        // 딩
     tick: t => { tone(1700, t, 0.045, 0.13, 'triangle'); tone(3400, t, 0.02, 0.04); } };      // 틱
-  const kind = el => { const tx = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim(), id = (el.id || '') + ' ' + (el.className || '');
+  const kind = el => { if (window.TB_SND_POP && el.matches(window.TB_SND_POP)) return 'open'; const tx = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim(), id = (el.id || '') + ' ' + (el.className || '');
     if (/^(NO|닫기|취소|아니|✕|×|←|뒤로)/i.test(tx) || /(^|[\s_-])(no|close|cancel|back|ox|tx)\b|No\b|Close\b/.test(id)) return 'no';
     if (/(YES|확인|숙지|시작|만들기|입장|저장|보내기|완료|좋아요|^OK|주문|치기|들어가기)/i.test(tx) || /Yes\b|Ok\b|ok\b/.test(id)) return 'ok';
     if (el.hasAttribute('aria-expanded')) return el.getAttribute('aria-expanded') === 'true' ? 'close' : 'open';

@@ -1906,7 +1906,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
     fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
   // v1.29: 배달 화면 그림 — gh-pages bg/tea-<종류>.jpg (cassia 결명자차 · orbit 둥글레차 · ginseng 인삼즙). 없으면 이모지 찻잔. 10분마다 새로 받음
   // v1.30: 그림이 있으면 그림 위에 짧은 문구만 겹쳐 씀(검정 글자 + 흰 테두리) — 제목·사투리·효과 설명은 숨김. 그림이 없으면 예전 화면 그대로
-  const TEA_OV = { cassia: '결명자차, 하이틴!!', orbit: '둥글레차, 하이틴!!', ginseng: '즙을 짜, 하이틴!!' };
+  const TEA_OV = { cassia: '결명자차 시력 업!!', orbit: '둥글둥글 둥굴레차\u00a0!!', ginseng: '즙을 짜 인삼즙!!' };
   // v1.34: 배달 화면 안내·교육 문구 — 혜택(✅)과 알아둘 점(⚠️). 그림이 있든 없든 그림 아래에 늘 보여 줌
   const TEA_HOW = {
     cassia: { get: ['수구 <b>예상 경로가 길게</b> 보여요 — 쿠션·공에 맞는 <b>4번째 컨택까지</b> 선으로, 그 뒤는 방향만', '이 샷으로 득점하면 <b>점수 ×3</b>'],
@@ -1953,7 +1953,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
 #teaFx{position:fixed;inset:0;z-index:80;display:flex;padding:16px;overflow:auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 32%,#7a4a22 0%,#2a170b 58%,#0d0804 100%)}
 #teaFx .tbox{margin:auto;max-width:400px;width:100%;display:grid;gap:12px;justify-items:center;text-align:center;color:#fff3dc}
 #teaFx .tartw{position:relative;width:min(88vw,380px)}#teaFx.go .tartw{animation:teaIn .7s cubic-bezier(.2,1.4,.4,1) both}#teaFx .tart{display:block;width:100%;max-height:46svh;object-fit:contain;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
-#teaFx .tov{position:absolute;left:6px;right:6px;bottom:7%;text-align:center;font-size:clamp(26px,8.5vw,40px);font-weight:900;line-height:1.2;letter-spacing:.02em;color:#000;-webkit-text-stroke:7px #fff;paint-order:stroke fill;text-shadow:0 0 6px rgba(255,255,255,.9)}
+#teaFx .tov{word-break:keep-all;position:absolute;left:6px;right:6px;bottom:7%;text-align:center;font-size:clamp(26px,8.5vw,40px);font-weight:900;line-height:1.2;letter-spacing:.02em;color:#000;-webkit-text-stroke:7px #fff;paint-order:stroke fill;text-shadow:0 0 6px rgba(255,255,255,.9)}
 #teaFx [hidden]{display:none!important}
 #teaFx .tguide{width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:rgba(20,12,6,.72);border:1px solid #c8942f;font-size:13.5px;line-height:1.55;color:#fff3dc}
 #teaFx .tguide .gh{font-weight:800;color:#ffd68a;margin:2px 0 4px}#teaFx .tguide .gh+ul+.gh{margin-top:10px}

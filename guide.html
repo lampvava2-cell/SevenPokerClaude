@@ -243,5 +243,9 @@ deck.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: tru
 deck.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(Math.min(slides.length - 1, idx() + 1)); if (e.key === 'ArrowLeft') go(Math.max(0, idx() - 1)); });
 addEventListener('resize', () => go(idx())); upd();
 </script>
+<script>/* v1.52 뒤로가기로 이 화면에 '다시' 들어오면(메인메뉴 뒤에 남은 예전 기록) 메인메뉴로 되돌림 — 메인메뉴에서 뒤로가기 눌러도 옵션·연습 화면이 다시 뜨지 않게 */
+(() => { const bfNav = () => { try { const n = performance.getEntriesByType('navigation')[0]; return !!(n && n.type === 'back_forward'); } catch (e) { return false; } };
+  if (bfNav()) location.replace('./'); addEventListener('pageshow', e => { if (e.persisted) location.replace('./'); }); })();
+</script>
 </body>
 </html>

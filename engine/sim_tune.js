@@ -142,6 +142,7 @@
   const tb = $('topbar'); tb.insertBefore(tag, tb.firstChild); tag.after(btn);
   const physChip = document.querySelector('#menu [data-t="phys"]'); if (physChip) physChip.hidden = true;   // 숨은 '물리'(비밀번호) 대신 이 화면의 튜닝판을 씀
   const panel = $('panel'); panel.style.position = 'relative';
+  { const pr = document.createElement('p'); pr.id = 'simPromo'; pr.innerHTML = '💡 상단 <b>물리튜닝</b> 버튼을 눌러 각자 입맛에 맞게 커스터마이즈 하세요. <b>튜닝값 저장가능</b>'; pr.onclick = () => btn.click(); panel.before(pr); }   // v1.26: 다이 아래 안내 홍보 문구 (누르면 튜닝판 열기)
   const sh = document.createElement('section'); sh.id = 'simSheet'; sh.hidden = true; sh.setAttribute('aria-label', '물리 튜닝');
   sh.innerHTML = `<div class="sh-h"><div class="sh-t"><b>⚙ 물리 튜닝</b><span id="simCnt"></span></div>
       <div class="sh-b"><button type="button" id="simSaveBtn" class="hot">💾 튜닝버전 저장</button><button type="button" id="simListBtn">📂 목록</button><button type="button" id="simResetAll">↺ 전체</button></div></div>
@@ -216,6 +217,7 @@
         try { const r = await jsonp({ op: 'tuneDel', id: t.id }); if (!r || !r.ok) throw 0; list = list.filter(x => x !== t); render(); } catch (er) { alert('지우지 못했어요. 다시 시도해 주세요.'); } } }; };
 
   const css = document.createElement('style'); css.textContent = `
+#simPromo{margin:4px 10px 6px;padding:7px 12px;border-radius:10px;text-align:center;font-size:13px;line-height:1.45;color:#ffe2a8;background:rgba(255,157,60,.12);border:1px dashed rgba(255,170,60,.55);cursor:pointer}#simPromo b{color:#ffd76a}
 #simTag{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-weight:800;font-size:13px;color:#1b1203;background:linear-gradient(90deg,#ffd76a,#ff9d3c);box-shadow:0 0 12px rgba(255,170,60,.55);white-space:nowrap}
 #simBtn{font-weight:800;color:#ffe6a8;border-color:#ffb14a;background:rgba(255,160,50,.14);box-shadow:0 0 10px rgba(255,170,60,.45)}
 #simBtn.on{color:#1b1203 !important;background:#ffb14a !important;opacity:1 !important}

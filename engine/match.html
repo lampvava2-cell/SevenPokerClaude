@@ -2039,6 +2039,24 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = Math.max(0, a) * 0.34; ctx.fillStyle = '#fff'; ctx.fillText(HELLO, 0, 0); ctx.restore(); };
   const tickHello = () => { if (!play) draw(); if (performance.now() - T0 < END + 50) requestAnimationFrame(tickHello); else window.feltText = null; }; requestAnimationFrame(tickHello);
   resize(); })(); }, 0);
+
+// v1.39 전체화면: 화면을 처음 터치하면 크롬 주소창·안드로이드 하단 바를 숨긴 전체화면으로 (혼자 연습하기·시뮬레이터·멀티게임 공통)
+// 크롬은 '사용자 터치' 안에서만 전체화면을 허락함 → 터치가 끝날 때(touchend/click) 요청. 상단 ⛶ 버튼으로 켜기/끄기(이 폰에 기억, 기본 켜짐)
+// 폰 뒤로가기를 누르면 크롬이 먼저 전체화면만 풀고(페이지 이동 없음), 다음 터치 때 다시 전체화면으로. 막힌 환경(아이폰·일부 틀 안)에서는 버튼을 숨기고 조용히 일반 화면
+setTimeout(() => { const D = document, root = D.documentElement, req = root.requestFullscreen || root.webkitRequestFullscreen;
+  const fsEl = () => D.fullscreenElement || D.webkitFullscreenElement, can = !!req && (D.fullscreenEnabled !== false || D.webkitFullscreenEnabled);
+  if (!can) return;
+  let want = true; try { want = localStorage.getItem('tb_fs') !== '0'; } catch (e) {}
+  let busy = false; const enter = () => { if (busy || fsEl()) return; busy = true; try { const p = req.call(root, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { busy = false; }, () => { busy = false; }); else busy = false; } catch (e) { busy = false; } };
+  const leave = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); } catch (e) {} };
+  const b = D.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'fsBtn';
+  const ui = () => { const on = !!fsEl(); b.textContent = on ? '⛶ 전체화면 끄기' : '⛶ 전체화면'; b.setAttribute('aria-pressed', on); b.title = on ? '주소창 다시 보이기' : '주소창 숨기고 크게 보기'; };
+  b.onclick = () => { if (fsEl()) { want = false; leave(); } else { want = true; enter(); } try { localStorage.setItem('tb_fs', want ? '1' : '0'); } catch (e) {} };
+  const tb = D.getElementById('topbar'); if (tb) tb.appendChild(b);
+  const auto = e => { if (!want || fsEl() || (e.target && e.target.closest && e.target.closest('#fsBtn'))) return; enter(); };
+  ['touchend', 'click'].forEach(t => D.addEventListener(t, auto, true));
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => D.addEventListener(t, () => { ui(); try { dispatchEvent(new Event('resize')); } catch (e) {} }));
+  ui(); }, 0);
 window.IS_MATCH = true;   // 실험실(lab2d_app.js)의 1인 연습 전용 동작 끄기
 
 /* ===================== 샷 채팅창 (멀티플레이) =====================

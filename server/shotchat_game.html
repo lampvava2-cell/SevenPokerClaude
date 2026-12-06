@@ -1874,7 +1874,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
   ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
   const fx = document.createElement('div'); fx.id = 'teaFx'; fx.hidden = true; fx.setAttribute('role', 'dialog'); fx.setAttribute('aria-modal', 'true'); fx.setAttribute('aria-labelledby', 'teaFxT');
-  fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><button type="button" id="teaOk">숙지완료</button></div>';
+  fx.innerHTML = '<div class="tbox"><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div><img class="tart" id="teaFxImg" alt="" hidden><div class="cup" id="teaFxIcon" aria-hidden="true"></div><div class="tag">☕ 다방커피 배달 왔어요</div><h2 id="teaFxT"></h2><p class="say" id="teaFxSay"></p><p class="eff" id="teaFxEff"></p><button type="button" id="teaOk">숙지완료</button></div>';
   document.body.appendChild(fx);
   const msg = document.createElement('div'); msg.id = 'teaMsg'; msg.hidden = true; msg.textContent = '🍵 예상 경로 계산 중…'; $('view').appendChild(msg);
   let pick = null;
@@ -1891,8 +1891,13 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   box.querySelectorAll('button[data-tea]').forEach(b => b.onclick = () => { const k = b.dataset.tea; if (TEA[k].soon) return; show(false); pick = k;
     $('teaQ').innerHTML = `다방커피 이걸로 주문할까요?<b>${TEA[k].icon} ${TEA[k].name}</b>${H ? H.ask(k) : pTea && pTea !== k ? `<small>지금 마시던 ${TEA[pTea].name}는 취소돼요</small>` : ''}`; $('teaYes').hidden = false; $('teaNo').textContent = 'NO'; ask.querySelector('.btns').classList.remove('one'); ask.hidden = false; $('teaYes').focus(); });
   $('teaNo').onclick = () => { ask.hidden = true; pick = null; };
-  $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; if (H && !H.order(pick)) { pick = null; return; } const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
+  $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; if (H && !H.order(pick)) { pick = null; return; } const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; teaArt(pick); $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
     fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
+  // v1.29: 배달 화면 그림 — gh-pages bg/tea-<종류>.jpg (cassia 결명자차 · orbit 둥글레차 · ginseng 인삼즙). 없으면 이모지 찻잔. 10분마다 새로 받음
+  function teaArt(k) { const im = $('teaFxImg'), ic = $('teaFxIcon'), st = fx.querySelector('.steam'); im.hidden = true; ic.hidden = false; if (st) st.hidden = false;
+    im.onload = () => { im.hidden = false; ic.hidden = true; if (st) st.hidden = true; }; im.onerror = () => { im.hidden = true; ic.hidden = false; if (st) st.hidden = false; };
+    im.alt = TEA[k].name + ' 배달 그림'; im.src = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/tea-' + k + '.jpg?v=' + Math.floor(Date.now() / 600000); }
+  ['cassia', 'orbit', 'ginseng'].forEach(k => { const i = new Image(); i.src = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/tea-' + k + '.jpg?v=' + Math.floor(Date.now() / 600000); });   // 미리 받아 두기
   $('teaOk').onclick = () => { fx.hidden = true; if (H) { pick = null; teaG = null; H.done(); return; } pTea = pick; simTeaOff = false; pick = null; teaG = null; teaUI(); draw(); };
   { const off = box.querySelector('button[data-off]'); if (off) off.onclick = () => { show(false); pTea = null; simTeaOff = true; teaG = null; teaUI(); draw(); }; }
   teaUI();
@@ -1919,6 +1924,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
 #teaYes{background:#c8942f;color:#1a1206;border-color:#c8942f}
 #teaFx{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(circle at 50% 32%,#7a4a22 0%,#2a170b 58%,#0d0804 100%)}
 #teaFx .tbox{max-width:400px;width:100%;display:grid;gap:12px;justify-items:center;text-align:center;color:#fff3dc}
+#teaFx .tart{display:block;width:min(84vw,360px);max-height:44vh;object-fit:contain;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.55)}#teaFx.go .tart{animation:teaIn .7s cubic-bezier(.2,1.4,.4,1) both}#teaFx .tart[hidden],#teaFx .cup[hidden],#teaFx .steam[hidden]{display:none}
 #teaFx .cup{font-size:88px;line-height:1;filter:drop-shadow(0 6px 18px rgba(255,190,110,.45))}
 #teaFx.go .cup{animation:teaIn .7s cubic-bezier(.2,1.4,.4,1) both}
 #teaFx .steam{position:relative;height:34px;width:80px;margin-bottom:-14px}

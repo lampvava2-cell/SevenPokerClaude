@@ -32,6 +32,9 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);overflow:hid
 #spinWrap{gap:8px}
 #spin{width:72px;height:72px}
 .thkrow{display:grid;grid-template-columns:30px 1fr 30px;gap:4px;align-items:stretch}
+.thkrow>button:first-child{grid-column:1;grid-row:1}.thkrow>#thk{grid-column:2;grid-row:1}.thkrow>button:last-child{grid-column:3;grid-row:1}
+/* v1.44: 두께칸 안내 문구 — 칸 왼쪽에 작게 (손가락 입력은 그대로 캔버스가 받음) */
+#thkHint{grid-column:2;grid-row:1;align-self:center;justify-self:stretch;display:flex;justify-content:space-between;gap:30%;padding:0 8px;font-size:10.5px;line-height:1.2;color:var(--muted);pointer-events:none;white-space:nowrap;opacity:.85}#thkHint i{font-style:normal}
 #thk{width:100%;height:46px;touch-action:none;border-radius:6px;background:#0f141b;border:1px solid var(--line);min-width:0}
 #angBtns button{padding:5px 0}
 #shotRow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4px}

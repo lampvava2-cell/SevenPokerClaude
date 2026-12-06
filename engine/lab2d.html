@@ -32,6 +32,9 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);overflow:hid
 #spinWrap{gap:8px}
 #spin{width:72px;height:72px}
 .thkrow{display:grid;grid-template-columns:30px 1fr 30px;gap:4px;align-items:stretch}
+.thkrow>button:first-child{grid-column:1;grid-row:1}.thkrow>#thk{grid-column:2;grid-row:1}.thkrow>button:last-child{grid-column:3;grid-row:1}
+/* v1.44: 두께칸 안내 문구 — 칸 왼쪽에 작게 (손가락 입력은 그대로 캔버스가 받음) */
+#thkHint{grid-column:2;grid-row:1;align-self:center;justify-self:stretch;display:flex;justify-content:space-between;gap:30%;padding:0 8px;font-size:10.5px;line-height:1.2;color:var(--muted);pointer-events:none;white-space:nowrap;opacity:.85}#thkHint i{font-style:normal}
 #thk{width:100%;height:46px;touch-action:none;border-radius:6px;background:#0f141b;border:1px solid var(--line);min-width:0}
 #angBtns button{padding:5px 0}
 #shotRow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4px}
@@ -190,7 +193,7 @@ addEventListener('selectstart', e => { const t = e.target, el = t && (t.nodeType
     <div class="elevRow"><span class="lbl">기울기</span><input id="elev" type="range" min="3" max="75" step="1" value="5" aria-label="큐 기울기"><span class="num" id="elevTxt"></span></div>
     <div><div class="row"><span class="lbl">힘 <span id="strokeSeg" class="seg3"><button type="button" class="sm chipbtn" data-s="push" aria-pressed="false">밀어</button><button type="button" class="sm chipbtn" data-s="normal" aria-pressed="true">보통</button><button type="button" class="sm chipbtn" data-s="snap" aria-pressed="false">끊어</button></span></span><span class="num" id="powTxt"></span></div><div class="powwrap"><input id="pow" type="range" min="0" max="1000" step="1" value="380" aria-label="힘"><span class="stdmark" aria-hidden="true"><i></i>표준강도</span><span class="cmark" id="cmShort" aria-hidden="true" hidden><i></i>단쿠션1</span><span class="cmark lo" id="cmLong" aria-hidden="true" hidden><i></i>장쿠션1</span></div></div>
     <div id="thick"><div class="row"><span class="lbl">두께 · 1적구 <button type="button" id="tgt" class="sm chipbtn">빨강</button></span><span class="num" id="thkTxt"></span></div>
-      <div class="thkrow"><button type="button" class="sm" data-k="-1" aria-label="두께 왼쪽으로">‹</button><canvas id="thk" width="400" height="96" aria-label="두께 조절: 좌우로 끌기"></canvas><button type="button" class="sm" data-k="1" aria-label="두께 오른쪽으로">›</button></div></div>
+      <div class="thkrow"><button type="button" class="sm" data-k="-1" aria-label="두께 왼쪽으로">‹</button><canvas id="thk" width="400" height="96" aria-label="두께 조절: 좌우로 끌기"></canvas><span id="thkHint" aria-hidden="true"><i>여기를 문질러</i><i>두께조정</i></span><button type="button" class="sm" data-k="1" aria-label="두께 오른쪽으로">›</button></div></div>
     <div><div class="row"><span class="lbl">각도</span><span class="num" id="angTxt"></span></div>
       <div class="g4" id="angBtns"><button type="button" data-d="-1">◀◀</button><button type="button" data-d="-0.05">◀</button><button type="button" data-d="0.05">▶</button><button type="button" data-d="1">▶▶</button></div></div>
     <div id="shotRow"><button id="shoot" type="button">샷</button><button id="retry" type="button">같은<br>배치</button><button id="replay" type="button">리플<br>레이</button><button id="rspeed" type="button">1x</button></div>

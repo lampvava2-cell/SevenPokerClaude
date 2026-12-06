@@ -1699,7 +1699,7 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   { const pr = document.createElement('p'); pr.id = 'simPromo'; pr.innerHTML = '💡 상단 <b>물리튜닝</b> 버튼을 눌러 각자 입맛에 맞게 커스터마이즈 하세요. <b>튜닝값 저장가능</b>'; pr.onclick = () => btn.click(); panel.before(pr); }   // v1.26: 다이 아래 안내 홍보 문구 (누르면 튜닝판 열기)
   const sh = document.createElement('section'); sh.id = 'simSheet'; sh.hidden = true; sh.setAttribute('aria-label', '물리 튜닝');
   sh.innerHTML = `<div class="sh-h"><div class="sh-t"><b>⚙ 물리 튜닝</b><span id="simCnt"></span></div>
-      <div class="sh-b"><button type="button" id="simSaveBtn" class="hot">💾 튜닝버전 저장</button><button type="button" id="simListBtn">📂 목록</button><button type="button" id="simResetAll">↺ 전체</button></div></div>
+      <div class="sh-b"><button type="button" id="simSaveBtn" class="hot">💾 튜닝버전 저장</button><button type="button" id="simListBtn">📂 목록</button><button type="button" id="simResetAll" title="지금 멀티게임에 적용 중인 물리값으로 되돌리기">↺ 초기화</button></div></div>
     <div class="sh-c" id="simBody"></div>
     <div class="sh-f"><button type="button" data-go="retry">같은 배치</button><button type="button" data-go="shoot" class="shot">샷</button><button type="button" data-go="replay">리플레이</button></div>`;
   panel.appendChild(sh);
@@ -1713,14 +1713,15 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   const rowOf = p => body.querySelector(`.pr[data-p="${p}"]`);
   function paint() { ALL.forEach(r => { const el = rowOf(r[0]), v = get(params, r[0]), ch = isChanged(r[0]); el.querySelector('input').value = v; el.querySelector('.pr-v').textContent = fmt(r, v) + (r[6] ? ' ' + r[6] : '') + (ch ? ` (기본 ${fmt(r, get(DEF, r[0]))})` : ''); el.classList.toggle('ch', ch); });
     G.forEach((g, gi) => { const n = g[2].filter(r => isChanged(r[0])).length; body.querySelector(`.gc[data-g="${gi}"]`).textContent = n ? `바뀜 ${n}` : ''; });
-    const n = Object.keys(diff()).length; $('simCnt').textContent = (curName ? `📌 ${curName}${n ? '' : ''} · ` : '') + (n ? `기본값에서 ${n}개 바뀜` : '모두 기본값');
+    const n = Object.keys(diff()).length; $('simCnt').textContent = (curName ? `📌 ${curName}${n ? '' : ''} · ` : '') + (n ? `멀티게임 값에서 ${n}개 바뀜` : '멀티게임 값과 동일');
     btn.classList.toggle('dirty', n > 0); traceCache = null; teaG = null; }
   body.addEventListener('input', e => { const p = e.target.dataset.s; if (!p) return; set(params, p, +e.target.value); paint(); save(); });
   body.addEventListener('click', e => { const r = e.target.closest('[data-reset]'), i = e.target.closest('[data-info]'), c = e.target.closest('[data-c]');
     if (r) { set(params, r.dataset.reset, get(DEF, r.dataset.reset)); paint(); save(); draw(); }
     if (i) info(i.dataset.info);
     if (c) { Object.assign(params, COND[c.dataset.c]); paint(); save(); draw(); } });
-  $('simResetAll').onclick = () => { if (!confirm('튜닝값을 모두 기본값으로 되돌릴까요?')) return; applyDiff({}); curName = null; paint(); save(); draw(); };
+  // v1.28 초기화 = 멀티게임과 똑같은 값 (멀티 경기도 같은 엔진 기본값 BP.DEFAULTS 를 씀: match_app matchParams)
+  $('simResetAll').onclick = () => { if (!confirm('튜닝값을 초기화할까요?\n(지금 멀티게임에 적용 중인 물리값과 똑같아져요)')) return; applyDiff({}); curName = null; paint(); save(); draw(); };
   sh.querySelector('.sh-f').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) $(g.dataset.go).click(); });
   const open = on => { sh.hidden = !on; btn.textContent = on ? '🎱 조작 화면' : '⚙ 물리 튜닝'; btn.setAttribute('aria-pressed', on); btn.classList.toggle('on', on); try { localStorage.setItem('simOpen', on ? '1' : ''); } catch (e) {} };
   btn.onclick = () => open(sh.hidden);

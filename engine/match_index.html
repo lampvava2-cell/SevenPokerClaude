@@ -2905,6 +2905,7 @@ $('leaveYes').onclick = () => { $('leaveBox').hidden = true; const go = () => { 
 $('leaveNo').onclick = () => { $('leaveBox').hidden = true; try { window.quitSnd('no'); } catch (e) {} };
 try { HIST.push(); HIST.on(onBack); } catch (e) {}
 $('homeBtn').href = HOME_URL;
+$('homeBtn').addEventListener('click', e => { e.preventDefault(); $('leaveBox').hidden = false; $('leaveYes').focus(); });   // v1.58 대기실 '← 메인'도 바로 나가지 않고 YES/NO 확인
 if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;
 (async () => { $('chat').hidden = false; $('feed').innerHTML = '<div class="sys">경기 기록을 불러오는 중…</div>'; netBadge();
   if (me < 0) { me = 0; $('whoBox').hidden = false; }

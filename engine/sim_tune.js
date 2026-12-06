@@ -226,6 +226,7 @@
 
   const css = document.createElement('style'); css.textContent = `
 #simPromo{flex:none;margin:0;padding:6px 10px;border-radius:10px;text-align:center;font-size:13px;line-height:1.45;color:#ffe2a8;background:rgba(255,157,60,.12);border:1px dashed rgba(255,170,60,.55);cursor:pointer}#simPromo b{color:#ffd76a}@media (orientation:landscape){#simPromo{font-size:11.5px;line-height:1.35;padding:5px 8px}}@media (orientation:landscape) and (max-height:500px){#simPromo{font-size:10.5px;padding:3px 6px}}
+@media (orientation:landscape) and (max-height:440px){#simPromo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;line-height:1.3;padding:2px 6px}}
 #simTag{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-weight:800;font-size:13px;color:#1b1203;background:linear-gradient(90deg,#ffd76a,#ff9d3c);box-shadow:0 0 12px rgba(255,170,60,.55);white-space:nowrap}
 #simBtn{font-weight:800;color:#ffe6a8;border-color:#ffb14a;background:rgba(255,160,50,.14);box-shadow:0 0 10px rgba(255,170,60,.45)}
 #simBtn.on{color:#1b1203 !important;background:#ffb14a !important;opacity:1 !important}

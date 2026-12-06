@@ -82,7 +82,9 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 /* v1.32 태블릿 가로·PC(세로 넉넉): 조작판을 위로 모으고 샷 줄만 맨 아래 — 칸마다 벌어지던 빈 틈 없앰. 아주 넓으면 조작판 폭도 넓힘 */
 @media (orientation:landscape) and (min-height:600px){#panel{justify-content:flex-start;gap:16px;padding-top:12px}#shotRow{margin-top:auto}}
 @media (min-width:1200px) and (orientation:landscape){#app{grid-template-columns:1fr 320px}}
+@media (orientation:landscape) and (max-height:560px){#panel{overflow-y:auto;overscroll-behavior:contain}#shotRow{position:sticky;bottom:0;z-index:2;background:#161c24;padding-top:3px;box-shadow:0 -6px 8px -4px #161c24}}
 @media (orientation:landscape) and (max-height:390px){#spin{width:60px;height:60px}#spinPad{min-height:36px}#panel{gap:3px;padding-top:4px}#thk{height:38px}#shotRow #shoot{font-size:15px}#angBtns button{padding:3px 0}}
+@media (orientation:landscape) and (max-height:350px){#spin{width:50px;height:50px}#spinPad{min-height:0;padding-top:2px;padding-bottom:2px}#spinPad span{display:none}#spinBtns button{padding:2px 0}#panel{gap:2px;padding-top:3px}#thk{height:32px}#shotRow button{min-height:0;padding-top:4px;padding-bottom:4px}#shotRow #shoot{font-size:14px}}
 #thkTxt{font-size:13px;text-align:right}
 #aimModeBtn{border-color:var(--brass);color:var(--fg);background:#2a2618}
 .z-ok{color:var(--fg)} .z-max{color:#e8b04a!important} .z-ext{color:var(--bad)!important}

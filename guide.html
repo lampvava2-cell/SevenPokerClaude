@@ -247,5 +247,20 @@ addEventListener('resize', () => go(idx())); upd();
 (() => { const bfNav = () => { try { const n = performance.getEntriesByType('navigation')[0]; return !!(n && n.type === 'back_forward'); } catch (e) { return false; } };
   if (bfNav()) location.replace('./'); addEventListener('pageshow', e => { if (e.persisted) location.replace('./'); }); })();
 </script>
+<style>/* v1.53 버튼 누르는 느낌: 꾹 눌리는 크기 변화 + 손가락 자리에 '팡' 퍼지는 빛 고리 (당구 치는 화면은 제외) */
+:where(button,a[href],[role=button],summary,.chip){transition:scale .16s cubic-bezier(.3,1.8,.5,1),filter .16s}
+.tbP{scale:.94;filter:brightness(1.15)}
+.tbBurst{position:fixed;z-index:2147483647;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,236,190,.55) 0 35%,transparent 70%);border:2px solid rgba(255,214,138,.95);box-shadow:0 0 12px rgba(255,200,110,.7);animation:tbBurst .42s cubic-bezier(.2,.7,.3,1) forwards}
+.tbBurst i{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ffe3a3;animation:tbSpark .42s ease-out forwards}
+@keyframes tbBurst{from{transform:scale(.35);opacity:1}to{transform:scale(4);opacity:0}}
+@keyframes tbSpark{from{transform:rotate(var(--a)) translateX(2px);opacity:1}to{transform:rotate(var(--a)) translateX(9px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tbBurst{display:none}.tbP{scale:.97}}</style>
+<script>(() => { const SEL = 'button,a[href],[role=button],summary,.chip', skip = () => document.body.classList.contains('match');   // body.match = 당구대 화면(치기·다시보기·따라치기)
+  addEventListener('pointerdown', e => { if (skip()) return; const el = e.target.closest && e.target.closest(SEL); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    el.classList.add('tbP'); const off = () => el.classList.remove('tbP'); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, off, { once: true })); setTimeout(off, 700);
+    const r = document.createElement('span'); r.className = 'tbBurst'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+    for (let k = 0; k < 6; k++) { const s = document.createElement('i'); s.style.setProperty('--a', (k * 60) + 'deg'); r.appendChild(s); }
+    document.body.appendChild(r); setTimeout(() => r.remove(), 480);
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {} }, true); })();</script>
 </body>
 </html>

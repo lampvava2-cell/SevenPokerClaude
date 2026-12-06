@@ -2886,14 +2886,15 @@ const HOME_URL = 'https://lampvava2-cell.github.io/SevenPokerClaude/';
 // ---- 폰 '뒤로가기': 플레이·리플레이·쳐보기 → 대기실(샷 채팅창), 대기실 → '메인메뉴로 나갈까요?' 확인 ----
 // Apps Script 화면 안에서는 google.script.history, 그 밖에서는 브라우저 history로 '되돌아올 칸'을 하나 깔아 둠
 const HIST = (window.google && google.script && google.script.history) ? {
-  push: () => google.script.history.push({ g: Date.now() }), on: fn => google.script.history.setChangeHandler(fn) } : {
-  push: () => history.pushState({ g: Date.now() }, ''), on: fn => addEventListener('popstate', fn) };
-// v1.24: 크롬은 '사용자가 화면을 누르기 전에' 깔아 둔 칸을 뒤로가기 때 건너뛰어 버림(그래서 가끔 확인 없이 바로 나감)
-//   → 화면을 처음 누를 때(그리고 뒤로가기로 칸을 쓴 뒤 다음에 누를 때) 칸을 하나 더 깔아 둠 = 건너뛰지 않는 칸
-let needArm = true;
-const armBack = () => { if (!needArm) return; needArm = false; try { HIST.push(); } catch (e) {} };
+  push: st => google.script.history.push(st), on: fn => google.script.history.setChangeHandler(e => fn(e && e.state)) } : {
+  push: st => history.pushState(st, ''), on: fn => addEventListener('popstate', e => fn(e.state)) };
+// v1.58: 크롬은 '터치 없이' 깐 칸을 뒤로가기 때 건너뜀 → 리플레이에서 뒤로 나온 뒤 터치 없이 또 뒤로가기 하면 확인 없이 나가 버렸음
+//   → 화면을 누를 때마다 지킴 칸을 3개까지 미리 쌓아 둠(gi = 몇 번째 칸). 뒤로가기는 칸 번호로 남은 개수를 정확히 앎
+const GUARD = 3; let gTop = 0;
+const gPush = () => { try { HIST.push({ gi: ++gTop, g: Date.now() }); } catch (e) { gTop--; } };
+const armBack = () => { let k = 0; while (gTop < GUARD && k++ < GUARD) gPush(); };
 ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, armBack, true));
-function onBack() { HIST.push(); needArm = true;   // 다음 뒤로가기도 다시 여기로 오게 (+ 다음 터치 때 확실한 칸 한 번 더)
+function onBack(state) { gTop = (state && state.gi) || 0; if (gTop < 1) gPush();   // 칸이 바닥나면 하나 더 (다음 터치 때 3개로 다시 채움)
   if (!$('leaveBox').hidden) { $('leaveBox').hidden = true; return; }
   if (view === 'play') { if (play && !playLocked) return; if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(true); return; }   // 공이 굴러가는 중엔 무시
   if (view === 'rv' || view === 'try') { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); return; }
@@ -2901,7 +2902,7 @@ function onBack() { HIST.push(); needArm = true;   // 다음 뒤로가기도 다
   $('leaveBox').hidden = false; $('leaveYes').focus(); }
 $('leaveYes').onclick = () => { $('leaveBox').hidden = true; const go = () => { const a = document.createElement('a'); a.href = HOME_URL; a.target = '_top'; document.body.appendChild(a); a.click(); }; try { window.quitSnd('yes', go); } catch (e) { go(); } };   // v1.41 YES/NO 소리 (bg/sfx/yes · no)
 $('leaveNo').onclick = () => { $('leaveBox').hidden = true; try { window.quitSnd('no'); } catch (e) {} };
-try { HIST.push(); HIST.on(onBack); } catch (e) {}
+try { gPush(); HIST.on(onBack); } catch (e) {}
 $('homeBtn').href = HOME_URL;
 $('homeBtn').addEventListener('click', e => { e.preventDefault(); $('leaveBox').hidden = false; $('leaveYes').focus(); });   // v1.58 대기실 '← 메인'도 바로 나가지 않고 YES/NO 확인
 if (BACKEND.kind === 'server') $('meSel').closest('label').hidden = true;

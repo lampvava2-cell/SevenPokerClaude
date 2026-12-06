@@ -245,6 +245,16 @@ addEventListener('selectstart', e => { const t = e.target, el = t && (t.nodeType
 <script>/* 🎄 2027-01-01 0시(한국 시간)부터 트리 자동 삭제 */ if (Date.now() >= Date.parse('2027-01-01T00:00:00+09:00')) { const x = document.querySelector('.xmas'); if (x) x.remove(); document.documentElement.classList.add('notree'); }</script>
 <script>/* 🔊 메인 버튼 소리 저장소 (v1.06): GitHub gh-pages 의 bg/sfx/practice · bg/sfx/multi · bg/sfx/option 폴더에 올린 소리 중 무작위 1개.
    폴더 안 파일 이름은 자유 (mp3·m4a·wav·ogg·aac). 목록은 GitHub 에 한 번에 물어봄(10분 기억 + 방문마다 뒤에서 새로 확인). 폴더가 비면 기본 소리(sfx/…) */
+/* v1.57 올린 소리 파일 크기 자동 맞춤: 파일을 받아 실제 크기(K가중 0.1초 최대 라우드니스)를 재서 목표(-18)로 줄임. 새로 올린 파일도 자동. 결과는 기억(tb_loud1) */
+window.tbFitVol = window.tbFitVol || (() => { const LK = 'tb_loud1', T = -18; let mem = {}; try { mem = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) {}
+  const key = u => String(u).split('?')[0], vol = L => Math.max(0.05, Math.min(1, Math.pow(10, (T - L) / 20))), busy = {};
+  const loud = b => { const n = b.length, e = new Float64Array(n); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); let a1 = 0, a2 = 0, b1 = 0, b2 = 0, c1 = 0, c2 = 0, d1 = 0, d2 = 0;
+      for (let i = 0; i < n; i++) { const v = x[i], y = 1.53512485958697 * v - 2.69169618940638 * a1 + 1.19839281085285 * a2 + 1.69065929318241 * b1 - 0.73248077421585 * b2; a2 = a1; a1 = v; b2 = b1; b1 = y;
+        const z = y - 2 * c1 + c2 + 1.99004745483398 * d1 - 0.99007225036621 * d2; c2 = c1; c1 = y; d2 = d1; d1 = z; e[i] += z * z; } }
+    const W = 4800; let s = 0, m = 0; for (let i = 0; i < n; i++) { s += e[i]; if (i >= W) s -= e[i - W]; if (s > m) m = s; } return -0.691 + 10 * Math.log10(m / W + 1e-12); };
+  return (el, url) => { if (!el) return; url = url || el.currentSrc || el.src; const k = key(url); if (mem[k] != null) { el.volume = vol(mem[k]); return; } el.volume = 0.4;
+    (busy[k] = busy[k] || fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(ab => new OfflineAudioContext(2, 1, 48000).decodeAudioData(ab)).then(b => { mem[k] = loud(b); try { localStorage.setItem(LK, JSON.stringify(mem)); } catch (e) {} return mem[k]; }))
+      .then(L => { el.volume = vol(L); }).catch(() => {}); }; })();
 window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1', DEF = { practice: 'sfx/practice.mp3', multi: 'sfx/door-voice.mp3', option: 'sfx/option.mp3' };
   let map = {}, c = null; try { c = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) {} if (c && c.map) map = c.map;
   const ok = p => /^(practice|multi|option)\/[^/]+\.(mp3|m4a|wav|ogg|aac)$/i.test(p);
@@ -253,10 +263,10 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
     .then(j => { const m = {}; (j.tree || []).forEach(x => { if (x.type === 'blob' && ok(x.path)) { const k = x.path.split('/')[0]; (m[k] = m[k] || []).push(x.path); } }); map = m; prep();
       try { localStorage.setItem(LK, JSON.stringify({ t: Date.now(), map: m })); } catch (e) {} }).catch(() => {});
   const url = kind => { const l = map[kind] || []; if (!l.length) return DEF[kind]; const p = l[Math.floor(Math.random() * l.length)]; return 'bg/sfx/' + p.split('/').map(encodeURIComponent).join('/') + '?v=' + v; };
-  const next = {}; const prep = () => ['practice', 'multi', 'option'].forEach(k => { const a = new Audio(url(k)); a.preload = 'auto'; a.onerror = () => { if (!a._def) { a._def = 1; a.src = DEF[k]; } }; next[k] = a; });
+  const next = {}; const prep = () => ['practice', 'multi', 'option'].forEach(k => { const a = new Audio(url(k)); a.preload = 'auto'; a.onerror = () => { if (!a._def) { a._def = 1; a.src = DEF[k]; tbFitVol(a, DEF[k]); } }; tbFitVol(a); next[k] = a; });
   prep();
   // take(k): 이번에 틀 소리(미리 받아 둔 것)를 넘겨주고, 다음 번 것을 새로 무작위로 준비
-  return { take(k) { const a = next[k]; const b = new Audio(url(k)); b.preload = 'auto'; b.onerror = () => { if (!b._def) { b._def = 1; b.src = DEF[k]; } }; next[k] = b; return a; } }; })();</script>
+  return { take(k) { const a = next[k]; const b = new Audio(url(k)); b.preload = 'auto'; b.onerror = () => { if (!b._def) { b._def = 1; b.src = DEF[k]; tbFitVol(b, DEF[k]); } }; tbFitVol(b); next[k] = b; return a; } }; })();</script>
 <main>
   <div id="chromeBar" role="alert" hidden><span>이 화면은 <b>크롬</b>에서 열어야 내 차례 알림 등이 제대로 동작합니다.</span><a id="toChrome" href="#">크롬으로 열기</a></div>
   <header>
@@ -553,12 +563,12 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
   const tone = (f, t0, dur, a, type = 'sine', f2) => { const c = C, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur * 0.6);
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(a, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02); };
   const SND = {
-    ok: t => { tone(1318.5, t, 0.16, 0.16); tone(1975.5, t + 0.07, 0.24, 0.14); },            // 띠링↑
-    no: t => tone(520, t, 0.12, 0.2, 'sine', 330),                                            // 톡↓
-    open: t => tone(600, t, 0.1, 0.2, 'sine', 1150),                                          // 뽁↑
-    close: t => tone(900, t, 0.1, 0.16, 'sine', 480),                                         // 뽁↓
-    nav: t => { tone(1046.5, t, 0.22, 0.15, 'triangle'); tone(2093, t, 0.12, 0.05); },        // 딩
-    tick: t => { tone(1700, t, 0.045, 0.13, 'triangle'); tone(3400, t, 0.02, 0.04); } };      // 틱
+    ok: t => { tone(1318.5, t, 0.16, 0.109); tone(1975.5, t + 0.07, 0.24, 0.096); },            // 띠링↑
+    no: t => tone(520, t, 0.12, 0.227, 'sine', 330),                                            // 톡↓
+    open: t => tone(600, t, 0.1, 0.243, 'sine', 1150),                                          // 뽁↑
+    close: t => tone(900, t, 0.1, 0.234, 'sine', 480),                                         // 뽁↓
+    nav: t => { tone(1046.5, t, 0.22, 0.172, 'triangle'); tone(2093, t, 0.12, 0.057); },        // 딩
+    tick: t => { tone(1700, t, 0.045, 0.288, 'triangle'); tone(3400, t, 0.02, 0.089); } };      // 틱
   const kind = el => { if (window.TB_SND_POP && el.matches(window.TB_SND_POP)) return 'open'; const tx = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim(), id = (el.id || '') + ' ' + (el.className || '');
     if (/^(NO|닫기|취소|아니|✕|×|←|뒤로)/i.test(tx) || /(^|[\s_-])(no|close|cancel|back|ox|tx)\b|No\b|Close\b/.test(id)) return 'no';
     if (/(YES|확인|숙지|시작|만들기|입장|저장|보내기|완료|좋아요|^OK|주문|치기|들어가기)/i.test(tx) || /Yes\b|Ok\b|ok\b/.test(id)) return 'ok';

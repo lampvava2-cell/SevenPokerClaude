@@ -1728,6 +1728,8 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
     pBoost = false; chalks = []; const cb = $('chalkBtn'); if (cb) cb.hidden = true;
     if (TEA.ginseng) TEA.ginseng.soon = true; const g = document.querySelector('button[data-tea="ginseng"]'); if (g) { g.disabled = true; const em = g.querySelector('em'); if (em) em.textContent = em.dataset.t = '시뮬레이터에서는 쓸 수 없어요'; }
     if (pTea === 'ginseng') pTea = 'cassia'; teaUI(); draw(); }
+  // v1.36: 시뮬레이터는 궤적 '꺼짐'이 기본 (버튼으로 켜짐/직전샷만 전환은 그대로)
+  { st.pathMode = 'off'; st.path = false; const pb = $('pathBtn'); if (pb) { pb.textContent = '궤적 꺼짐'; pb.setAttribute('aria-pressed', false); } draw(); }
   { const pr = document.createElement('p'); pr.id = 'simPromo'; pr.innerHTML = '💡 상단 <b>물리튜닝</b> 버튼을 눌러 각자 입맛에 맞게 커스터마이즈 하세요. <b>튜닝값 저장가능</b>'; pr.onclick = () => btn.click(); panel.prepend(pr); }   // v1.33: 조작판 맨 위 칸으로 (예전엔 #app 격자에 끼어 가로보기 배치가 깨졌음)   // v1.26: 다이 아래 안내 홍보 문구 (누르면 튜닝판 열기)
   const sh = document.createElement('section'); sh.id = 'simSheet'; sh.hidden = true; sh.setAttribute('aria-label', '물리 튜닝');
   sh.innerHTML = `<div class="sh-h"><div class="sh-t"><b>⚙ 물리 튜닝</b><span id="simCnt"></span></div>

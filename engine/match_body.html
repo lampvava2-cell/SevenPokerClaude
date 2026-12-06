@@ -93,6 +93,14 @@ body.locked #shotRow button { opacity: .3; }
 .send button { border-radius: 999px; padding: 0 16px; font-weight: 700; }
 #meSel { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 12px; }
 .trial { font-size: 11px; color: var(--muted); }
+/* v1.32 넓은 화면(태블릿 가로·PC): 대기실을 가운데 860px 기둥으로 모아 읽기 쉽게 (양옆은 빈 배경) */
+@media (min-width: 900px) {
+  #chat header, #chat footer { padding-left: max(12px, calc((100% - 860px) / 2)); padding-right: max(12px, calc((100% - 860px) / 2)); }
+  #feed { padding-left: max(12px, calc((100% - 860px) / 2)); padding-right: max(12px, calc((100% - 860px) / 2)); }
+  .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-items: stretch; } .abr { max-width: none; }
+}
+/* 폰 가로보기(세로 짧음): 점수판 세 줄을 옆으로 나란히 → 샷 채팅이 보이는 칸을 넓힘 */
+@media (orientation: landscape) and (max-height: 500px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; justify-items: stretch; } .abr { max-width: none; grid-template-columns: 62px minmax(0, 1fr) 38px; } #chat footer button { padding-top: 6px; padding-bottom: 6px; } }
 @media (max-height: 500px) { .abn small.pres { display: none; } .abf { height: 16px; } #chat header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; gap: 5px; } .pl .bar { display: none; } .pl span { font-size: 16px; } }
 /* 다이 바닥 신경전 글: 투명한 글자로 테이블 위에 전부 */
 #tableTalk { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .2em; padding: 4%; box-sizing: border-box; text-align: center; }

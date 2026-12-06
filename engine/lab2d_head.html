@@ -79,6 +79,9 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .elevRow{display:grid;grid-template-columns:auto 1fr 34px;gap:8px;align-items:center}
 .elevRow .num{text-align:right}
 #menu .chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}
+/* v1.32 태블릿 가로·PC(세로 넉넉): 조작판을 위로 모으고 샷 줄만 맨 아래 — 칸마다 벌어지던 빈 틈 없앰. 아주 넓으면 조작판 폭도 넓힘 */
+@media (orientation:landscape) and (min-height:600px){#panel{justify-content:flex-start;gap:16px;padding-top:12px}#shotRow{margin-top:auto}}
+@media (min-width:1200px) and (orientation:landscape){#app{grid-template-columns:1fr 320px}}
 @media (orientation:landscape) and (max-height:390px){#spin{width:60px;height:60px}#spinPad{min-height:36px}#panel{gap:3px;padding-top:4px}#thk{height:38px}#shotRow #shoot{font-size:15px}#angBtns button{padding:3px 0}}
 #thkTxt{font-size:13px;text-align:right}
 #aimModeBtn{border-color:var(--brass);color:var(--fg);background:#2a2618}

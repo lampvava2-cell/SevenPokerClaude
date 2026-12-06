@@ -547,3 +547,4 @@
 - (v1.42) 화면 글자 눌러도 선택 메뉴(복사·모두 선택·웹 검색) 안 뜨게: html/body user-select:none + touch-callout:none, contextmenu·selectstart 막기 (입력칸 input/textarea/contenteditable 은 예외). lab2d_head(연습·시뮬·멀티) + 메인메뉴. 게임 가이드는 읽기용이라 그대로.
 - (v1.43) 두께칸 터치 드래그 개선: 두께 범위(±2.6R) 밖(안 맞음·적구 뒤쪽 = 빈쿠션 겨냥)에서도 같은 손놀림으로 큐 방향을 직접 돌림(두께칸 너비 ≈ 20°, THK_SWEEP 0.35rad). 범위 안은 예전처럼 두께로, 경계에서 막히지 않고 이어짐.
 - (v1.44) 두께칸 안내 문구 #thkHint '여기를 문질러 | 두께조정' — 적구 양옆에 나눠 작게(pointer-events:none, 같은 격자 칸에 겹침).
+- (v1.45) 둥글레차 궤도 득점 효과음: 다시보기에서 궤도가 2적구에 닿는 순간(res.orbitHit.t) 한 번 orbitSnd() — 후보 C '뾰롱'(사인 420→1500Hz 0.13초 상승, 0.28초 감쇠). 리플레이마다 다시 울림, st.sound 따름.

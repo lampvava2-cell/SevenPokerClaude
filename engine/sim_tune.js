@@ -142,7 +142,7 @@
   const tb = $('topbar'); tb.insertBefore(tag, tb.firstChild); tag.after(btn);
   const physChip = document.querySelector('#menu [data-t="phys"]'); if (physChip) physChip.hidden = true;   // 숨은 '물리'(비밀번호) 대신 이 화면의 튜닝판을 씀
   const panel = $('panel'); panel.style.position = 'relative';
-  // v1.27: 시뮬레이터는 3쿠션 물리 실험 전용 — 4구·초크바르기 숨김, 인삼즙 비활성 (메뉴에 회색으로)
+  // v1.27: 시뮬레이터는 3쿠션 물리 실험 전용 — 4구·초크바르기 숨김, 우롱차 비활성 (메뉴에 회색으로)
   { const f = document.querySelector('#modeSeg button[data-m="four"]'); if (f) f.hidden = true;
     pBoost = false; chalks = []; const cb = $('chalkBtn'); if (cb) cb.hidden = true;
     if (TEA.ginseng) TEA.ginseng.soon = true; const g = document.querySelector('button[data-tea="ginseng"]'); if (g) { g.disabled = true; const em = g.querySelector('em'); if (em) em.textContent = em.dataset.t = '시뮬레이터에서는 쓸 수 없어요'; }

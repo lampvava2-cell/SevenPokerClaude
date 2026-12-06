@@ -45,6 +45,9 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 .dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .dots span.on { background: var(--brass); }
+/* v1.32 폰 가로보기: 위·아래 막대를 얇게, 본문 폭 넓게 / 태블릿·PC: 본문 폭·글자 조금 크게 */
+@media (orientation: landscape) and (max-height: 500px) { header { padding-top: 6px; padding-bottom: 4px; } nav { padding-top: 4px; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); } nav button { padding: 6px 16px; } .inner { max-width: 760px; } }
+@media (min-width: 900px) and (min-height: 700px) { .inner { max-width: 640px; font-size: 1.05rem; } }
 @media (prefers-reduced-motion: reduce) { .deck { scroll-behavior: auto; } }
 </style>
 </head>

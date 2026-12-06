@@ -506,6 +506,7 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
   function bell() { const c = ac(); if (!c) return; const g = c.createGain(), comp = c.createDynamicsCompressor(); g.gain.value = 0.6; g.connect(comp); comp.connect(c.destination);
     const t = c.currentTime + 0.02; [[0, 1], [.11, .75], [.2, .6], [.34, .42], [.46, .3], [.63, .2], [.82, .12]].forEach(([dt, a], i) => strike(g, t + dt, i % 2 ? 1890 : 1830, a, 1.2)); }
   // v1.18: 메뉴 열 땐 조용히 — 경기 입장·새 경기 누를 때 딸랑딸랑 → 0.4초 뒤 목소리
-  window.multiSnd = () => { bell(); const voice = SFX.take('multi'); setTimeout(() => { voice.play().catch(() => {}); }, 400); }; })();</script>
+  // v1.40: 합성 종소리(bell) 빼고 bg/sfx/multi 폴더 소리 1개만 바로 재생 (김피디 요청 — 두 소리가 겹쳐 들림)
+  window.multiSnd = () => { const voice = SFX.take('multi'); try { voice.currentTime = 0; } catch (e) {} voice.play().catch(() => {}); }; })();</script>
 </body>
 </html>

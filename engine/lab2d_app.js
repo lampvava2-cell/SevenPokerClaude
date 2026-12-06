@@ -546,7 +546,7 @@ let pBoost = false;
 window.cueNeon = () => pBoost; window.shotBoost = () => pBoost;
 { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'chalkBtn'; $('modeSeg').after(b); b.onclick = () => pChalkAsk(); }
 // 연습 4구: 초크·다방커피 없음 → 버튼·다이 위 초크 숨기고 걸어 둔 효과 취소. 3쿠션으로 돌아오면 다시
-function pItems4() { const f = mode === 'four'; if (f) { pBoost = false; pTea = null; chalks = []; } else if (!chalks.length) chalks = makeChalks(Math.random, 1);
+function pItems4() { const f = mode === 'four'; if (f) { pBoost = false; pTea = null; chalks = []; } else { if (!chalks.length) chalks = makeChalks(Math.random, 1); if (window.SIM_MODE && !simTeaOff && !pTea) pTea = 'cassia'; }   // 시뮬레이터 3쿠션: 결명자차 기본 ON
   const b = $('chalkBtn'), t = $('teaBtn'); if (b) b.hidden = f; if (t) t.hidden = f; ['teaBox', 'teaMsg'].forEach(id => { const e = $(id); if (e && f) e.hidden = true; }); pChalkUI(); teaUI(); }
 function pChalkUI() { const b = $('chalkBtn'); if (window.IS_MATCH) return; b.textContent = pBoost ? '🧊 초크 ON (1샷)' : '🧊 초크바르기 (1)'; b.classList.toggle('on', pBoost); }
 function pChalkAsk() { if (window.IS_MATCH || play) return; const q = $('chalkQ');
@@ -562,7 +562,7 @@ pChalkUI();
    결명자차(cassia): 다음 1샷 동안 실제 물리로 굴린 긴 예상 경로(수구 컨택 4번째까지 + 그 뒤 방향만 짧게) · 득점 ×3
    둥글레차(orbit): 수구 둘레 반지름 4R 위성 궤도 — 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 2적구에 닿으면 득점(물리 반응 없음) · 득점 ×3
    인삼즙(ginseng): 2·3점짜리 샷으로 득점하면 상대 2명에게서 3점씩 빼앗아 +6 (1점짜리 득점은 그냥 1점) */
-let pTea = null;
+let pTea = null, simTeaOff = false;   // simTeaOff: 시뮬레이터에서 사용자가 다방커피를 끈 상태
 const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠야 결명자차 시력에 차암 조타 아인교 ㅋ,<br>하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 4번째까지 + 그 뒤 방향만) · 득점하면 점수 ×3', d: '눈이 좋아져요 · 예상 경로가 컨택 4번째까지 길게 보임 · 득점 ×3' },
   orbit: { name: '둥글레차', icon: '🫖', msg: '어빠 안녕하세여 둥굴둥굴하이 둥굴레차 ㅋ,<br>하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 점수 ×3', d: '수구 둘레 큰 궤도 · 궤도가 2적구에 닿기만 해도 득점 · 득점 ×3' },
   ginseng: { name: '인삼즙', icon: '🥤', msg: '아지야 다른 친구분들 즙 함 빨아뿌이소 ㅋ.<br>하이틴', eff: '다음 1샷(1회차): 2점·3점짜리(빈쿠션) 샷으로 득점하면 상대 2명에게서 3점씩 빼앗아 +6점 (1점짜리 득점이면 효과 없음)', d: '3쿠션 2·3점짜리(빈쿠션) 득점 시 상대 2명에게서 3점씩 빼앗아 +6' } };
@@ -576,7 +576,7 @@ function rainbow() { const a = performance.now() / 900, cx = L / 2, cy = W / 2; 
 const GINSENG_BONUS = 6, ginsengOn = (tea, base) => tea === 'ginseng' && base >= 2;
 const teaMul = res => (res.shot && (res.shot.tea === 'cassia' || res.shot.tea === 'orbit')) ? 3 : 1;
 const teaLabel = res => (TEA[res.shot && res.shot.tea] || {}).name || '';
-function teaUI() { const b = $('teaBtn'); if (!b) return; if (window.IS_MATCH) { if (window.teaHost) window.teaHost.ui(b); const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; return; } b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (1샷)` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
+function teaUI() { const b = $('teaBtn'); if (!b) return; if (window.IS_MATCH) { if (window.teaHost) window.teaHost.ui(b); const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; return; } b.textContent = pTea ? `${TEA[pTea].icon} ${TEA[pTea].name} ON (${window.SIM_MODE ? '계속' : '1샷'})` : '☕ 다방커피 ▾'; b.classList.toggle('on', !!pTea);
   const m = $('teaMsg'); if (m && pTea !== 'cassia') m.hidden = true; }
 // 둥글레차 판정: 수구 중심과 2적구 중심 거리 ≤ 궤도 반지름(4R) + 공 반지름(R) 이면 궤도가 닿은 것
 function orbitHit(res) { const ev = res.events, four = res.mode === 'four', Rr = res.params.R, hz = params.recordHz;
@@ -631,7 +631,7 @@ function shoot() { if (play || st.edit) return; if (window.canShoot && !window.c
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
   if (!window.IS_MATCH && pBoost) { pBoost = false; pChalkUI(); }   // 연습: 1샷 쓰면 효과 끝 (초크는 그대로 1개)
-  if (pTea) { shot.tea = pTea; shot.tg = 1; if (pTea === 'cassia') shot.roll = 1; if (!window.IS_MATCH) { pTea = null; teaUI(); } }   // 멀티는 서버 기록(MT.tea)이 샷 뒤에 비워짐   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
+  if (pTea) { shot.tea = pTea; shot.tg = 1; if (pTea === 'cassia') shot.roll = 1; if (!window.IS_MATCH) { if (!window.SIM_MODE) pTea = null; teaUI(); } }   // 시뮬레이터(v1.25): 고른 차가 샷 뒤에도 계속 ON   // 멀티는 서버 기록(MT.tea)이 샷 뒤에 비워짐   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
   maybeSkid(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res);
@@ -831,7 +831,7 @@ setTimeout(cushMarks, 600);
 function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'chip'; tb.id = 'teaBtn'; tb.setAttribute('aria-expanded', 'false'); tb.setAttribute('aria-controls', 'teaBox'); ($('chalkBtn') || $('modeSeg')).after(tb);
   const box = document.createElement('div'); box.id = 'teaBox'; box.hidden = true; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', '다방커피 메뉴');
-  box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}<em>${t.d || ''}${t.d && !t.soon ? ' · 미스큐 0% · 공 바닥 붙음' : ''}</em></b></button>`).join('');
+  box.innerHTML = '<div class="mh">☕ 다방커피 메뉴</div>' + Object.entries(TEA).map(([k, t]) => `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span>${t.icon}</span><b>${t.name}<em>${t.d || ''}${t.d && !t.soon ? ' · 미스큐 0% · 공 바닥 붙음' : ''}</em></b></button>`).join('') + (window.SIM_MODE && !H ? '<button type="button" role="menuitem" data-off="1"><span>⏻</span><b>다방커피 끄기<em>끌 때까지는 샷을 쳐도 계속 ON (시뮬레이터)</em></b></button>' : '');
   $('view').appendChild(box);
   const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
   ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
@@ -844,7 +844,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const show = on => { box.hidden = !on; tb.setAttribute('aria-expanded', on); if (on) place(); };
   const note = t => { $('teaQ').innerHTML = esc2(t).replace(/\n/g, '<br>'); $('teaYes').hidden = true; $('teaNo').textContent = '확인'; ask.querySelector('.btns').classList.add('one'); ask.hidden = false; $('teaNo').focus(); };
   // 메뉴 열 때마다: 4구는 인삼즙 비활성 (연습은 3쿠션↔4구를 바꿀 수 있어서 열 때 확인)
-  const sync = () => box.querySelectorAll('button[data-tea]').forEach(b => { const k = b.dataset.tea, why = k === 'ginseng' && mode === 'four' ? '4구에서는 쓸 수 없어요 (3쿠션 전용)' : H && H.off ? H.off(k) : ''; b.disabled = !!TEA[k].soon || !!why; const em = b.querySelector('em'); if (em) em.textContent = why || em.dataset.t; });
+  const sync = () => { const o = box.querySelector('button[data-off]'); if (o) o.hidden = !pTea; box.querySelectorAll('button[data-tea]').forEach(b => { const k = b.dataset.tea, why = k === 'ginseng' && mode === 'four' ? '4구에서는 쓸 수 없어요 (3쿠션 전용)' : H && H.off ? H.off(k) : ''; b.disabled = !!TEA[k].soon || !!why; const em = b.querySelector('em'); if (em) em.textContent = why || em.dataset.t; }); };
   box.querySelectorAll('button[data-tea] em').forEach(em => em.dataset.t = em.textContent);
   tb.onclick = e => { e.stopPropagation(); if (play) return; if (H) { const g = H.gate(); if (g === '') return; if (g) { show(false); note(g); return; } }
     else if (pBoost && box.hidden) { note('초크를 바른 샷에는 다방커피를 쓸 수 없어요.\n(초크와 다방커피는 함께 못 써요)'); return; }
@@ -855,7 +855,8 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   $('teaNo').onclick = () => { ask.hidden = true; pick = null; };
   $('teaYes').onclick = () => { ask.hidden = true; if (!pick) return; if (H && !H.order(pick)) { pick = null; return; } const t = TEA[pick]; $('teaFxIcon').textContent = t.icon; $('teaFxT').textContent = t.name; $('teaFxSay').innerHTML = t.msg; $('teaFxEff').textContent = t.eff;
     fx.hidden = false; fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go'); try { snd('cushion', 2); } catch (e) {} setTimeout(() => $('teaOk').focus(), 50); };
-  $('teaOk').onclick = () => { fx.hidden = true; if (H) { pick = null; teaG = null; H.done(); return; } pTea = pick; pick = null; teaG = null; teaUI(); draw(); };
+  $('teaOk').onclick = () => { fx.hidden = true; if (H) { pick = null; teaG = null; H.done(); return; } pTea = pick; simTeaOff = false; pick = null; teaG = null; teaUI(); draw(); };
+  { const off = box.querySelector('button[data-off]'); if (off) off.onclick = () => { show(false); pTea = null; simTeaOff = true; teaG = null; teaUI(); draw(); }; }
   teaUI();
   const css = document.createElement('style'); css.textContent = `
 #teaBtn.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}

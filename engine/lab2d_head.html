@@ -21,6 +21,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);overflow:hid
 #topbar>*{pointer-events:auto}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--fg)}
 #verdict{font-weight:700}
+#vdWrap{position:absolute;left:8px;right:8px;bottom:3px;z-index:6;display:flex;justify-content:center;pointer-events:none}#vdWrap #verdict{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.45);background:var(--panel)}
+#fsBtn.on{border-color:#7fe0a8;color:#c8ffe0}
 #verdict.good{color:var(--good);border-color:var(--good)} #verdict.bad{color:var(--bad)}
 #busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px}
 #panel{background:#161c24;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-height:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));overflow:hidden}
@@ -50,6 +52,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);overflow:hid
 .tab{padding:8px 10px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;min-height:0;flex:1}
 .lbl{font-size:11px;letter-spacing:.05em;color:var(--muted)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+/* v1.48: 조작판 글자 줄 높이 고정 — 각도·두께 글자에 한글이 섞이거나 길어지면 줄이 높아져(또는 두 줄로 접혀) 다이가 작아지던 문제 */
+#panel .row{min-height:20px}#panel .row>.num{line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#panel .row>.lbl{flex:none}
 .num{font-family:var(--f-num);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 button{font:inherit;color:var(--fg);background:#26303d;border:1px solid var(--line);border-radius:6px;padding:7px 0;font-size:13px;touch-action:manipulation}
 button:active{background:#344258} button:disabled{opacity:.4}

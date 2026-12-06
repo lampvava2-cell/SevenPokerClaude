@@ -991,6 +991,8 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
 #quitAsk button{padding:12px;border-radius:10px;font-weight:700;font-size:16px}
 #quitYes{background:var(--brass);color:#1a1206;border-color:var(--brass)}`; document.head.appendChild(css); }
   ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'teaBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
+  // v1.48: 샷 결과 칩은 위 메뉴줄 대신 다이 아래 빈 띠에 띄움 — 결과 글자가 길면 메뉴가 한 줄 더 접히면서 다이가 작아지던 문제 (혼자 연습하기·시뮬레이터)
+  { const vd0 = $('verdict'), vw = $('view'); if (vd0 && vw) { const wr = document.createElement('div'); wr.id = 'vdWrap'; vw.appendChild(wr); wr.appendChild(vd0); } }   // 칩 class 는 결과마다 새로 쓰이므로 감싸는 칸으로 위치를 잡음
   // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
   const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };
   new MutationObserver(idle).observe(vd, { childList: true, characterData: true, subtree: true }); idle();
@@ -1015,7 +1017,8 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   let busy = false; const enter = () => { if (busy || fsEl()) return; busy = true; try { const p = req.call(root, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { busy = false; }, () => { busy = false; }); else busy = false; } catch (e) { busy = false; } };
   const leave = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); } catch (e) {} };
   const b = D.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'fsBtn';
-  const ui = () => { const on = !!fsEl(); b.textContent = on ? '⛶ 전체화면 끄기' : '⛶ 전체화면'; b.setAttribute('aria-pressed', on); b.title = on ? '주소창 다시 보이기' : '주소창 숨기고 크게 보기'; };
+  const ui = () => { const on = !!fsEl(); b.textContent = '⛶ 전체화면'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);   // v1.48: 글자 길이 고정(켜짐은 색으로) — 글자가 길어지면 메뉴가 접혀 다이가 작아짐
+  b.title = on ? '주소창 다시 보이기' : '주소창 숨기고 크게 보기'; };
   b.onclick = () => { if (fsEl()) { want = false; leave(); } else { want = true; enter(); } try { localStorage.setItem('tb_fs', want ? '1' : '0'); } catch (e) {} };
   const tb = D.getElementById('topbar'); if (tb) tb.appendChild(b);
   const auto = e => { if (!want || fsEl() || (e.target && e.target.closest && e.target.closest('#fsBtn'))) return; enter(); };

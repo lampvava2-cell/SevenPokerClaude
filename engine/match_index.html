@@ -22,6 +22,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);overflow:hid
 #topbar>*{pointer-events:auto}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--fg)}
 #verdict{font-weight:700}
+#vdWrap{position:absolute;left:8px;right:8px;bottom:3px;z-index:6;display:flex;justify-content:center;pointer-events:none}#vdWrap #verdict{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.45);background:var(--panel)}
+#fsBtn.on{border-color:#7fe0a8;color:#c8ffe0}
 #verdict.good{color:var(--good);border-color:var(--good)} #verdict.bad{color:var(--bad)}
 #busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px}
 #panel{background:#161c24;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-height:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));overflow:hidden}
@@ -51,6 +53,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);overflow:hid
 .tab{padding:8px 10px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;min-height:0;flex:1}
 .lbl{font-size:11px;letter-spacing:.05em;color:var(--muted)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+/* v1.48: 조작판 글자 줄 높이 고정 — 각도·두께 글자에 한글이 섞이거나 길어지면 줄이 높아져(또는 두 줄로 접혀) 다이가 작아지던 문제 */
+#panel .row{min-height:20px}#panel .row>.num{line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#panel .row>.lbl{flex:none}
 .num{font-family:var(--f-num);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 button{font:inherit;color:var(--fg);background:#26303d;border:1px solid var(--line);border-radius:6px;padding:7px 0;font-size:13px;touch-action:manipulation}
 button:active{background:#344258} button:disabled{opacity:.4}
@@ -2056,6 +2060,8 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
 #quitAsk button{padding:12px;border-radius:10px;font-weight:700;font-size:16px}
 #quitYes{background:var(--brass);color:#1a1206;border-color:var(--brass)}`; document.head.appendChild(css); }
   ['ver', 'modeSeg', 'moreBtn', 'total', 'aimModeBtn', 'pathBtn', 'chalkBtn', 'teaBtn', 'verdict'].forEach(id => { const el = $(id); if (el) $('topbar').appendChild(el); });
+  // v1.48: 샷 결과 칩은 위 메뉴줄 대신 다이 아래 빈 띠에 띄움 — 결과 글자가 길면 메뉴가 한 줄 더 접히면서 다이가 작아지던 문제 (혼자 연습하기·시뮬레이터)
+  { const vd0 = $('verdict'), vw = $('view'); if (vd0 && vw) { const wr = document.createElement('div'); wr.id = 'vdWrap'; vw.appendChild(wr); wr.appendChild(vd0); } }   // 칩 class 는 결과마다 새로 쓰이므로 감싸는 칸으로 위치를 잡음
   // '샷을 쳐보세요' 같은 대기 안내 칩은 숨김 — 샷을 친 뒤 결과(득점·실패·파울)가 나올 때만 보임
   const vd = $('verdict'), idle = () => { vd.hidden = /^(샷을 쳐보세요|4구 · 빨강 두 개를 맞히세요)$/.test(vd.textContent.trim()); };
   new MutationObserver(idle).observe(vd, { childList: true, characterData: true, subtree: true }); idle();
@@ -2080,7 +2086,8 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   let busy = false; const enter = () => { if (busy || fsEl()) return; busy = true; try { const p = req.call(root, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { busy = false; }, () => { busy = false; }); else busy = false; } catch (e) { busy = false; } };
   const leave = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); } catch (e) {} };
   const b = D.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'fsBtn';
-  const ui = () => { const on = !!fsEl(); b.textContent = on ? '⛶ 전체화면 끄기' : '⛶ 전체화면'; b.setAttribute('aria-pressed', on); b.title = on ? '주소창 다시 보이기' : '주소창 숨기고 크게 보기'; };
+  const ui = () => { const on = !!fsEl(); b.textContent = '⛶ 전체화면'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);   // v1.48: 글자 길이 고정(켜짐은 색으로) — 글자가 길어지면 메뉴가 접혀 다이가 작아짐
+  b.title = on ? '주소창 다시 보이기' : '주소창 숨기고 크게 보기'; };
   b.onclick = () => { if (fsEl()) { want = false; leave(); } else { want = true; enter(); } try { localStorage.setItem('tb_fs', want ? '1' : '0'); } catch (e) {} };
   const tb = D.getElementById('topbar'); if (tb) tb.appendChild(b);
   const auto = e => { if (!want || fsEl() || (e.target && e.target.closest && e.target.closest('#fsBtn'))) return; enter(); };

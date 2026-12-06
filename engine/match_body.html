@@ -240,8 +240,10 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 /* 다방커피 이용권: 0장이면 어둡게, 1장 이상이면 초크처럼 색 하이라이트 */
 .abn .cupb { opacity: .38; filter: grayscale(1); }
 .abn .cupb.on { opacity: 1; filter: none; color: #ffd68a; font-weight: 700; text-shadow: 0 0 6px rgba(255, 190, 90, .55); }
+.cupb.on.used { color: #cfd6df; text-shadow: 0 0 5px rgba(200, 210, 222, .35); }   /* v1.49: 점수 혜택 받은 뒤 = 차분한 은색 */
 .shot .tcup { justify-self: start; font-size: 12px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(8, 12, 18, .78); border: 1px solid #5d6672; color: #8b95a1; opacity: .6; filter: grayscale(1); }
 .shot .tcup.on { border-color: #e0a84a; color: #ffd68a; opacity: 1; filter: none; box-shadow: 0 0 8px rgba(255, 190, 90, .35); }
+.tcup.on.used { border-color: #9aa4b1; color: #d6dde6; box-shadow: 0 0 6px rgba(190, 200, 214, .25); }
 .abn .chk { margin-left: 6px; font-size: 11px; color: #cfe3ff; white-space: nowrap; }
 /* 점수판 정리(김피디 스케치 · 개발자모드 검증 후 정식 반영): 행 맨 위 12px 띠에 '● 이름 · 상태 · 🧊n' 한 줄, 그 아래 주판·점수는 원래 크기·칸 그대로.
    세로 절약: 예전엔 왼쪽 칸 글자 3줄(이름·상태·초크)이 행 높이를 정했음 → 이제 행 높이 = 글자 띠 12px + 주판(원래 높이) + 여백, 점수는 두 줄 높이 가운데 */

@@ -172,12 +172,14 @@ function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; i
   if (d.k !== m.shots) return 'stale'; if (m.chalks[d.by] < 1) return 'none'; m.chalks[d.by]--; m.boost = d.by; m.bh = 0; return null; }
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.kind === 'ok', pts = (d.sum && d.sum.pts) || 0;
   if (ok && m.boost === by) pts = pts * 1.5;   // 초크 턴은 ×1.5 (2회차 포함) / 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급 — fix2_)
-  var tk = m.tea && m.tea.by === by ? m.tea.kind : null;
-  if (ok && tk && tk !== 'ginseng') pts = m.tea.p2 ? (tk === 'orbit' ? 5 : pts * 2) : pts * 3;   // v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 5점 / p2 없는 예전 주문은 ×3
+  var tk = m.tea && m.tea.by === by ? m.tea.kind : null, tp2 = tk && m.tea.p2, bonOk = !(m.teaBon && m.teaBon[by]), base = (d.sum && d.sum.pts) || 0, nobon = false;
+  // v1.49: p2 주문의 점수 혜택은 한 경기에 1번만 (teaBon[by]) — 받은 뒤엔 특수기능만 쓰고 점수는 일반 배점
+  if (ok && tp2) { if (!bonOk) nobon = true; else if (tk !== 'ginseng' || base >= 2) { if (!m.teaBon) m.teaBon = [0, 0, 0]; m.teaBon[by] = 1; } }
+  if (ok && tk && tk !== 'ginseng' && !nobon) pts = m.tea.p2 ? (tk === 'orbit' ? 5 : pts * 2) : pts * 3;   // v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 5점 / p2 없는 예전 주문은 ×3
   if (tk && !(d.g2 && tk === 'ginseng' && !ok && (m.rules || 1) >= 2 && (m.chance || 1) === 1)) m.tea = null;   // 다방커피 효과는 1샷만 — v1.11(g2): 인삼즙은 1회차 실패면 2회차까지 유지
   m.scores[by] = Math.max(0, m.scores[by] + pts);
   // 인삼즙: 2·3점짜리 샷(기본 점수 2 이상)으로 득점하면 나 +6, 나머지 두 사람 −3씩 (0점 아래로는 안 감, 나는 그래도 6점)
-  if (ok && tk === 'ginseng' && ((d.sum && d.sum.pts) || 0) >= 2) { m.scores[by] += 6; for (var gi = 0; gi < 3; gi++) if (gi !== by) m.scores[gi] = Math.max(0, m.scores[gi] - 3); }
+  if (ok && tk === 'ginseng' && !nobon && ((d.sum && d.sum.pts) || 0) >= 2) { m.scores[by] += 6; for (var gi = 0; gi < 3; gi++) if (gi !== by) m.scores[gi] = Math.max(0, m.scores[gi] - 3); }
   if (ok && m.boost === by) { var c; if (d.cc) { if (!m.bc) m.bc = [0, 0, 0]; c = ++m.bc[by]; } else c = m.bh = (m.bh || 0) + 1; if (c % 2 === 0) m.cups[by]++; }   // 초크 턴 득점 2번마다 이용권 1장 — cc(v0.85~)는 그 사람 초크 턴 득점을 턴 넘어서 누적, 예전 기록은 턴마다
   if (d.cv && pts > 0 && !(d.tn && tk)) { m.tp += pts; while (m.tp >= 3 * (m.ta + 1)) { m.ta++; m.chalks[by]++; } } }   // v1.09(tn): 다방커피 샷 점수는 초크 충전에 안 셈
 // v0.78 소급: 예전에 2회차 득점을 ½로 더했던 경기는 기록을 처음부터 훑어 빠진 ½만큼 점수에 더해 줌 (경기마다 한 번, m.f2 표시)

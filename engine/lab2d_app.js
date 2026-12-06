@@ -885,8 +885,8 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   function teaGuide(k) { const h = TEA_HOW[k], el = $('teaFxG'); if (!el) return; if (!h) { el.hidden = true; return; } el.hidden = false;
     const li = a => a.map(x => '<li>' + x + '</li>').join('');
     const common = window.SIM_MODE ? ['시뮬레이터에선 <b>메뉴에서 끌 때까지 계속 ON</b> — 마음껏 연습해 보세요'] :
-      window.IS_MATCH ? ['효과는 <b>바로 다음 1샷</b>(1회차 샷)에만 있어요', '<b>실패하면 바로 해제</b>되고 2회차 샷은 일반 모드예요 (이용권은 이미 쓴 거예요)', '이 샷엔 <b>초크를 못 써요</b> · 다방커피로 얻은 점수엔 초크 충전 같은 다른 혜택이 없어요'] :
-      ['효과는 <b>바로 다음 1샷</b>에만 있어요', '멀티게임에선 <b>1회차 샷에만</b> 주문할 수 있고, 실패하면 바로 해제 → 2회차는 일반 모드예요', '다방커피 샷엔 <b>초크를 함께 못 써요</b>'];
+      window.IS_MATCH ? ['점수 혜택은 <b>한 경기에 1번</b>만 — 받은 뒤엔 남은 이용권으로 특수기능만 쓰고 점수는 일반 배점이에요 (☕ 표시가 금색 → 은색)', '효과는 <b>바로 다음 1샷</b>(1회차 샷)에만 있어요', '<b>실패하면 바로 해제</b>되고 2회차 샷은 일반 모드예요 (이용권은 이미 쓴 거예요)', '이 샷엔 <b>초크를 못 써요</b> · 다방커피로 얻은 점수엔 초크 충전 같은 다른 혜택이 없어요'] :
+      ['효과는 <b>바로 다음 1샷</b>에만 있어요', '멀티게임에선 <b>1회차 샷에만</b> 주문할 수 있고, 실패하면 바로 해제 → 2회차는 일반 모드예요', '멀티게임에선 <b>점수 혜택은 한 경기에 1번</b>만 (그 뒤엔 특수기능만, 점수는 일반)', '다방커피 샷엔 <b>초크를 함께 못 써요</b>'];
     el.innerHTML = '<div class="gh">✅ 이런 혜택이 있어요</div><ul>' + li(h.get) + '</ul><div class="gh">⚠️ 꼭 알아 두세요</div><ul>' + li(h.know.concat(common)) + '</ul>'; }
   function teaArt(k) { const im = $('teaFxImg'), wr = $('teaFxArt'), parts = [fx.querySelector('.steam'), $('teaFxIcon'), fx.querySelector('.tag'), $('teaFxT'), $('teaFxSay'), $('teaFxEff')];
     const art = on => { wr.hidden = !on; parts.forEach(e => { if (e) e.hidden = on; }); }; art(false); $('teaFxOv').textContent = TEA_OV[k] || '';
@@ -899,6 +899,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const css = document.createElement('style'); css.textContent = `
 #teaBtn.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}
 #teaBtn.has{border-color:#e0a84a;color:#ffd68a;background:rgba(120,72,20,.45);box-shadow:0 0 10px rgba(255,190,90,.45);font-weight:700}
+#teaBtn.has.used{border-color:#9aa4b1;color:#dfe5ec;background:rgba(90,100,114,.35);box-shadow:0 0 8px rgba(190,200,214,.3)}
 #teaBtn.none,#teaBtn:disabled{opacity:.45;filter:grayscale(1)}
 #teaAsk .btns.one{grid-template-columns:1fr}
 #teaBox{position:absolute;z-index:30;display:grid;gap:6px;min-width:190px;width:min(300px,calc(100% - 12px));padding:10px;border-radius:12px;background:rgba(16,21,28,.97);border:1px solid #c8942f;box-shadow:0 8px 24px rgba(0,0,0,.5)}

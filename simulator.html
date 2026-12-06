@@ -1691,6 +1691,11 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   const tb = $('topbar'); tb.insertBefore(tag, tb.firstChild); tag.after(btn);
   const physChip = document.querySelector('#menu [data-t="phys"]'); if (physChip) physChip.hidden = true;   // 숨은 '물리'(비밀번호) 대신 이 화면의 튜닝판을 씀
   const panel = $('panel'); panel.style.position = 'relative';
+  // v1.27: 시뮬레이터는 3쿠션 물리 실험 전용 — 4구·초크바르기 숨김, 인삼즙 비활성 (메뉴에 회색으로)
+  { const f = document.querySelector('#modeSeg button[data-m="four"]'); if (f) f.hidden = true;
+    pBoost = false; chalks = []; const cb = $('chalkBtn'); if (cb) cb.hidden = true;
+    if (TEA.ginseng) TEA.ginseng.soon = true; const g = document.querySelector('button[data-tea="ginseng"]'); if (g) { g.disabled = true; const em = g.querySelector('em'); if (em) em.textContent = em.dataset.t = '시뮬레이터에서는 쓸 수 없어요'; }
+    if (pTea === 'ginseng') pTea = 'cassia'; teaUI(); draw(); }
   { const pr = document.createElement('p'); pr.id = 'simPromo'; pr.innerHTML = '💡 상단 <b>물리튜닝</b> 버튼을 눌러 각자 입맛에 맞게 커스터마이즈 하세요. <b>튜닝값 저장가능</b>'; pr.onclick = () => btn.click(); panel.before(pr); }   // v1.26: 다이 아래 안내 홍보 문구 (누르면 튜닝판 열기)
   const sh = document.createElement('section'); sh.id = 'simSheet'; sh.hidden = true; sh.setAttribute('aria-label', '물리 튜닝');
   sh.innerHTML = `<div class="sh-h"><div class="sh-t"><b>⚙ 물리 튜닝</b><span id="simCnt"></span></div>

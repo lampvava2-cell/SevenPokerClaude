@@ -521,14 +521,14 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
 (() => { const isG = () => !!(history.state && history.state.tbHome);
   const arm = () => { if (isG()) return; try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} };
   ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
-  addEventListener('popstate', () => { try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} location.reload(); });
+  addEventListener('popstate', () => { try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} try { window.tbSnd && window.tbSnd('open'); } catch (e) {} setTimeout(() => location.reload(), 180); });   // v1.56: 새로고침 때도 '뽁'
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); })();</script>
 <script>/* v1.52 메인메뉴 뒤로가기: 나가지 않고(옵션·연습 화면으로도 안 돌아가고) 메인메뉴에 머물며 화면만 새로고침
    크롬은 '사용자가 화면을 누르기 전에' 깐 칸을 뒤로가기 때 건너뛰므로, 첫 터치 때 지킴 칸을 하나 깔아 둠 */
 (() => { const isG = () => !!(history.state && history.state.tbHome);
   const arm = () => { if (isG()) return; try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} };
   ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
-  addEventListener('popstate', () => { try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} location.reload(); });
+  addEventListener('popstate', () => { try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} try { window.tbSnd && window.tbSnd('open'); } catch (e) {} setTimeout(() => location.reload(), 180); });   // v1.56: 새로고침 때도 '뽁'
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); })();</script>
 <style>/* v1.53 버튼 누르는 느낌: 꾹 눌리는 크기 변화 + 손가락 자리에 '팡' 퍼지는 빛 고리 (당구 치는 화면은 제외) */
 :where(button,a[href],[role=button],summary,.chip){transition:scale .16s cubic-bezier(.3,1.8,.5,1),filter .16s}
@@ -545,7 +545,7 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     for (let k = 0; k < 6; k++) { const s = document.createElement('i'); s.style.setProperty('--a', (k * 60) + 'deg'); r.appendChild(s); }
     document.body.appendChild(r); setTimeout(() => r.remove(), 480);
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {} }, true); })();</script>
-<script>window.TB_SND_POP = 'a[href^="guide.html"]';   /* v1.55 '게임 진행 방식'도 옵션 열 때 소리(뽁↑) */
+<script>window.TB_NAV_DELAY = 'a[href^="guide.html"]'; window.TB_SND_POP = 'a[href^="guide.html"]';   /* v1.55 '게임 진행 방식'도 옵션 열 때 소리(뽁↑) */
 window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulator.html"]';   /* 메인 버튼 3개 쪽은 폴더 소리를 씀 */</script>
 <script>/* v1.54 소리가 따로 없는 버튼에 짧은 효과음 (즉석 합성, 파일 없음) — 당구대 화면(body.match)·이미 소리 있는 버튼(TB_SND_SKIP)은 제외
    종류: 확인(띠링↑) · 취소/닫기(톡↓) · 펼치기/켜고끄기(뽁) · 이동 링크(딩) · 그 밖(틱) */
@@ -566,8 +566,11 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
     if (el.tagName === 'SUMMARY') return el.parentElement && el.parentElement.open ? 'close' : 'open';
     if (el.hasAttribute('aria-pressed')) return el.getAttribute('aria-pressed') === 'true' ? 'close' : 'open';
     if (el.tagName === 'A') return 'nav'; return 'tick'; };
+  window.tbSnd = k => { const c = ac(); if (c && SND[k]) try { SND[k](c.currentTime + 0.005); } catch (x) {} };   // v1.56: 다른 곳에서도 부르게
   addEventListener('pointerdown', e => { if (document.body.classList.contains('match')) return; if (typeof st !== 'undefined' && st && st.sound === false) return;
     const el = e.target.closest && e.target.closest('button,a[href],[role=button],summary,.chip'); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     if (window.TB_SND_SKIP && el.matches(window.TB_SND_SKIP)) return; const c = ac(); if (!c) return; try { SND[kind(el)](c.currentTime + 0.005); } catch (x) {} }, true); })();</script>
+<script>/* v1.56 이동 링크는 '뽁' 소리가 끝까지 들리게 0.17초 뒤에 이동 (바로 넘어가면 소리가 잘려 가끔 안 들림) */
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest(window.TB_NAV_DELAY || 'x-none'); if (!a || e.defaultPrevented || !a.href) return; e.preventDefault(); const h = a.href; setTimeout(() => { location.href = h; }, 170); });</script>
 </body>
 </html>

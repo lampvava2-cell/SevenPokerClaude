@@ -173,7 +173,7 @@ function chalkUse_(m, d) { chalkInit_(m); if (m.winner != null) return 'over'; i
 function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.kind === 'ok', pts = (d.sum && d.sum.pts) || 0;
   if (ok && m.boost === by) pts = pts * 1.5;   // 초크 턴은 ×1.5 (2회차 포함) / 2회차 득점도 1회차와 같은 점수 (v0.78: 예전 기록까지 소급 — fix2_)
   var tk = m.tea && m.tea.by === by ? m.tea.kind : null;
-  if (ok && tk && tk !== 'ginseng') pts = m.tea.p2 ? (tk === 'orbit' ? 6 : pts * 2) : pts * 3;   // v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 6점 / p2 없는 예전 주문은 ×3
+  if (ok && tk && tk !== 'ginseng') pts = m.tea.p2 ? (tk === 'orbit' ? 5 : pts * 2) : pts * 3;   // v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 5점 / p2 없는 예전 주문은 ×3
   if (tk && !(d.g2 && tk === 'ginseng' && !ok && (m.rules || 1) >= 2 && (m.chance || 1) === 1)) m.tea = null;   // 다방커피 효과는 1샷만 — v1.11(g2): 인삼즙은 1회차 실패면 2회차까지 유지
   m.scores[by] = Math.max(0, m.scores[by] + pts);
   // 인삼즙: 2·3점짜리 샷(기본 점수 2 이상)으로 득점하면 나 +6, 나머지 두 사람 −3씩 (0점 아래로는 안 감, 나는 그래도 6점)

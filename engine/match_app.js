@@ -586,7 +586,7 @@ const FX_BASE = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/', fxVer =
 const CHALK_IMG = () => FX_BASE + 'chalk-event.jpg' + fxVer();
 let chalkKind = null, cupImgOk = false;
 function chalkArt() { const k = chalkKind; $('chalkVid').hidden = k !== 'mp4'; $('chalkImg').hidden = !(k === 'gif' || k === 'jpg'); $('chalkSvg').style.display = k ? 'none' : ''; }
-function chalkPlay() { const v = $('chalkVid'); if (chalkKind !== 'mp4') return false; v.currentTime = 0; v.muted = !st.sound;
+function chalkPlay() { const v = $('chalkVid'); if (chalkKind !== 'mp4') return false; v.currentTime = 0; v.muted = !st.sound; try { window.tbFitVol(v); } catch (e) {}
   v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); return true; }
 function chalkStop() { const v = $('chalkVid'); try { v.pause(); } catch (e) {} }
 { const v = $('chalkVid'), im = $('chalkImg'), exts = ['gif', 'jpg']; let i = 0;
@@ -605,7 +605,7 @@ $('view').addEventListener('pointerdown', e => { if (view !== 'play' || !MT || p
 let fxNodes = [];
 function fxStop() { fxNodes.forEach(o => { try { o.stop(); } catch (e) {} }); fxNodes = []; }
 function fxTune(kind) { fxStop(); if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
-  const t0 = C.currentTime + 0.05, out = C.createGain(); out.gain.value = 0.16; out.connect(C.destination);
+  const t0 = C.currentTime + 0.05, out = C.createGain(); out.gain.value = 0.16 * ({ chalk: 1.27, cup: 1.6, win: 1.35 }[kind] || 1.3); out.connect(C.destination);   // v1.57 밸런스
   const N = n => 440 * Math.pow(2, (n - 69) / 12);
   const seq = kind === 'win' ? [[72, 0, .14], [72, .16, .14], [72, .32, .14], [76, .48, .4], [74, .9, .14], [76, 1.06, .14], [79, 1.22, .3], [84, 1.56, 1.1]]
     : kind === 'chalk'

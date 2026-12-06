@@ -1090,7 +1090,11 @@ function audioInit() { if (AU.ctx) return AU.ctx; let C; try { C = new (window.A
   return C; }
 function sample(t0, buf, amp, rate, lp, wet) { const C = AU.ctx, s = C.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
   const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.5; const g = C.createGain(); g.gain.value = amp; s.connect(f).connect(g); out(g, wet); s.start(t0); }
-function out(node, wetAmt) { node.connect(AU.dry); if (wetAmt) { const g = AU.ctx.createGain(); g.gain.value = wetAmt; node.connect(g).connect(AU.send); } }
+function out(node, wetAmt) { const B = AU.cur || AU; node.connect(B.dry); if (wetAmt) { const g = AU.ctx.createGain(); g.gain.value = wetAmt; node.connect(g).connect(B.send); } }
+// v1.57 효과음 밸런스: 소리마다 실제 크기(라우드니스)를 재서 맞춘 배율. 기준 — 큰 이벤트 -18 · 공 충돌 -21 · 큐 -22 · 쿠션 -23 · 버튼 -24 · 구름 -30 (K가중 0.1초 최대, LUFS)
+const SND_MIX = { ball: 5.7, cue: 8.2, cushion: 1.97, miscue: 4.4, land: 0.85, offtable: 0.68 };
+function sndBus(kind) { const m = SND_MIX[kind] || 1; if (m === 1) return null; AU.bus = AU.bus || {}; if (AU.bus[kind]) return AU.bus[kind];
+  const C = AU.ctx, d = C.createGain(), w = C.createGain(); d.gain.value = m; w.gain.value = m; d.connect(AU.dry); w.connect(AU.send); return (AU.bus[kind] = { dry: d, send: w }); }
 function tone(t0, f, dur, amp, wet, fEnd) { const C = AU.ctx, o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(f, t0); if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(amp, t0 + 0.0008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); out(g, wet); o.start(t0); o.stop(t0 + dur + 0.02); }
 function burst(t0, dur, amp, type, freq, q, wet) { const C = AU.ctx, s = C.createBufferSource(); s.buffer = AU.noise; s.playbackRate.value = 0.8 + Math.random() * 0.4;
@@ -1099,13 +1103,14 @@ function burst(t0, dur, amp, type, freq, q, wet) { const C = AU.ctx, s = C.creat
 // v1.45 둥글레차 궤도 득점 효과음 — 후보 C '뾰롱' (위로 튀는 방울, 0.3초). 소리 설정(st.sound)을 따름
 function orbitSnd() { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t = C.currentTime + 0.01, o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.13);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.45, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g); g.connect(AU.dry); o.start(t); o.stop(t + 0.3); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.57, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g); g.connect(AU.dry); o.start(t); o.stop(t + 0.3); }
 // v1.55 당구 치는 화면의 상단 메뉴(#topbar·추가옵션 모음)만: 메인메뉴 '옵션' 드롭다운 열 때와 같은 '뽁↑' (600→1150Hz 0.1초)
 function popSnd() { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
   const t = C.currentTime + 0.005, o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(600, t); o.frequency.exponentialRampToValueAtTime(1150, t + 0.06);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + 0.12); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.243, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + 0.12); }
 document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('#topbar button, #topbar a[href], #topbar [role=button], #moreBox button, #moreBox label'); if (!el || el.disabled) return; popSnd(); }, true);
-function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume();
+function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C) return; AU.cur = sndBus(kind); try { snd0(kind, speed); } finally { AU.cur = null; } }
+function snd0(kind, speed) { const C = AU.ctx; if (C.state === 'suspended') C.resume();
   const t0 = C.currentTime + 0.005, v = Math.min(1, Math.pow(Math.max(0.02, speed) / 4, 0.75)), j = 1 + (Math.random() - 0.5) * 0.06;
   const four = ((play && play.res.mode) || mode) === 'four';
   if (four && kind === 'ball') { // 4구 공(65.5mm·더 무거움): 같은 녹음을 낮은 음높이로 + 굵은 몸통 울림 → 더 두툼한 '퍽딱'
@@ -1146,8 +1151,8 @@ function snd(kind, speed) { if (!st.sound) return; const C = audioInit(); if (!C
     burst(t0, 0.09, 0.5 * lv, 'lowpass', 220, 0.9, 0.3);      // 둔탁한 충격
     tone(t0 + 0.03, 62 * f, 0.16, 0.35 * lv, 0.4, 40); } }
 function rollSound(sum) { if (!AU.ctx) return; const on = st.sound ? 1 : 0, t = AU.ctx.currentTime;
-  if (AU.rollRec) { AU.rollRec.gain.setTargetAtTime(on * Math.min(0.9, Math.pow(sum / 2.5, 0.8) * 0.7), t, 0.06); AU.rollSrc.playbackRate.setTargetAtTime(0.85 + 0.3 * Math.min(1, sum / 3), t, 0.1); }
-  else AU.roll.gain.setTargetAtTime(on * Math.min(0.22, sum * 0.045), t, 0.05); }
+  if (AU.rollRec) { AU.rollRec.gain.setTargetAtTime(on * Math.min(1.6, Math.pow(sum / 2.5, 0.8) * 1.27), t, 0.06); AU.rollSrc.playbackRate.setTargetAtTime(0.85 + 0.3 * Math.min(1, sum / 3), t, 0.1); }
+  else AU.roll.gain.setTargetAtTime(on * Math.min(0.4, sum * 0.082), t, 0.05); }
 
 /* ---------- shot / playback ---------- */
 // ---- 초크 스키드 마크 (눈요기 효과, 게임 결과엔 영향 없음) ----
@@ -1688,10 +1693,20 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
 // v1.41 메인메뉴로 나가기 확인창 YES/NO 소리 — 김피디가 GitHub gh-pages 의 bg/sfx/yes · bg/sfx/no 폴더에 올린 소리 중 무작위 1개
 // (혼자 연습하기·시뮬레이터·멀티게임 공통. 파일 이름 자유, mp3·m4a·wav·ogg·aac. 폴더가 비어 있으면 소리 없이 그대로)
 // YES 는 소리가 끝난 뒤(최대 2초) 메인메뉴로 이동 — 바로 넘어가면 소리가 끊기니까
+/* v1.57 올린 소리 파일 크기 자동 맞춤: 파일을 받아 실제 크기(K가중 0.1초 최대 라우드니스)를 재서 목표(-18)로 줄임. 새로 올린 파일도 자동. 결과는 기억(tb_loud1) */
+window.tbFitVol = window.tbFitVol || (() => { const LK = 'tb_loud1', T = -18; let mem = {}; try { mem = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) {}
+  const key = u => String(u).split('?')[0], vol = L => Math.max(0.05, Math.min(1, Math.pow(10, (T - L) / 20))), busy = {};
+  const loud = b => { const n = b.length, e = new Float64Array(n); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); let a1 = 0, a2 = 0, b1 = 0, b2 = 0, c1 = 0, c2 = 0, d1 = 0, d2 = 0;
+      for (let i = 0; i < n; i++) { const v = x[i], y = 1.53512485958697 * v - 2.69169618940638 * a1 + 1.19839281085285 * a2 + 1.69065929318241 * b1 - 0.73248077421585 * b2; a2 = a1; a1 = v; b2 = b1; b1 = y;
+        const z = y - 2 * c1 + c2 + 1.99004745483398 * d1 - 0.99007225036621 * d2; c2 = c1; c1 = y; d2 = d1; d1 = z; e[i] += z * z; } }
+    const W = 4800; let s = 0, m = 0; for (let i = 0; i < n; i++) { s += e[i]; if (i >= W) s -= e[i - W]; if (s > m) m = s; } return -0.691 + 10 * Math.log10(m / W + 1e-12); };
+  return (el, url) => { if (!el) return; url = url || el.currentSrc || el.src; const k = key(url); if (mem[k] != null) { el.volume = vol(mem[k]); return; } el.volume = 0.4;
+    (busy[k] = busy[k] || fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(ab => new OfflineAudioContext(2, 1, 48000).decodeAudioData(ab)).then(b => { mem[k] = loud(b); try { localStorage.setItem(LK, JSON.stringify(mem)); } catch (e) {} return mem[k]; }))
+      .then(L => { el.volume = vol(L); }).catch(() => {}); }; })();
 window.quitSnd = (() => { const BASE = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/sfx/', LK = 'tb_sfx_q1', v = Math.floor(Date.now() / 300000);
   let map = {}; try { const c = JSON.parse(localStorage.getItem(LK) || 'null'); if (c && c.map) map = c.map; } catch (e) {}
   const ready = {}, prep = () => ['yes', 'no'].forEach(k => { const l = map[k] || []; if (!l.length) { ready[k] = null; return; }
-    const p = l[Math.floor(Math.random() * l.length)], a = new Audio(BASE + p.split('/').map(encodeURIComponent).join('/') + '?v=' + v); a.preload = 'auto'; ready[k] = a; });
+    const p = l[Math.floor(Math.random() * l.length)], a = new Audio(BASE + p.split('/').map(encodeURIComponent).join('/') + '?v=' + v); a.preload = 'auto'; tbFitVol(a); ready[k] = a; });
   prep();
   try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
     fetch('https://api.github.com/repos/lampvava2-cell/sevenpokerclaude/git/trees/gh-pages:bg/sfx?recursive=1', { signal: ctl.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())

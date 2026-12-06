@@ -1406,10 +1406,14 @@ function drawThick() { autoTarget(); const w = tc.width, h = tc.height, cx = w /
     else real = ' → 실제 ' + (t.hit ? '다른 공에 먼저 맞음' : '안 맞음'); }
   $('thkTxt').textContent = lbl(ti) + real; const zt = ti.front && ti.f !== null ? zone('thin', ti.f) : 0;
   tag($('thkTxt'), zt); if (zt) $('thkTxt').textContent += ' · ' + ZN[zt]; }
-let thkDrag = null;
+let thkDrag = null; const THK_SWEEP = 0.35;   // 범위 밖에서 두께칸 너비만큼 끌면 약 20° 돌아감 (미세 조정은 아래 ◀ ▶ 버튼)
 tc.addEventListener('pointerdown', e => { if (play) return; tc.setPointerCapture(e.pointerId); thkDrag = { x: e.clientX, hist: [] }; });
 tc.addEventListener('pointermove', e => { if (!thkDrag) return; const dx = e.clientX - thkDrag.x; thkDrag.x = e.clientX; const w = tc.getBoundingClientRect().width;
-  setThick(thickInfo().x - dx / w * 4 * R * 0.6); thkDrag.hist.push([performance.now(), st.phi]); if (thkDrag.hist.length > 40) thkDrag.hist.shift(); });
+  // v1.43: 적구 근처(두께 범위 안)면 예전처럼 두께로, 범위 밖(안 맞음·적구가 뒤쪽 = 빈쿠션 겨냥)이면 같은 손놀림으로 큐 방향을 직접 돌림 — 막히지 않고 이어짐
+  const ti = thickInfo(), LIM = 2 * R * 1.3, nx = ti.x - dx / w * 4 * R * 0.6;
+  if (ti.front && Math.abs(ti.x) <= LIM && Math.abs(nx) <= LIM && Math.abs(nx) < ti.dist) setThick(nx);
+  else { const ph = st.phi - dx / w * (ti.front && Math.abs(ti.x) <= LIM ? 4 * R * 0.6 / Math.max(ti.dist, 4 * R) : THK_SWEEP); st.phi = Math.atan2(Math.sin(ph), Math.cos(ph)); ui(); draw(); }
+  thkDrag.hist.push([performance.now(), st.phi]); if (thkDrag.hist.length > 40) thkDrag.hist.shift(); });
 const thkUp = () => { if (thkDrag) settle(thkDrag.hist); thkDrag = null; }; tc.addEventListener('pointerup', thkUp); tc.addEventListener('pointercancel', thkUp);
 document.querySelectorAll('.thkrow button').forEach(b => { let t1, t2; const go = () => { if (play) return; setThick(thickInfo().x - (+b.dataset.k) * 2 * R / 64); };
   b.addEventListener('pointerdown', e => { e.preventDefault(); go(); t1 = setTimeout(() => { t2 = setInterval(go, 60); }, 350); });

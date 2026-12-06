@@ -557,9 +557,23 @@ window.cueNeon = () => pBoost; window.shotBoost = () => pBoost;
 function pItems4() { const f = mode === 'four'; if (f) { pBoost = false; pTea = null; chalks = []; } else { if (!chalks.length) chalks = makeChalks(Math.random, 1); if (window.SIM_MODE && !simTeaOff && !pTea) pTea = 'cassia'; }   // 시뮬레이터 3쿠션: 결명자차 기본 ON
   const b = $('chalkBtn'), t = $('teaBtn'); if (b) b.hidden = f; if (t) t.hidden = f; ['teaBox', 'teaMsg'].forEach(id => { const e = $(id); if (e && f) e.hidden = true; }); pChalkUI(); teaUI(); }
 function pChalkUI() { const b = $('chalkBtn'); if (window.IS_MATCH) return; b.textContent = pBoost ? '🧊 초크 ON (1샷)' : '🧊 초크바르기 (1)'; b.classList.toggle('on', pBoost); }
+// v1.51 초크바르기 메뉴표: 주문 확인창에 특징·혜택을 표로 (혼자 연습하기·멀티 공통)
+window.chalkInfoHtml = (match, n) => { const row = (ic, h, t) => `<span class="cr"><i>${ic}</i><span class="ch">${h}</span><span class="cd">${t}</span></span>`;
+  return `<span class="cmh">🧊 초크바르기 메뉴${match ? ` <small>남은 초크 <b>${n}개</b></small>` : ''}</span><span class="ctbl">` +
+    row('🎯', '샷 기술지원', '큐가 <b>무지개 형광빛</b> · <b>미스큐 0%</b> (당점을 어디 줘도) · 공이 다이 <b>바닥에 착 붙어요</b> (안 튀고 장외 없음)') +
+    row('🏆', '득점하면', '점수 <b>×1.5</b> (1점→1.5 · 2점→3 · 3점→4.5)' + (match ? ' · 2회차 득점도 ×1.5' : '')) +
+    (match ? row('🔁', '얼마나 가나', '<b>이번 턴 내내</b> — 1회차 실패해도 2회차는 초크, 득점하면 다음 샷도 초크 유지') +
+      row('❌', '실패하면', '<b>2회차까지 실패</b>하면 해제 → 다음 사람 차례 (얻은 점수·이용권은 그대로)') +
+      row('☕', '보너스', '초크 턴 득점 <b>2번마다 다방커피 이용권 1장</b> (여러 턴 합산)') +
+      row('🧊', '초크 충전', '한 턴에 <b>3점마다 초크 +1</b> (다방커피 샷 점수는 제외)') +
+      row('⚠️', '알아두기', '<b>1회차 샷</b>에서만 · 초크 <b>1개</b> 소모 · 다방커피와 함께 못 써요 · 3쿠션 전용')
+    : row('🔁', '얼마나 가나', '연습에선 <b>다음 1샷</b>만') +
+      row('⚠️', '알아두기', '연습에선 초크가 안 줄어요 · 다방커피와 함께 못 써요') +
+      row('📌', '멀티게임에선', '그 턴 내내 초크 · 2회차까지 실패하면 해제 · 득점 2번마다 ☕ 이용권 · 한 턴 3점마다 초크 +1')) + '</span><span class="cq">초크바르기 하시겠어요?</span>'; };
 function pChalkAsk() { if (window.IS_MATCH || play) return; const q = $('chalkQ');
+  $('chalkAsk').classList.remove('wide');
   if (pBoost || pTea) { q.textContent = pBoost ? '이미 초크를 발랐어요. 다음 1샷 동안 효과가 있어요.' : '다방커피를 마신 샷에는 초크를 쓸 수 없어요. (둘은 함께 못 써요)'; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; }
-  else { q.innerHTML = '초크바르기 하시겠어요?<small>연습 모드: 다음 1샷 동안 미스큐 0 · 점프 없음 · 득점 ×1.5 (초크는 안 줄어요)</small>'; $('chalkBtns').className = 'btns'; $('chalkNo').textContent = 'NO'; $('chalkYes').hidden = false; }
+  else { q.innerHTML = chalkInfoHtml(false); $('chalkAsk').classList.add('wide'); $('chalkBtns').className = 'btns'; $('chalkNo').textContent = 'NO'; $('chalkYes').hidden = false; }
   $('chalkAsk').hidden = false; }
 $('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
 $('chalkYes').onclick = () => { $('chalkAsk').hidden = true; pBoost = true; pChalkUI(); draw(); };

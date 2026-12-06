@@ -568,13 +568,13 @@ window.teaHost = {
     NET.post('tea', { id: uid('e'), mid: MT.id, by: me, t: nowT(), k: MT.shots.length, kind: k, ex: 1, c1: 1, p2: 1 }).then(r => { if (r && r.ok === false && r.reason !== 'network') alertBox('다방커피 주문이 서버에 반영되지 않았어요 (' + r.reason + ')'); });
     return true; },
   done() { chalkUI(); draw(); } };
-function chalkMsg(text) { $('chalkQ').textContent = text; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; $('chalkAsk').hidden = false; $('chalkNo').focus(); }
+function chalkMsg(text) { $('chalkAsk').classList.remove('wide'); $('chalkQ').textContent = text; $('chalkBtns').className = 'btns one'; $('chalkNo').textContent = '확인'; $('chalkYes').hidden = true; $('chalkAsk').hidden = false; $('chalkNo').focus(); }
 function chalkAsk() { if (view !== 'play' || !MT || play || MT.winner != null || MT.turn !== me || noItems()) return;
   if (MT.boost === me) return chalkMsg('이미 초크를 발랐어요. 이번 턴이 끝날 때까지 효과가 계속돼요.');
   if (myTea()) return chalkMsg('다방커피를 마신 샷에는 초크를 쓸 수 없어요. (둘은 함께 못 써요)');
   if ((MT.chance || 1) !== 1) return chalkMsg('초크바르기는 1회차 샷에서만 가능합니다');
   if (!((MT.chalks || [])[me] > 0)) return chalkMsg('초크가 없어요. 한 턴에 3점을 내면 초크 1개가 생겨요.');
-  $('chalkQ').innerHTML = `초크바르기 하시겠어요?<small>남은 초크 ${MT.chalks[me]}개 · 득점 ×1.5<br>1회차 실패하면 2회차도 초크 · 득점하면 다음 샷도 초크 유지 · 2회차 실패하면 해제</small>`;
+  $('chalkQ').innerHTML = chalkInfoHtml(true, MT.chalks[me]); $('chalkAsk').classList.add('wide');   // v1.51 메뉴표
   $('chalkBtns').className = 'btns'; $('chalkNo').textContent = 'NO'; $('chalkYes').hidden = false; $('chalkAsk').hidden = false; $('chalkYes').focus(); }
 $('chalkNo').onclick = () => { $('chalkAsk').hidden = true; };
 $('chalkYes').onclick = () => { $('chalkAsk').hidden = true; if (view !== 'play' || !MT || MT.turn !== me || play) return;

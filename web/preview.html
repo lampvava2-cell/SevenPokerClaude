@@ -516,5 +516,19 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
   // v1.18: 메뉴 열 땐 조용히 — 경기 입장·새 경기 누를 때 딸랑딸랑 → 0.4초 뒤 목소리
   // v1.40: 합성 종소리(bell) 빼고 bg/sfx/multi 폴더 소리 1개만 바로 재생 (김피디 요청 — 두 소리가 겹쳐 들림)
   window.multiSnd = () => { const voice = SFX.take('multi'); try { voice.currentTime = 0; } catch (e) {} voice.play().catch(() => {}); }; })();</script>
+<script>/* v1.52 메인메뉴 뒤로가기: 나가지 않고(옵션·연습 화면으로도 안 돌아가고) 메인메뉴에 머물며 화면만 새로고침
+   크롬은 '사용자가 화면을 누르기 전에' 깐 칸을 뒤로가기 때 건너뛰므로, 첫 터치 때 지킴 칸을 하나 깔아 둠 */
+(() => { const isG = () => !!(history.state && history.state.tbHome);
+  const arm = () => { if (isG()) return; try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} };
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
+  addEventListener('popstate', () => { try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} location.reload(); });
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); })();</script>
+<script>/* v1.52 메인메뉴 뒤로가기: 나가지 않고(옵션·연습 화면으로도 안 돌아가고) 메인메뉴에 머물며 화면만 새로고침
+   크롬은 '사용자가 화면을 누르기 전에' 깐 칸을 뒤로가기 때 건너뛰므로, 첫 터치 때 지킴 칸을 하나 깔아 둠 */
+(() => { const isG = () => !!(history.state && history.state.tbHome);
+  const arm = () => { if (isG()) return; try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} };
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
+  addEventListener('popstate', () => { try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} location.reload(); });
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); })();</script>
 </body>
 </html>

@@ -1622,7 +1622,10 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   // 폰 '뒤로가기' (v1.04, 혼자 연습하기·시뮬레이터): 바로 나가지 않고 '그만할까요?' YES/NO — YES면 메인메뉴로
   { const q = document.createElement('div'); q.id = 'quitAsk'; q.hidden = true; q.setAttribute('role', 'dialog'); q.setAttribute('aria-modal', 'true'); q.setAttribute('aria-labelledby', 'quitQ');
     q.innerHTML = '<div class="box">' + (window.SIM_MODE ? '<img class="qimg sim" src="icons/quit-sim.jpg" alt="계성고등학교 교표" onerror="this.remove()">' : '<img class="qimg" src="icons/quit-photo.jpg" alt="교복 입은 친구들 단체 사진" onerror="this.remove()">') + '<p id="quitQ">그만할까요?</p><div class="btns"><button type="button" id="quitNo">NO</button><button type="button" id="quitYes">YES</button></div></div>'; document.body.appendChild(q);
-    const guard = () => { try { history.pushState({ g: Date.now() }, ''); } catch (e) {} };
+/* v1.52 뒤로가기로 이 화면에 '다시' 들어오면(메인메뉴 뒤에 남은 예전 기록) 메인메뉴로 되돌림 — 메인메뉴에서 뒤로가기 눌러도 옵션·연습 화면이 다시 뜨지 않게 */
+    (() => { const bfNav = () => { try { const n = performance.getEntriesByType('navigation')[0]; return !!(n && n.type === 'back_forward'); } catch (e) { return false; } };
+      if (bfNav()) location.replace('./'); addEventListener('pageshow', e => { if (e.persisted) location.replace('./'); }); })();
+        const guard = () => { try { history.pushState({ g: Date.now() }, ''); } catch (e) {} };
     let needArm = true; const arm = () => { if (needArm) { needArm = false; guard(); } };   // v1.24: 화면을 누른 뒤 깐 칸이어야 크롬이 안 건너뜀
     ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
     addEventListener('popstate', () => { guard(); needArm = true; if (!q.hidden) { q.hidden = true; return; } q.hidden = false; $('quitNo').focus(); });

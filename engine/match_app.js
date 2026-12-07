@@ -113,20 +113,25 @@ function netBadge() { const b = $('netBadge'); if (!b) return; const n = NET.out
 // 한 샷으로 실제 더해지는 점수 (2회차 득점은 절반, 파울 감점은 그대로)
 const fmtPt = v => (Math.round(v * 4) / 4).toString();   // 초크 ×1.5 (예전 기록의 2회차 ½ 포함) 0.25 단위까지
 // 이벤트 목록 → 경기 상태 (점수·차례·이닝·배치·시스템 알림·샷별 한마디). 모든 폰이 같은 결과를 냄
+// v1.63 턴 요약: 한 사람의 턴이 끝나면 대기실에 '몇 번째 턴 · 득점 · 샷 수 · 초크 · 다방커피' 한 줄 (모든 폰이 같은 기록으로 같은 글을 만듦)
+function tsStart(m) { m.ts = { by: m.turn, s0: m.scores[m.turn], n: 0, chalk: 0, tea: 0 }; }
+function tsEnd(m, by, id, t) { const z = m.ts; if (!z || z.by !== by) return; m.tno2 = m.tno2 || [0, 0, 0]; const no = ++m.tno2[by], pts = m.scores[by] - z.s0;
+  m.items.push({ id: id + 'ts', kind: 'sys', tsum: true, t, text: `📋 ${by + 1}${m.players[by].name}님의 ${no}번째 턴 완료. 이번 턴의 총득점 ${fmtPt(pts)}점. 이번 턴의 총 샷 횟수 ${z.n}회. 초크 ${z.chalk}회 사용. 다방커피 ${z.tea}회 사용.` }); }
 function fold(evs) { let m = null, cms = {}, seen = new Set();
   for (const e of evs) { const d = e.d; if (!d || seen.has(d.id)) continue; seen.add(d.id);
     if (e.type === 'match') { m = { id: d.id, name: d.name || '', mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [], rules: d.rules || 1, chance: 1, cueAlt: !!d.cueAlt, cue: 0 }; if (d.dev) m.dev = 1; if (isOrder(d.order) && d.solo == null) { m.order = d.order; m.turn = d.order[0];  } if (d.solo != null) { m.solo = d.solo; m.turn = d.solo; } chalkInit(m); cms = {};
       m.layout = startLayout(m); m.items.push({ id: d.id + 's', kind: 'sys', t: d.t, text: `${m.name ? '「' + m.name + '」 ' : ''}${m.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${orderOf(m).map(i => `${i + 1}${m.players[i].name}(${m.players[i].target}점)`).join(' → ')} · 첫 차례 ${m.turn + 1}${m.players[m.turn].name}${m.cueAlt ? ` (수구 흰 공) · 수구 2개를 차례마다 번갈아 사용` : ''}` }); if (isOrder(m.order)) m.items.push({ id: d.id + 'o', kind: 'sys', t: d.t, text: `🎲 이번 경기 샷 순서 (무작위로 정함): ${d.order.map(i => `${i + 1}${d.players[i].name}`).join(' → ')} · 경기 끝날 때까지 그대로` }); continue; }
     if (!m || d.mid !== m.id) continue;
+    if (!m.ts) tsStart(m);
     if (e.type === 'rules') { if (m.rules < 2) { m.rules = d.rules || 2; m.chance = 1; m.items.push({ id: d.id + 'r', kind: 'sys', t: d.t, text: '📢 이 경기도 지금부터 한 턴에 기회 2번 (2회차 득점도 1회차와 같은 점수)' }); } continue; }
-    if (e.type === 'chalk') { const nm0 = `${d.by + 1}${m.players[d.by].name}`; if (!chalkUse(m, d)) m.items.push({ id: d.id + 'k', kind: 'sys', chalk: true, t: d.t, text: `🧊 ${nm0} 초크바르기! 이번 턴 득점 ×1.5 · 미스큐·점프 없음 (남은 초크 ${m.chalks[d.by]}개)` }); continue; }
-    if (e.type === 'tea') { const nm0 = `${d.by + 1}${m.players[d.by].name}`, t = TEA[d.kind] || {}; if (!teaUse(m, d)) m.items.push({ id: d.id + 'e', kind: 'sys', t: d.t, text: `${t.icon || '☕'} ${nm0} 다방커피 ${t.name || ''} 주문! ${d.kind === 'ginseng' ? (d.g2 ? '1회차·2회차 중 2·3점짜리(빈쿠션)로 득점하면 상대 2명에게서 3점씩 빼앗아 +6' : '이번 1회차 샷 2·3점짜리로 득점하면 상대 2명에게서 3점씩 빼앗아 +6') : (d.kind === 'orbit' ? `이번 1샷 득점하면 ${d.p2 ? '일괄 5점' : '×3'} · 수구 궤도가 2적구에 닿아도 득점` : `이번 1샷 득점 ×${d.p2 ? 2 : 3} · 긴 예상 경로`)} (남은 이용권 ${m.cups[d.by]}장)` }); continue; }
+    if (e.type === 'chalk') { const nm0 = `${d.by + 1}${m.players[d.by].name}`; if (!chalkUse(m, d)) { if (m.ts && m.ts.by === d.by) m.ts.chalk++; m.items.push({ id: d.id + 'k', kind: 'sys', chalk: true, t: d.t, text: `🧊 ${nm0} 초크바르기! 이번 턴 득점 ×1.5 · 미스큐·점프 없음 (남은 초크 ${m.chalks[d.by]}개)` }); } continue; }
+    if (e.type === 'tea') { const nm0 = `${d.by + 1}${m.players[d.by].name}`, t = TEA[d.kind] || {}; if (!teaUse(m, d)) { if (m.ts && m.ts.by === d.by) m.ts.tea++; m.items.push({ id: d.id + 'e', kind: 'sys', t: d.t, text: `${t.icon || '☕'} ${nm0} 다방커피 ${t.name || ''} 주문! ${d.kind === 'ginseng' ? (d.g2 ? '1회차·2회차 중 2·3점짜리(빈쿠션)로 득점하면 상대 2명에게서 3점씩 빼앗아 +6' : '이번 1회차 샷 2·3점짜리로 득점하면 상대 2명에게서 3점씩 빼앗아 +6') : (d.kind === 'orbit' ? `이번 1샷 득점하면 ${d.p2 ? '일괄 5점' : '×3'} · 수구 궤도가 2적구에 닿아도 득점` : `이번 1샷 득점 ×${d.p2 ? 2 : 3} · 긴 예상 경로`)} (남은 이용권 ${m.cups[d.by]}장)` }); } continue; }
     if (e.type === 'cupzero') { chalkInit(m); m.cups = [0, 0, 0]; m.tea = null; continue; }   // v1.17: 대기실 공지(다방커피 오픈 안내)는 안 띄움 — 이용권 0장 맞춤만
     if (e.type === 'comment') { (cms[d.k] = cms[d.k] || []).push({ id: d.id, by: d.by, text: d.text, t: d.t }); continue; }
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;
       const it = { id: d.id, kind: 'shot', by, t: d.t, k: d.k, inning: m.inning, cue: m.cueAlt ? m.cue : 0, boost: m.boost === by, before: d.before, shot: d.shot, sum: d.sum, comments: (cms[d.k] = cms[d.k] || []) };
       // 규칙 2(한 턴에 기회 2번): 1회차 득점 = 점수 그대로, 2회차 득점 = 점수 ÷ 2. 1회차 실패면 같은 사람이 2회차, 2회차 실패면 턴 끝
-      it.chance = m.chance; m.items.push(it); m.shots.push(it); const cr = chalkShot(m, d); it.gain = cr.pts; it.tea = cr.tea || null; m.layout = d.after;
+      it.chance = m.chance; m.items.push(it); m.shots.push(it); if (m.ts && m.ts.by === by) m.ts.n++; const cr = chalkShot(m, d); it.gain = cr.pts; it.tea = cr.tea || null; m.layout = d.after;
       const nm = i => `${i + 1}${m.players[i].name}`;
       if (cr.steal) m.items.push({ id: d.id + 'j', kind: 'sys', cup: true, by, t: d.t, text: `🥤 ${nm(by)} 우롱차 효과! ${d.sum.pts}점짜리 득점 → 상대 2명에게서 3점씩 빼앗아 +6점 (${cr.steal.map(([i, a, b]) => `${nm(i)} ${fmtPt(a)}→${fmtPt(b)}`).join(', ')})` });
       if (cr.keep) m.items.push({ id: d.id + 'k', kind: 'sys', t: d.t, text: `🥤 ${nm(by)} 우롱차 1회차 실패 — 효과는 2회차까지 그대로! 2회차에 2·3점짜리로 득점하면 +6` });
@@ -136,12 +141,12 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
       if (cr.half) m.items.push({ id: d.id + 'h', kind: 'sys', t: d.t, text: `☕ ${nm(by)} 초크 득점 ${d.cc ? '누적 ' : ''}${cr.n}번 — ${d.cc ? '초크 턴에서' : ''} 한 번 더 득점하면 다방커피 이용권!` });
       if (cr.cup) m.items.push({ id: d.id + 'q', kind: 'sys', cup: true, by, t: d.t, text: `☕ ${nm(by)} 초크 득점 ${d.cc ? '누적 ' : ''}${cr.n}번 → 다방커피 이용권 1장 획득! (보유 ${m.cups[by]}장)` });
       if (cr.gain) m.items.push({ id: d.id + 'g', kind: 'sys', t: d.t, text: `🧊 ${nm(by)} 이번 턴 ${fmtPt(m.tp)}점 → 초크 +${cr.gain} (보유 ${m.chalks[by]}개)` });
-      if (m.scores[by] >= m.players[by].target) { m.winner = by; m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
+      if (m.scores[by] >= m.players[by].target) { m.winner = by; tsEnd(m, by, d.id, d.t); m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
       else if (d.sum.kind === 'ok') { if (m.rules >= 2 && m.chance === 2) { m.chance = 1; m.items.push({ id: d.id + 'c1', kind: 'sys', t: d.t, text: `${nm(by)} 2회차 득점 → 다음 샷은 다시 1회차 (실패해도 같은 배치로 한 번 더)` }); } }   // 득점 실패할 때마다 같은 배치로 한 번 더 — 득점하면 기회가 새로 1회차부터
       else if (d.sum.kind !== 'ok') {
         if (m.rules >= 2 && m.chance === 1) { m.chance = 2; m.layout = d.before;   // 2회차 = 1회차 직전 배치로 되돌려 같은 공략 한 번 더
           m.items.push({ id: d.id + 'c', kind: 'sys', t: d.t, text: `${nm(by)} 1회차 실패 → 2회차 기회 · 공을 1회차 직전 자리로 되돌림 (${m.boost === by ? '초크 효과로 득점하면 그대로 ×1.5' : '득점하면 1회차와 같은 점수'})` }); }
-        else { m.chance = 1; m.turn = nextTurn(m); chalkTurnEnd(m); if (m.turn === orderOf(m)[0] || m.solo != null) m.inning++; if (m.cueAlt) m.cue ^= 1; m.items.push({ id: d.id + 't', kind: 'sys', t: d.t, text: `${nm(by)} ${m.rules >= 2 ? '2회차 실패 · ' : ''}턴 끝 → ${nm(m.turn)} 차례${m.cueAlt ? ` (수구 ${CUE_NM[m.mode][m.cue]})` : ''}` }); } } } }
+        else { m.chance = 1; tsEnd(m, by, d.id, d.t); m.turn = nextTurn(m); chalkTurnEnd(m); tsStart(m); if (m.turn === orderOf(m)[0] || m.solo != null) m.inning++; if (m.cueAlt) m.cue ^= 1; m.items.push({ id: d.id + 't', kind: 'sys', t: d.t, text: `${nm(by)} ${m.rules >= 2 ? '2회차 실패 · ' : ''}턴 끝 → ${nm(m.turn)} 차례${m.cueAlt ? ` (수구 ${CUE_NM[m.mode][m.cue]})` : ''}` }); } } } }
   if (m) m.pendingComments = (cms[m.shots.length] = cms[m.shots.length] || []);
   return m; }
 let MT = null, me = 0, view = 'chat', rvItem = null; const expanded = new Set();
@@ -314,7 +319,7 @@ function shotHow(sh) { const a = Math.max(-1, Math.min(1, sh.a || 0)), b = Math.
     <span class="stk">${STROKE_KO[sh.stroke || 'normal']}</span>
     <svg viewBox="0 0 34 22" width="34" height="22" aria-label="큐 기울기 ${el}도" role="img"><line x1="2" y1="20" x2="32" y2="20" stroke="#5b6878" stroke-width="1.5"/><circle cx="5" cy="16.5" r="3.5" fill="#f4f2ec"/><line x1="8" y1="17" x2="${(8 + lx).toFixed(1)}" y2="${(17 - ly).toFixed(1)}" stroke="#d6a54a" stroke-width="2" stroke-linecap="round"/></svg><span class="el">${el}°</span></div>`; }
 function itemNode(it) { const d = document.createElement('div');
-  if (it.kind === 'sys') { d.className = 'sys' + (it.win ? ' win' : ''); d.textContent = it.text; return d; }
+  if (it.kind === 'sys') { d.className = 'sys' + (it.win ? ' win' : '') + (it.tsum ? ' tsum' : ''); d.textContent = it.text; return d; }
   const mine = it.by === me; d.className = 'msg' + (mine ? ' me' : '');
   const no = it.pending ? MT.shots.length + 1 : it.k + 1; // 샷 고유번호: 이 경기에서 몇 번째 샷인지 (#1부터)
   const who = `<span class="who"><b class="sno">#${no}</b> ${esc(pn(it.by))} · ${it.pending ? '지금 차례' : hhmm(it.t)}</span>`;

@@ -1215,7 +1215,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   drawChalks();
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
-  drawSkids(); if (window.feltText) window.feltText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
+  drawSkids(); drawDust(); if (window.feltText) window.feltText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
   if (st.path && st.pathMode === 'on' && prev && !play) drawPaths(prev, prev.frames.length - 1, true); // '궤적 켜짐'만 이전 샷을 점선으로 겹쳐 보여줌 ('직전샷만'이 기본)
   if (st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
   if (!play && st.guide) drawGuide();
@@ -1537,7 +1537,7 @@ document.querySelectorAll('#menu button').forEach(b => b.onclick = () => { if (!
 $('dClose').onclick = closeDrawer;
 function setEdit(on) { st.edit = on; $('pEdit').setAttribute('aria-pressed', on); $('pEdit').textContent = on ? '공 옮기기 끄기' : '공 옮기기 켜기'; ui(); draw(); }
 $('pEdit').onclick = () => setEdit(!st.edit);
-function setMode(m) { if (play || m === mode) return; mode = m; if (!window.IS_MATCH) pItems4(); /* 4구는 초크·다방커피 없음 */ clearSkids(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(true); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
+function setMode(m) { if (play || m === mode) return; mode = m; if (!window.IS_MATCH) pItems4(); /* 4구는 초크·다방커피 없음 */ clearSkids(); clearDust(); setTimeout(cushMarks, 0); st.total = 0; $('total').textContent = '누적 0점'; $('total').hidden = m !== 'three'; COLORS = MODES[m].colors; NAMES = MODES[m].names; DOTCOL = DOTS[m]; Object.assign(params, BALL[m]); R = params.R; traceCache = null; balls = breakBalls(true); aimAt(2); last = prev = before = null; st.tgtMode = 'auto';
   document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === m)); $('verdict').textContent = m === 'four' ? '4구 · 빨강 두 개를 맞히세요' : '샷을 쳐보세요'; $('verdict').className = 'chip';
   buildPos(); ui(); draw(); }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -1677,6 +1677,39 @@ function drawSkids() { if (!skids.length || (window.skidVisible && !window.skidV
       g.addColorStop(0, `rgba(205,232,255,${t.a0 * fa})`); g.addColorStop(0.65, `rgba(170,210,255,${t.a0 * 0.7 * fa})`); g.addColorStop(1, 'rgba(160,200,255,0)');
       ctx.strokeStyle = g; ctx.lineWidth = t.w; ctx.beginPath(); ctx.moveTo(x0 + nx * t.off, y0 + ny * t.off); ctx.lineTo(ex + nx * t.off, ey + ny * t.off); ctx.stroke(); } }
   ctx.restore(); }
+// ---- v1.60 초크 가루 (눈요기 효과, 게임 결과엔 영향 없음) — 초크 바른 샷(shot.boost)에서 큐 끝이 수구를 때리는 순간 파란 가루가 튀고(김피디 선택: C 듬뿍)
+// 공중에 잠깐 떴다가 다이에 내려앉아 옅은 점으로 남음. 남은 자국은 스키드 마크처럼 샷마다 조금씩 옅어져 15샷째에 사라짐
+// 모양은 난수 함수(rnd)로 정함 — 연습은 진짜 난수, 멀티는 '경기+샷번호' 씨앗 난수라 세 폰에서 똑같은 자리에 남음
+const DUST_KEEP = 15, DUST_DT = 1 / 120; let dusts = [], dustN = 0, dustRaf = 0;
+function makeDust(x, y, phi, rnd) { const s = R / 26, bx = -Math.cos(phi), by = -Math.sin(phi), hx = x + bx * R, hy = y + by * R, back = phi + Math.PI, P = [], puffs = [];
+  for (let i = 0; i < 160; i++) { const big = rnd() < 0.28, a = back + (rnd() - 0.5) * Math.PI * 1.5, sp = (big ? 90 : 160) * (0.3 + rnd()) * 1.4 * s;
+    P.push({ x: hx + (rnd() - 0.5) * 8 * s, y: hy + (rnd() - 0.5) * 8 * s, z: (2 + rnd() * 6) * s, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (60 + rnd() * 140) * s,
+      r: (big ? 1.6 + rnd() * 1.6 : 0.7 + rnd() * 0.9) * s, big, keep: big || rnd() < 0.35 }); }
+  for (let i = 0; i < 9; i++) { const o = (6 + rnd() * 14) * s, q = (rnd() - 0.5) * 20 * s; puffs.push({ x: hx + bx * o - by * q, y: hy + by * o + bx * q, r0: 6 * s, gr: (62 + rnd() * 18) * s, a: 0.31, dur: 1.95 }); }
+  return { P, puffs, specks: [], t: 0, s, live: true, fade: 1 }; }
+function dustStep(d) { const s = d.s, dt = DUST_DT; let alive = 0;
+  for (const p of d.P) { if (p.done) continue; const dr = Math.exp(-(p.big ? 1.6 : 3.8) * dt); p.vx *= dr; p.vy *= dr;
+    p.vz -= (p.big ? 520 : 140) * s * dt; p.vz *= Math.exp(-(p.big ? 0.5 : 2.5) * dt); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    if (p.z <= 0) { p.done = true; if (p.keep) d.specks.push({ x: p.x, y: p.y, r: p.r * (p.big ? 0.9 : 0.7), a: p.big ? 0.55 : 0.3 }); } else alive++; }
+  d.t += dt; if (!alive && d.t > 2) { d.live = false; d.P = []; } }
+function settleDust(d) { let k = 0; while (d.live && k++ < 1200) dustStep(d); return d; }
+function clearDust() { dusts = []; }
+function maybeDust(shot) { if (window.skidVisible && !window.skidVisible()) return; if (window.dustLive) return window.dustLive(shot);
+  dustN++; dusts.forEach(d => { d.fade = 1 - (dustN - d.n) / DUST_KEEP; }); dusts = dusts.filter(d => d.fade > 0);
+  if (shot.boost) { const d = makeDust(balls[0].x, balls[0].y, shot.phi, SKID_RNG); d.n = dustN; d.made = performance.now(); dusts.push(d); } }
+function drawDust() { if (!dusts.length || (window.skidVisible && !window.skidVisible())) return; const now = performance.now(); let air = false; ctx.save();
+  const tf = ctx.getTransform(), mr = 0.8 * (window.devicePixelRatio || 1) / (Math.hypot(tf.a, tf.b) || 1);   // 폰 화면에서도 보이게 가루 점은 최소 0.8px
+  for (const d of dusts) { const fa = d.fade ?? 1; if (fa <= 0) continue;
+    if (d.live) { if (d.t0 == null && (play || now - (d.made || now) > 400)) { d.t0 = now; d.spd = (play && play.speed) || 1; }
+      if (d.t0 != null) { const tt = (now - d.t0) / 1000 * d.spd; let k = 0; while (d.live && d.t < tt && k++ < 240) dustStep(d); } air = air || d.live; }
+    ctx.fillStyle = 'rgb(150,205,255)'; for (const p of d.specks) { ctx.globalAlpha = p.a * fa; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(p.r, mr), 0, 7); ctx.fill(); }   // 내려앉은 가루
+    if (d.live && d.t0 != null) { const s = d.s;
+      for (const p of d.P) { if (p.done) continue; const h = p.z * 0.35;   // 공중에 뜬 가루: 높이만큼 위로 + 그림자
+        ctx.globalAlpha = 0.18; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+        ctx.globalAlpha = p.big ? 0.95 : 0.75; ctx.fillStyle = 'rgb(170,220,255)'; ctx.beginPath(); ctx.arc(p.x, p.y - h, Math.max(p.r, mr * 0.8) * (1 + p.z / (160 * s)), 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1; for (const q of d.puffs) { const k = d.t / q.dur; if (k >= 1) continue; const r = q.r0 + q.gr * Math.sqrt(k), a = q.a * (1 - k) * (1 - k), cy = q.y - 10 * s * k;   // '퍽' 파란 연기
+        const g = ctx.createRadialGradient(q.x, cy, 0, q.x, cy, r); g.addColorStop(0, `rgba(150,205,255,${a})`); g.addColorStop(1, 'rgba(150,205,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, cy, r, 0, 7); ctx.fill(); } } }
+  ctx.restore(); if (air && !play && !dustRaf) dustRaf = requestAnimationFrame(() => { dustRaf = 0; draw(); }); }
 // 초크바르기 샷: 미스큐 없음 + 공이 다이에 붙어 다님(점프·장외 없음). 리플레이도 같은 조건으로 다시 계산
 // ---- 1인 연습 초크바르기: 이벤트 화면 없이 바로 적용, 다음 1샷 동안만 (미스큐 0·점프 없음·득점 ×1.5, 커피 쿠폰 없음). 멀티에선 match_app.js 가 대신함
 let pBoost = false;
@@ -1795,7 +1828,7 @@ function shoot() { if (play || st.edit) return; if (window.canShoot && !window.c
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
   if (!window.IS_MATCH && pBoost) { pBoost = false; pChalkUI(); }   // 연습: 1샷 쓰면 효과 끝 (초크는 그대로 1개)
   if (pTea) { shot.tea = pTea; shot.tg = 1; if (pTea === 'cassia') shot.roll = 1; if (!window.IS_MATCH) { if (!window.SIM_MODE) pTea = null; teaUI(); } }   // 시뮬레이터(v1.25): 고른 차가 샷 뒤에도 계속 ON   // 멀티는 서버 기록(MT.tea)이 샷 뒤에 비워짐   // 다방커피도 1샷 (결명자차는 가이드와 똑같이 미스큐 없이)
-  maybeSkid(shot);
+  maybeSkid(shot); maybeDust(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; $('busy').hidden = true; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res);
     if (last) prev = last; last = res; startPlay(res); snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); }, 20); }
@@ -2667,8 +2700,15 @@ function syncSkids() { if (!MT) { skids = []; return; } const n = MT.shots.lengt
   skids = []; for (let k = Math.max(0, n - SKID_KEEP); k < n; k++) { const it = MT.shots[k], c = it.before[it.cue || 0]; if (!c || !it.shot) continue;
     const s = makeSkid(c.x, c.y, it.shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; s.fade = Math.max(0, 1 - (n - k) / SKID_KEEP); skids.push(s); } }
   skids.push(...live); }
+// v1.60 초크 가루(멀티): 초크 바른 샷(shot.boost)마다 남은 가루 자국 — 스키드 마크와 똑같이 15샷에 걸쳐 옅어짐, 씨앗 난수라 세 폰이 같은 자리
+function syncDust() { if (!MT) { dusts = []; return; } const n = MT.shots.length, live = dusts.filter(d => d.k >= n), old = {}; dusts.forEach(d => { old[d.k] = d; });
+  dusts = []; for (let k = Math.max(0, n - DUST_KEEP); k < n; k++) { const it = MT.shots[k], c = it.before && it.before[it.cue || 0]; if (!c || !it.shot || !it.shot.boost) continue;
+    if (old[k]) { old[k].fade = Math.max(0, 1 - (n - k) / DUST_KEEP); dusts.push(old[k]); continue; }   // 방금 친 샷: 날리는 중인 가루를 그대로 이어서
+    const d = settleDust(makeDust(c.x, c.y, it.shot.phi, seedRnd(MT.id + ':d' + k))); d.k = k; d.fade = Math.max(0, 1 - (n - k) / DUST_KEEP); dusts.push(d); }
+  dusts.push(...live); }
+window.dustLive = shot => { if (!MT || !shot.boost) return; const k = MT.shots.length, d = makeDust(balls[0].x, balls[0].y, shot.phi, seedRnd(MT.id + ':d' + k)); d.k = k; d.made = performance.now(); dusts.push(d); };
 window.skidLive = shot => { if (!MT) return; const k = MT.shots.length, s = makeSkid(balls[0].x, balls[0].y, shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; skids.push(s); } };
-function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
+function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); syncDust(); view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); setTimeout(() => chanceBadge(true), 120); }
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
@@ -2838,7 +2878,7 @@ function fxTune(kind) { fxStop(); if (!st.sound) return; const C = audioInit(); 
   if (kind === 'chalk') { const len = 0.5, buf = C.createBuffer(1, C.sampleRate * len, C.sampleRate), d = buf.getChannelData(0);   // 초크 문지르는 '사각사각'
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(i / C.sampleRate * 2 * Math.PI * 9)) * 0.5;
     const src = C.createBufferSource(), f = C.createBiquadFilter(); src.buffer = buf; f.type = 'highpass'; f.frequency.value = 2500; src.connect(f); f.connect(out); src.start(t0); fxNodes.push(src); } }
-NET.onChange = (old, m) => { if (m && view === 'play') { syncChalkRail(MT.turn === me ? me : MT.turn); chalkUI(); } if (view === 'play') { syncSkids(); draw(); }
+NET.onChange = (old, m) => { if (m && view === 'play') { syncChalkRail(MT.turn === me ? me : MT.turn); chalkUI(); } if (view === 'play') { syncSkids(); syncDust(); draw(); }
   if (old && m && old.id === m.id && ((old.cups || [])[me] || 0) < ((m.cups || [])[me] || 0)) setTimeout(() => cupShow(m.cups[me]), view === 'play' ? 900 : 200); if (old && m && old.id === m.id && old.rules < 2 && m.rules >= 2) setTimeout(ruleIntro, 300); if (!m) { if (view !== 'setup') showSetup(); return; }
   if (old && old.id !== m.id) { resCache.clear(); shownCount = 0; autoFrom = null; if (view !== 'chat' && view !== 'setup') { if (play) { play = null; rollSound(0); } } if (view !== 'setup') showChat(); return; }
   if (view === 'setup' && !old) { showChat(); return; }

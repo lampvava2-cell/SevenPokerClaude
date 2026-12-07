@@ -325,12 +325,23 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
   // → 새 사진을 올리면 늦어도 다음 방문(또는 10분)부터 후보에 들어감
   let c = null; try { c = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) {}
   const fresh = c && c.list && c.list.length && Date.now() - c.t < 600e3;
-  const guess = () => show(shuffle(Array.from({ length: BG_MAX }, (_, i) => 'bg/main-bg-' + String(i + 1).padStart(2, '0') + '.jpg')).slice(0, 6).concat(fallback));
+  // v1.62: GitHub 목록 API 는 '1시간 60번/같은 인터넷 주소' 제한이 있어(폰 통신사망은 여럿이 주소를 같이 씀) 자주 실패 → 예전엔 그때 무작위 찍기라 쏠렸음
+  //   → 사이트(github.io)에 직접 'main-bg-NN.jpg 있나?'를 물어(제한 없음, 사진은 안 받고 머리만) 몇 번까지 있는지 찾음(1,2,4,8… 후 반으로 좁히기 ≈ 13번)
+  const nm = i => 'main-bg-' + String(i).padStart(2, '0') + '.jpg', save = list => { try { localStorage.setItem(LK, JSON.stringify({ t: Date.now(), list })); } catch (e) {} };
+  const has = i => fetch('bg/' + nm(i) + '?v=' + v, { method: 'HEAD', cache: 'no-store' }).then(r => r.ok).catch(() => false);
+  const probe = async from => { if (from >= BG_MAX || !(await has(from + 1))) return from; let lo = from + 1, step = 1;
+    while (lo + step <= BG_MAX && await has(lo + step)) { lo += step; step *= 2; } let hi = Math.min(BG_MAX + 1, lo + step);
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (await has(m)) lo = m; else hi = m; } return lo; };
+  const maxOf = list => list.reduce((m, n) => Math.max(m, +/(\d+)/.exec(n)[1]), 0);
+  const merge = (list, mx) => { const set = new Set(list); for (let i = 1; i <= mx; i++) set.add(nm(i)); return [...set].filter(okName); };
+  const grow = list => probe(maxOf(list)).then(mx => { if (mx > maxOf(list)) save(merge(list, mx)); }).catch(() => {});   // 새로 올린 번호는 다음 방문부터
   const ctl = new AbortController(); setTimeout(() => ctl.abort(), fresh ? 8000 : 2500);
   const req = fetch('https://api.github.com/repos/lampvava2-cell/sevenpokerclaude/contents/bg?ref=gh-pages', { signal: ctl.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())
-    .then(a => { const list = a.map(x => x.name).filter(okName); try { localStorage.setItem(LK, JSON.stringify({ t: Date.now(), list })); } catch (e) {} return list; });
-  if (fresh) { fromList(c.list); req.catch(() => {}); return; }
-  req.then(list => list.length ? fromList(list) : show(fallback)).catch(() => c && c.list && c.list.length ? fromList(c.list) : guess()); })();
+    .then(a => { const list = a.map(x => x.name).filter(okName); save(list); return list; });
+  if (fresh) { fromList(c.list); req.catch(() => grow(c.list)); return; }
+  req.then(list => list.length ? fromList(list) : show(fallback)).catch(() => {
+    if (c && c.list && c.list.length) { fromList(c.list); grow(c.list); return; }
+    probe(0).then(mx => { if (!mx) return show(fallback); const list = merge([], mx); save(list); fromList(list); }); }); })();
 // 멀티플레이 서버(구글 Apps Script 웹앱) 주소
 const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';
 const NAMES = ['1이디렉', '2박도령', '3김피디'], PIN_HASH = { 2: '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1' };

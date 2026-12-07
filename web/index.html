@@ -310,11 +310,17 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
 // 목록을 못 받으면 무작위 번호 몇 개만 시도. 하나도 없으면 예전 이름 main-bg.jpg/.png/.webp, 그것도 없으면 그림 배경
 (() => { const v = Math.floor(Date.now() / 300000), BG_MAX = 100, LK = 'tb_bglist_v3', okName = n => { const m = /^main-bg-(\d{2,3})\.jpg$/.exec(n); return m && +m[1] >= 1 && +m[1] <= BG_MAX; };
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // v1.61 골고루 보여주기: 폰마다 사진별 노출 횟수를 기억(tb_bgcnt) → 가장 적게 나온 사진들 중에서만 무작위로 고름(직전 사진은 제외)
+  //   = 모든 사진이 한 바퀴씩 돌고 나서야 같은 사진이 다시 나옴. 새로 올린 사진은 0회라 바로 우선. 지운 사진의 기록은 정리
+  const CK = 'tb_bgcnt'; let cnt = {}; try { cnt = JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) {}
+  const order = list => { const lastS = cnt._last, keep = {}; list.forEach(n => { keep[n] = cnt[n] || 0; }); keep._last = lastS; cnt = keep;
+    return shuffle(list.slice()).sort((a, b) => ((cnt[a] || 0) + (a === lastS && list.length > 1 ? 0.5 : 0)) - ((cnt[b] || 0) + (b === lastS && list.length > 1 ? 0.5 : 0))); };
+  const seen = path => { const n = path.split('/').pop(); if (!okName(n)) return; cnt[n] = (cnt[n] || 0) + 1; cnt._last = n; try { localStorage.setItem(CK, JSON.stringify(cnt)); } catch (e) {} };
   const show = names => { const tryNext = i => { if (i >= names.length) return; const u = names[i] + '?v=' + v, im = new Image();
-      im.onload = () => { document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
+      im.onload = () => { seen(names[i]); document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
       im.onerror = () => tryNext(i + 1); im.src = u; }; tryNext(0); };
   const fallback = ['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp'];
-  const fromList = list => show(shuffle(list.filter(okName).map(n => 'bg/' + n)).slice(0, 3).concat(fallback));
+  const fromList = list => show(order(list.filter(okName)).slice(0, 3).map(n => 'bg/' + n).concat(fallback));
   // 목록은 폰에 기억해 두되: 10분 안 된 목록이면 바로 쓰고(빠름) 뒤에서 몰래 새 목록을 받아 다음 방문에 반영, 10분 넘었으면 새 목록부터 받음
   // → 새 사진을 올리면 늦어도 다음 방문(또는 10분)부터 후보에 들어감
   let c = null; try { c = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) {}

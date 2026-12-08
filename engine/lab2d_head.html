@@ -170,7 +170,7 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 @media (orientation: landscape) and (max-height: 560px) { #chalkAsk { place-items: start center; padding: 8px; } #chalkAsk .cr { font-size: 11.5px; line-height: 1.35; } #chalkAsk .ctbl { gap: 3px; margin: 6px 0 2px; } }
 #chalkAsk button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
 #chalkYes { background: #4d8fe0; color: #fff; border: 0; }
-#pathBtn.gsOff,#guideBtn.gsOff{opacity:.35;filter:grayscale(1)}   /* v1.66 우롱차: 궤적·가이드 버튼 반응 없음 */
+#pathBtn.gsOff{opacity:.35;filter:grayscale(1)}   /* v1.66 우롱차: 궤적 버튼 반응 없음 */
 </style>
 <script>/* v1.42: 길게 눌렀을 때 뜨는 메뉴(이미지 저장·텍스트 선택) 막기 — 입력칸은 그대로 */
 addEventListener('contextmenu', e => { const t = e.target; if (t && t.closest && t.closest('input,textarea,[contenteditable]')) return; e.preventDefault(); }, true);

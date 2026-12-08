@@ -97,9 +97,11 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
   drawSkids(); drawDust(); if (window.feltText) window.feltText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
-  if (st.path && st.pathMode === 'on' && prev && !play) drawPaths(prev, prev.frames.length - 1, true); // '궤적 켜짐'만 이전 샷을 점선으로 겹쳐 보여줌 ('직전샷만'이 기본)
-  if (st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
-  if (!play && st.guide) drawGuide();
+  const gsOff = !play && pTea === 'ginseng';   // v1.66 우롱차: 치기 전엔 가이드·예상 경로·지난 궤적 모두 숨김 (치는 동안 궤적은 보임)
+  ['pathBtn', 'guideBtn'].forEach(id => { const el = $(id); if (el) el.classList.toggle('gsOff', pTea === 'ginseng'); });
+  if (!gsOff && st.path && st.pathMode === 'on' && prev && !play) drawPaths(prev, prev.frames.length - 1, true); // '궤적 켜짐'만 이전 샷을 점선으로 겹쳐 보여줌 ('직전샷만'이 기본)
+  if (!gsOff && st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
+  if (!gsOff && !play && st.guide) drawGuide();
   if (!play && pTea === 'cassia') drawTeaGuide();   // 결명자차: 실제 물리로 굴린 긴 예상 경로
   const bs = pos || balls.map(b => [b.x, b.y, b.z, 0, b.q]);
   if (!play) drawCue();
@@ -403,6 +405,9 @@ function ui() { drawThick(); const zs = zone('spin', Math.hypot(st.a, st.b)), zp
   $('angTxt').textContent = (st.aimDia ? st.aimDia + ' · ' : '') + (((st.phi * 180 / Math.PI) % 360 + 360) % 360).toFixed(2) + '°';
   $('menu').querySelector('[data-t="info"]').disabled = !last;
   $('shoot').disabled = !!play || st.edit; $('replay').disabled = !last || !!play; $('retry').disabled = !before || !!play; }
+// v1.66 우롱차 주문 중엔 궤적·가이드 버튼을 눌러도 반응 없음 (흐리게 표시, 소리도 없음)
+document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('#pathBtn, #guideBtn'); if (el && pTea === 'ginseng') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('#pathBtn, #guideBtn'); if (el && pTea === 'ginseng') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 const toggle = (id, key, after) => { $(id).onclick = e => { st[key] = !st[key]; e.currentTarget.setAttribute('aria-pressed', st[key]); after && after(); draw(); }; };
 $('aimModeBtn').onclick = () => { st.aimMode = st.aimMode === 'back' ? 'front' : 'back'; $('aimModeBtn').textContent = st.aimMode === 'back' ? '조준: 큐 쪽 터치' : '조준: 진행 쪽 터치'; };
 toggle('guideBtn', 'guide'); // 궤적 3단: 켜짐(이번 샷 + 이전 샷 겹쳐보기) → 직전샷만(가장 최근 샷 궤적만 남김) → 꺼짐
@@ -624,31 +629,31 @@ $('view').addEventListener('pointerdown', e => { if (window.IS_MATCH || play || 
   const p = toWorld(e); if (chalks.some(c => Math.hypot(c.x - p.x, c.y - p.y) < CHALK_S * 0.95)) { e.stopPropagation(); e.preventDefault(); pChalkAsk(); } }, true);
 pChalkUI();
 /* ---------- 다방커피 (혼자 연습하기 전용) ----------
-   결명자차(cassia): 다음 1샷 동안 실제 물리로 굴린 긴 예상 경로(수구 컨택 4번째까지 + 그 뒤 방향만 짧게) · 득점 ×2 (v1.46, 예전 ×3)
+   결명자차(cassia): 다음 1샷 동안 실제 물리로 굴린 긴 예상 경로(수구 컨택 4번째까지 + 그 뒤 방향만 짧게) · 득점하면 일괄 4점 (v1.66, 예전 ×2·×3)
    둥글레차(orbit): 수구 둘레 반지름 4R 위성 궤도 — 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 2적구에 닿으면 득점(물리 반응 없음) · 득점하면 일괄 5점 (v1.46, 예전 ×3)
    우롱차(ginseng): 2·3점짜리 샷으로 득점하면 상대 2명에게서 3점씩 빼앗아 +6 (1점짜리 득점은 그냥 1점) */
 let pTea = null, simTeaOff = false;   // simTeaOff: 시뮬레이터에서 사용자가 다방커피를 끈 상태
-const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠야 결명자차 시력에 차암 조타 아인교 ㅋ,<br>하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 4번째까지 + 그 뒤 방향만) · 득점하면 점수 ×2', d: '눈이 좋아져요 · 예상 경로가 컨택 4번째까지 길게 보임 · 득점 ×2' },
+const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠야 결명자차 시력에 차암 조타 아인교 ㅋ,<br>하이틴', eff: '다음 1샷: 수구 예상 경로가 길게 보여요 (쿠션·공 컨택 4번째까지 + 그 뒤 방향만) · 득점하면 일괄 4점', d: '눈이 좋아져요 · 예상 경로가 컨택 4번째까지 길게 보임 · 득점하면 일괄 4점' },
   orbit: { name: '둥글레차', icon: '🫖', msg: '어빠 안녕하세여 둥굴둥굴하이 둥굴레차 ㅋ,<br>하이틴', eff: '다음 1샷: 수구 둘레에 큰 궤도가 생겨요. 궤도가 마지막 2적구에 닿기만 해도 득점 · 득점하면 일괄 5점', d: '수구 둘레 큰 궤도 · 궤도가 2적구에 닿기만 해도 득점 · 득점하면 일괄 5점' },
   ginseng: { name: '우롱차', icon: '🥤', msg: '우롱해버렷 ㅋ', eff: '다음 1샷(1회차): 2점·3점짜리(빈쿠션) 샷으로 득점하면 상대 2명에게서 3점씩 빼앗아 +6점 (1점짜리 득점이면 효과 없음)', d: '3쿠션 2·3점짜리(빈쿠션) 득점 시 상대 2명에게서 3점씩 빼앗아 +6' } };
 // 우롱차 보너스: 2·3점짜리 샷 득점일 때만 +6 (상대 둘은 3점씩 잃음, 0점 아래로는 안 내려감 — 그래도 나는 6점 그대로)
 // 다방커피 ON(주문 뒤 ~ 그 샷이 끝날 때까지, 다시보기 포함): 쿠션 띠를 무지개 그라데이션이 빙글빙글 돌게
 // v1.50 다방커피 메뉴표: 차마다 샷 기술지원 / 득점하면 / 실패하면 / 알아두기
 const TEA_INFO = {
-  cassia: { help: '수구 <b>예상 경로가 길게</b> 보여요 — 쿠션·공 컨택 <b>4번째까지</b> 선으로 (그 뒤는 방향만)', win: '기본 점수 <b>×2</b> (1점→2 · 2점→4 · 3점→6)', note: '경로는 예상선이라 당점·힘·두께에 따라 실제와 조금 달라요' },
+  cassia: { help: '수구 <b>예상 경로가 길게</b> 보여요 — 쿠션·공 컨택 <b>4번째까지</b> 선으로 (그 뒤는 방향만)', win: '몇 점짜리 샷이든 <b>일괄 4점</b>', note: '경로는 예상선이라 당점·힘·두께에 따라 실제와 조금 달라요' },
   orbit: { help: '수구 둘레에 <b>큰 궤도(원)</b> — 1적구를 맞히고 쿠션 3번 뒤 궤도가 <b>2적구에 닿기만 해도 득점</b>', win: '어떤 샷이든 <b>일괄 5점</b> (궤도 득점도, 보통 득점도)', note: '1적구는 꼭 수구로 직접 맞혀야 해요 · 쿠션 3번 전에 닿은 건 무효' },
-  ginseng: { help: '<b>보조기능 없음</b> — 그냥 치는 샷이에요 (빈쿠션을 노리세요)', win: '<b>2·3점짜리</b>(빈쿠션 등)로 득점하면 상대 2명에게서 <b>3점씩 빼앗아 +6</b>', note: '1점짜리 득점이면 효과 없이 일반 1점 · 상대 점수는 0 아래로 안 내려가요' } };
+  ginseng: { help: '<b>보조기능 없음</b> — <b>가이드라인·예상 경로·궤적까지 모두 꺼져요</b> (상단 궤적·가이드 버튼도 반응 없음). 감으로 치는 샷! (빈쿠션을 노리세요)', win: '<b>2·3점짜리</b>(빈쿠션 등)로 득점하면 상대 2명에게서 <b>3점씩 빼앗아 +6</b>', note: '1점짜리 득점이면 효과 없이 일반 1점 · 상대 점수는 0 아래로 안 내려가요' } };
 const teaGlow = () => !!(play ? play.res.shot && play.res.shot.tea : pTea);
 function rainbow() { const a = performance.now() / 900, cx = L / 2, cy = W / 2; let g;
   if (ctx.createConicGradient) { g = ctx.createConicGradient(a, cx, cy); for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${i * 60},85%,55%)`); }
   else { g = ctx.createLinearGradient(-CUSH, 0, L + CUSH, 0); for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${(i * 60 + a * 57) % 360},85%,55%)`); }
   return g; }
 const GINSENG_BONUS = 6, ginsengOn = (tea, base) => tea === 'ginseng' && base >= 2;
-const teaMul = res => (res.shot && res.shot.tea === 'cassia') ? 2 : 1;   // v1.46: 결명자차 ×2 (예전 ×3)
-// v1.46 다방커피 점수: 결명자차 = 기본점수 ×2 · 둥글레차 = 득점하면 일괄 5점(어떤 샷이든) · 우롱차 = 그대로(2·3점짜리면 +6 빼앗기)
+const CASSIA_PTS = 4;   // v1.66: 결명자차 = 득점하면 일괄 4점 (예전 ×2, 그 전 ×3)
+// v1.46 다방커피 점수 (v1.66 결명자차 일괄 4점): 결명자차 = 일괄 4점 · 둥글레차 = 득점하면 일괄 5점(어떤 샷이든) · 우롱차 = 그대로(2·3점짜리면 +6 빼앗기)
 const ORBIT_PTS = 5;
 function teaPts(tea, base, bx) { const b = base * (bx ? 1.5 : 1);
-  if (tea === 'cassia') return { pts: b * 2, why: '결명자차 ×2' };
+  if (tea === 'cassia') return { pts: CASSIA_PTS, why: '결명자차 일괄 4점' };
   if (tea === 'orbit') return { pts: ORBIT_PTS, why: '둥글레차 일괄 5점' };
   if (tea === 'ginseng') { const gs = ginsengOn(tea, base); return { pts: b + (gs ? GINSENG_BONUS : 0), why: gs ? '우롱차 빼앗기 +6' : '우롱차: 1점짜리라 효과 없음', gs }; }
   return { pts: b, why: '' }; }
@@ -943,12 +948,12 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const TEA_OV = { cassia: '결명자차 시력 업!!', orbit: '둥글둥글 둥굴레차\u00a0!!', ginseng: '우롱해버렷 ㅋ' };
   // v1.34: 배달 화면 안내·교육 문구 — 혜택(✅)과 알아둘 점(⚠️). 그림이 있든 없든 그림 아래에 늘 보여 줌
   const TEA_HOW = {
-    cassia: { get: ['수구 <b>예상 경로가 길게</b> 보여요 — 쿠션·공에 맞는 <b>4번째 컨택까지</b> 선으로, 그 뒤는 방향만', '이 샷으로 득점하면 <b>점수 ×2</b> (1점→2 · 2점→4 · 3점→6)'],
+    cassia: { get: ['수구 <b>예상 경로가 길게</b> 보여요 — 쿠션·공에 맞는 <b>4번째 컨택까지</b> 선으로, 그 뒤는 방향만', '이 샷으로 득점하면 몇 점짜리든 <b>일괄 4점</b>'],
       know: ['경로는 <b>예상</b>이에요 — 당점·힘·두께에 따라 실제 공은 조금씩 달라져요', '길게 보이는 건 <b>수구 경로</b>뿐이에요. 득점은 평소처럼 3쿠션 규칙대로'] },
     orbit: { get: ['수구 둘레에 <b>큰 궤도(원)</b>가 생겨요', '1적구를 맞히고 <b>쿠션 3번 이상</b> 뒤에 궤도가 <b>2적구에 닿기만 해도 득점</b>', '득점하면 어떤 샷이든 <b>일괄 5점</b> (궤도 득점도, 보통 득점도)'],
       know: ['<b>1적구는 반드시 수구로 직접</b> 맞혀야 해요 (궤도로는 안 돼요)', '쿠션 3번을 채우기 <b>전에</b> 궤도가 닿은 건 득점이 아니에요'] },
     ginseng: { get: ['<b>2점·3점짜리 샷</b>(빈쿠션 등)으로 득점하면 상대 2명에게서 <b>3점씩 빼앗아 +6점</b>'],
-      know: ['우롱차는 <b>보조해주는 특수기능이 없고</b> 그냥 치는겁니다. <b>빈쿠션으로</b>', '<b>1점짜리 보통 득점이면 효과 없음</b> — 평소 점수만 받아요', '상대 점수는 0점 아래로 안 내려가요 (그래도 내 +6은 그대로)'] } };
+      know: ['우롱차는 <b>보조해주는 특수기능이 없고</b> 그냥 치는겁니다. <b>빈쿠션으로</b>', '기본 <b>가이드라인·예상 경로·지난 궤적도 모두 꺼져요</b> — 상단 궤적·가이드 버튼을 눌러도 반응 없음 (치고 나면 다시 보여요)', '<b>1점짜리 보통 득점이면 효과 없음</b> — 평소 점수만 받아요', '상대 점수는 0점 아래로 안 내려가요 (그래도 내 +6은 그대로)'] } };
   function teaGuide(k) { const h = TEA_HOW[k], el = $('teaFxG'); if (!el) return; if (!h) { el.hidden = true; return; } el.hidden = false;
     const li = a => a.map(x => '<li>' + x + '</li>').join('');
     const common = window.SIM_MODE ? ['시뮬레이터에선 <b>메뉴에서 끌 때까지 계속 ON</b> — 마음껏 연습해 보세요'] :

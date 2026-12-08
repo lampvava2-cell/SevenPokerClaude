@@ -175,7 +175,7 @@ function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.ki
   var tk = m.tea && m.tea.by === by ? m.tea.kind : null, tp2 = tk && m.tea.p2, bonOk = !(m.teaBon && m.teaBon[by]), base = (d.sum && d.sum.pts) || 0, nobon = false;
   // v1.49: p2 주문의 점수 혜택은 한 경기에 1번만 (teaBon[by]) — 받은 뒤엔 특수기능만 쓰고 점수는 일반 배점
   if (ok && tp2) { if (!bonOk) nobon = true; else if (tk !== 'ginseng' || base >= 2) { if (!m.teaBon) m.teaBon = [0, 0, 0]; m.teaBon[by] = 1; } }
-  if (ok && tk && tk !== 'ginseng' && !nobon) pts = m.tea.p2 ? (tk === 'orbit' ? 5 : pts * 2) : pts * 3;   // v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 5점 / p2 없는 예전 주문은 ×3
+  if (ok && tk && tk !== 'ginseng' && !nobon) pts = m.tea.p2 ? (tk === 'orbit' ? 5 : m.tea.p3 && tk === 'cassia' ? 4 : pts * 2) : pts * 3;   // v1.66(p3): 결명자차 일괄 4점   // v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 5점 / p2 없는 예전 주문은 ×3
   if (tk && !(d.g2 && tk === 'ginseng' && !ok && (m.rules || 1) >= 2 && (m.chance || 1) === 1)) m.tea = null;   // 다방커피 효과는 1샷만 — v1.11(g2): 인삼즙은 1회차 실패면 2회차까지 유지
   m.scores[by] = Math.max(0, m.scores[by] + pts);
   // 인삼즙: 2·3점짜리 샷(기본 점수 2 이상)으로 득점하면 나 +6, 나머지 두 사람 −3씩 (0점 아래로는 안 감, 나는 그래도 6점)
@@ -204,7 +204,7 @@ var TEA_LOCK_ = true;   // v1.13: 다방커피 주문 잠금 (이용권 적립�
 function teaUse_(m, d) { chalkInit_(m); if (TEA_LOCK_) return 'locked'; if (m.winner != null) return 'over'; if (d.by !== m.turn) return 'turn'; if (m.tea) return 'already';
   if (d.ex && m.boost === d.by) return 'chalk'; if (m.mode === 'four') return 'four'; if ((d.c1 || (d.g2 && d.kind === 'ginseng')) && (m.chance || 1) !== 1) return 'chance2';   // v1.12(c1): 다방커피는 1회차에만 주문 (실패하면 해제 → 2회차 일반 모드). g2는 잠깐 있던 v1.11 기록용   // v1.10: 4구는 다방커피 없음   // v1.09: 초크 모드엔 다방커피 불가 · 4구는 인삼즙 불가
   if (d.k !== m.shots) return 'stale'; if (d.kind !== 'cassia' && d.kind !== 'orbit' && d.kind !== 'ginseng') return 'kind'; if (m.cups[d.by] < 1) return 'none';
-  m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind, p2: d.p2 ? 1 : 0 }; return null; }
+  m.cups[d.by]--; m.tea = { by: d.by, kind: d.kind, p2: d.p2 ? 1 : 0, p3: d.p3 ? 1 : 0 }; return null; }
 // v0.91: 다방커피 정식 시작 — 진행 중인 경기는 세 사람 이용권을 0장으로 (경기마다 한 번, 기록에 'cupzero' 한 줄 + m.cz 표시)
 function cz_(f) {
   if (!f || f.m.cz) return false; var m = f.m; m.cz = 1;

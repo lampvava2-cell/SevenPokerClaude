@@ -262,7 +262,7 @@ addEventListener('resize', () => go(idx())); upd();
     for (let k = 0; k < 6; k++) { const s = document.createElement('i'); s.style.setProperty('--a', (k * 60) + 'deg'); r.appendChild(s); }
     document.body.appendChild(r); setTimeout(() => r.remove(), 480);
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {} }, true); })();</script>
-<script>window.TB_NAV_DELAY = 'a[href="./"]'; window.TB_SND_POP = '#prev, #next, a[href="./"]';   /* v1.55 이전·다음·메인 버튼 = 옵션 열 때 소리(뽁↑) */</script>
+<script>window.TB_SND_POP = '#prev, #next, a[href="./"]';   /* v1.55 이전·다음·메인 버튼 = 옵션 열 때 소리(뽁↑) */</script>
 <script>/* v1.54 소리가 따로 없는 버튼에 짧은 효과음 (즉석 합성, 파일 없음) — 당구대 화면(body.match)·이미 소리 있는 버튼(TB_SND_SKIP)은 제외
    종류: 확인(띠링↑) · 취소/닫기(톡↓) · 펼치기/켜고끄기(뽁) · 이동 링크(딩) · 그 밖(틱) */
 (() => { let C = null; const ac = () => { try { if (!C) C = new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); } catch (e) { C = null; } return C; };
@@ -286,7 +286,5 @@ addEventListener('resize', () => go(idx())); upd();
   addEventListener('pointerdown', e => { if (document.body.classList.contains('match')) return; if (typeof st !== 'undefined' && st && st.sound === false) return;
     const el = e.target.closest && e.target.closest('button,a[href],[role=button],summary,.chip'); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     if (window.TB_SND_SKIP && el.matches(window.TB_SND_SKIP)) return; const c = ac(); if (!c) return; try { SND[kind(el)](c.currentTime + 0.005); } catch (x) {} }, true); })();</script>
-<script>/* v1.56 이동 링크는 '뽁' 소리가 끝까지 들리게 0.17초 뒤에 이동 (바로 넘어가면 소리가 잘려 가끔 안 들림) */
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest(window.TB_NAV_DELAY || 'x-none'); if (!a || e.defaultPrevented || !a.href) return; e.preventDefault(); const h = a.href; setTimeout(() => { location.href = h; }, 170); });</script>
 </body>
 </html>

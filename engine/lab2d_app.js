@@ -1108,7 +1108,7 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
 
 // v1.41 메인메뉴로 나가기 확인창 YES/NO 소리 — 김피디가 GitHub gh-pages 의 bg/sfx/yes · bg/sfx/no 폴더에 올린 소리 중 무작위 1개
 // (혼자 연습하기·시뮬레이터·멀티게임 공통. 파일 이름 자유, mp3·m4a·wav·ogg·aac. 폴더가 비어 있으면 소리 없이 그대로)
-// YES 는 소리가 끝난 뒤(최대 2초) 메인메뉴로 이동 — 바로 넘어가면 소리가 끊기니까
+// v1.64: YES 는 소리를 틀고 곧바로 메인메뉴로 이동 (화면 전환 우선 · 소리는 다음 화면이 뜰 때까지만 들림)
 /* v1.57 올린 소리 파일 크기 자동 맞춤: 파일을 받아 실제 크기(K가중 0.1초 최대 라우드니스)를 재서 목표(-18)로 줄임. 새로 올린 파일도 자동. 결과는 기억(tb_loud1) */
 window.tbFitVol = window.tbFitVol || (() => { const LK = 'tb_loud1', T = -18; let mem = {}; try { mem = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) {}
   const key = u => String(u).split('?')[0], vol = L => Math.max(0.05, Math.min(1, Math.pow(10, (T - L) / 20))), busy = {};
@@ -1129,6 +1129,6 @@ window.quitSnd = (() => { const BASE = 'https://lampvava2-cell.github.io/SevenPo
       .then(j => { const m = {}; (j.tree || []).forEach(x => { const g = x.type === 'blob' && /^(yes|no)\/[^/]+\.(mp3|m4a|wav|ogg|aac)$/i.exec(x.path); if (g) (m[g[1].toLowerCase()] = m[g[1].toLowerCase()] || []).push(x.path); });
         map = m; prep(); try { localStorage.setItem(LK, JSON.stringify({ t: Date.now(), map: m })); } catch (e) {} }).catch(() => {}); } catch (e) {}
   return (k, then) => { const a = ready[k]; let done = false; const go = () => { if (done) return; done = true; if (then) then(); };
-    if (a && st.sound !== false) { try { a.currentTime = 0; } catch (e) {} const p = a.play(); if (p && p.catch) p.catch(go); a.onended = go; a.onerror = go; setTimeout(go, then ? 2000 : 0); if (!then) done = true; }
-    else go();
+    if (a && st.sound !== false) { try { a.currentTime = 0; } catch (e) {} const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+    go();   // v1.64: 화면 전환이 먼저 — 소리를 틀자마자 바로 이동 (예전엔 소리가 끝날 때까지 최대 2초 기다림)
     if (a) setTimeout(prep, 50); }; })();

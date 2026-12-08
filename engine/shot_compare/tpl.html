@@ -1,0 +1,146 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE everyday — a billiard-room replay for three friends
+   IDEA the game's own table, two ghost runs of one shot laid on the cloth
+   PICTURE the table itself, large, with both paths drawn and balls moving
+   COLOUR deep slate-blue cloth, walnut rail, gold = tuned (현재), cyan = original
+   TYPE system sans (matches the game UI)
+   LAYOUT laptop: table left, contact list right; phone: table on top (vertical), controls, list */
+:root{color-scheme:dark;--bg:#14181d;--panel:#1d232a;--ink:#eef1f4;--mute:#9aa6b2;--gold:#ffc43d;--cyan:#3fd8ff;--line:#2e3742}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:16px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(22px,4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+.grid{display:grid;gap:16px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+.fig{position:relative;width:100%;aspect-ratio:2.18/1;background:#2b1d14;border-radius:14px}
+.fig.v{aspect-ratio:1/2.05;max-height:72svh;margin:0 auto}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button.on{border-color:var(--ink)}
+button.big{background:var(--gold);color:#1a1300;border-color:var(--gold);font-weight:700;min-width:96px}
+.tg.g.on{background:color-mix(in srgb,var(--gold) 22%,var(--panel));border-color:var(--gold)}
+.tg.c.on{background:color-mix(in srgb,var(--cyan) 18%,var(--panel));border-color:var(--cyan)}
+.tg:not(.on){opacity:.5}
+.time{display:flex;align-items:center;gap:10px;margin-top:10px}
+.time input{flex:1;accent-color:var(--gold);height:32px}
+.time b{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.5em;text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:26px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{font-size:17px;margin:0 0 8px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.col h3{font-size:14px;margin:0 0 6px}
+.col.g h3{color:var(--gold)}.col.c h3{color:var(--cyan)}
+.ev{list-style:none;margin:0;padding:0;font-size:13px}
+.ev li{padding:5px 6px;border-radius:6px;display:flex;gap:6px;transition:background .15s}
+.ev li span:first-child{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.ev li.done{color:var(--ink)}.ev li:not(.done){color:#6f7a86}
+.ev li.now{background:#ffffff1a}
+.ev li.hit{font-weight:700}
+.sum{margin:14px 0 0;padding:0 0 0 18px;font-size:14px}
+.sum li{margin-bottom:6px}
+.knob{font-size:13px;color:var(--mute);margin-top:12px}
+.knob summary{cursor:pointer;color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;margin-top:8px;width:100%}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+td:nth-child(n+2),th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.ev li{transition:none}}
+</style>
+<div class="wrap">
+  <h1 id="h1">__H1__</h1>
+  <p class="sub"><span id="who">__WHO__</span> · 같은 배치·같은 샷을 두 엔진으로 친 결과를 겹쳐 봅니다. <b style="color:var(--gold)">금색 실선 = 지금 게임(튜닝)</b>, <b style="color:var(--cyan)">하늘색 점선 = 튜닝 없는 오리지널 물리</b></p>
+  <div class="grid">
+    <div>
+      <div class="fig" id="fig"><canvas id="cv"></canvas></div>
+      <div class="time"><input type="range" id="sc" min="0" max="1000" value="0" aria-label="재생 위치"><b id="tt">0.00 s</b></div>
+      <div class="ctl">
+        <button class="big" id="play">▶ 재생</button>
+        <button id="rew">↺ 처음</button>
+        <button class="sp" data-s="0.5">0.5×</button><button class="sp on" data-s="1">1×</button><button class="sp" data-s="2">2×</button>
+        <button class="tg g on" id="tgT">튜닝</button><button class="tg c on" id="tgP">오리지널</button>
+        <button id="loop" class="on">🔁 반복 켜짐</button>
+      </div>
+      <div class="key"><span><i style="border-color:var(--gold)"></i>튜닝 경로</span><span><i style="border-color:var(--cyan);border-top-style:dashed"></i>오리지널 경로</span><span>공 색: 흰 공 · 주황 · 빨강 (오리지널 공은 테두리만)</span></div>
+    </div>
+    <div class="panel">
+      <h2>컨택 순서 비교</h2>
+      <div class="cmp">
+        <div class="col g"><h3>튜닝 (지금 게임)</h3><ul class="ev" id="evT"></ul></div>
+        <div class="col c"><h3>오리지널</h3><ul class="ev" id="evP"></ul></div>
+      </div>
+      <ul class="sum" id="sum"></ul>
+      <details class="knob"><summary>오리지널에서 되돌린 튜닝 값</summary>
+        <div class="scroll"><table><thead><tr><th>항목</th><th>튜닝</th><th>오리지널</th></tr></thead><tbody id="kn"></tbody></table></div>
+        <p>공·천·쿠션 기본 물성(마찰·반발 등)과 스쿼트·점프·착지는 두 쪽 같음. '오리지널' = 현장 체감·아케이드 보정을 모두 이론값(0 또는 1)으로 돌린 엔진.</p>
+      </details>
+    </div>
+  </div>
+</div>
+<script>
+{
+const D = __DATA__;
+const M = D.meta, L = 2.448, W = 1.224, R = M.R, NAMES = M.names, RAILS = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션', '위 장쿠션'];
+const BC = M.colors, SC = { tuned: '#ffc43d', pure: '#3fd8ff' };
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KN = M.knobs;
+document.getElementById('kn').innerHTML = KN.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+const fig = document.getElementById('fig'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const DUR = Math.max(D.tuned.dur, D.pure.dur);
+let t = 0, playing = false, speed = 1, loop = true, show = { tuned: true, pure: true }, last = 0, vert = false, S = 1, ox = 0, oy = 0, RAIL = 0;
+const pos = (k, tt) => { const d = D[k], fr = d.fr, f = Math.max(0, Math.min(fr.length - 1, tt * d.hz)), i = Math.floor(f), u = f - i, a = fr[i], b = fr[Math.min(fr.length - 1, i + 1)]; return a.map((p, j) => [p[0] + (b[j][0] - p[0]) * u, p[1] + (b[j][1] - p[1]) * u]); };
+const P = (x, y) => vert ? [ox + (W - y) * S, oy + (L - x) * S] : [ox + x * S, oy + (W - y) * S];
+// 이벤트 목록
+const evName = e => e.type === 'ball' ? `${NAMES[e.i]} ↔ ${NAMES[e.j]}` : `${NAMES[e.i]} · ${RAILS[e.side]}`;
+const list = (k, el) => { el.innerHTML = D[k].ev.map((e, n) => `<li data-t="${e.t}" class="${e.type === 'ball' ? 'hit' : ''}"><span>${e.t.toFixed(2)}s</span><span>${evName(e)}</span></li>`).join(''); };
+list('tuned', document.getElementById('evT')); list('pure', document.getElementById('evP'));
+const SUM = M.summary;   // compare.js 가 만든 요약 (굵게 표시용 <b>만 들어 있음)
+document.getElementById('sum').innerHTML = SUM.map(s => `<li>${s}</li>`).join('');
+function layout() { const r = fig.getBoundingClientRect(); vert = innerWidth < 600; fig.classList.toggle('v', vert); const r2 = fig.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  cv.width = Math.round(r2.width * dpr); cv.height = Math.round(r2.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r2.width, h = r2.height, tw = vert ? W : L, th = vert ? L : W; RAIL = Math.min(w, h) * 0.06; S = Math.min((w - 2 * RAIL) / tw, (h - 2 * RAIL) / th); ox = (w - tw * S) / 2; oy = (h - th * S) / 2; draw(); }
+function path(k, upto, bi) { const d = D[k], n = Math.min(d.fr.length - 1, Math.floor(upto * d.hz)); if (n < 1) return; ctx.beginPath(); for (let i = 0; i <= n; i++) { const p = P(d.fr[i][bi][0], d.fr[i][bi][1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } const e = pos(k, upto)[bi], q = P(e[0], e[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+function draw() { const w = cv.width / (devicePixelRatio || 1), h = cv.height / (devicePixelRatio || 1); ctx.clearRect(0, 0, w, h);
+  const a = P(0, W), b = P(L, 0), x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]);
+  ctx.fillStyle = '#4a2f1e'; ctx.beginPath(); ctx.roundRect(x0 - RAIL, y0 - RAIL, x1 - x0 + 2 * RAIL, y1 - y0 + 2 * RAIL, 12); ctx.fill();
+  ctx.fillStyle = '#28506f'; ctx.fillRect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8); ctx.fillStyle = '#2f5f84'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.fillStyle = '#f3ead6'; for (let i = 0; i <= 8; i++) for (const yy of [0, W]) { const p = P(i * L / 8, yy), d = (yy ? -1 : 1) * RAIL * 0.5; ctx.beginPath(); ctx.arc(p[0] + (vert ? -d : 0), p[1] + (vert ? 0 : d), 2.2, 0, 7); ctx.fill(); }
+  for (let i = 0; i <= 4; i++) for (const xx of [0, L]) { const p = P(xx, i * W / 4), d = (xx ? 1 : -1) * RAIL * 0.5; ctx.beginPath(); ctx.arc(p[0] + (vert ? 0 : d), p[1] + (vert ? -d : 0), 2.2, 0, 7); ctx.fill(); }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const k of ['pure', 'tuned']) { if (!show[k]) continue; const dash = k === 'pure' ? [7, 6] : [];
+    for (const bi of [2, 1, 0]) { ctx.setLineDash(dash); ctx.lineWidth = bi === 0 ? 3 : 2; ctx.strokeStyle = bi === 0 ? SC[k] : BC[bi]; ctx.globalAlpha = bi === 0 ? 0.95 : 0.55; path(k, t, bi); }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    D[k].ev.forEach((e, n) => { if (e.t > t) return; const p0 = pos(k, e.t)[e.i], p = P(p0[0], p0[1]); ctx.fillStyle = SC[k]; ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, 7); ctx.fill(); }); }
+  const r = Math.max(5, R * S);
+  for (const k of ['pure', 'tuned']) { if (!show[k]) continue; pos(k, t).forEach((p0, bi) => { const p = P(p0[0], p0[1]); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7);
+    if (k === 'tuned') { ctx.fillStyle = BC[bi]; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = SC.tuned; ctx.stroke(); } else { ctx.lineWidth = 2.5; ctx.strokeStyle = BC[bi]; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; ctx.strokeStyle = SC.pure; ctx.beginPath(); ctx.arc(p[0], p[1], r + 3, 0, 7); ctx.stroke(); } }); }
+  ctx.fillStyle = '#d9c7b0'; ctx.font = '12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lab = (x, y, s, rot) => { const p = P(x, y); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(rot); ctx.fillText(s, 0, 0); ctx.restore(); };
+  const off = RAIL * 0.78 / S;
+  if (!vert) { lab(L / 2, W + off, '위 장쿠션', 0); lab(L / 2, -off, '아래 장쿠션', 0); lab(-off, W / 2, '왼쪽 단쿠션', -Math.PI / 2); lab(L + off, W / 2, '오른쪽 단쿠션', Math.PI / 2); }
+  else { lab(L / 2, W + off, '위 장쿠션', -Math.PI / 2); lab(L / 2, -off, '아래 장쿠션', Math.PI / 2); lab(-off, W / 2, '왼쪽 단쿠션', 0); lab(L + off, W / 2, '오른쪽 단쿠션', 0); }
+  document.getElementById('tt').textContent = t.toFixed(2) + ' s';
+  document.getElementById('sc').value = Math.round(t / DUR * 1000);
+  for (const id of ['evT', 'evP']) { const items = [...document.getElementById(id).children]; let cur = -1; items.forEach((li, i) => { const d = +li.dataset.t <= t; li.classList.toggle('done', d); if (d) cur = i; }); items.forEach((li, i) => li.classList.toggle('now', i === cur && t < DUR)); }
+}
+const pb = document.getElementById('play');
+const HOLD = 1500; let hold = 0;   // 시작 전 1.5초 정지 (처음 열 때 · 반복으로 처음에 돌아올 때)
+let gen = 0;   // 재생 루프는 항상 1개만 (버튼 연타·처음 버튼 중복 방지)
+const setPlay = on => { playing = on; pb.textContent = on ? '❚❚ 멈춤' : '▶ 재생'; gen++; if (on) { if (t >= DUR) t = 0; last = null; const g = gen; requestAnimationFrame(n => tick(n, g)); } };
+function tick(now, g) { if (!playing || g !== gen) return; if (last === null) last = now; if (hold && now < hold) { last = now; requestAnimationFrame(n => tick(n, g)); return; } hold = 0; t = Math.max(0, t + Math.max(0, Math.min(0.1, (now - last) / 1000)) * speed); last = now; if (t >= DUR) { if (loop) { t = 0; hold = now + HOLD; } else { t = DUR; draw(); setPlay(false); return; } } try { draw(); } catch (e) {} requestAnimationFrame(n => tick(n, g)); }
+pb.onclick = () => setPlay(!playing);
+document.getElementById('rew').onclick = () => { hold = 0; t = 0; draw(); setPlay(true); };
+document.getElementById('sc').oninput = e => { hold = 0; t = Math.max(0, Math.min(DUR, e.target.value / 1000 * DUR)); last = null; draw(); };
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('on', x === b)); });
+document.getElementById('tgT').onclick = e => { show.tuned = !show.tuned; e.target.classList.toggle('on', show.tuned); draw(); };
+document.getElementById('tgP').onclick = e => { show.pure = !show.pure; e.target.classList.toggle('on', show.pure); draw(); };
+document.getElementById('loop').onclick = e => { loop = !loop; e.target.textContent = loop ? '🔁 반복 켜짐' : '🔁 반복 꺼짐'; e.target.classList.toggle('on', loop); };
+const ro = new ResizeObserver(layout); ro.observe(document.body);
+t = 0; layout(); hold = performance.now() + HOLD; setPlay(true);   // 열면 1.5초 뒤 연속 재생
+}
+</script>

@@ -1673,7 +1673,7 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
     ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
     addEventListener('popstate', () => { guard(); needArm = true; if (!q.hidden) { q.hidden = true; return; } q.hidden = false; $('quitNo').focus(); });
     $('quitNo').onclick = () => { q.hidden = true; try { quitSnd('no'); } catch (e) {} };
-    $('quitYes').onclick = () => { q.hidden = true; const go = () => location.replace('./'); try { quitSnd('yes', go); } catch (e) { go(); } };
+    $('quitYes').onclick = () => { q.hidden = true; const go = h => location.replace('./' + (h || '')); try { quitSnd('yes', go); } catch (e) { go(); } };
     guard();
     const css = document.createElement('style'); css.textContent = `
 #quitAsk{position:fixed;inset:0;z-index:90;background:rgba(8,11,15,.72);display:grid;place-items:center;padding:20px}
@@ -1725,6 +1725,14 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
 // (혼자 연습하기·시뮬레이터·멀티게임 공통. 파일 이름 자유, mp3·m4a·wav·ogg·aac. 폴더가 비어 있으면 소리 없이 그대로)
 // v1.64: YES 는 소리를 틀고 곧바로 메인메뉴로 이동 (화면 전환 우선 · 소리는 다음 화면이 뜰 때까지만 들림)
 /* v1.57 올린 소리 파일 크기 자동 맞춤: 파일을 받아 실제 크기(K가중 0.1초 최대 라우드니스)를 재서 목표(-18)로 줄임. 새로 올린 파일도 자동. 결과는 기억(tb_loud1) */
+/* v1.65 효과음 이어 듣기: 앞 화면이 '#tbh=' 로 넘겨준 소리(파일 주소·시작 시각·볼륨)를 이어서 끝까지 재생 — 화면은 바로 넘기고 소리는 안 끊기게 */
+(() => { const m = /[#&]tbh=([^&]+)/.exec(location.hash); if (!m) return; let h = null; try { h = JSON.parse(decodeURIComponent(m[1])); } catch (e) {}
+  try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+  if (!h || !h.u || Date.now() - h.t > 6000) return; const a = new Audio(h.u); a.preload = 'auto'; a.volume = Math.max(0, Math.min(1, h.v == null ? 1 : h.v));
+  a.addEventListener('loadedmetadata', () => { const off = (Date.now() - h.t) / 1000; if (!(off < a.duration - 0.05)) return; try { a.currentTime = Math.max(0, off); } catch (e) {} a.play().catch(() => {}); }, { once: true });
+  a.load(); window.__tbHand = a; })();
+// 넘겨줄 소리 정보: 지금 재생 중인 오디오의 주소·'0초였던 시각'·볼륨
+window.tbHandOf = a => { try { if (!a || a.paused || a.ended) return ''; return '#tbh=' + encodeURIComponent(JSON.stringify({ u: a.currentSrc || a.src, t: Date.now() - (a.currentTime || 0) * 1000, v: a.volume })); } catch (e) { return ''; } };
 window.tbFitVol = window.tbFitVol || (() => { const LK = 'tb_loud1', T = -18; let mem = {}; try { mem = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) {}
   const key = u => String(u).split('?')[0], vol = L => Math.max(0.05, Math.min(1, Math.pow(10, (T - L) / 20))), busy = {};
   const loud = b => { const n = b.length, e = new Float64Array(n); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); let a1 = 0, a2 = 0, b1 = 0, b2 = 0, c1 = 0, c2 = 0, d1 = 0, d2 = 0;
@@ -1743,8 +1751,8 @@ window.quitSnd = (() => { const BASE = 'https://lampvava2-cell.github.io/SevenPo
     fetch('https://api.github.com/repos/lampvava2-cell/sevenpokerclaude/git/trees/gh-pages:bg/sfx?recursive=1', { signal: ctl.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())
       .then(j => { const m = {}; (j.tree || []).forEach(x => { const g = x.type === 'blob' && /^(yes|no)\/[^/]+\.(mp3|m4a|wav|ogg|aac)$/i.exec(x.path); if (g) (m[g[1].toLowerCase()] = m[g[1].toLowerCase()] || []).push(x.path); });
         map = m; prep(); try { localStorage.setItem(LK, JSON.stringify({ t: Date.now(), map: m })); } catch (e) {} }).catch(() => {}); } catch (e) {}
-  return (k, then) => { const a = ready[k]; let done = false; const go = () => { if (done) return; done = true; if (then) then(); };
-    if (a && st.sound !== false) { try { a.currentTime = 0; } catch (e) {} const p = a.play(); if (p && p.catch) p.catch(() => {}); }
-    go();   // v1.64: 화면 전환이 먼저 — 소리를 틀자마자 바로 이동 (예전엔 소리가 끝날 때까지 최대 2초 기다림)
+  return (k, then) => { const a = ready[k]; let on = false;
+    if (a && st.sound !== false) { try { a.currentTime = 0; } catch (e) {} const p = a.play(); if (p && p.catch) p.catch(() => {}); on = true; }
+    if (then) then(on ? window.tbHandOf(a) : '');   // v1.65: 바로 이동하면서 '#tbh=…'(소리 이어 듣기 정보)를 넘겨줌 → 다음 화면이 끝까지 재생   // v1.64: 화면 전환이 먼저 — 소리를 틀자마자 바로 이동 (예전엔 소리가 끝날 때까지 최대 2초 기다림)
     if (a) setTimeout(prep, 50); }; })();
 </script>

@@ -692,7 +692,7 @@ function onBack(state) { gTop = (state && state.gi) || 0; if (gTop < 1) gPush();
   if (view === 'rv' || view === 'try') { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); return; }
   if (view === 'setup' && MT) { showChat(); return; }
   $('leaveBox').hidden = false; $('leaveYes').focus(); }
-$('leaveYes').onclick = () => { $('leaveBox').hidden = true; const go = () => { const a = document.createElement('a'); a.href = HOME_URL; a.target = '_top'; document.body.appendChild(a); a.click(); }; try { window.quitSnd('yes', go); } catch (e) { go(); } };   // v1.41 YES/NO 소리 (bg/sfx/yes · no)
+$('leaveYes').onclick = () => { $('leaveBox').hidden = true; const go = h => { const a = document.createElement('a'); a.href = HOME_URL + (h || ''); a.target = '_top'; document.body.appendChild(a); a.click(); }; try { window.quitSnd('yes', go); } catch (e) { go(); } };   // v1.41 YES/NO 소리 (bg/sfx/yes · no)
 $('leaveNo').onclick = () => { $('leaveBox').hidden = true; try { window.quitSnd('no'); } catch (e) {} };
 try { gPush(); HIST.on(onBack); } catch (e) {}
 $('homeBtn').href = HOME_URL;

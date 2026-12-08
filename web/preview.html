@@ -246,6 +246,14 @@ addEventListener('selectstart', e => { const t = e.target, el = t && (t.nodeType
 <script>/* 🔊 메인 버튼 소리 저장소 (v1.06): GitHub gh-pages 의 bg/sfx/practice · bg/sfx/multi · bg/sfx/option 폴더에 올린 소리 중 무작위 1개.
    폴더 안 파일 이름은 자유 (mp3·m4a·wav·ogg·aac). 목록은 GitHub 에 한 번에 물어봄(10분 기억 + 방문마다 뒤에서 새로 확인). 폴더가 비면 기본 소리(sfx/…) */
 /* v1.57 올린 소리 파일 크기 자동 맞춤: 파일을 받아 실제 크기(K가중 0.1초 최대 라우드니스)를 재서 목표(-18)로 줄임. 새로 올린 파일도 자동. 결과는 기억(tb_loud1) */
+/* v1.65 효과음 이어 듣기: 앞 화면이 '#tbh=' 로 넘겨준 소리(파일 주소·시작 시각·볼륨)를 이어서 끝까지 재생 — 화면은 바로 넘기고 소리는 안 끊기게 */
+(() => { const m = /[#&]tbh=([^&]+)/.exec(location.hash); if (!m) return; let h = null; try { h = JSON.parse(decodeURIComponent(m[1])); } catch (e) {}
+  try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+  if (!h || !h.u || Date.now() - h.t > 6000) return; const a = new Audio(h.u); a.preload = 'auto'; a.volume = Math.max(0, Math.min(1, h.v == null ? 1 : h.v));
+  a.addEventListener('loadedmetadata', () => { const off = (Date.now() - h.t) / 1000; if (!(off < a.duration - 0.05)) return; try { a.currentTime = Math.max(0, off); } catch (e) {} a.play().catch(() => {}); }, { once: true });
+  a.load(); window.__tbHand = a; })();
+// 넘겨줄 소리 정보: 지금 재생 중인 오디오의 주소·'0초였던 시각'·볼륨
+window.tbHandOf = a => { try { if (!a || a.paused || a.ended) return ''; return '#tbh=' + encodeURIComponent(JSON.stringify({ u: a.currentSrc || a.src, t: Date.now() - (a.currentTime || 0) * 1000, v: a.volume })); } catch (e) { return ''; } };
 window.tbFitVol = window.tbFitVol || (() => { const LK = 'tb_loud1', T = -18; let mem = {}; try { mem = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) {}
   const key = u => String(u).split('?')[0], vol = L => Math.max(0.05, Math.min(1, Math.pow(10, (T - L) / 20))), busy = {};
   const loud = b => { const n = b.length, e = new Float64Array(n); for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); let a1 = 0, a2 = 0, b1 = 0, b2 = 0, c1 = 0, c2 = 0, d1 = 0, d2 = 0;
@@ -463,8 +471,8 @@ function showcase(next, keep) { const g = document.getElementById('gallery'); if
   g.classList.add('on'); setTimeout(() => { next(); if (!keep) setTimeout(() => g.classList.remove('on'), 150); }, SHOW_MS); }
 // 혼자 연습하기: 누르면 소리 재생 + 배경 사진 2초 → 연습장으로 (사진은 이동할 때까지 그대로 — 메인이 다시 비치지 않게)
 document.querySelector('a[href="practice.html"]').addEventListener('click', e => { e.preventDefault(); const href = e.currentTarget.href;
-  try { const s = SFX.take('practice'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}
-  showcase(() => { busy('연습장을 여는 중…'); location.href = href; }, true); });
+  let s = null; try { s = SFX.take('practice'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}
+  showcase(() => { busy('연습장을 여는 중…'); location.href = href.split('#')[0] + (window.tbHandOf ? tbHandOf(s) : ''); }, true); });   // v1.65 남은 소리는 연습장에서 이어서
 document.querySelector('#multi > button').onclick = () => toggle('multi');   // 멀티플레이: 조용히 메뉴만 펼침
 // 경기 입장·새 경기 만들기를 누르면: 딸랑+목소리 + 배경 사진 2초 → 경기 화면으로 (v1.18)
 document.addEventListener('click', e => { const a = e.target.closest('a.g, a#newGame'); if (!a || e.defaultPrevented || !a.href || a.getAttribute('href') === '#') return; e.preventDefault(); e.stopImmediatePropagation();

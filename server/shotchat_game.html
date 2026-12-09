@@ -1761,9 +1761,9 @@ const TEA = { cassia: { name: '결명자차', icon: '🍵', msg: '오빠야 결�
 // 다방커피 ON(주문 뒤 ~ 그 샷이 끝날 때까지, 다시보기 포함): 쿠션 띠를 무지개 그라데이션이 빙글빙글 돌게
 // v1.50 다방커피 메뉴표: 차마다 샷 기술지원 / 득점하면 / 실패하면 / 알아두기
 const TEA_INFO = {
-  cassia: { help: '수구 <b>예상 경로가 길게</b> 보여요 — 쿠션·공 컨택 <b>4번째까지</b> 선으로 (그 뒤는 방향만)', win: '몇 점짜리 샷이든 <b>일괄 4점</b>', note: '경로는 예상선이라 당점·힘·두께에 따라 실제와 조금 달라요' },
-  orbit: { help: '수구 둘레에 <b>큰 궤도(원)</b> — 1적구를 맞히고 쿠션 3번 뒤 궤도가 <b>2적구에 닿기만 해도 득점</b>', win: '어떤 샷이든 <b>일괄 5점</b> (궤도 득점도, 보통 득점도)', note: '1적구는 꼭 수구로 직접 맞혀야 해요 · 쿠션 3번 전에 닿은 건 무효' },
-  ginseng: { help: '<b>보조기능 없음</b> — <b>예상 경로·지난 궤적이 꺼져요</b> (상단 궤적 버튼 반응 없음 · 기본 가이드라인은 그대로, 가이드 버튼으로 켜고 끄기 가능). 감으로 치는 샷! (빈쿠션을 노리세요)', win: '<b>2·3점짜리</b>(빈쿠션 등)로 득점하면 상대 2명에게서 <b>3점씩 빼앗아 +6</b>', note: '1점짜리 득점이면 효과 없이 일반 1점 · 상대 점수는 0 아래로 안 내려가요' } };
+  cassia: { help: '수구 <b>예상 경로가 길게</b> 보여요 — 쿠션·공 컨택 <b>4번째까지</b> 선으로 (그 뒤는 방향만)', rate: '득점확률 최상', rc: 'hi', win: '몇 점짜리 샷이든 <b>일괄 4점</b>' + '<br>1회 득점 성공 이후에는 <b>경기종료시까지 배점혜택 소멸</b> (추가쿠폰 사용하더라도 배점은 일반배점, 샷도우미는 있어요)', note: '경로는 예상선이라 당점·힘·두께에 따라 실제와 조금 달라요<br>' + '다방커피모드는 <b>1차샷에만</b> 사용가능 (2차샷에는 사용불가)' },
+  orbit: { help: '수구 둘레에 <b>큰 궤도(원)</b> — 1적구를 맞히고 쿠션 3번 뒤 궤도가 <b>2적구에 닿기만 해도 득점</b>', rate: '득점확률 중간쯤', rc: 'mid', win: '어떤 샷이든 <b>일괄 5점</b> (궤도 득점도, 보통 득점도)' + '<br>1회 득점 성공 이후에는 <b>경기종료시까지 배점혜택 소멸</b> (추가쿠폰 사용하더라도 배점은 일반배점, 샷도우미는 있어요)', note: '1적구는 꼭 수구로 직접 맞혀야 해요 · 쿠션 3번 전에 닿은 건 무효<br>' + '다방커피모드는 <b>1차샷에만</b> 사용가능 (2차샷에는 사용불가)' },
+  ginseng: { help: '<b>보조기능 없음</b> — <b>예상 경로·지난 궤적이 꺼져요</b> (상단 궤적 버튼 반응 없음 · 기본 가이드라인은 그대로, 가이드 버튼으로 켜고 끄기 가능). 감으로 치는 샷! (빈쿠션을 노리세요)', rate: '득점확률 최하', rc: 'lo', win: '<b>2·3점짜리</b>(빈쿠션 등)로 득점하면 상대 2명에게서 <b>3점씩 빼앗아 +6</b>' + '<br>1회 득점 성공 이후에는 <b>경기종료시까지 배점혜택 소멸</b> (추가쿠폰 사용하더라도 배점은 일반배점, 샷도우미는 있어요)', note: '1점짜리 득점이면 효과 없이 일반 1점 · 상대 점수는 0 아래로 안 내려가요<br>' + '다방커피모드는 <b>1차샷에만</b> 사용가능 (2차샷에는 사용불가)' } };
 const teaGlow = () => !!(play ? play.res.shot && play.res.shot.tea : pTea);
 function rainbow() { const a = performance.now() / 900, cx = L / 2, cy = W / 2; let g;
   if (ctx.createConicGradient) { g = ctx.createConicGradient(a, cx, cy); for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${i * 60},85%,55%)`); }
@@ -2039,7 +2039,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
   const COMMON = '공통: 미스큐 0% · 공이 바닥에 붙어요 · 초크와 함께 못 써요' + (window.IS_MATCH ? ' · <b>1회차 샷</b>에서만 주문 · 점수 혜택은 <b>한 경기에 1번</b> (그 뒤엔 기술지원만, 점수는 일반)' : '');
   const row = (ic, h, t) => `<span class="tr"><i>${ic}</i><span class="th">${h}</span><span class="td">${t}</span></span>`;
   box.innerHTML = '<div class="mh">☕ 다방커피 메뉴 <small>— 골라서 누르면 주문 확인</small><button type="button" class="tx" aria-label="닫기">✕</button></div><div class="tgrid">' + Object.entries(TEA).map(([k, t]) => { const I = TEA_INFO[k] || {};
-    return `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span class="tt"><span class="ic">${t.icon}</span><b>${t.name}</b><em></em></span>${row('🎯', '샷 기술지원', I.help || '')}${row('🏆', '득점하면', I.win || '')}${row('❌', '실패하면', FAIL)}${row('⚠️', '알아두기', I.note || '')}<span class="go">이걸로 주문 ›</span></button>`; }).join('') + '</div><p class="cm">' + COMMON + '</p>' + (window.SIM_MODE && !H ? '<button type="button" role="menuitem" data-off="1"><span>⏻</span><b>다방커피 끄기<em>끌 때까지는 샷을 쳐도 계속 ON (시뮬레이터)</em></b></button>' : '');
+    return `<button type="button" role="menuitem" data-tea="${k}"${t.soon ? ' disabled' : ''}><span class="tt"><span class="ic">${t.icon}</span><b>${t.name}</b>${I.rate ? `<span class="rate ${I.rc}">→ ${I.rate}</span>` : ''}<em></em></span>${row('🎯', '샷 기술지원', I.help || '')}${row('🏆', '득점하면', I.win || '')}${row('❌', '실패하면', FAIL + '<br>쿠폰 1개 차감되고 다음 쿠폰 획득시 <b>재도전 가능</b> (동일혜택)')}${row('⚠️', '알아두기', I.note || '')}<span class="go">이걸로 주문 ›</span></button>`; }).join('') + '</div><p class="cm">' + COMMON + '</p>' + (window.SIM_MODE && !H ? '<button type="button" role="menuitem" data-off="1"><span>⏻</span><b>다방커피 끄기<em>끌 때까지는 샷을 쳐도 계속 ON (시뮬레이터)</em></b></button>' : '');
   $('view').appendChild(box);
   const ask = document.createElement('div'); ask.id = 'teaAsk'; ask.hidden = true; ask.setAttribute('role', 'dialog'); ask.setAttribute('aria-modal', 'true'); ask.setAttribute('aria-labelledby', 'teaQ');
   ask.innerHTML = '<div class="box"><p id="teaQ"></p><div class="btns"><button type="button" id="teaNo">NO</button><button type="button" id="teaYes">YES</button></div></div>'; document.body.appendChild(ask);
@@ -2103,7 +2103,7 @@ function teaBuild() { const H = window.IS_MATCH ? window.teaHost : null;
 @media (min-width:640px){#teaBox .tgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #teaBox button[data-tea],#teaBox button[data-off]{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 11px;border-radius:12px;text-align:left;font-size:13px;background:#1b222c;border:1px solid #4a3a22}
 #teaBox button[data-tea]:not(:disabled):hover,#teaBox button[data-tea]:focus-visible{border-color:#e0a84a}
-#teaBox .tt{display:flex;align-items:center;gap:7px;flex-wrap:wrap}#teaBox .tt .ic{font-size:22px}#teaBox .tt b{font-size:17px;color:#ffe2a8}
+#teaBox .tt{display:flex;align-items:center;gap:7px;flex-wrap:wrap}#teaBox .tt .ic{font-size:22px}#teaBox .tt b{font-size:17px;color:#ffe2a8}#teaBox .tt .rate{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid}#teaBox .tt .rate.hi{color:#7ee08a;border-color:#7ee08a66;background:#7ee08a1a}#teaBox .tt .rate.mid{color:#ffd166;border-color:#ffd16666;background:#ffd1661a}#teaBox .tt .rate.lo{color:#ff8a7a;border-color:#ff8a7a66;background:#ff8a7a1a}
 #teaBox em{font-style:normal;font-weight:700;font-size:11.5px;color:#ff9b8a}#teaBox em:empty{display:none}
 #teaBox .tr{display:grid;grid-template-columns:20px 64px 1fr;gap:4px;align-items:start;font-size:12px;line-height:1.45;color:#e9ddc6}
 #teaBox .tr i{font-style:normal}#teaBox .tr .th{font-weight:700;color:#d6a54a}#teaBox .tr b{color:#ffe2a8}

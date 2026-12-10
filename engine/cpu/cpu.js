@@ -32,19 +32,34 @@ const CPU = (() => {
   // 시드 난수 (같은 시드 → 같은 결정: 리플레이·시험 재현용)
   function rng(seed) { let s = (seed >>> 0) || 1; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
     r.n = () => { let u = 0, v = 0; while (!u) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }; return r; }
-  // 후보 샷 만들기: 적구 2개 × 두께 × 좌우당점 × 상하당점 × 힘 — 캐릭터의 탐색 폭(breadth)만큼만 무작위로 뽑음
-  function candidates(pos, ch, r) { const all = [];
+  /* 후보 샷 만들기 — 샷 종류 4가지를 섞음 (김피디 결정 2026-12-10)
+     direct 적구 먼저 (보통 1점) · bank 쿠션 먼저 (2·3점) · push 밀어치기(오시: 상단당점 + 밀어 스트로크) · draw 극단 하단당점 끌어치기
+     KIND_MIX = 후보 비율 겸 '이번 샷은 이걸로 쳐보자' 하는 마음의 비율 */
+  const KIND_MIX = { direct: 0.5, bank: 0.25, push: 0.15, draw: 0.1 };
+  const KINDS = Object.keys(KIND_MIX);
+  function rayFirstBall(pos, phi) { const c = pos[0], dx = Math.cos(phi), dy = Math.sin(phi);
+    for (const o of [1, 2]) { const ox = pos[o][0] - c[0], oy = pos[o][1] - c[1], t = ox * dx + oy * dy; if (t > 0 && ox * ox + oy * oy - t * t < 4 * R0 * R0) return true; } return false; }
+  function candidates(pos, ch, r) { const pool = { direct: [], bank: [], push: [], draw: [] };
     const TH = [-0.85, -0.65, -0.45, -0.25, 0, 0.25, 0.45, 0.65, 0.85], A = [-0.4, -0.2, 0, 0.2, 0.4], Bv = [0.3, 0, -0.3], V = [2.0, 2.8, 3.6, 4.4];
     for (const o of [1, 2]) { const dx = pos[o][0] - pos[0][0], dy = pos[o][1] - pos[0][1], d = Math.hypot(dx, dy), base = Math.atan2(dy, dx);
       for (const t of TH) { const phi = base + Math.asin(Math.max(-1, Math.min(1, t * 2 * R0 / d)));
-        for (const a of A) for (const b of Bv) { if (Math.hypot(a, b) > 0.44) continue; for (const v of V) all.push({ o, th: t, phi, a, b, V: v }); } } }
-    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }   // 섞기
-    return all.slice(0, ch.breadth); }
+        for (const a of A) for (const b of Bv) { if (Math.hypot(a, b) > 0.44) continue; for (const v of V) pool.direct.push({ kind: 'direct', o, th: t, phi, a, b, V: v }); }
+        for (const [a, b] of [[0, 0.44], [-0.2, 0.39], [0.2, 0.39]]) for (const v of [2.4, 3.2, 4.0]) pool.push.push({ kind: 'push', o, th: t, phi, a, b, V: v, stroke: 'push' });
+        for (const [a, b] of [[0, -0.44], [-0.2, -0.39], [0.2, -0.39]]) for (const v of [3.0, 3.8, 4.5]) pool.draw.push({ kind: 'draw', o, th: t, phi, a, b, V: v }); } }
+    for (let k = 0; k < 90; k++) { const phi = k * 4 * deg; if (rayFirstBall(pos, phi)) continue;   // 쿠션부터 맞히는 방향 (4° 간격)
+      for (const a of [-0.35, 0, 0.35]) for (const v of [3.0, 3.8, 4.5]) pool.bank.push({ kind: 'bank', o: 0, th: 0, phi, a, b: 0, V: v }); }
+    const out = [];
+    for (const k of KINDS) { const p = pool[k]; for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+      out.push(...p.slice(0, Math.max(1, Math.round(ch.breadth * KIND_MIX[k])))); }
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out.slice(0, ch.breadth); }
   // 캐릭터 취향 점수 (같은 득점 샷이면 어떤 걸 고르나)
   function taste(c, ch) { let s = 0; const p = ch.pref || {};
     if (p.power) s += p.power * (c.V - 3.2); if (p.spin) s += p.spin * (Math.abs(c.a) - 0.2); if (p.simple) s -= p.simple * (c.pts - 1) + p.simple * 0.3 * Math.abs(c.th); return s; }
   // 한 번의 결정 + 실제 샷. 반환: { plan(노린 샷), shot(실제로 친 샷), res(정밀 시뮬 결과), ok, pts, found(득점 샷을 찾았나), ms }
   function decide(pos, ch, seed) { const t0 = Date.now(), r = rng(seed); let sims = 0;
+    // 이번 샷은 어떤 종류로 쳐볼까 (KIND_MIX 비율) — 그 종류의 득점 샷을 찾으면 우선, 없으면 아무 득점 샷
+    let want = KINDS[KINDS.length - 1]; { let x = r(); for (const k of KINDS) { x -= KIND_MIX[k]; if (x < 0) { want = k; break; } } }
     // 1) 훑어보기: 후보 일부를 빠르게 쳐봄  2) 다듬기: 아깝게 놓친 샷 주변(두께·힘 조금씩)을 다시 쳐봄 — 사람이 '조금만 더 얇게' 하듯
     const scanN = Math.round(ch.breadth * 0.6), cands = candidates(pos, Object.assign({}, ch, { breadth: scanN }), r), good = [], misses = []; let bestMiss = null;
     const test = c => { const res = sim(pos, c, true); sims++; if (off(res)) return; const j = judge(res);
@@ -54,11 +69,11 @@ const CPU = (() => {
     const STEPS = [[0.3, 1], [-0.3, 1], [0.6, 1], [-0.6, 1], [0, 1.1], [0, 0.9], [0.15, 1.05], [-0.15, 0.95]];
     misses.sort((x, y) => x.g - y.g);
     for (const m of misses.slice(0, 8)) { if (m.g > 0.25 || sims >= ch.breadth) break;
-      for (const [dp, kv] of STEPS) { if (sims >= ch.breadth) break; test({ o: m.o, th: m.th, phi: m.phi + dp * deg, V: Math.min(4.5, m.V * kv), a: m.a, b: m.b }); } }
+      for (const [dp, kv] of STEPS) { if (sims >= ch.breadth) break; test({ kind: m.kind, stroke: m.stroke, o: m.o, th: m.th, phi: m.phi + dp * deg, V: Math.min(4.5, m.V * kv), a: m.a, b: m.b }); } }
     // 튼튼한 샷 우선: 상위 후보를 작은 오차로 몇 번 더 쳐봄 (조금 빗나가도 들어가나)
-    if (ch.robust && good.length) { good.sort((x, y) => taste(y, ch) - taste(x, ch)); for (const c of good.slice(0, ch.robust)) { let k = 0;
+    if (ch.robust && good.length) { good.sort((x, y) => taste(y, ch) + (y.kind === want ? 3 : 0) - taste(x, ch) - (x.kind === want ? 3 : 0)); for (const c of good.slice(0, ch.robust)) { let k = 0;
       for (let i = 0; i < 4; i++) { const res = sim(pos, Object.assign({}, c, { phi: c.phi + r.n() * 0.6 * deg, V: c.V * (1 + r.n() * 0.04) }), true); sims++; if (judge(res).ok && !off(res)) k++; } c.rob = k / 4; } }
-    const score = c => taste(c, ch) + (c.rob != null ? 2 * c.rob : 0);
+    const score = c => taste(c, ch) + (c.rob != null ? 2 * c.rob : 0) + (c.kind === want || (want === 'bank' && c.pts > 1) ? 3 : 0);
     let plan, found = good.length > 0;
     if (found && r() >= ch.blunder) { good.sort((x, y) => score(y) - score(x)); plan = good[Math.min(good.length - 1, Math.floor(Math.pow(r(), 3) * Math.min(3, good.length)))]; }
     else if (bestMiss && r() >= ch.blunder) plan = bestMiss;   // 득점 샷이 없으면 가장 아까운 샷
@@ -66,9 +81,9 @@ const CPU = (() => {
     // 실행: 캐릭터 오차·치우침
     const e = ch.err, V = Math.min(4.5, Math.max(1.2, plan.V * (ch.vBias || 1) * (1 + r.n() * e.v)));
     let a = plan.a + r.n() * e.s, b = plan.b + r.n() * e.s; const h = Math.hypot(a, b); if (h > 0.44) { a *= 0.44 / h; b *= 0.44 / h; }
-    const shot = { phi: plan.phi + r.n() * e.phi * deg, V, a, b, elev: 5, stroke: 'normal' };
+    const shot = { phi: plan.phi + r.n() * e.phi * deg, V, a, b, elev: 5, stroke: plan.stroke || 'normal' };
     const res = sim(pos, shot, false); const j = judge(res), ok = j.ok && !off(res);
-    return { plan: { phi: plan.phi, V: plan.V, a: plan.a, b: plan.b, o: plan.o, th: plan.th, pts: plan.pts }, shot, res, ok, pts: ok ? points3(res) : 0, found, sims, ms: Date.now() - t0 }; }
+    return { want, plan: { kind: plan.kind || 'direct', stroke: plan.stroke || 'normal', phi: plan.phi, V: plan.V, a: plan.a, b: plan.b, o: plan.o, th: plan.th, pts: plan.pts }, shot, res, ok, pts: ok ? points3(res) : 0, found, sims, ms: Date.now() - t0 }; }
   /* 샷 성향 (낮은 실력을 다채롭게 · 최고 단계(10단계) 한 샷 득점률 약 50% — 김피디 결정 2026-12-10)
      정석형 각도 오차 0.25° ≈ 37%, 동네 고수 0.15° ≈ 57% (같은 배치 30개 실측)
      breadth 탐색 폭(후보 수) · blunder 판단 실수 확률 · err 실행 오차(각도°, 힘 비율, 당점) · vBias 힘 치우침 · pref 취향 · robust 튼튼함 검사 후보 수 */
@@ -106,6 +121,6 @@ const CPU = (() => {
      THINK_MS: 생각하는 시간 4~6초 (실제 계산이 빨리 끝나도 이만큼은 기다림, 더 걸리면 그대로)
      AIM_MS: 치기 직전 노린 방향 가이드를 약 1초 보여줌 (실제 샷은 실행 오차만큼 빗나감) */
   const THINK_MS = [4000, 6000], AIM_MS = 1000;
-  return { decide, decideMix, pickStyle, levelForMatch, sim, judge, points3, rng, CHARS, ORDER, LEVELS, MAX_LEVEL, FAST, THINK_MS, AIM_MS };
+  return { decide, decideMix, pickStyle, levelForMatch, sim, judge, points3, rng, CHARS, ORDER, LEVELS, MAX_LEVEL, FAST, THINK_MS, AIM_MS, KIND_MIX };
 })();
 if (typeof module !== 'undefined') module.exports = CPU;

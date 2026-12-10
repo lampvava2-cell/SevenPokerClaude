@@ -74,7 +74,7 @@ const CPU = (() => {
     // 튼튼한 샷 우선: 상위 후보를 작은 오차로 몇 번 더 쳐봄 (조금 빗나가도 들어가나)
     if (ch.robust && good.length) { good.sort((x, y) => taste(y, ch) + (y.kind === want ? 3 : 0) - taste(x, ch) - (x.kind === want ? 3 : 0)); for (const c of good.slice(0, ch.robust)) { let k = 0;
       for (let i = 0; i < 4; i++) { const res = sim(pos, Object.assign({}, c, { phi: c.phi + r.n() * 0.6 * deg, V: c.V * (1 + r.n() * 0.04) }), true); sims++; if (judge(res).ok && !off(res)) k++; } c.rob = k / 4; } }
-    const score = c => taste(c, ch) + (c.rob != null ? 2 * c.rob : 0) + (c.kind === want || (want === 'bank' && c.pts > 1) ? 3 : 0);
+    const score = c => taste(c, ch) + (c.rob != null ? 2 * c.rob : 0) + (c.kind === want || (want === 'bank' && c.pts > 1) ? (c.rob == null || c.rob >= 0.5 ? 3 : 0.8) : 0);   // 마음먹은 종류라도 튼튼하지 않으면 덜 고집
     let plan, found = good.length > 0;
     if (found && r() >= ch.blunder) { good.sort((x, y) => score(y) - score(x)); plan = good[Math.min(good.length - 1, Math.floor(Math.pow(r(), 3) * Math.min(3, good.length)))]; }
     else if (bestMiss && r() >= ch.blunder) plan = bestMiss;   // 득점 샷이 없으면 가장 아까운 샷

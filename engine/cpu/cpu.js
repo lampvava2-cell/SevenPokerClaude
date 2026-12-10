@@ -102,6 +102,10 @@ const CPU = (() => {
     for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return ORDER[i]; } return ORDER[ORDER.length - 1]; }
   // 한 샷 결정: 이 단계 비율로 성향을 뽑고 → 그 성향으로 decide. 반환에 style(뽑힌 성향 키) 추가
   function decideMix(pos, level, seed) { const r = rng((seed * 7919 + 17) >>> 0), k = pickStyle(level, r); return Object.assign(decide(pos, CHARS[k], seed), { style: k, level }); }
-  return { decide, decideMix, pickStyle, levelForMatch, sim, judge, points3, rng, CHARS, ORDER, LEVELS, MAX_LEVEL, FAST };
+  /* 연출 (김피디 결정 2026-12-10) — 단계와 무관하게
+     THINK_MS: 생각하는 시간 4~6초 (실제 계산이 빨리 끝나도 이만큼은 기다림, 더 걸리면 그대로)
+     AIM_MS: 치기 직전 노린 방향 가이드를 약 1초 보여줌 (실제 샷은 실행 오차만큼 빗나감) */
+  const THINK_MS = [4000, 6000], AIM_MS = 1000;
+  return { decide, decideMix, pickStyle, levelForMatch, sim, judge, points3, rng, CHARS, ORDER, LEVELS, MAX_LEVEL, FAST, THINK_MS, AIM_MS };
 })();
 if (typeof module !== 'undefined') module.exports = CPU;

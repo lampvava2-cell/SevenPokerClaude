@@ -43,7 +43,7 @@ button:disabled{opacity:.45}
 </style>
 <div class="wrap">
   <h1>컴터 30샷 데모</h1>
-  <p class="sub">단계를 고르고 시작을 누르면, 그 단계의 컴터가 공이 멈춘 자리에서 이어서 30번 쳐요. 생각하는 시간도 실제로 걸리는 만큼 기다려요.</p>
+  <p class="sub">단계를 고르고 시작을 누르면, 그 단계의 컴터가 공이 멈춘 자리에서 이어서 30번 쳐요. 컴터는 단계와 상관없이 4~6초쯤 생각하고, 치기 직전 1초 동안 노리는 방향(흰 점선·큐)을 보여줘요. 실제 샷은 실수만큼 빗나가요.</p>
   <div class="panel">
     <p class="lvh">컴터 단계 <b id="lvT">1단계</b> <span>· 1번째 경기 = 1단계, 10번째부터 10단계(최고)</span></p>
     <div class="lvs" id="lvs"></div>
@@ -82,7 +82,7 @@ const WCODE = LIB + `
 const pack = (res) => { const hz = res.params.recordHz, step = Math.max(1, Math.round(hz / 60)), fr = [];
   for (let i = 0; i < res.frames.length; i += step) { const f = res.frames[i]; fr.push([f[0], f[1], f[8], f[9], f[16], f[17]].map(v => Math.round(v * 1e4) / 1e4)); }
   return { hz: hz / step, fr, end: res.balls.map(b => [b.x, b.y]), off: res.balls.some(b => b.off) }; };
-function think(m) { const d = CPU.decideMix(m.pos, m.level, m.seed); const p = pack(d.res); return { ok: d.ok, pts: d.pts, style: d.style, ms: d.ms, found: d.found, hz: p.hz, fr: p.fr, end: p.end, off: p.off }; }
+function think(m) { const d = CPU.decideMix(m.pos, m.level, m.seed); const p = pack(d.res); return { aim: d.plan.phi, ok: d.ok, pts: d.pts, style: d.style, ms: d.ms, found: d.found, hz: p.hz, fr: p.fr, end: p.end, off: p.off }; }
 if (typeof self !== 'undefined' && typeof document === 'undefined') self.onmessage = e => self.postMessage(think(e.data));`;
 let worker = null, local = null;
 try { worker = new Worker(URL.createObjectURL(new Blob([WCODE], { type: 'text/javascript' }))); } catch (e) { worker = null; }
@@ -102,7 +102,7 @@ setLevel(1);
 document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('on', x === b)); });
 // 다이 그리기
 const fig = $('fig'), cv = $('cv'), ctx = cv.getContext('2d');
-let vert = false, S = 1, ox = 0, oy = 0, RAIL = 0, balls = null, trail = [], fr = null;
+let vert = false, S = 1, ox = 0, oy = 0, RAIL = 0, balls = null, trail = [], fr = null, aim = null;
 const P = (x, y) => vert ? [ox + (W - y) * S, oy + (L - x) * S] : [ox + x * S, oy + (W - y) * S];
 function layout() { vert = innerWidth < 600; fig.classList.toggle('v', vert); const r2 = fig.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   cv.width = Math.round(r2.width * dpr); cv.height = Math.round(r2.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -117,7 +117,21 @@ function draw() { const w = cv.width / (devicePixelRatio || 1), h = cv.height / 
   trail.forEach((tr, bi) => { if (tr.length < 2) return; ctx.beginPath(); tr.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
     ctx.strokeStyle = BC[bi]; ctx.globalAlpha = bi === 0 ? 0.7 : 0.35; ctx.lineWidth = bi === 0 ? 2.5 : 1.8; ctx.stroke(); ctx.globalAlpha = 1; });
   if (!balls) return; const r = Math.max(5, R * S);
+  if (aim != null) drawAim(r);
   balls.forEach((q, bi) => { const p = P(q[0], q[1]); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fillStyle = BC[bi]; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#0006'; ctx.stroke(); }); }
+// 노린 방향 가이드: 수구에서 노린 각도로 — 처음 닿는 공(유령 공) 또는 쿠션까지 점선 + 뒤쪽에 큐
+function rayHit() { const c = balls[0], dx = Math.cos(aim), dy = Math.sin(aim); let best = Infinity, gb = null;
+  for (let k = 1; k < 3; k++) { const ox2 = balls[k][0] - c[0], oy2 = balls[k][1] - c[1], t = ox2 * dx + oy2 * dy, q = ox2 * ox2 + oy2 * oy2 - t * t, rr = 4 * R * R;
+    if (t > 0 && q < rr) { const s2 = t - Math.sqrt(rr - q); if (s2 < best) { best = s2; gb = k; } } }
+  for (const [v, lo, hi] of [[dx, c[0], [R, L - R]], [dy, c[1], [R, W - R]]]) { if (v > 1e-9) best = Math.min(best, (hi[1] - lo) / v); else if (v < -1e-9) best = Math.min(best, (hi[0] - lo) / v); }
+  return { end: [c[0] + dx * best, c[1] + dy * best], gb }; }
+function drawAim(r) { const c = balls[0], h = rayHit(), p0 = P(c[0], c[1]), p1 = P(h.end[0], h.end[1]);
+  ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); ctx.setLineDash([]);
+  if (h.gb) { ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p1[0], p1[1], r, 0, 7); ctx.stroke(); }
+  const back = 0.05 + 0.02 * Math.sin(performance.now() / 120), q0 = P(c[0] - Math.cos(aim) * (R + back), c[1] - Math.sin(aim) * (R + back)), q1 = P(c[0] - Math.cos(aim) * (R + back + 0.9), c[1] - Math.sin(aim) * (R + back + 0.9));
+  const g = ctx.createLinearGradient(q0[0], q0[1], q1[0], q1[1]); g.addColorStop(0, '#f1e3c4'); g.addColorStop(0.12, '#2a6fb5'); g.addColorStop(0.16, '#d9b77a'); g.addColorStop(1, '#5a3418');
+  ctx.strokeStyle = g; ctx.lineWidth = Math.max(4, r * 0.9); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke(); ctx.restore(); }
+const showAim = (phi, ms, id) => new Promise(res => { aim = phi; const t0 = performance.now(); const f = now => { if (id !== runId) { aim = null; return res(); } draw(); if (now - t0 < ms) requestAnimationFrame(f); else { aim = null; res(); } }; requestAnimationFrame(f); });
 new ResizeObserver(() => layout()).observe(document.body);
 // 진행
 const START = () => [[L / 4, W / 2 - 0.1524], [L / 4, W / 2], [3 * L / 4, W / 2]];   // 3쿠션 초구 자리: 흰 공(수구) · 주황 · 빨강(풋 스팟)
@@ -143,11 +157,14 @@ async function run() { const id = ++runId; running = true; $('go').disabled = tr
   for (let i = 0; i < N; i++) { if (id !== runId) return;
     cells.forEach((c, k) => c.classList.toggle('cur', k === i));
     say('🤔 생각 중…', 'think'); $('now').innerHTML = `${i + 1}번째 샷 · 컴터가 생각하는 중…`;
+    const tThink = performance.now(), want = META.think[0] + Math.random() * (META.think[1] - META.think[0]);   // 단계 무관 4~6초
     let d; try { d = await ask({ pos, level, seed: seed0 * 31 + i * 977 + level }); } catch (e) { say('컴터 두뇌 오류', 'bad'); $('now').textContent = String(e && e.message || e); break; }
-    if (id !== runId) return; $('say').classList.remove('show');
-    $('now').innerHTML = `${i + 1}번째 샷 · 이번엔 <b style="color:${SCOL[d.style]}">${SNAME[d.style]}</b> 성향으로 · 생각 ${(d.ms / 1000).toFixed(1)}초`;
+    const rest = want - (performance.now() - tThink); if (rest > 0) await wait(rest);
+    if (id !== runId) return; $('say').classList.remove('show'); const thought = performance.now() - tThink;
+    $('now').innerHTML = `${i + 1}번째 샷 · 이번엔 <b style="color:${SCOL[d.style]}">${SNAME[d.style]}</b> 성향으로 · 생각 ${(thought / 1000).toFixed(1)}초 · 노리는 방향 →`;
+    await showAim(d.aim, META.aim, id); if (id !== runId) return;
     await anim(d, id); if (id !== runId) return;
-    ms += d.ms; if (d.ok) { ok++; pts += d.pts; run++; best = Math.max(best, run); } else run = 0;
+    ms += thought; if (d.ok) { ok++; pts += d.pts; run++; best = Math.max(best, run); } else run = 0;
     cells[i].className = d.ok ? 'ok' : 'bad'; cells[i].textContent = d.ok ? d.pts : '·'; cells[i].title = `${i + 1}번째 · ${SNAME[d.style]} · ${d.ok ? d.pts + '점' : '실패'}`;
     upd(i + 1); say(d.ok ? `득점! +${d.pts}` : '실패', d.ok ? 'ok' : 'bad');
     pos = d.off ? randLay(r) : d.end; if (d.off) { $('now').innerHTML += ' · 공이 다이 밖으로 — 공 새로 놓기'; }

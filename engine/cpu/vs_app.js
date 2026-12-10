@@ -124,7 +124,7 @@ function think(m) { return new Promise((ok, no) => {
 let busyFlag = false, cpuShooting = false, runId = 0;
 window.canShoot = () => !!G && !G.winner && !busyFlag && (G.turn === 'h' || cpuShooting);
 const setMode2 = () => { document.body.classList.toggle('vsCpu', !!G && G.turn === 'c' && !G.winner); document.body.classList.toggle('vsWait', busyFlag); };
-function newMatch(level) { P.matchNo++; const bb = breakBalls(false);
+function newMatch(level) { P.matchNo++; const bb = breakBalls(true);
   G = { no: P.matchNo, level, sc: { h: 0, c: 0 }, turn: 'h', chance: 1, cue: 0, lay: [0, 1, 2].map(i => [bb[i].x, bb[i].y]), n: { h: 0, c: 0 }, ok: { h: 0, c: 0 }, run: 0, best: { h: 0, c: 0 }, big: { h: 0, c: 0 }, kiss: 0, t0: Date.now() };
   saveG(); }
 async function start(resume) { const id = ++runId; applyLayout(G.lay, G.cue); topUI();

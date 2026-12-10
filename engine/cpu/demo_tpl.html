@@ -28,7 +28,12 @@ button:disabled{opacity:.45}
 .fig{position:relative;width:100%;aspect-ratio:2.18/1;background:#2b1d14;border-radius:14px}
 .fig.v{aspect-ratio:1/2.05;max-height:66svh;margin:0 auto}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.say{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000a;color:#fff;border-radius:12px;padding:8px 14px;font-weight:800;font-size:18px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.say{position:absolute;left:50%;top:13%;transform:translate(-50%,-50%);background:#000a;color:#fff;border-radius:12px;padding:8px 14px;font-weight:800;font-size:18px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.talk{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);width:min(80%,520px);text-align:center;color:#fffffff0;font-weight:800;font-size:clamp(17px,4.8vw,24px);line-height:1.35;letter-spacing:-.01em;text-shadow:0 2px 0 #0005,0 0 14px #0007;pointer-events:none;opacity:0;transition:opacity .35s;text-wrap:balance}
+.talk small{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;opacity:.75;margin-bottom:2px}
+.talk.show{opacity:1}.talk.hu{color:#bfe8ff}
+.tl h4{margin:12px 0 4px;color:var(--ink);font-size:14px}.tl ol{margin:0;padding-left:2.2em;color:var(--mute);font-size:13px;line-height:1.6}
+.prev{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prev .sp2{flex:1}
 .say.show{opacity:1}.say.ok{color:var(--ok)}.say.bad{color:var(--bad)}.say.think{color:var(--gold);font-size:15px}
 .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
 .board div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
@@ -56,7 +61,7 @@ button:disabled{opacity:.45}
       <button class="sp on" data-s="1">1배</button><button class="sp" data-s="2">2배</button><button class="sp" data-s="4">4배</button>
     </div>
   </div>
-  <div class="fig" id="fig"><canvas id="cv"></canvas><div class="say" id="say"></div></div>
+  <div class="fig" id="fig"><canvas id="cv"></canvas><div class="say" id="say"></div><div class="talk" id="talk"></div></div>
   <div class="board">
     <div><b id="bShot">0/30</b><span>샷</span></div>
     <div><b id="bOk">0</b><span>득점 샷</span></div>
@@ -65,7 +70,11 @@ button:disabled{opacity:.45}
   </div>
   <p class="now" id="now">단계를 고르고 시작을 눌러 보세요.</p>
   <div class="panel"><div class="log" id="log"></div>
-    <p class="foot">칸 하나가 한 샷이에요. 초록 숫자 = 득점(1·2·3점). 점수 합계 <b id="bPts">0</b>점 (<span id="bPn">1점 0 · 2점 0 · 3점 0</span>) · 평균 생각 <b id="bMs">–</b></p></div>
+    <p class="foot">칸 하나가 한 샷이에요. 💋 = 키스(공끼리 다시 부딪힘)가 난 샷. 초록 숫자 = 득점(1·2·3점). 점수 합계 <b id="bPts">0</b>점 (<span id="bPn">1점 0 · 2점 0 · 3점 0</span>) · 키스 <b id="bKs">0</b>번 · 평균 생각 <b id="bMs">–</b></p></div>
+  <div class="panel"><p class="lvh" style="margin-bottom:8px">컴터 멘트 — 다이 바닥에 떠요 (치기 전 · 득점 후 · 실패 후, 사람 차례에도)</p>
+    <div class="prev"><button data-t="humanPre">👤 사람 치기 전</button><button data-t="humanOk">👤 사람 득점 후</button><button data-t="humanMiss">👤 사람 실패 후</button><button data-t="cpuPre">🖥 컴터 치기 전</button></div>
+    <label class="foot" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mixHu" style="width:20px;height:20px;accent-color:var(--gold)"> 컴터 샷 사이에 사람 차례(가상)도 끼워서 멘트 보기</label>
+    <details style="margin-top:10px"><summary class="foot" style="cursor:pointer">멘트 전체 보기 (<span id="talkN"></span>개)</summary><div id="talkAll" class="foot"></div></details></div>
   <p class="foot">흰 공이 컴터의 수구예요. 득점하든 못 하든 이 데모에선 컴터가 계속 쳐요 (실제 경기는 실패하면 차례가 넘어가요). 판정은 게임과 같아요: 수구가 두 적구를 다 맞히고, 2번째 적구 전에 쿠션 3번 이상.</p>
 </div>
 <script id="lib" type="text/plain">/*__LIB__*/</script>
@@ -83,7 +92,7 @@ const WCODE = LIB + `
 const pack = (res) => { const hz = res.params.recordHz, step = Math.max(1, Math.round(hz / 60)), fr = [];
   for (let i = 0; i < res.frames.length; i += step) { const f = res.frames[i]; fr.push([f[0], f[1], f[8], f[9], f[16], f[17]].map(v => Math.round(v * 1e4) / 1e4)); }
   return { hz: hz / step, fr, end: res.balls.map(b => [b.x, b.y]), off: res.balls.some(b => b.off) }; };
-function think(m) { const d = CPU.decideMix(m.pos, m.level, m.seed); const p = pack(d.res); return { aim: d.plan.phi, kind: d.plan.kind, ok: d.ok, pts: d.pts, style: d.style, ms: d.ms, found: d.found, hz: p.hz, fr: p.fr, end: p.end, off: p.off }; }
+function think(m) { const d = CPU.decideMix(m.pos, m.level, m.seed); const p = pack(d.res); return { kiss: TALK.kiss(d.res.events), aim: d.plan.phi, kind: d.plan.kind, ok: d.ok, pts: d.pts, style: d.style, ms: d.ms, found: d.found, hz: p.hz, fr: p.fr, end: p.end, off: p.off }; }
 if (typeof self !== 'undefined' && typeof document === 'undefined') self.onmessage = e => self.postMessage(think(e.data));`;
 let worker = null, local = null;
 try { worker = new Worker(URL.createObjectURL(new Blob([WCODE], { type: 'text/javascript' }))); } catch (e) { worker = null; }
@@ -142,6 +151,18 @@ const randLay = r => { for (;;) { const p = [0, 1, 2].map(() => [0.08 + r() * (L
 let running = false, runId = 0;
 const say = (txt, cls, ms) => { const s = $('say'); s.textContent = txt; s.className = 'say show ' + (cls || ''); if (ms) setTimeout(() => { if (s.textContent === txt) s.classList.remove('show'); }, ms); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// 다이 바닥 멘트 (talk.js — 화면 쪽에도 따로 불러옴)
+if (typeof TALK === 'undefined') window.TALK = (0, eval)('(function(){' + LIB.slice(LIB.indexOf('const TALK = ')).replace(/if \(typeof module[^\n]*/, '') + '\nreturn TALK;})()');
+let talkT = 0;
+const talk = (txt, hu, ms) => { const t = $('talk'); clearTimeout(talkT); t.innerHTML = `<small>${hu ? '🖥 컴터 → 👤' : '🖥 컴터'}</small>${txt.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}`; t.className = 'talk show' + (hu ? ' hu' : ''); if (ms) talkT = setTimeout(() => t.classList.remove('show'), ms); };
+const hush = () => { clearTimeout(talkT); $('talk').classList.remove('show'); };
+{ const TN = { cpuPre: '🖥 컴터 치기 전', cpuOk: '🖥 컴터 득점 후', cpuOkBig: '🖥 컴터 득점 후 — 2·3점', cpuOkKiss: '🖥 컴터 득점 후 — 키스로 들어감', cpuMiss: '🖥 컴터 실패 후', cpuMissKiss: '🖥 컴터 실패 후 — 키스 때문에',
+    humanPreMild: '👤 사람 치기 전 — 점잖게', humanPreTease: '👤 사람 치기 전 — 놀리기', humanPreSpicy: '👤 사람 치기 전 — 교란·약 올리기', humanOk: '👤 사람 득점 후', humanMiss: '👤 사람 실패 후' };
+  const E = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  $('talkN').textContent = Object.values(TALK.LINES).reduce((a, v) => a + v.length, 0);
+  $('talkAll').innerHTML = '<div class="tl">' + Object.entries(TALK.LINES).map(([k, v]) => `<h4>${TN[k] || k} (${v.length})</h4><ol>${v.map(t => `<li>${E(t)}</li>`).join('')}</ol>`).join('') + '</div>'; }
+document.querySelectorAll('.prev button').forEach(b => b.onclick = () => { const k = b.dataset.t;
+  talk(k === 'cpuPre' ? TALK.say('cpuPre') : k === 'humanPre' ? TALK.say('humanPre', { spice: level / 10 }) : TALK.say('humanAfter', { ok: k === 'humanOk' }), k !== 'cpuPre', 3500); });
 const anim = (d, id) => new Promise(res => { let t = 0, last = null; const n = d.fr.length, dur = (n - 1) / d.hz; trail = [[], [], []];
   const step = now => { if (id !== runId) return res(); if (last === null) last = now; t += Math.min(0.1, Math.max(0, (now - last) / 1000)) * speed; last = now;
     const k = Math.min(n - 1, Math.floor(t * d.hz));
@@ -150,31 +171,36 @@ const anim = (d, id) => new Promise(res => { let t = 0, last = null; const n = d
     if (t >= dur) res(); else requestAnimationFrame(step); };
   requestAnimationFrame(step); });
 async function run() { const id = ++runId; running = true; $('go').disabled = true; $('stop').disabled = false;
-  const seed0 = (Date.now() % 1e6) | 0, r = rnd(seed0); let pn = [0, 0, 0, 0], pos = START(), ok = 0, pts = 0, run = 0, best = 0, ms = 0;
+  const seed0 = (Date.now() % 1e6) | 0, r = rnd(seed0); let ks = 0, pn = [0, 0, 0, 0], pos = START(), ok = 0, pts = 0, run = 0, best = 0, ms = 0;
   balls = pos.map(p => p.slice()); trail = [[], [], []]; draw();
   $('log').innerHTML = Array.from({ length: N }, (_, i) => `<span>${i + 1}</span>`).join(''); const cells = [...$('log').children];
   const upd = i => { $('bShot').textContent = `${i}/${N}`; $('bOk').textContent = ok; $('bRate').textContent = i ? Math.round(ok / i * 100) + '%' : '–'; $('bRun').textContent = best; $('bPts').textContent = pts; $('bMs').textContent = i ? (ms / i / 1000).toFixed(1) + '초' : '–'; };
   upd(0);
   for (let i = 0; i < N; i++) { if (id !== runId) return;
     cells.forEach((c, k) => c.classList.toggle('cur', k === i));
-    say('🤔 생각 중…', 'think'); $('now').innerHTML = `${i + 1}번째 샷 · 컴터가 생각하는 중…`;
+    say('🤔 생각 중…', 'think'); talk(TALK.say('cpuPre')); $('now').innerHTML = `${i + 1}번째 샷 · 컴터가 생각하는 중…`;
     const tThink = performance.now(), want = META.think[0] + Math.random() * (META.think[1] - META.think[0]);   // 단계 무관 4~6초
     let d; try { d = await ask({ pos, level, seed: seed0 * 31 + i * 977 + level }); } catch (e) { say('컴터 두뇌 오류', 'bad'); $('now').textContent = String(e && e.message || e); break; }
     const rest = want - (performance.now() - tThink); if (rest > 0) await wait(rest);
     if (id !== runId) return; $('say').classList.remove('show'); const thought = performance.now() - tThink;
     $('now').innerHTML = `${i + 1}번째 샷 · 이번엔 <b style="color:${SCOL[d.style]}">${SNAME[d.style]}</b> 성향 · <b>${KNAME[d.kind] || ''}</b> · 생각 ${(thought / 1000).toFixed(1)}초`;
     await showAim(d.aim, META.aim, id); if (id !== runId) return;
-    await anim(d, id); if (id !== runId) return;
+    hush(); await anim(d, id); if (id !== runId) return;
     ms += thought; if (d.ok) { ok++; pts += d.pts; run++; best = Math.max(best, run); } else run = 0;
     cells[i].className = d.ok ? 'ok' : 'bad'; cells[i].textContent = d.ok ? d.pts : '·'; pn[d.ok ? d.pts : 0]++; $('bPn').textContent = `1점 ${pn[1]} · 2점 ${pn[2]} · 3점 ${pn[3]}`; cells[i].title = `${i + 1}번째 · ${SNAME[d.style]} · ${KNAME[d.kind] || ''} · ${d.ok ? d.pts + '점' : '실패'}`;
-    upd(i + 1); say(d.ok ? `득점! +${d.pts}` : '실패', d.ok ? 'ok' : 'bad');
+    if (d.kiss) { ks++; cells[i].textContent += '💋'; $('bKs').textContent = ks; }
+    upd(i + 1); say((d.ok ? `득점! +${d.pts}` : '실패') + (d.kiss ? ' · 💋 키스' : ''), d.ok ? 'ok' : 'bad'); talk(TALK.say('cpuAfter', { ok: d.ok, pts: d.pts, kiss: d.kiss }));
     pos = d.off ? randLay(r) : d.end; if (d.off) { $('now').innerHTML += ' · 공이 다이 밖으로 — 공 새로 놓기'; }
-    await wait(900 / speed); if (d.off) { balls = pos.map(p => p.slice()); trail = [[], [], []]; draw(); } }
+    await wait(2300); if (id !== runId) return;
+    if ($('mixHu').checked && i < N - 1) {   // 사람 차례(가상): 치기 전 한마디 → 결과(득점 35%) 한마디
+      say('👤 사람 차례 (가상)', 'think'); talk(TALK.say('humanPre', { spice: level / 10 }), true); await wait(2600); if (id !== runId) return;
+      const hok = Math.random() < 0.35; say(hok ? '👤 사람 득점 (가상)' : '👤 사람 실패 (가상)', hok ? 'ok' : 'bad'); talk(TALK.say('humanAfter', { ok: hok }), true); await wait(2600); if (id !== runId) return; }
+    hush(); if (d.off) { balls = pos.map(p => p.slice()); trail = [[], [], []]; draw(); } }
   if (id !== runId) return; cells.forEach(c => c.classList.remove('cur'));
   say(`${level}단계 · 30샷 중 ${ok}번 득점`, 'ok'); $('now').innerHTML = `끝! ${level}단계 컴터: 30샷 중 <b>${ok}번 득점</b> (${Math.round(ok / N * 100)}%) · 점수 ${pts}점 · 최고 연속 ${best}번`;
   running = false; $('go').disabled = false; $('stop').disabled = true; $('go').textContent = '▶ 다시'; }
 $('go').onclick = () => { if (!running) run(); };
-$('stop').onclick = () => { runId++; running = false; $('go').disabled = false; $('stop').disabled = true; $('go').textContent = '▶ 다시'; say('멈춤', '', 800); $('now').textContent = '멈췄어요. 단계를 바꾸고 다시 시작할 수 있어요.';
+$('stop').onclick = () => { runId++; hush(); running = false; $('go').disabled = false; $('stop').disabled = true; $('go').textContent = '▶ 다시'; say('멈춤', '', 800); $('now').textContent = '멈췄어요. 단계를 바꾸고 다시 시작할 수 있어요.';
   if (worker) { worker.terminate(); try { worker = new Worker(URL.createObjectURL(new Blob([WCODE], { type: 'text/javascript' }))); } catch (e) { worker = null; } } };
 layout();
 }

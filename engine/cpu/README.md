@@ -24,6 +24,7 @@
 - 데모: `node engine/cpu/demo.js --out <폴더>` → 컴터30샷데모.html (단계 골라서 컴터가 공 멈춘 자리에서 30샷 이어 치기, 브라우저에서 실제로 생각)
 - 연출: 생각 시간은 단계 무관 4~6초(THINK_MS), 치기 직전 1초 노린 방향 가이드(AIM_MS) — 실제 샷은 실행 오차만큼 빗나감
 - 샷 종류 섞기(KIND_MIX): 적구 먼저 40 · 쿠션 먼저(2·3점) 35 · 밀어치기(오시) 15 · 극단 하단 끌어치기 10 — 샷마다 마음먹은 종류에 탐색 절반 이상, 그 종류에 튼튼한 득점 샷이 있으면 그걸로. 10단계 실측(60배치) 47%, 득점 중 2·3점 약 18%
+- 멘트(talk.js): TALK.say('cpuPre'|'cpuAfter'|'humanPre'|'humanAfter', {ok, pts, kiss, spice}) — 분류마다 섞은 주머니에서 꺼내 반복 줄임. 키스 판정 TALK.kiss(events)
 - `node engine/cpu/levels.js --n 30 --out <폴더> --lv 1,4,7,10` → cpu_levels.json (보고서가 있으면 실측 칸에 표시)
 
 ## 측정 메모

@@ -1,0 +1,163 @@
+<title>컴터 30샷 데모</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE everyday — 친구 셋이 '컴터가 얼마나 잘 치나' 감 잡는 데모
+   IDEA 당구장 다이 하나 + 점수판: 고른 단계의 컴터가 공이 멈춘 자리에서 30샷을 이어서 침
+   PICTURE 다이 (지나간 길 희미하게) · 점수판 · 샷 기록 칩
+   COLOUR 짙은 남색 바탕, 금색 = 강조, 초록 = 득점, 붉은색 = 실패
+   TYPE 시스템 산세리프
+   LAYOUT 위: 단계 고르기 / 가운데: 다이 / 아래: 점수판 + 샷 기록 (폰 세로 기준) */
+:root{color-scheme:dark;--bg:#14181d;--panel:#1d232a;--ink:#eef1f4;--mute:#9aa6b2;--gold:#ffc43d;--line:#2e3742;--ok:#7ee08a;--bad:#ff8a7a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding-block:14px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.15;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 12px;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.lvh{margin:0 0 8px;font-size:14px;color:var(--mute)}.lvh b{color:var(--gold);font-size:16px}
+.lvs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+@media(min-width:700px){.lvs{grid-template-columns:repeat(10,minmax(0,1fr))}}
+button{font:inherit;font-size:15px;color:var(--ink);background:#232a32;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button.on{border-color:var(--gold);background:#3a3220;color:var(--gold);font-weight:700}
+button.big{background:var(--gold);color:#1a1300;border-color:var(--gold);font-weight:800}
+button:disabled{opacity:.45}
+.mix{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0 4px;background:#2a323c}.mix i{display:block;height:100%}
+.lg{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--mute)}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.ctl .sp{min-width:52px}
+.fig{position:relative;width:100%;aspect-ratio:2.18/1;background:#2b1d14;border-radius:14px}
+.fig.v{aspect-ratio:1/2.05;max-height:66svh;margin:0 auto}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.say{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000a;color:#fff;border-radius:12px;padding:8px 14px;font-weight:800;font-size:18px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.say.show{opacity:1}.say.ok{color:var(--ok)}.say.bad{color:var(--bad)}.say.think{color:var(--gold);font-size:15px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.board div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.board b{display:block;font-size:clamp(18px,5vw,26px);font-variant-numeric:tabular-nums;line-height:1.2}
+.board span{font-size:12px;color:var(--mute)}
+.now{font-size:14px;color:var(--mute);margin:0 0 8px;min-height:1.5em}
+.now b{color:var(--ink)}
+.log{display:flex;flex-wrap:wrap;gap:5px}
+.log span{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:8px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;background:#2a323c;color:var(--mute);border:2px solid transparent}
+.log span.ok{background:#1f3a25;color:var(--ok)}.log span.bad{color:#c9a19a}.log span.cur{border-color:var(--gold)}
+.foot{font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+<div class="wrap">
+  <h1>컴터 30샷 데모</h1>
+  <p class="sub">단계를 고르고 시작을 누르면, 그 단계의 컴터가 공이 멈춘 자리에서 이어서 30번 쳐요. 생각하는 시간도 실제로 걸리는 만큼 기다려요.</p>
+  <div class="panel">
+    <p class="lvh">컴터 단계 <b id="lvT">1단계</b> <span>· 1번째 경기 = 1단계, 10번째부터 10단계(최고)</span></p>
+    <div class="lvs" id="lvs"></div>
+    <div class="mix" id="mix"></div>
+    <div class="lg" id="lg"></div>
+    <div class="ctl">
+      <button class="big" id="go">▶ 시작</button>
+      <button id="stop" disabled>■ 멈춤</button>
+      <span style="flex:1"></span>
+      <button class="sp on" data-s="1">1배</button><button class="sp" data-s="2">2배</button><button class="sp" data-s="4">4배</button>
+    </div>
+  </div>
+  <div class="fig" id="fig"><canvas id="cv"></canvas><div class="say" id="say"></div></div>
+  <div class="board">
+    <div><b id="bShot">0/30</b><span>샷</span></div>
+    <div><b id="bOk">0</b><span>득점 샷</span></div>
+    <div><b id="bRate">–</b><span>득점률</span></div>
+    <div><b id="bRun">0</b><span>최고 연속</span></div>
+  </div>
+  <p class="now" id="now">단계를 고르고 시작을 눌러 보세요.</p>
+  <div class="panel"><div class="log" id="log"></div>
+    <p class="foot">칸 하나가 한 샷이에요. 초록 숫자 = 득점(1·2·3점). 점수 합계 <b id="bPts">0</b>점 · 평균 생각 <b id="bMs">–</b></p></div>
+  <p class="foot">흰 공이 컴터의 수구예요. 득점하든 못 하든 이 데모에선 컴터가 계속 쳐요 (실제 경기는 실패하면 차례가 넘어가요). 판정은 게임과 같아요: 수구가 두 적구를 다 맞히고, 2번째 적구 전에 쿠션 3번 이상.</p>
+</div>
+<script id="lib" type="text/plain">/*__LIB__*/</script>
+<script>
+{
+const L = 2.448, W = 1.224, R = 0.03075, BC = ['#f7f7f2', '#ff9a1f', '#e8322b'], N = 30;
+const SCOL = { rookie: '#5b6472', timid: '#8a7fb8', power: '#d0654c', spin: '#3fa7c9', basic: '#7ebd5e', local: '#ffc43d' };
+const SNAME = { rookie: '왕초보', timid: '소심형', power: '힘자랑형', spin: '회전 마니아', basic: '정석형', local: '동네 고수' };
+const META = __META__;
+const $ = id => document.getElementById(id);
+// 컴터 두뇌는 따로 일꾼(Worker)에서 생각 — 생각하는 동안에도 화면이 멈추지 않게. 안 되면 화면 쪽에서 직접 생각
+const LIB = $('lib').textContent;
+const WCODE = LIB + `
+const pack = (res) => { const hz = res.params.recordHz, step = Math.max(1, Math.round(hz / 60)), fr = [];
+  for (let i = 0; i < res.frames.length; i += step) { const f = res.frames[i]; fr.push([f[0], f[1], f[8], f[9], f[16], f[17]].map(v => Math.round(v * 1e4) / 1e4)); }
+  return { hz: hz / step, fr, end: res.balls.map(b => [b.x, b.y]), off: res.balls.some(b => b.off) }; };
+function think(m) { const d = CPU.decideMix(m.pos, m.level, m.seed); const p = pack(d.res); return { ok: d.ok, pts: d.pts, style: d.style, ms: d.ms, found: d.found, hz: p.hz, fr: p.fr, end: p.end, off: p.off }; }
+if (typeof self !== 'undefined' && typeof document === 'undefined') self.onmessage = e => self.postMessage(think(e.data));`;
+let worker = null, local = null;
+try { worker = new Worker(URL.createObjectURL(new Blob([WCODE], { type: 'text/javascript' }))); } catch (e) { worker = null; }
+const ask = m => new Promise((res, rej) => {
+  if (worker) { const to = setTimeout(() => { worker = null; ask(m).then(res, rej); }, 30000);
+    worker.onmessage = e => { clearTimeout(to); res(e.data); }; worker.onerror = () => { clearTimeout(to); worker = null; ask(m).then(res, rej); }; worker.postMessage(m); return; }
+  if (!local) { local = {}; (0, eval)(WCODE + '\n;window.__think = think;'); }
+  setTimeout(() => { try { res(window.__think(m)); } catch (e) { rej(e); } }, 30); });
+// 단계 고르기
+let level = 1, speed = 1;
+$('lvs').innerHTML = META.levels.map((w, n) => w ? `<button data-l="${n}">${n}</button>` : '').join('');
+$('lg').innerHTML = META.order.map(k => `<span><i style="background:${SCOL[k]}"></i>${SNAME[k]}</span>`).join('');
+const setLevel = n => { level = n; $('lvT').textContent = n + '단계'; document.querySelectorAll('#lvs button').forEach(b => b.classList.toggle('on', +b.dataset.l === n));
+  const w = META.levels[n], tot = w.reduce((a, b) => a + b, 0); $('mix').innerHTML = w.map((x, i) => x ? `<i style="width:${x / tot * 100}%;background:${SCOL[META.order[i]]}" title="${SNAME[META.order[i]]} ${x}%"></i>` : '').join(''); };
+document.querySelectorAll('#lvs button').forEach(b => b.onclick = () => { if (!running) setLevel(+b.dataset.l); });
+setLevel(1);
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('on', x === b)); });
+// 다이 그리기
+const fig = $('fig'), cv = $('cv'), ctx = cv.getContext('2d');
+let vert = false, S = 1, ox = 0, oy = 0, RAIL = 0, balls = null, trail = [], fr = null;
+const P = (x, y) => vert ? [ox + (W - y) * S, oy + (L - x) * S] : [ox + x * S, oy + (W - y) * S];
+function layout() { vert = innerWidth < 600; fig.classList.toggle('v', vert); const r2 = fig.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  cv.width = Math.round(r2.width * dpr); cv.height = Math.round(r2.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r2.width, h = r2.height, tw = vert ? W : L, th = vert ? L : W; RAIL = Math.min(w, h) * 0.06; S = Math.min((w - 2 * RAIL) / tw, (h - 2 * RAIL) / th); ox = (w - tw * S) / 2; oy = (h - th * S) / 2; draw(); }
+function draw() { const w = cv.width / (devicePixelRatio || 1), h = cv.height / (devicePixelRatio || 1); ctx.clearRect(0, 0, w, h);
+  const a = P(0, W), b = P(L, 0), x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]);
+  ctx.fillStyle = '#4a2f1e'; ctx.beginPath(); ctx.roundRect(x0 - RAIL, y0 - RAIL, x1 - x0 + 2 * RAIL, y1 - y0 + 2 * RAIL, 12); ctx.fill();
+  ctx.fillStyle = '#28506f'; ctx.fillRect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8); ctx.fillStyle = '#2f5f84'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.fillStyle = '#f3ead6'; for (let i = 0; i <= 8; i++) for (const yy of [0, W]) { const p = P(i * L / 8, yy), d = (yy ? -1 : 1) * RAIL * 0.5; ctx.beginPath(); ctx.arc(p[0] + (vert ? -d : 0), p[1] + (vert ? 0 : d), 2.2, 0, 7); ctx.fill(); }
+  for (let i = 0; i <= 4; i++) for (const xx of [0, L]) { const p = P(xx, i * W / 4), d = (xx ? 1 : -1) * RAIL * 0.5; ctx.beginPath(); ctx.arc(p[0] + (vert ? 0 : d), p[1] + (vert ? -d : 0), 2.2, 0, 7); ctx.fill(); }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  trail.forEach((tr, bi) => { if (tr.length < 2) return; ctx.beginPath(); tr.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+    ctx.strokeStyle = BC[bi]; ctx.globalAlpha = bi === 0 ? 0.7 : 0.35; ctx.lineWidth = bi === 0 ? 2.5 : 1.8; ctx.stroke(); ctx.globalAlpha = 1; });
+  if (!balls) return; const r = Math.max(5, R * S);
+  balls.forEach((q, bi) => { const p = P(q[0], q[1]); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fillStyle = BC[bi]; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#0006'; ctx.stroke(); }); }
+new ResizeObserver(() => layout()).observe(document.body);
+// 진행
+const START = () => [[L / 4, W / 2 - 0.1524], [L / 4, W / 2], [3 * L / 4, W / 2]];   // 3쿠션 초구 자리: 흰 공(수구) · 주황 · 빨강(풋 스팟)
+const rnd = s => { s = (s >>> 0) || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+const randLay = r => { for (;;) { const p = [0, 1, 2].map(() => [0.08 + r() * (L - 0.16), 0.08 + r() * (W - 0.16)]); let ok = true;
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]) < 0.12) ok = false; if (ok) return p; } };
+let running = false, runId = 0;
+const say = (txt, cls, ms) => { const s = $('say'); s.textContent = txt; s.className = 'say show ' + (cls || ''); if (ms) setTimeout(() => { if (s.textContent === txt) s.classList.remove('show'); }, ms); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const anim = (d, id) => new Promise(res => { let t = 0, last = null; const n = d.fr.length, dur = (n - 1) / d.hz; trail = [[], [], []];
+  const step = now => { if (id !== runId) return res(); if (last === null) last = now; t += Math.min(0.1, Math.max(0, (now - last) / 1000)) * speed; last = now;
+    const k = Math.min(n - 1, Math.floor(t * d.hz));
+    for (let bi = 0; bi < 3; bi++) { const tr = trail[bi]; for (let i = tr.length; i <= k; i++) tr.push([d.fr[i][bi * 2], d.fr[i][bi * 2 + 1]]); }
+    balls = [0, 1, 2].map(bi => [d.fr[k][bi * 2], d.fr[k][bi * 2 + 1]]); draw();
+    if (t >= dur) res(); else requestAnimationFrame(step); };
+  requestAnimationFrame(step); });
+async function run() { const id = ++runId; running = true; $('go').disabled = true; $('stop').disabled = false;
+  const seed0 = (Date.now() % 1e6) | 0, r = rnd(seed0); let pos = START(), ok = 0, pts = 0, run = 0, best = 0, ms = 0;
+  balls = pos.map(p => p.slice()); trail = [[], [], []]; draw();
+  $('log').innerHTML = Array.from({ length: N }, (_, i) => `<span>${i + 1}</span>`).join(''); const cells = [...$('log').children];
+  const upd = i => { $('bShot').textContent = `${i}/${N}`; $('bOk').textContent = ok; $('bRate').textContent = i ? Math.round(ok / i * 100) + '%' : '–'; $('bRun').textContent = best; $('bPts').textContent = pts; $('bMs').textContent = i ? (ms / i / 1000).toFixed(1) + '초' : '–'; };
+  upd(0);
+  for (let i = 0; i < N; i++) { if (id !== runId) return;
+    cells.forEach((c, k) => c.classList.toggle('cur', k === i));
+    say('🤔 생각 중…', 'think'); $('now').innerHTML = `${i + 1}번째 샷 · 컴터가 생각하는 중…`;
+    let d; try { d = await ask({ pos, level, seed: seed0 * 31 + i * 977 + level }); } catch (e) { say('컴터 두뇌 오류', 'bad'); $('now').textContent = String(e && e.message || e); break; }
+    if (id !== runId) return; $('say').classList.remove('show');
+    $('now').innerHTML = `${i + 1}번째 샷 · 이번엔 <b style="color:${SCOL[d.style]}">${SNAME[d.style]}</b> 성향으로 · 생각 ${(d.ms / 1000).toFixed(1)}초`;
+    await anim(d, id); if (id !== runId) return;
+    ms += d.ms; if (d.ok) { ok++; pts += d.pts; run++; best = Math.max(best, run); } else run = 0;
+    cells[i].className = d.ok ? 'ok' : 'bad'; cells[i].textContent = d.ok ? d.pts : '·'; cells[i].title = `${i + 1}번째 · ${SNAME[d.style]} · ${d.ok ? d.pts + '점' : '실패'}`;
+    upd(i + 1); say(d.ok ? `득점! +${d.pts}` : '실패', d.ok ? 'ok' : 'bad');
+    pos = d.off ? randLay(r) : d.end; if (d.off) { $('now').innerHTML += ' · 공이 다이 밖으로 — 공 새로 놓기'; }
+    await wait(900 / speed); if (d.off) { balls = pos.map(p => p.slice()); trail = [[], [], []]; draw(); } }
+  if (id !== runId) return; cells.forEach(c => c.classList.remove('cur'));
+  say(`${level}단계 · 30샷 중 ${ok}번 득점`, 'ok'); $('now').innerHTML = `끝! ${level}단계 컴터: 30샷 중 <b>${ok}번 득점</b> (${Math.round(ok / N * 100)}%) · 점수 ${pts}점 · 최고 연속 ${best}번`;
+  running = false; $('go').disabled = false; $('stop').disabled = true; $('go').textContent = '▶ 다시'; }
+$('go').onclick = () => { if (!running) run(); };
+$('stop').onclick = () => { runId++; running = false; $('go').disabled = false; $('stop').disabled = true; $('go').textContent = '▶ 다시'; say('멈춤', '', 800); $('now').textContent = '멈췄어요. 단계를 바꾸고 다시 시작할 수 있어요.';
+  if (worker) { worker.terminate(); try { worker = new Worker(URL.createObjectURL(new Blob([WCODE], { type: 'text/javascript' }))); } catch (e) { worker = null; } } };
+layout();
+}
+</script>

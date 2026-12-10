@@ -69,32 +69,33 @@ const CPU = (() => {
     const shot = { phi: plan.phi + r.n() * e.phi * deg, V, a, b, elev: 5, stroke: 'normal' };
     const res = sim(pos, shot, false); const j = judge(res), ok = j.ok && !off(res);
     return { plan: { phi: plan.phi, V: plan.V, a: plan.a, b: plan.b, o: plan.o, th: plan.th, pts: plan.pts }, shot, res, ok, pts: ok ? points3(res) : 0, found, sims, ms: Date.now() - t0 }; }
-  /* 캐릭터 (낮은 실력을 다채롭게 · 최고 '동네 고수'도 친구들이 가끔 이길 수 있는 정도) — 1단계 시험값, 보고서 보고 조정
+  /* 샷 성향 (낮은 실력을 다채롭게 · 최고 단계(10단계) 한 샷 득점률 약 50% — 김피디 결정 2026-12-10)
+     정석형 각도 오차 0.25° ≈ 37%, 동네 고수 0.15° ≈ 57% (같은 배치 30개 실측)
      breadth 탐색 폭(후보 수) · blunder 판단 실수 확률 · err 실행 오차(각도°, 힘 비율, 당점) · vBias 힘 치우침 · pref 취향 · robust 튼튼함 검사 후보 수 */
   const CHARS = {
     rookie: { name: '왕초보', breadth: 40, blunder: 0.3, err: { phi: 1.2, v: 0.15, s: 0.1 }, note: '두께를 자주 틀리고 힘이 들쭉날쭉 · 생각도 대충' },
     timid: { name: '소심형', breadth: 100, blunder: 0.1, err: { phi: 0.7, v: 0.07, s: 0.05 }, vBias: 0.85, pref: { power: -1 }, note: '늘 약하게 쳐서 쿠션이 모자람' },
     power: { name: '힘자랑형', breadth: 100, blunder: 0.1, err: { phi: 0.8, v: 0.1, s: 0.06 }, vBias: 1.18, pref: { power: 1 }, note: '무조건 세게 — 공은 많이 도는데 정확도가 낮음' },
     spin: { name: '회전 마니아', breadth: 130, blunder: 0.08, err: { phi: 0.6, v: 0.07, s: 0.15 }, pref: { spin: 2 }, note: '당점을 과하게 — 가끔 멋진 샷, 자주 엉뚱한 샷' },
-    basic: { name: '정석형', breadth: 200, blunder: 0.03, err: { phi: 0.5, v: 0.05, s: 0.04 }, pref: { simple: 1 }, robust: 3, note: '쉬운 1점짜리 위주 · 실수가 적음' },
-    local: { name: '동네 고수', breadth: 320, blunder: 0.02, err: { phi: 0.35, v: 0.04, s: 0.03 }, robust: 5, note: '튼튼한 샷을 골라 침 (최고 난이도)' } };
+    basic: { name: '정석형', breadth: 200, blunder: 0.03, err: { phi: 0.25, v: 0.03, s: 0.03 }, pref: { simple: 1 }, robust: 3, note: '쉬운 1점짜리 위주 · 실수가 적음' },
+    local: { name: '동네 고수', breadth: 320, blunder: 0.02, err: { phi: 0.15, v: 0.02, s: 0.02 }, robust: 5, note: '튼튼한 샷을 골라 정확하게 침 (최고 난이도)' } };
   /* 컴터 한 명 = 6가지 샷 성향을 확률로 섞은 선수 (김피디 결정 2026-12-10)
      - 샷마다 그 단계의 비율로 성향 하나를 뽑아 그 성향대로 생각하고 침
      - 하수 단계일수록 열등한 성향 비중↑, 고수 단계일수록 우등한 성향 비중↑
      - 1대1 경기를 할수록 단계가 하나씩 올라감 (1번째 경기 = 1단계 … 10번째 경기부터 10단계 유지)
      ORDER: 열등 → 우등 (득점률 실측 순) · LEVELS[n] = 성향별 비율(%) — 이 표만 고치면 실력 곡선이 바뀜 */
   const ORDER = ['rookie', 'timid', 'power', 'spin', 'basic', 'local'];
-  const LEVELS = [null,
-    [50, 25, 15, 10, 0, 0],    // 1단계
-    [40, 25, 20, 15, 0, 0],    // 2
-    [30, 25, 20, 20, 5, 0],    // 3
-    [22, 20, 22, 22, 12, 2],   // 4
-    [15, 16, 20, 22, 20, 7],   // 5
-    [10, 12, 18, 20, 28, 12],  // 6
-    [6, 8, 14, 18, 34, 20],    // 7
-    [3, 5, 10, 15, 37, 30],    // 8
-    [2, 3, 6, 12, 37, 40],     // 9
-    [0, 2, 4, 9, 35, 50]];     // 10단계 (최고 — 그래도 '동네 고수' 수준)
+  const LEVELS = [null,         // 예상 한 샷 득점률 (성향별 실측 × 비율)
+    [50, 25, 15, 10, 0, 0],    // 1단계  ≈ 5%
+    [38, 24, 20, 15, 3, 0],    // 2     ≈ 7%
+    [30, 22, 20, 18, 8, 2],    // 3     ≈ 10%
+    [22, 18, 18, 18, 16, 8],   // 4     ≈ 16%
+    [15, 14, 16, 17, 22, 16],  // 5     ≈ 22%
+    [10, 10, 14, 15, 26, 25],  // 6     ≈ 28%
+    [6, 7, 10, 12, 28, 37],    // 7     ≈ 34%
+    [3, 4, 7, 9, 27, 50],      // 8     ≈ 40%
+    [1, 2, 4, 7, 24, 62],      // 9     ≈ 46%
+    [0, 0, 0, 5, 20, 75]];     // 10단계 (최고) ≈ 50%
   const MAX_LEVEL = LEVELS.length - 1;
   const levelForMatch = n => Math.max(1, Math.min(MAX_LEVEL, n | 0));   // n = 몇 번째 1대1 경기인가 (1부터)
   function pickStyle(level, r) { const w = LEVELS[Math.max(1, Math.min(MAX_LEVEL, level))], tot = w.reduce((x, y) => x + y, 0); let x = r() * tot;

@@ -110,7 +110,7 @@ const $ = id => document.getElementById(id), esc = v => String(v).replace(/[&<>"
 $('nn').textContent = ALL.chars[0] ? ALL.chars[0].n : 0; $('dt').textContent = ALL.date;
 const pc = c => Math.round(c.ok / c.n * 100);
 const lo = ALL.chars[0], hi = ALL.chars[ALL.chars.length - 1];
-$('find').innerHTML = `한 샷 득점률은 <b>${esc(lo.name)} ${pc(lo)}%</b>부터 <b>${esc(hi.name)} ${pc(hi)}%</b>까지 — 모두 '친구들이 이길 수 있는' 낮은 쪽으로 퍼져 있어요.`;
+$('find').innerHTML = `한 샷 득점률은 <b>${esc(lo.name)} ${pc(lo)}%</b>부터 <b>${esc(hi.name)} ${pc(hi)}%</b>까지 — 컴터 단계마다 이 성향들을 섞어서 쳐요 (10단계 목표: 한 샷 득점률 약 50%).`;
 const mx = Math.max(10, ...ALL.chars.map(pc));
 $('chs').innerHTML = ALL.chars.map(c => `<span class="nm">${esc(c.name)}</span><span class="bar"><i style="width:${pc(c) / mx * 100}%"></i></span><span class="pc">${pc(c)}%</span><span class="nt">${esc(c.note)}</span>`).join('');
 $('tb').innerHTML = ALL.chars.map(c => `<tr><td>${esc(c.name)}</td><td>${c.ok}/${c.n}</td><td>${c.found}/${c.n}</td><td>${c.pts}점</td><td>${(c.ms / c.n / 1000).toFixed(1)}초</td><td>${Math.round(c.sims / c.n)}번</td></tr>`).join('');

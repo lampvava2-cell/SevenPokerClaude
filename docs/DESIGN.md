@@ -578,3 +578,4 @@
 - (v1.73) 멀티게임이 "경기 기록을 불러오는 중"에서 멈추던 문제 수정: Apps Script HtmlService 가 파일을 내려줄 때 주석을 지우면서 v1.70 차 사진 base64 안의 "//2Q==" 를 주석으로 오인해 TEA_FACE 줄 뒤를 잘라먹음 → 스크립트 문법 오류(Invalid or unexpected token)로 시작 코드가 안 돎. 사진 base64 의 "/" 를 "\/" 로 저장해 "//" 가 안 생기게 함. 실제 Apps Script 경로(개발자 파일 shotchat_game_dev.html 임시 업로드 → 확인 후 휴지통)로 진짜 경기 로딩 확인. build_match.sh 에 그림 data URI 안 // 검사 추가.
 - (기획) 컴터와 1대1 대전모드 1단계 — 컴터 두뇌 engine/cpu/cpu.js (빠른 시뮬로 후보 훑기 + 아깝게 놓친 샷 다듬기 + 캐릭터 버릇 6종: 왕초보·소심형·힘자랑형·회전 마니아·정석형·동네 고수) · 보고서 report.js/report_tpl.html (노린 샷 vs 실제 샷 다시보기, 폰 생각 속도 재기). 게임에는 아직 안 들어감. 기획 결정은 engine/cpu/README.md.
 - (기획) 컴터 1단계 보강 — 컴터 한 명 = 샷 성향 6가지 확률 섞기 (cpu.js decideMix·LEVELS 10단계, 경기 거듭할수록 1단계씩 상승) · levels.js 단계별 실측 · 보고서에 단계 섹션.
+- (기획) 컴터 최고 단계 = 한 샷 득점률 약 50% (정석형·동네 고수 오차 줄임, LEVELS 다시 짬: 1단계 ≈5% → 10단계 ≈50%) · 30샷 데모 engine/cpu/demo.js (단계 골라 보기, 브라우저 Worker로 실제 생각).

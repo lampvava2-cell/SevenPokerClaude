@@ -157,7 +157,7 @@ let talkT = 0;
 const talk = (txt, hu, ms) => { const t = $('talk'); clearTimeout(talkT); t.innerHTML = `<small>${hu ? '🖥 컴터 → 👤' : '🖥 컴터'}</small>${txt.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}`; t.className = 'talk show' + (hu ? ' hu' : ''); if (ms) talkT = setTimeout(() => t.classList.remove('show'), ms); };
 const hush = () => { clearTimeout(talkT); $('talk').classList.remove('show'); };
 { const TN = { cpuPre: '🖥 컴터 치기 전', cpuOk: '🖥 컴터 득점 후', cpuOkBig: '🖥 컴터 득점 후 — 2·3점', cpuOkKiss: '🖥 컴터 득점 후 — 키스로 들어감', cpuMiss: '🖥 컴터 실패 후', cpuMissKiss: '🖥 컴터 실패 후 — 키스 때문에',
-    humanPreMild: '👤 사람 치기 전 — 점잖게', humanPreTease: '👤 사람 치기 전 — 놀리기', humanPreSpicy: '👤 사람 치기 전 — 교란·약 올리기', humanOk: '👤 사람 득점 후', humanMiss: '👤 사람 실패 후' };
+    humanPreSneer: '👤 사람 치기 전 — 비아냥', humanPreJam: '👤 사람 치기 전 — 교란', humanPreTaunt: '👤 사람 치기 전 — 도발', humanOk: '👤 사람 득점 후', humanMiss: '👤 사람 실패 후' };
   const E = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   $('talkN').textContent = Object.values(TALK.LINES).reduce((a, v) => a + v.length, 0);
   $('talkAll').innerHTML = '<div class="tl">' + Object.entries(TALK.LINES).map(([k, v]) => `<h4>${TN[k] || k} (${v.length})</h4><ol>${v.map(t => `<li>${E(t)}</li>`).join('')}</ol>`).join('') + '</div>'; }

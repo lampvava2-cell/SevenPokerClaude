@@ -91,17 +91,18 @@ function stageMark() { if (!M) return; const RA = 0.125, CU = 0.045, dm = CU + (
   top.sort((a, b) => a.x - b.x); const p1 = top[top.length - 2], p2 = top[top.length - 1];
   const o = new DOMPoint(0, 0).matrixTransform(M), o2 = new DOMPoint(RA - CU, 0).matrixTransform(M), railPx = Math.hypot(o2.x - o.x, o2.y - o.y);
   const cx = (p1.x + p2.x) / 2, cy = (p1.y + p2.y) / 2, maxW = (p2.x - p1.x) * 0.84;
-  const big = String(stageNo).padStart(2, '0'), font = (w, px) => `${w} ${px}px Georgia, 'Times New Roman', 'Noto Serif KR', serif`;
+  const font = (w, px) => `${w} ${px}px Georgia, 'Times New Roman', 'Noto Serif KR', serif`;
+  // "난이도 03/10" — 난이도·/10 은 작게, 지금 단계 숫자는 크게
+  const seg = [{ t: '난이도', k: 0.62, w: 700, gap: 0.24 }, { t: String(stageNo).padStart(2, '0'), k: 1, w: 800, gap: 0.04 }, { t: '/10', k: 0.62, w: 700, gap: 0 }];
   let fs = railPx * 0.92; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'middle';
-  const meas = f => { ctx.font = font(700, f * 0.62); const a = ctx.measureText('STAGE').width + f * 0.62 * 0.12 * 5; ctx.font = font(800, f); return [a, ctx.measureText(big).width, f * 0.22]; };
-  let [wa, wb, gap] = meas(fs); const tw = wa + gap + wb; if (tw > maxW) { fs *= maxW / tw; [wa, wb, gap] = meas(fs); }
-  const x0 = cx - (wa + gap + wb) / 2;
+  const meas = f => seg.reduce((s, g) => { ctx.font = font(g.w, f * g.k); return s + ctx.measureText(g.t).width + f * g.gap; }, 0);
+  let tw = meas(fs); if (tw > maxW) { fs *= maxW / tw; tw = meas(fs); }
   const g = ctx.createLinearGradient(0, cy - fs / 2, 0, cy + fs / 2); g.addColorStop(0, '#fff1bf'); g.addColorStop(0.5, '#e2b85a'); g.addColorStop(1, '#a8772c');
-  const put = (txt, x, f, w, sp) => { ctx.font = font(w, f); try { ctx.letterSpacing = sp + 'px'; } catch (e) {}
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(txt, x + Math.max(1, f * 0.06), cy + Math.max(1, f * 0.07));   // 새긴 그림자
-    ctx.fillStyle = g; ctx.fillText(txt, x, cy); };
-  put('STAGE', x0, fs * 0.62, 700, fs * 0.62 * 0.12); put(big, x0 + wa + gap, fs, 800, 0);
-  try { ctx.letterSpacing = '0px'; } catch (e) {} ctx.restore(); }
+  let x = cx - tw / 2;
+  for (const s of seg) { const f = fs * s.k; ctx.font = font(s.w, f); const by = cy + (s.k < 1 ? fs * 0.08 : 0);   // 작은 글자는 큰 숫자와 아래쪽 맞춤
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(s.t, x + Math.max(1, f * 0.06), by + Math.max(1, f * 0.07));   // 새긴 그림자
+    ctx.fillStyle = g; ctx.fillText(s.t, x, by); x += ctx.measureText(s.t).width + fs * s.gap; }
+  ctx.restore(); }
 
 // ---------- 다이 바닥 멘트: 기존 안내 글씨처럼 천에 새긴 반투명 글자, 페이드인 → 유지 → 페이드아웃 ----------
 let talkQ = [], talkCur = null, talkRAF = 0;

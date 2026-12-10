@@ -39,7 +39,7 @@ const CPU = (() => {
   const KINDS = Object.keys(KIND_MIX);
   function rayFirstBall(pos, phi) { const c = pos[0], dx = Math.cos(phi), dy = Math.sin(phi);
     for (const o of [1, 2]) { const ox = pos[o][0] - c[0], oy = pos[o][1] - c[1], t = ox * dx + oy * dy; if (t > 0 && ox * ox + oy * oy - t * t < 4 * R0 * R0) return true; } return false; }
-  function candidates(pos, ch, r) { const pool = { direct: [], bank: [], push: [], draw: [] };
+  function candidates(pos, ch, r, want) { const pool = { direct: [], bank: [], push: [], draw: [] };
     const TH = [-0.85, -0.65, -0.45, -0.25, 0, 0.25, 0.45, 0.65, 0.85], A = [-0.4, -0.2, 0, 0.2, 0.4], Bv = [0.3, 0, -0.3], V = [2.0, 2.8, 3.6, 4.4];
     for (const o of [1, 2]) { const dx = pos[o][0] - pos[0][0], dy = pos[o][1] - pos[0][1], d = Math.hypot(dx, dy), base = Math.atan2(dy, dx);
       for (const t of TH) { const phi = base + Math.asin(Math.max(-1, Math.min(1, t * 2 * R0 / d)));
@@ -50,7 +50,7 @@ const CPU = (() => {
       for (const a of [-0.35, 0, 0.35]) for (const v of [3.0, 3.8, 4.5]) pool.bank.push({ kind: 'bank', o: 0, th: 0, phi, a, b: 0, V: v }); }
     const out = [];
     for (const k of KINDS) { const p = pool[k]; for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-      out.push(...p.slice(0, Math.max(1, Math.round(ch.breadth * KIND_MIX[k])))); }
+      out.push(...p.slice(0, Math.max(1, Math.round(ch.breadth * ((want ? 0.5 : 1) * KIND_MIX[k] + (k === want ? 0.5 : 0)))))); }   // 이번에 마음먹은 종류(want)는 탐색의 절반 이상
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
     return out.slice(0, ch.breadth); }
   // 캐릭터 취향 점수 (같은 득점 샷이면 어떤 걸 고르나)
@@ -61,13 +61,13 @@ const CPU = (() => {
     // 이번 샷은 어떤 종류로 쳐볼까 (KIND_MIX 비율) — 그 종류의 득점 샷을 찾으면 우선, 없으면 아무 득점 샷
     let want = KINDS[KINDS.length - 1]; { let x = r(); for (const k of KINDS) { x -= KIND_MIX[k]; if (x < 0) { want = k; break; } } }
     // 1) 훑어보기: 후보 일부를 빠르게 쳐봄  2) 다듬기: 아깝게 놓친 샷 주변(두께·힘 조금씩)을 다시 쳐봄 — 사람이 '조금만 더 얇게' 하듯
-    const scanN = Math.round(ch.breadth * 0.6), cands = candidates(pos, Object.assign({}, ch, { breadth: scanN }), r), good = [], misses = []; let bestMiss = null;
+    const scanN = Math.round(ch.breadth * 0.6), cands = candidates(pos, Object.assign({}, ch, { breadth: scanN }), r, want), good = [], misses = []; let bestMiss = null;
     const test = c => { const res = sim(pos, c, true); sims++; if (off(res)) return; const j = judge(res);
       if (j.ok) { if (!good.some(g => Math.abs(g.phi - c.phi) < 0.05 * deg && g.V === c.V && g.a === c.a && g.b === c.b)) good.push(Object.assign(c, { pts: points3(res) })); }
       else { const g = nearGap(res); c.g = g; misses.push(c); if (!bestMiss || g < bestMiss.g) bestMiss = c; } };
     cands.forEach(test);
     const STEPS = [[0.3, 1], [-0.3, 1], [0.6, 1], [-0.6, 1], [0, 1.1], [0, 0.9], [0.15, 1.05], [-0.15, 0.95]];
-    misses.sort((x, y) => x.g - y.g);
+    misses.sort((x, y) => (x.g + (x.kind === want ? 0 : 0.08)) - (y.g + (y.kind === want ? 0 : 0.08)));   // 마음먹은 종류의 아까운 샷부터 다듬기
     for (const m of misses.slice(0, 8)) { if (m.g > 0.25 || sims >= ch.breadth) break;
       for (const [dp, kv] of STEPS) { if (sims >= ch.breadth) break; test({ kind: m.kind, stroke: m.stroke, o: m.o, th: m.th, phi: m.phi + dp * deg, V: Math.min(4.5, m.V * kv), a: m.a, b: m.b }); } }
     // 튼튼한 샷 우선: 상위 후보를 작은 오차로 몇 번 더 쳐봄 (조금 빗나가도 들어가나)

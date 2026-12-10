@@ -93,8 +93,8 @@ const CPU = (() => {
     timid: { name: '소심형', breadth: 100, blunder: 0.1, err: { phi: 0.7, v: 0.07, s: 0.05 }, vBias: 0.85, pref: { power: -1 }, note: '늘 약하게 쳐서 쿠션이 모자람' },
     power: { name: '힘자랑형', breadth: 100, blunder: 0.1, err: { phi: 0.8, v: 0.1, s: 0.06 }, vBias: 1.18, pref: { power: 1 }, note: '무조건 세게 — 공은 많이 도는데 정확도가 낮음' },
     spin: { name: '회전 마니아', breadth: 130, blunder: 0.08, err: { phi: 0.6, v: 0.07, s: 0.15 }, pref: { spin: 2 }, note: '당점을 과하게 — 가끔 멋진 샷, 자주 엉뚱한 샷' },
-    basic: { name: '정석형', breadth: 200, blunder: 0.03, err: { phi: 0.25, v: 0.03, s: 0.03 }, pref: { simple: 1 }, robust: 3, note: '쉬운 1점짜리 위주 · 실수가 적음' },
-    local: { name: '동네 고수', breadth: 320, blunder: 0.02, err: { phi: 0.15, v: 0.02, s: 0.02 }, robust: 5, note: '튼튼한 샷을 골라 정확하게 침 (최고 난이도)' } };
+    basic: { name: '정석형', breadth: 200, blunder: 0.03, err: { phi: 0.2, v: 0.025, s: 0.025 }, pref: { simple: 1 }, robust: 3, note: '쉬운 1점짜리 위주 · 실수가 적음' },
+    local: { name: '동네 고수', breadth: 320, blunder: 0.02, err: { phi: 0.1, v: 0.015, s: 0.015 }, robust: 5, note: '튼튼한 샷을 골라 정확하게 침 (최고 난이도)' } };
   /* 컴터 한 명 = 6가지 샷 성향을 확률로 섞은 선수 (김피디 결정 2026-12-10)
      - 샷마다 그 단계의 비율로 성향 하나를 뽑아 그 성향대로 생각하고 침
      - 하수 단계일수록 열등한 성향 비중↑, 고수 단계일수록 우등한 성향 비중↑

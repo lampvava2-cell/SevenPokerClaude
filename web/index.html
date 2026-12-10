@@ -285,7 +285,13 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
   </header>
   <div class="spacer"></div>
   <nav class="menu" aria-label="메인 메뉴">
-    <div class="item"><a href="practice.html"><span class="ico" aria-hidden="true"><img src="icons/m-practice.png" alt=""></span><span class="no">1</span><span><span class="t">혼자 연습하기</span><span class="d">3쿠션 · 4구 자유 연습</span></span><span class="arr">›</span></a></div>
+    <div class="item" id="solo"><button type="button" aria-expanded="false" aria-controls="soloBox"><span class="ico" aria-hidden="true"><img src="icons/m-practice.png" alt=""></span><span class="no">1</span><span><span class="t">혼자 연습하기</span><span class="d">나 혼자 치기 · 컴터와 1대1 매치</span></span><span class="arr">›</span></button>
+      <div class="soon devlist" id="soloBox" hidden>
+        <a class="dev" href="practice.html"><b>🎱 나 혼자 치기</b><small>3쿠션 · 4구 자유 연습</small></a>
+        <a class="dev" href="vs.html" id="vsLink"><b>🖥 컴터와 1대1 매치</b><small>20점 먼저 내기 · 이길 때마다 컴터가 한 단계씩 강해져요</small></a>
+        <form class="pin" id="vsPin" hidden autocomplete="off"><label for="vsPinIn">컴터와 1대1 매치 — 비밀번호 4자리</label>
+          <div class="pinrow"><input id="vsPinIn" type="password" inputmode="numeric" maxlength="8" aria-describedby="vsPinErr"><button type="submit">확인</button></div>
+          <p class="err" id="vsPinErr" hidden>비밀번호가 맞지 않습니다.</p></form></div></div>
     <div class="item" id="multi"><button type="button" aria-expanded="false" aria-controls="whoList"><span class="ico" aria-hidden="true"><img src="icons/m-multi.png" alt=""></span><span class="no">2</span><span><span class="t">멀티플레이</span><span class="d">내 이름 → 진행 중인 경기로 입장</span></span><span class="arr">›</span></button>
       <div class="who" id="whoList" hidden>
         <p id="whoQ">나는…</p>
@@ -482,6 +488,15 @@ document.addEventListener('click', e => { const a = e.target.closest('a.g, a#new
 document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 // 옵션 소리: bg/sfx/option 폴더 중 무작위 (메뉴를 열 때만)
 document.querySelector('#opt > button').onclick = () => toggle('opt');   // 옵션: 조용히 메뉴만 펼침
+// 혼자 연습하기: 누르면 하위 메뉴 2개(나 혼자 치기 · 컴터와 1대1 매치)를 펼침
+document.querySelector('#solo > button').onclick = () => toggle('solo');
+// 컴터와 1대1 매치: 당분간 비밀번호(김피디와 같은 번호) 확인 뒤 입장 → 소리 + 배경 사진 2초 → 매치 화면 (나 혼자 치기와 똑같이)
+$('vsLink').addEventListener('click', e => { e.preventDefault(); $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); });
+$('vsPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('vsPinIn').value.trim());
+  if (h !== PIN_HASH[2]) { $('vsPinErr').hidden = false; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; }
+  $('vsPin').hidden = true; let s = null; try { s = SFX.take('practice'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}
+  const href = 'vs.html?t=' + Math.floor(Date.now() / 60000);
+  showcase(() => { busy('컴터와 1대1 매치를 여는 중…'); location.href = href + (window.tbHandOf ? tbHandOf(s) : ''); }, true); });
 // 옵션 메뉴 항목(당구엔진 시뮬레이터) 누르면: 옵션 소리 + 배경 사진 2초 → 이동 (혼자 연습하기와 똑같이)
 document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); const href = a.href;
   try { const s = SFX.take('option'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}

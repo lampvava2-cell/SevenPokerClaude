@@ -1088,13 +1088,14 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
   new MutationObserver(idle).observe(vd, { childList: true, characterData: true, subtree: true }); idle();
   // 들어올 때 한 번: '연습샷 방법들을 익혀 보세요'를 다이 바닥(천)에 새긴 듯한 반투명 글씨로 잠깐 보여주고 페이드아웃
   // 캔버스에 천 다음·공 이전 순서로 그려서 공과 큐는 글씨 위로 지나감. 세로로 긴 다이면 긴 방향으로 눕혀 씀
+  if (!window.VS_MODE) {   // 컴터와 1대1 매치(vs.html)는 다이 바닥 글씨를 컴터 멘트가 씀
   const HELLO = window.SIM_MODE ? '당구엔진 튜닝 시뮬레이터' : '연습샷 방법들을 익혀 보세요', T0 = performance.now(), IN = 700, HOLD = 2200, OUT = 1100, END = IN + HOLD + OUT;
   window.feltText = () => { const t = performance.now() - T0; if (t >= END) return; const a = t < IN ? t / IN : t < IN + HOLD ? 1 : 1 - (t - IN - HOLD) / OUT;
     const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2);
     let fs = 24 * dpr; ctx.font = `800 ${fs}px 'IBM Plex Sans KR', system-ui, sans-serif`; const w = ctx.measureText(HELLO).width; if (w > along * 0.8) { fs = Math.max(12 * dpr, fs * along * 0.8 / w); ctx.font = `800 ${fs}px 'IBM Plex Sans KR', system-ui, sans-serif`; }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = Math.max(0, a) * 0.34; ctx.fillStyle = '#fff'; ctx.fillText(HELLO, 0, 0); ctx.restore(); };
-  const tickHello = () => { if (!play) draw(); if (performance.now() - T0 < END + 50) requestAnimationFrame(tickHello); else window.feltText = null; }; requestAnimationFrame(tickHello);
+  const tickHello = () => { if (!play) draw(); if (performance.now() - T0 < END + 50) requestAnimationFrame(tickHello); else window.feltText = null; }; requestAnimationFrame(tickHello); }
   resize(); })(); }, 0);
 
 // v1.39 전체화면: 화면을 처음 터치하면 크롬 주소창·안드로이드 하단 바를 숨긴 전체화면으로 (혼자 연습하기·시뮬레이터·멀티게임 공통)

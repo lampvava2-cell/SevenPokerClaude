@@ -7,7 +7,7 @@
    ===================================================================== */
 const CPU = (() => {
   const B = typeof BilliardPhysics !== 'undefined' ? BilliardPhysics : require('../physics3d.js');
-  const D = B.DEFAULTS, R0 = 0.03075, IDS = ['w', 'o', 'r'];
+  let D = B.DEFAULTS; const R0 = 0.03075, IDS = ['w', 'o', 'r'];
   const FAST = { dt: 4e-4, maxTime: 6, recordHz: 30 };   // 후보 고르기용 빠른 시뮬 (실제 샷은 게임과 같은 정밀 시뮬)
   const deg = Math.PI / 180;
   // 게임과 같은 판정 (lab2d_app.js judge / points3 그대로)
@@ -122,6 +122,8 @@ const CPU = (() => {
      THINK_MS: 생각하는 시간 4~6초 (실제 계산이 빨리 끝나도 이만큼은 기다림, 더 걸리면 그대로)
      AIM_MS: 치기 직전 노린 방향 가이드를 약 1초 보여줌 (실제 샷은 실행 오차만큼 빗나감) */
   const THINK_MS = [4000, 6000], AIM_MS = 1000;
-  return { decide, decideMix, pickStyle, levelForMatch, sim, judge, points3, rng, CHARS, ORDER, LEVELS, MAX_LEVEL, FAST, THINK_MS, AIM_MS, KIND_MIX };
+  // 게임 화면의 물리값(params)으로 생각하게 함 — 컴터가 노린 샷과 실제 화면 물리가 어긋나지 않게 (숫자 값만 덮어씀)
+  function setBase(p) { const o = Object.assign({}, B.DEFAULTS); if (p) for (const k in p) if (typeof p[k] === 'number' || typeof p[k] === 'boolean') o[k] = p[k]; D = o; }
+  return { decide, decideMix, pickStyle, levelForMatch, sim, judge, points3, rng, CHARS, ORDER, LEVELS, MAX_LEVEL, FAST, THINK_MS, AIM_MS, KIND_MIX, setBase };
 })();
 if (typeof module !== 'undefined') module.exports = CPU;

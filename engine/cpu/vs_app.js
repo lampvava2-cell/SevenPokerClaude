@@ -1,0 +1,203 @@
+/* =====================================================================
+   컴터와 1대1 매치 (vs.html) — '나 혼자 치기' 화면(lab2d_app.js) 위에 얹는 경기 진행
+   - 화면·다이·버튼·소리는 나 혼자 치기 그대로. 이 파일은 차례·점수·컴터·멘트·저장만 맡음
+   - 규칙: 3쿠션, 목표 20점 먼저 (사람·컴터 같음). 배점 1·2·3점 (points3)
+     사람: 샷마다 1회차/2회차 (1회차 실패 → 같은 배치로 2회차, 2회차 실패 → 컴터 차례)
+     컴터: 샷 기회 1번 (실패하면 바로 사람 차례). 차례가 바뀔 때마다 수구 흰 공 ↔ 주황 공
+   - 컴터 단계: 사람이 이길 때마다 +1 (최고 10). 10단계를 이기면 그때부터 단계를 골라서 칠 수 있음
+   - 저장(이 폰): 사람별 단계·경기 번호·샷 번호·진행 중 경기 — 나갔다 들어오면 이어서
+   ===================================================================== */
+(() => {
+if (!window.VS_MODE) return;
+const VS_KEY = 'vs_cpu_v1', TARGET = 20, ME = ['이디렉', '박도령', '김피디'], ME_CLS = ['p0', 'p1', 'p2'];
+const PIN_HASH = '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1';   // 김피디 (원문은 코드에 없음)
+const IDS3 = ['w', 'o', 'r'], CUE_NM = ['흰 공', '주황 공'];
+const cuePerm = cue => cue ? [1, 0, 2] : [0, 1, 2];   // 물리 순서 k ↔ 색 번호 (자기 자신이 역함수)
+const permL = (arr, cue) => cuePerm(cue).map(c => arr[c]);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// ---------- 저장 ----------
+let DB = {}; try { DB = JSON.parse(localStorage.getItem(VS_KEY) || '{}') || {}; } catch (e) { DB = {}; }
+const saveDB = () => { try { localStorage.setItem(VS_KEY, JSON.stringify(DB)); } catch (e) {} };
+const pl = name => (DB[name] = DB[name] || { level: 1, free: false, matchNo: 0, shotNo: 0, wins: 0, losses: 0, cur: null });
+let who = null, P = null, G = null;   // 사람 이름 · 그 사람 기록 · 진행 중 경기
+const saveG = () => { if (P) { P.cur = G; saveDB(); } };
+
+// ---------- 스타일 (나 혼자 치기 화면 색·모양 그대로: 남색 바탕 + 황동색 테두리) ----------
+const css = document.createElement('style'); css.textContent = `
+#modeSeg,#chalkBtn,#teaBtn,#total,#retry,#menu button[data-t="place"]{display:none!important}
+#vsLv.chip,#vsScore.chip,#vsNo.chip{white-space:nowrap}
+#vsLv.chip{border-color:var(--brass);color:var(--brass);font-weight:700}
+#vsLv.chip.free{cursor:pointer}
+#vsScore.chip b{color:var(--brass)}
+#vsScore.chip .c{color:#9fd3ff}
+body.vsCpu #panel{pointer-events:none;opacity:.55;filter:saturate(.6)}
+body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
+#vsBadge{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;pointer-events:none;padding:8px 16px;border-radius:12px;font-weight:800;font-size:17px;white-space:nowrap;background:rgba(16,21,28,.88);border:1px solid var(--brass);color:var(--brass);opacity:0;transition:opacity .3s}
+#vsBadge.on{opacity:1}#vsBadge.cpu{color:#9fd3ff;border-color:#5f8fb8}#vsBadge.c2{color:#ff8f7f;border-color:#c0523f}#vsBadge.ok{color:#8fe39a;border-color:#4f9a5a}
+.vsBox{position:fixed;inset:0;z-index:95;background:rgba(8,11,15,.78);display:grid;place-items:center;padding:20px}
+.vsBox[hidden]{display:none}
+.vsBox .box{background:#161d26;border:1px solid var(--brass);border-radius:14px;padding:16px;display:grid;gap:12px;max-width:360px;width:100%;max-height:calc(100svh - 40px);overflow:auto}
+.vsBox h2{margin:0;font-size:19px;color:var(--brass);text-align:center}
+.vsBox p{margin:0;font-size:14px;color:var(--fg);line-height:1.5;text-align:center}
+.vsBox .sub{color:#9aa6b2;font-size:13px}
+.vsBox button{font:inherit;font-weight:700;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#1d2530;color:var(--fg);cursor:pointer}
+.vsBox button.go{background:var(--brass);color:#1a1206;border-color:var(--brass)}
+.vsWho{display:grid;gap:10px}
+.vsWho button{display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border:0;padding:13px 14px}
+.vsWho button::before{content:"";width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#d8dcd8 55%,#9aa29c)}
+.vsWho button small{margin-left:auto;font-weight:500;font-size:12px;opacity:.9;text-align:right}
+.vsWho .p0{background:linear-gradient(180deg,#2f6fc0,#1d4a86)}.vsWho .p1{background:linear-gradient(180deg,#2f9a5c,#1d6a3d)}.vsWho .p2{background:linear-gradient(180deg,#8a56c4,#5d3590)}
+.vsPin{display:grid;gap:8px}.vsPin[hidden]{display:none}
+.vsPin input{font:inherit;font-size:22px;letter-spacing:.4em;text-align:center;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f141b;color:var(--fg)}
+.vsPin .err{color:#ff8f7f;font-size:13px;text-align:center}.vsPin .err[hidden]{display:none}
+.vsSum{display:grid;grid-template-columns:1fr auto auto;gap:6px 12px;font-size:14px;align-items:center}
+.vsSum span{color:#9aa6b2}.vsSum b{text-align:right;font-variant-numeric:tabular-nums}.vsSum .h{color:var(--brass);font-size:12px;text-align:right}
+.vsWin{font-size:24px!important;font-weight:800;color:var(--brass)}
+.vsLvGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.vsLvGrid button{padding:10px 0}
+.vsLvGrid button.on{background:var(--brass);color:#1a1206;border-color:var(--brass)}
+.vsBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}`;
+document.head.appendChild(css);
+document.body.classList.add('vs');
+
+// ---------- 다이 바닥 멘트: 기존 안내 글씨처럼 천에 새긴 반투명 글자, 페이드인 → 유지 → 페이드아웃 ----------
+let talkQ = [], talkCur = null, talkRAF = 0;
+function talk(text, kind) { if (!text) return; if (kind === 'now') talkQ = []; talkQ.push({ text: String(text) }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
+function nextTalk() { talkCur = talkQ.shift() || null; if (!talkCur) return; const n = talkCur.text.length; talkCur.t0 = performance.now(); talkCur.hold = Math.min(4200, 1600 + n * 70); if (!talkRAF) talkRAF = requestAnimationFrame(talkTick); }
+function talkTick() { talkRAF = 0; if (!talkCur) return; const t = performance.now() - talkCur.t0, end = 450 + talkCur.hold + 700;
+  if (!play) draw(); if (t >= end) { talkCur = null; nextTalk(); if (!talkCur && !play) draw(); return; } talkRAF = requestAnimationFrame(talkTick); }
+function wrapLines(text, maxW) { const words = text.split(' '), out = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { out.push(cur); cur = w; } } if (cur) out.push(cur);
+  return out.flatMap(l => { if (ctx.measureText(l).width <= maxW) return [l]; const res = []; let s = ''; for (const ch of l) { if (ctx.measureText(s + ch).width > maxW && s) { res.push(s); s = ch; } else s += ch; } if (s) res.push(s); return res; }); }
+window.feltText = () => { if (!talkCur || !M) return; const t = performance.now() - talkCur.t0, IN = 450, OUT = 700, H = talkCur.hold;
+  const a = t < IN ? t / IN : t < IN + H ? 1 : Math.max(0, 1 - (t - IN - H) / OUT); if (a <= 0) return;
+  const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx, across = vert ? fx : fy;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2);
+  let fs = Math.max(15 * dpr, Math.min(30 * dpr, across / 7)), lines; const font = s => `800 ${s}px 'IBM Plex Sans KR', system-ui, sans-serif`;
+  for (let k = 0; k < 6; k++) { ctx.font = font(fs); lines = wrapLines(talkCur.text, along * 0.84); if (lines.length * fs * 1.3 <= across * 0.7 || fs <= 12 * dpr) break; fs *= 0.88; }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.globalAlpha = a * 0.4; const lh = fs * 1.3, y0 = -(lines.length - 1) * lh / 2;
+  lines.forEach((l, i) => ctx.fillText(l, 0, y0 + i * lh));
+  ctx.font = font(Math.round(fs * 0.5)); ctx.globalAlpha = a * 0.3; ctx.fillText('🖥 컴터', 0, y0 - lh * 0.95);
+  ctx.restore(); };
+
+// ---------- 위쪽 표시 (상단 메뉴 옆): 컴터 단계 · 점수 · 경기/샷 번호 ----------
+const chip = (id, tag) => { const e = document.createElement(tag || 'span'); e.id = id; e.className = 'chip'; return e; };
+const cLv = chip('vsLv', 'button'), cSc = chip('vsScore'), cNo = chip('vsNo'); cLv.type = 'button';
+const badge = document.createElement('div'); badge.id = 'vsBadge'; badge.setAttribute('aria-live', 'polite');
+setTimeout(() => { const tb = $('topbar'), v = $('ver'); if (v && v.parentNode === tb) v.after(cLv, cSc, cNo); else tb.prepend(cLv, cSc, cNo); $('view').appendChild(badge);
+  chalks = []; pBoost = false; pTea = null; try { pChalkUI(); teaUI(); } catch (e) {} draw(); }, 0);
+let badgeT = 0; function showBadge(text, cls, ms) { badge.textContent = text; badge.className = 'on ' + (cls || ''); clearTimeout(badgeT); badgeT = setTimeout(() => badge.classList.remove('on'), ms || 1400); }
+function topUI() { if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free);
+  const tn = G.winner ? (G.winner === 'h' ? '🏆 승리' : '🖥 승리') : G.turn === 'h' ? `${G.chance}회차` : '컴터 차례';
+  cSc.innerHTML = `나 <b>${G.sc.h}</b>:<b class="c">${G.sc.c}</b> 컴터 · ${tn}`; cSc.title = `${TARGET}점 먼저 · 수구 ${CUE_NM[G.cue]}`;
+  cNo.textContent = `${G.no}경기 · 샷#${P.shotNo + (G.turn === 'h' && !G.winner ? 1 : 0)}`; cNo.title = `${G.no}번째 경기 · 내 샷 고유번호 (지금까지 친 샷 ${P.shotNo}개)`; }
+
+// ---------- 다이 배치 (색 순서 [흰, 주황, 빨강] ↔ 물리 순서: 수구가 0번) ----------
+function applyLayout(lay, cue) { if (mode !== 'three') setMode('three'); const cm = cuePerm(cue);
+  COLORS = permL(MODES.three.colors, cue); NAMES = permL(MODES.three.names, cue); DOTCOL = permL(DOTS.three, cue); traceCache = null;
+  balls = cm.map(c => BP.makeBall(IDS3[c], lay[c][0], lay[c][1], params)); last = prev = before = null; aimAt(2); buildPos(); ui(); draw(); }
+function layoutNow() { const cm = cuePerm(G.cue), lay = [null, null, null]; balls.forEach((b, k) => { lay[cm[k]] = [b.x, b.y]; }); return lay; }
+function resetAim() { st.a = 0; st.b = 0; st.elev = 5; st.power = 0.38; const e = $('elev'), pw = $('pow'); if (e) e.value = 5; if (pw) pw.value = Math.round(st.power * 1000);
+  const nb = document.querySelector('#strokeSeg button[data-s="normal"]'); if (nb && st.stroke !== 'normal') nb.click(); st.stroke = 'normal'; aimAt(2); drawSpin(); ui(); draw(); }
+
+// ---------- 컴터 두뇌: 일꾼(Worker)에서 생각 — 생각하는 동안 화면이 멈추지 않게. 안 되면 화면 쪽에서 직접 ----------
+const LIB = ($('vsLib') || {}).textContent || '';
+const WCODE = LIB + `
+self.onmessage = e => { const m = e.data; try { CPU.setBase(m.params); const d = CPU.decideMix(m.pos, m.level, m.seed);
+  self.postMessage({ plan: d.plan, shot: d.shot, style: d.style, ms: d.ms, okPlan: d.ok }); } catch (err) { self.postMessage({ err: String(err && err.message || err) }); } };`;
+let worker = null; const mkWorker = () => { try { worker = LIB ? new Worker(URL.createObjectURL(new Blob([WCODE], { type: 'text/javascript' }))) : null; } catch (e) { worker = null; } };
+mkWorker();
+const numParams = () => { const o = {}; for (const k in params) if (typeof params[k] === 'number') o[k] = params[k]; return o; };
+function think(m) { return new Promise((ok, no) => {
+  const local = () => setTimeout(() => { try { CPU.setBase(m.params); const d = CPU.decideMix(m.pos, m.level, m.seed); ok({ plan: d.plan, shot: d.shot, style: d.style, ms: d.ms }); } catch (e) { no(e); } }, 30);
+  if (!worker) return local();
+  const to = setTimeout(() => { worker.terminate(); worker = null; local(); }, 40000);
+  worker.onmessage = e => { clearTimeout(to); if (e.data && e.data.err) { worker = null; local(); } else ok(e.data); };
+  worker.onerror = () => { clearTimeout(to); worker = null; local(); };
+  worker.postMessage(m); }); }
+
+// ---------- 경기 진행 ----------
+let busyFlag = false, cpuShooting = false, runId = 0;
+window.canShoot = () => !!G && !G.winner && !busyFlag && (G.turn === 'h' || cpuShooting);
+const setMode2 = () => { document.body.classList.toggle('vsCpu', !!G && G.turn === 'c' && !G.winner); document.body.classList.toggle('vsWait', busyFlag); };
+function newMatch(level) { P.matchNo++; const bb = breakBalls(false);
+  G = { no: P.matchNo, level, sc: { h: 0, c: 0 }, turn: 'h', chance: 1, cue: 0, lay: [0, 1, 2].map(i => [bb[i].x, bb[i].y]), n: { h: 0, c: 0 }, ok: { h: 0, c: 0 }, run: 0, best: { h: 0, c: 0 }, big: { h: 0, c: 0 }, kiss: 0, t0: Date.now() };
+  saveG(); }
+async function start(resume) { const id = ++runId; applyLayout(G.lay, G.cue); topUI();
+  showBadge(resume ? `${G.no}번째 경기 이어서 · 컴터 ${G.level}단계` : `${G.no}번째 경기 · 컴터 ${G.level}단계`, '', 2000);
+  await wait(900); if (id !== runId) return;
+  if (G.turn === 'c') cpuTurn(); else humanTurn(true); }
+function humanTurn(first) { setMode2(); topUI(); if (first) resetAim();
+  showBadge(G.chance === 2 ? '2회차 — 같은 배치 마지막 기회' : first ? `내 차례 · 수구 ${CUE_NM[G.cue]}` : '1회차', G.chance === 2 ? 'c2' : 'ok', 1300);
+  if (Math.random() < (first ? 0.9 : 0.55)) setTimeout(() => talk(TALK.say('humanPre', { spice: G.level / 10 })), first ? 900 : 300); }
+async function cpuTurn() { const id = ++runId; busyFlag = false; setMode2(); topUI(); showBadge('🖥 컴터 차례', 'cpu', 1300);
+  const t0 = performance.now(), want = CPU.THINK_MS[0] + Math.random() * (CPU.THINK_MS[1] - CPU.THINK_MS[0]);
+  setTimeout(() => { if (id === runId) talk(TALK.say('cpuPre')); }, 500);
+  $('verdict').textContent = '🖥 컴터 생각 중…'; $('verdict').className = 'chip';
+  let d; try { d = await think({ pos: balls.map(b => [b.x, b.y]), level: G.level, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, params: numParams() }); }
+  catch (e) { if (id !== runId) return; showBadge('컴터가 생각을 못 했어요 — 차례 넘김', 'c2', 2000); return endTurnTo('h'); }
+  if (id !== runId) return; const rest = want - (performance.now() - t0); if (rest > 0) await wait(rest); if (id !== runId) return;
+  // 노린 방향을 1초쯤 보여줌 (큐·가이드) → 실제 샷은 실행 오차만큼 빗나감
+  const setShot = s => { st.phi = s.phi; st.a = s.a; st.b = s.b; st.power = Math.pow(Math.max(0, (s.V - 0.35) / 7.65), 1 / 1.6); st.elev = 5; st.stroke = s.stroke || 'normal';
+    const pw = $('pow'); if (pw) pw.value = Math.round(st.power * 1000); document.querySelectorAll('#strokeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === st.stroke)); drawSpin(); ui(); draw(); };
+  setShot(Object.assign({ stroke: d.plan.stroke }, d.plan)); $('verdict').textContent = '🖥 컴터 조준 중…';
+  await wait(CPU.AIM_MS); if (id !== runId) return;
+  setShot(d.shot); cpuShooting = true; G.cpuStyle = d.style; shoot(); cpuShooting = false; }
+async function endTurnTo(next) { G.turn = next; G.chance = 1; G.run = 0; G.cue ^= 1; G.lay = layoutNow(); saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
+  if (next === 'c') cpuTurn(); else humanTurn(true); }
+window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; busyFlag = true; setMode2();
+  const j = judge(res), off = res.events.some(e => e.type === 'offtable'), ok = j.ok && !off, pts = ok ? points3(res) : 0, kiss = TALK.kiss(res.events) > 0, by = G.turn;
+  G.n[by]++; if (by === 'h') P.shotNo++; if (kiss) G.kiss++;
+  if (ok) { G.sc[by] += pts; G.ok[by]++; G.run += pts; G.best[by] = Math.max(G.best[by], G.run); if (pts > 1) G.big[by]++; }
+  G.lay = layoutNow(); topUI(); saveG();
+  talk(by === 'h' ? TALK.say('humanAfter', { ok }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
+  if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
+  await wait(ok ? 1300 : 1900); if (id !== runId) return;
+  if (ok) { busyFlag = false; G.chance = 1; saveG(); if (by === 'c') return cpuTurn(); return humanTurn(false); }
+  if (by === 'h' && G.chance === 1) {   // 1회차 실패 → 같은 배치로 2회차
+    G.chance = 2; const bf = res.before; if (bf) { const cm = cuePerm(G.cue), lay = [null, null, null]; bf.forEach((b, k) => { lay[cm[k]] = [b.x, b.y]; }); G.lay = lay; }
+    saveG(); applyLayout(G.lay, G.cue); resetAim(); busyFlag = false; return humanTurn(false); }
+  endTurnTo(by === 'h' ? 'c' : 'h'); };
+
+// ---------- 경기 끝: 요약 ----------
+const endBox = document.createElement('div'); endBox.className = 'vsBox'; endBox.hidden = true; endBox.setAttribute('role', 'dialog'); endBox.setAttribute('aria-modal', 'true'); document.body.appendChild(endBox);
+function finish() { busyFlag = true; setMode2(); const g = G, won = g.winner === 'h', lv = g.level, mins = Math.max(1, Math.round((Date.now() - g.t0) / 60000));
+  if (won) { P.wins++; if (lv >= 10) P.free = true; P.level = Math.min(10, lv + 1); } else { P.losses++; P.level = lv; }
+  P.cur = null; saveDB(); talk(won ? TALK.say('cpuAfter', { ok: false }) : TALK.say('cpuAfter', { ok: true, pts: 3 }), 'now');
+  const row = (k, h, c) => `<span>${k}</span><b>${h}</b><b>${c}</b>`, pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  const nextLv = P.level;
+  endBox.innerHTML = `<div class="box"><h2>${g.no}번째 경기 끝 · 컴터 ${lv}단계</h2>
+    <p class="vsWin">${won ? '🏆 ' + esc(who) + ' 승리!' : '🖥 컴터 승리'}</p>
+    <p class="sub">${won ? (lv >= 10 ? '최고 단계 정복! 이제 단계를 골라서 칠 수 있어요' : `다음 경기는 컴터 ${nextLv}단계`) : `다음 경기도 컴터 ${nextLv}단계로 다시 도전`}</p>
+    <div class="vsSum"><span></span><span class="h">나</span><span class="h">컴터</span>
+      ${row('점수', g.sc.h, g.sc.c)}${row('친 샷', g.n.h + '번', g.n.c + '번')}${row('득점 샷', `${g.ok.h}번 (${pct(g.ok.h, g.n.h)})`, `${g.ok.c}번 (${pct(g.ok.c, g.n.c)})`)}
+      ${row('최고 연속득점', g.best.h + '점', g.best.c + '점')}${row('2·3점 득점', g.big.h + '번', g.big.c + '번')}</div>
+    <p class="sub">키스 ${g.kiss}번 · 약 ${mins}분 · 내 통산 ${P.wins}승 ${P.losses}패</p>
+    <div class="vsBtns"><button type="button" id="vsHome">메인메뉴</button><button type="button" class="go" id="vsNext">${won ? '다음 경기' : '다시 도전'}</button></div></div>`;
+  endBox.hidden = false; $('vsNext').focus();
+  $('vsNext').onclick = () => { endBox.hidden = true; newMatch(P.level); busyFlag = false; start(false); };
+  $('vsHome').onclick = () => { location.replace('./'); }; }
+
+// ---------- 단계 고르기 (10단계를 이긴 뒤에만) ----------
+const lvBox = document.createElement('div'); lvBox.className = 'vsBox'; lvBox.hidden = true; document.body.appendChild(lvBox);
+cLv.onclick = () => { if (!G) return; if (!P.free) { showBadge('10단계까지 이기면 단계를 고를 수 있어요', '', 1800); return; } if (play || G.turn === 'c') { showBadge('내 차례에 고를 수 있어요', '', 1400); return; }
+  lvBox.innerHTML = `<div class="box"><h2>컴터 단계 고르기</h2><p class="sub">고르면 지금 경기는 접고 그 단계로 새 경기를 시작해요</p>
+    <div class="vsLvGrid">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-l="${i + 1}" class="${i + 1 === G.level ? 'on' : ''}">${i + 1}</button>`).join('')}</div>
+    <button type="button" id="vsLvNo">닫기</button></div>`; lvBox.hidden = false;
+  lvBox.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lvBox.hidden = true; const n = +b.dataset.l; P.level = n; if (!G.n.h && !G.n.c) P.matchNo--; newMatch(n); start(false); });
+  $('vsLvNo').onclick = () => { lvBox.hidden = true; }; };
+
+// ---------- 들어오기: 이름 고르기 (김피디는 비밀번호) → 지난 경기 이어서 또는 새 경기 ----------
+const inBox = document.createElement('div'); inBox.className = 'vsBox'; inBox.setAttribute('role', 'dialog'); inBox.setAttribute('aria-modal', 'true'); document.body.appendChild(inBox);
+const prog = n => { const p = DB[n]; if (!p) return '처음'; return `컴터 ${p.level}단계 · ${p.matchNo}경기${p.cur ? ' · 이어서' : ''}`; };
+inBox.innerHTML = `<div class="box"><h2>🖥 컴터와 1대1 매치</h2><p class="sub">${TARGET}점 먼저 내면 승리 · 이길 때마다 컴터가 한 단계씩 강해져요</p>
+  <div class="vsWho">${ME.map((n, i) => `<button type="button" class="${ME_CLS[i]}" data-i="${i}">${i + 1}${n}<small>${esc(prog(n))}</small></button>`).join('')}</div>
+  <form class="vsPin" id="vsPin" hidden autocomplete="off"><p class="sub">3김피디 본인 확인 — 비밀번호 4자리</p><input id="vsPinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"><button type="submit" class="go">확인</button><p class="err" id="vsPinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
+  <button type="button" id="vsBack">메인메뉴로</button></div>`;
+async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function enter(i) { who = ME[i]; P = pl(who); inBox.hidden = true; try { localStorage.setItem('vs_cpu_who', String(i)); } catch (e) {}
+  if (P.cur && !P.cur.winner) { G = P.cur; start(true); } else { newMatch(P.level); start(false); } }
+inBox.querySelectorAll('.vsWho button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (i === 2) { $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; } enter(i); });
+$('vsPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('vsPinIn').value.trim()); if (h === PIN_HASH) enter(2); else { $('vsPinErr').hidden = false; $('vsPinIn').value = ''; $('vsPinIn').focus(); } });
+$('vsBack').onclick = () => location.replace('./');
+})();

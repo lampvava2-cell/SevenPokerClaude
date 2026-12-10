@@ -36,7 +36,7 @@ const CPU = (() => {
   /* 후보 샷 만들기 — 샷 종류 4가지를 섞음 (김피디 결정 2026-12-10)
      direct 적구 먼저 (보통 1점) · bank 쿠션 먼저 (2·3점) · push 밀어치기(오시: 상단당점 + 밀어 스트로크) · draw 극단 하단당점 끌어치기
      KIND_MIX = 후보 비율 겸 '이번 샷은 이걸로 쳐보자' 하는 마음의 비율 */
-  const KIND_MIX = { direct: 0.5, bank: 0.25, push: 0.15, draw: 0.1 };
+  const KIND_MIX = { direct: 0.4, bank: 0.35, push: 0.15, draw: 0.1 };
   const KINDS = Object.keys(KIND_MIX);
   function rayFirstBall(pos, phi) { const c = pos[0], dx = Math.cos(phi), dy = Math.sin(phi);
     for (const o of [1, 2]) { const ox = pos[o][0] - c[0], oy = pos[o][1] - c[1], t = ox * dx + oy * dy; if (t > 0 && ox * ox + oy * oy - t * t < 4 * R0 * R0) return true; } return false; }

@@ -78,6 +78,29 @@ const CPU = (() => {
     spin: { name: '회전 마니아', breadth: 130, blunder: 0.08, err: { phi: 0.6, v: 0.07, s: 0.15 }, pref: { spin: 2 }, note: '당점을 과하게 — 가끔 멋진 샷, 자주 엉뚱한 샷' },
     basic: { name: '정석형', breadth: 200, blunder: 0.03, err: { phi: 0.5, v: 0.05, s: 0.04 }, pref: { simple: 1 }, robust: 3, note: '쉬운 1점짜리 위주 · 실수가 적음' },
     local: { name: '동네 고수', breadth: 320, blunder: 0.02, err: { phi: 0.35, v: 0.04, s: 0.03 }, robust: 5, note: '튼튼한 샷을 골라 침 (최고 난이도)' } };
-  return { decide, sim, judge, points3, rng, CHARS, FAST };
+  /* 컴터 한 명 = 6가지 샷 성향을 확률로 섞은 선수 (김피디 결정 2026-12-10)
+     - 샷마다 그 단계의 비율로 성향 하나를 뽑아 그 성향대로 생각하고 침
+     - 하수 단계일수록 열등한 성향 비중↑, 고수 단계일수록 우등한 성향 비중↑
+     - 1대1 경기를 할수록 단계가 하나씩 올라감 (1번째 경기 = 1단계 … 10번째 경기부터 10단계 유지)
+     ORDER: 열등 → 우등 (득점률 실측 순) · LEVELS[n] = 성향별 비율(%) — 이 표만 고치면 실력 곡선이 바뀜 */
+  const ORDER = ['rookie', 'timid', 'power', 'spin', 'basic', 'local'];
+  const LEVELS = [null,
+    [50, 25, 15, 10, 0, 0],    // 1단계
+    [40, 25, 20, 15, 0, 0],    // 2
+    [30, 25, 20, 20, 5, 0],    // 3
+    [22, 20, 22, 22, 12, 2],   // 4
+    [15, 16, 20, 22, 20, 7],   // 5
+    [10, 12, 18, 20, 28, 12],  // 6
+    [6, 8, 14, 18, 34, 20],    // 7
+    [3, 5, 10, 15, 37, 30],    // 8
+    [2, 3, 6, 12, 37, 40],     // 9
+    [0, 2, 4, 9, 35, 50]];     // 10단계 (최고 — 그래도 '동네 고수' 수준)
+  const MAX_LEVEL = LEVELS.length - 1;
+  const levelForMatch = n => Math.max(1, Math.min(MAX_LEVEL, n | 0));   // n = 몇 번째 1대1 경기인가 (1부터)
+  function pickStyle(level, r) { const w = LEVELS[Math.max(1, Math.min(MAX_LEVEL, level))], tot = w.reduce((x, y) => x + y, 0); let x = r() * tot;
+    for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return ORDER[i]; } return ORDER[ORDER.length - 1]; }
+  // 한 샷 결정: 이 단계 비율로 성향을 뽑고 → 그 성향으로 decide. 반환에 style(뽑힌 성향 키) 추가
+  function decideMix(pos, level, seed) { const r = rng((seed * 7919 + 17) >>> 0), k = pickStyle(level, r); return Object.assign(decide(pos, CHARS[k], seed), { style: k, level }); }
+  return { decide, decideMix, pickStyle, levelForMatch, sim, judge, points3, rng, CHARS, ORDER, LEVELS, MAX_LEVEL, FAST };
 })();
 if (typeof module !== 'undefined') module.exports = CPU;

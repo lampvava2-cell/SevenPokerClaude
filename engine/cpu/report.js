@@ -24,6 +24,7 @@ if (!global.__dd) for (const [key, ch] of Object.entries(C.CHARS)) { const st = 
   console.log(`${ch.name}: 득점 ${st.ok}/${st.n} (${(st.ok / st.n * 100).toFixed(0)}%) · 득점 샷 찾음 ${st.found} · 점수 ${st.pts} · 결정 ${(st.ms / st.n / 1000).toFixed(1)}초 · 시뮬 ${(st.sims / st.n) | 0}번`); }
 let data = global.__dd || { chars, cases, n: opt.n, seed: opt.seed, date: new Date().toISOString().slice(0, 10) };
 fs.mkdirSync(opt.out, { recursive: true }); fs.writeFileSync(path.join(opt.out, 'cpu_data.json'), JSON.stringify(data));
+{ const lf = path.join(opt.out, 'cpu_levels.json'); data = Object.assign({}, data, { levels: fs.existsSync(lf) ? JSON.parse(fs.readFileSync(lf, 'utf8')) : [] }); }
 if (process.env.DATA_ONLY) process.exit(0);
 const tpl = fs.readFileSync(path.join(__dirname, 'report_tpl.html'), 'utf8');
 const lib = fs.readFileSync(path.join(__dirname, '..', 'physics3d.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'cpu.js'), 'utf8');

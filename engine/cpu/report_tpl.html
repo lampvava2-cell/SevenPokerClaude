@@ -52,6 +52,10 @@ button.big{background:var(--gold);color:#1a1300;border-color:var(--gold);font-we
 .ev li{padding:4px 6px;border-radius:6px;display:flex;gap:6px}
 .ev li span:first-child{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
 .ev li:not(.done){color:#6f7a86}.ev li.now{background:#ffffff1a}.ev li.hit{font-weight:700}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-bottom:10px}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lv{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px}
+.lv .st{display:flex;height:18px;border-radius:5px;overflow:hidden;background:#2a323c}.lv .st i{display:block;height:100%}
+.lv .nb{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}.lv .nb b{color:var(--gold)}
 .bench p{margin:6px 0;color:var(--mute);font-size:14px}
 #bout{font-variant-numeric:tabular-nums}
 </style>
@@ -60,9 +64,16 @@ button.big{background:var(--gold);color:#1a1300;border-color:var(--gold);font-we
   <p class="sub">컴터와 1대1 대전모드 기획 · 무작위 배치 <span id="nn"></span>개에서 캐릭터마다 컴터가 직접 생각하고 친 결과 (<span id="dt"></span>)</p>
   <p class="find" id="find"></p>
   <div class="panel">
-    <h2>캐릭터별 한 샷 득점률</h2>
+    <h2>샷 성향 6가지 — 성향별 한 샷 득점률</h2>
     <div class="ch" id="chs"></div>
-    <details><summary>자세한 숫자</summary><div class="scroll"><table><thead><tr><th>캐릭터</th><th>득점</th><th>득점 샷 찾음</th><th>얻은 점수</th><th>생각 시간(시험 서버)</th><th>미리 쳐본 횟수</th></tr></thead><tbody id="tb"></tbody></table></div></details>
+    <details><summary>자세한 숫자</summary><div class="scroll"><table><thead><tr><th>샷 성향</th><th>득점</th><th>득점 샷 찾음</th><th>얻은 점수</th><th>생각 시간(시험 서버)</th><th>미리 쳐본 횟수</th></tr></thead><tbody id="tb"></tbody></table></div></details>
+  </div>
+  <div class="panel">
+    <h2>컴터 단계 — 경기를 할수록 한 단계씩 올라가요</h2>
+    <p class="sub" style="margin:0 0 10px">컴터 한 명이 샷마다 아래 비율로 성향 하나를 골라 쳐요. 1번째 1대1 경기는 1단계, 2번째는 2단계 … 10번째 경기부터는 10단계 그대로.</p>
+    <div class="lg" id="lg"></div>
+    <div class="lv" id="lv"></div>
+    <p class="sub" style="margin:10px 0 0">예상 득점률 = 성향별 실측 득점률 × 비율. '실측'은 그 단계로 같은 배치 <span id="lvn"></span>개를 직접 쳐본 결과 (적은 표본이라 ±8% 정도 흔들림).</p>
   </div>
   <div class="grid">
     <div>
@@ -103,6 +114,15 @@ $('find').innerHTML = `한 샷 득점률은 <b>${esc(lo.name)} ${pc(lo)}%</b>부
 const mx = Math.max(10, ...ALL.chars.map(pc));
 $('chs').innerHTML = ALL.chars.map(c => `<span class="nm">${esc(c.name)}</span><span class="bar"><i style="width:${pc(c) / mx * 100}%"></i></span><span class="pc">${pc(c)}%</span><span class="nt">${esc(c.note)}</span>`).join('');
 $('tb').innerHTML = ALL.chars.map(c => `<tr><td>${esc(c.name)}</td><td>${c.ok}/${c.n}</td><td>${c.found}/${c.n}</td><td>${c.pts}점</td><td>${(c.ms / c.n / 1000).toFixed(1)}초</td><td>${Math.round(c.sims / c.n)}번</td></tr>`).join('');
+// 컴터 단계 (성향 섞기)
+{ const SCOL = { rookie: '#5b6472', timid: '#8a7fb8', power: '#d0654c', spin: '#3fa7c9', basic: '#7ebd5e', local: '#ffc43d' };
+  const by = Object.fromEntries(ALL.chars.map(c => [c.key, c])), meas = Object.fromEntries((ALL.levels || []).map(x => [x.level, x]));
+  const ORD = (typeof CPU !== 'undefined' && CPU.ORDER) || ALL.chars.map(c => c.key), LV = (typeof CPU !== 'undefined' && CPU.LEVELS) || [];
+  $('lg').innerHTML = ORD.map(k => `<span><i style="background:${SCOL[k]}"></i>${esc(by[k] ? by[k].name : k)}</span>`).join('');
+  $('lvn').textContent = (ALL.levels && ALL.levels[0]) ? ALL.levels[0].n : 0;
+  $('lv').innerHTML = LV.map((w, n) => { if (!w) return ''; const tot = w.reduce((a, b) => a + b, 0);
+    const exp = w.reduce((s, x, i) => s + x / tot * (by[ORD[i]] ? by[ORD[i]].ok / by[ORD[i]].n : 0), 0), ms = w.reduce((s, x, i) => s + x / tot * (by[ORD[i]] ? by[ORD[i]].ms / by[ORD[i]].n : 0), 0), m = meas[n];
+    return `<span>${n}단계</span><span class="st" title="${ORD.map((k, i) => (by[k] ? by[k].name : k) + ' ' + w[i] + '%').join(' · ')}">${w.map((x, i) => x ? `<i style="width:${x / tot * 100}%;background:${SCOL[ORD[i]]}"></i>` : '').join('')}</span><span class="nb">예상 <b>${Math.round(exp * 100)}%</b>${m ? ` · 실측 ${Math.round(m.ok / m.n * 100)}%` : ''} · ${(ms / 1000).toFixed(1)}초</span>`; }).join(''); }
 // 다시보기
 const fig = $('fig'), cv = $('cv'), ctx = cv.getContext('2d');
 let D = null, DUR = 1, t = 0, playing = false, speed = 1, show = { a: true, p: true }, last = null, vert = false, S = 1, ox = 0, oy = 0, RAIL = 0, gen = 0, hold = 0;

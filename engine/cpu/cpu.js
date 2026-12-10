@@ -1,0 +1,83 @@
+/* =====================================================================
+   컴터 두뇌 (컴터와 1대1 대전모드 — 1단계: 두뇌 시험)
+   - 우리 물리엔진(physics3d.js)으로 후보 샷을 미리 쳐보고(빠른 시뮬) 득점되는 샷을 고른 뒤,
+     캐릭터마다 다른 '버릇'(오차·힘 치우침·당점 취향·판단 실수)을 넣어 실제로 침
+   - 브라우저(BilliardPhysics 전역)와 node(require) 양쪽에서 동작. 엔진은 고치지 않음 (결정론 유지)
+   - 미스큐 0 영역만 사용: 당점 거리 ≤ 0.44, 속도 ≤ 4.5 m/s (physics3d miscueProb 기준)
+   ===================================================================== */
+const CPU = (() => {
+  const B = typeof BilliardPhysics !== 'undefined' ? BilliardPhysics : require('../physics3d.js');
+  const D = B.DEFAULTS, R0 = 0.03075, IDS = ['w', 'o', 'r'];
+  const FAST = { dt: 4e-4, maxTime: 6, recordHz: 30 };   // 후보 고르기용 빠른 시뮬 (실제 샷은 게임과 같은 정밀 시뮬)
+  const deg = Math.PI / 180;
+  // 게임과 같은 판정 (lab2d_app.js judge / points3 그대로)
+  function judge(res) { let cush = 0, hit = [], at2 = null;
+    for (const e of res.events) { if (e.type === 'cushion' && e.i === 0) { if (hit.length < 2) cush++; }
+      if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!hit.includes(o)) { hit.push(o); if (hit.length === 2) at2 = cush; } } }
+    return { ok: hit.length === 2 && at2 >= 3, cush, at2, hit }; }
+  function points3(res) { let pre = 0; for (const e of res.events) { if (e.type === 'cushion' && e.i === 0) pre++; if (e.type === 'ball' && (e.i === 0 || e.j === 0)) break; } return pre >= 3 ? 3 : pre >= 1 ? 2 : 1; }
+  const off = res => res.events.some(e => e.type === 'offtable');
+  // pos = [[x,y] 수구, [x,y] 적구1, [x,y] 적구2] (수구가 항상 0번 — 주황이 수구면 주황을 앞에)
+  // 빠른 시뮬은 수구가 두 적구를 다 맞힌 순간(성패 결정) 멈춤 — 엔진의 stopFn 훅 사용
+  const decided = (t, ev) => { const h = new Set(); for (const e of ev) if (e.type === 'ball' && (e.i === 0 || e.j === 0)) h.add(e.i === 0 ? e.j : e.i); return h.size >= 2; };
+  function sim(pos, s, fast, extra) { const P = Object.assign({}, D, fast ? FAST : null, fast ? { stopFn: decided } : null, extra);
+    const balls = pos.map((p, k) => B.makeBall(IDS[k], p[0], p[1], P));
+    return B.simulate(P, balls, { phi: s.phi, V: s.V, a: s.a, b: s.b, elev: (s.elev ?? 5) * deg, stroke: s.stroke || 'normal', roll: 0.5 }); }
+  // 놓친 샷이 얼마나 아까웠나: 1적구 뒤 수구 쿠션 3번 채운 다음 2적구와 가장 가까웠던 틈 (m) — 득점 못 찾았을 때 차선 고르기용
+  function nearGap(res) { const ev = res.events; let first = null, c = 0, t3 = null;
+    for (const e of ev) { if (e.type === 'ball' && (e.i === 0 || e.j === 0) && first == null) first = e.i === 0 ? e.j : e.i; if (first != null && e.type === 'cushion' && e.i === 0) { c++; if (c === 3) { t3 = e.t; break; } } }
+    if (first == null || t3 == null) return 9; const o = first === 1 ? 2 : 1, f = res.frames, hz = res.params.recordHz; let g = 9;
+    for (let i = Math.floor(t3 * hz); i < f.length; i++) g = Math.min(g, Math.hypot(f[i][0] - f[i][o * 8], f[i][1] - f[i][o * 8 + 1]) - 2 * R0);
+    return Math.max(0, g); }
+  // 시드 난수 (같은 시드 → 같은 결정: 리플레이·시험 재현용)
+  function rng(seed) { let s = (seed >>> 0) || 1; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    r.n = () => { let u = 0, v = 0; while (!u) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }; return r; }
+  // 후보 샷 만들기: 적구 2개 × 두께 × 좌우당점 × 상하당점 × 힘 — 캐릭터의 탐색 폭(breadth)만큼만 무작위로 뽑음
+  function candidates(pos, ch, r) { const all = [];
+    const TH = [-0.85, -0.65, -0.45, -0.25, 0, 0.25, 0.45, 0.65, 0.85], A = [-0.4, -0.2, 0, 0.2, 0.4], Bv = [0.3, 0, -0.3], V = [2.0, 2.8, 3.6, 4.4];
+    for (const o of [1, 2]) { const dx = pos[o][0] - pos[0][0], dy = pos[o][1] - pos[0][1], d = Math.hypot(dx, dy), base = Math.atan2(dy, dx);
+      for (const t of TH) { const phi = base + Math.asin(Math.max(-1, Math.min(1, t * 2 * R0 / d)));
+        for (const a of A) for (const b of Bv) { if (Math.hypot(a, b) > 0.44) continue; for (const v of V) all.push({ o, th: t, phi, a, b, V: v }); } } }
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }   // 섞기
+    return all.slice(0, ch.breadth); }
+  // 캐릭터 취향 점수 (같은 득점 샷이면 어떤 걸 고르나)
+  function taste(c, ch) { let s = 0; const p = ch.pref || {};
+    if (p.power) s += p.power * (c.V - 3.2); if (p.spin) s += p.spin * (Math.abs(c.a) - 0.2); if (p.simple) s -= p.simple * (c.pts - 1) + p.simple * 0.3 * Math.abs(c.th); return s; }
+  // 한 번의 결정 + 실제 샷. 반환: { plan(노린 샷), shot(실제로 친 샷), res(정밀 시뮬 결과), ok, pts, found(득점 샷을 찾았나), ms }
+  function decide(pos, ch, seed) { const t0 = Date.now(), r = rng(seed); let sims = 0;
+    // 1) 훑어보기: 후보 일부를 빠르게 쳐봄  2) 다듬기: 아깝게 놓친 샷 주변(두께·힘 조금씩)을 다시 쳐봄 — 사람이 '조금만 더 얇게' 하듯
+    const scanN = Math.round(ch.breadth * 0.6), cands = candidates(pos, Object.assign({}, ch, { breadth: scanN }), r), good = [], misses = []; let bestMiss = null;
+    const test = c => { const res = sim(pos, c, true); sims++; if (off(res)) return; const j = judge(res);
+      if (j.ok) { if (!good.some(g => Math.abs(g.phi - c.phi) < 0.05 * deg && g.V === c.V && g.a === c.a && g.b === c.b)) good.push(Object.assign(c, { pts: points3(res) })); }
+      else { const g = nearGap(res); c.g = g; misses.push(c); if (!bestMiss || g < bestMiss.g) bestMiss = c; } };
+    cands.forEach(test);
+    const STEPS = [[0.3, 1], [-0.3, 1], [0.6, 1], [-0.6, 1], [0, 1.1], [0, 0.9], [0.15, 1.05], [-0.15, 0.95]];
+    misses.sort((x, y) => x.g - y.g);
+    for (const m of misses.slice(0, 8)) { if (m.g > 0.25 || sims >= ch.breadth) break;
+      for (const [dp, kv] of STEPS) { if (sims >= ch.breadth) break; test({ o: m.o, th: m.th, phi: m.phi + dp * deg, V: Math.min(4.5, m.V * kv), a: m.a, b: m.b }); } }
+    // 튼튼한 샷 우선: 상위 후보를 작은 오차로 몇 번 더 쳐봄 (조금 빗나가도 들어가나)
+    if (ch.robust && good.length) { good.sort((x, y) => taste(y, ch) - taste(x, ch)); for (const c of good.slice(0, ch.robust)) { let k = 0;
+      for (let i = 0; i < 4; i++) { const res = sim(pos, Object.assign({}, c, { phi: c.phi + r.n() * 0.6 * deg, V: c.V * (1 + r.n() * 0.04) }), true); sims++; if (judge(res).ok && !off(res)) k++; } c.rob = k / 4; } }
+    const score = c => taste(c, ch) + (c.rob != null ? 2 * c.rob : 0);
+    let plan, found = good.length > 0;
+    if (found && r() >= ch.blunder) { good.sort((x, y) => score(y) - score(x)); plan = good[Math.min(good.length - 1, Math.floor(Math.pow(r(), 3) * Math.min(3, good.length)))]; }
+    else if (bestMiss && r() >= ch.blunder) plan = bestMiss;   // 득점 샷이 없으면 가장 아까운 샷
+    else plan = cands[Math.floor(r() * cands.length)];   // 판단 실수: 아무 샷이나 (왕초보 버릇)
+    // 실행: 캐릭터 오차·치우침
+    const e = ch.err, V = Math.min(4.5, Math.max(1.2, plan.V * (ch.vBias || 1) * (1 + r.n() * e.v)));
+    let a = plan.a + r.n() * e.s, b = plan.b + r.n() * e.s; const h = Math.hypot(a, b); if (h > 0.44) { a *= 0.44 / h; b *= 0.44 / h; }
+    const shot = { phi: plan.phi + r.n() * e.phi * deg, V, a, b, elev: 5, stroke: 'normal' };
+    const res = sim(pos, shot, false); const j = judge(res), ok = j.ok && !off(res);
+    return { plan: { phi: plan.phi, V: plan.V, a: plan.a, b: plan.b, o: plan.o, th: plan.th, pts: plan.pts }, shot, res, ok, pts: ok ? points3(res) : 0, found, sims, ms: Date.now() - t0 }; }
+  /* 캐릭터 (낮은 실력을 다채롭게 · 최고 '동네 고수'도 친구들이 가끔 이길 수 있는 정도) — 1단계 시험값, 보고서 보고 조정
+     breadth 탐색 폭(후보 수) · blunder 판단 실수 확률 · err 실행 오차(각도°, 힘 비율, 당점) · vBias 힘 치우침 · pref 취향 · robust 튼튼함 검사 후보 수 */
+  const CHARS = {
+    rookie: { name: '왕초보', breadth: 40, blunder: 0.3, err: { phi: 1.2, v: 0.15, s: 0.1 }, note: '두께를 자주 틀리고 힘이 들쭉날쭉 · 생각도 대충' },
+    timid: { name: '소심형', breadth: 100, blunder: 0.1, err: { phi: 0.7, v: 0.07, s: 0.05 }, vBias: 0.85, pref: { power: -1 }, note: '늘 약하게 쳐서 쿠션이 모자람' },
+    power: { name: '힘자랑형', breadth: 100, blunder: 0.1, err: { phi: 0.8, v: 0.1, s: 0.06 }, vBias: 1.18, pref: { power: 1 }, note: '무조건 세게 — 공은 많이 도는데 정확도가 낮음' },
+    spin: { name: '회전 마니아', breadth: 130, blunder: 0.08, err: { phi: 0.6, v: 0.07, s: 0.15 }, pref: { spin: 2 }, note: '당점을 과하게 — 가끔 멋진 샷, 자주 엉뚱한 샷' },
+    basic: { name: '정석형', breadth: 200, blunder: 0.03, err: { phi: 0.5, v: 0.05, s: 0.04 }, pref: { simple: 1 }, robust: 3, note: '쉬운 1점짜리 위주 · 실수가 적음' },
+    local: { name: '동네 고수', breadth: 320, blunder: 0.02, err: { phi: 0.35, v: 0.04, s: 0.03 }, robust: 5, note: '튼튼한 샷을 골라 침 (최고 난이도)' } };
+  return { decide, sim, judge, points3, rng, CHARS, FAST };
+})();
+if (typeof module !== 'undefined') module.exports = CPU;

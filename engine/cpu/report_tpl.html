@@ -1,0 +1,162 @@
+<title>컴터 두뇌 시험</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE everyday — 친구 셋이 보는 당구장 게임 개발 보고서
+   IDEA 당구장 점수판 + 우리 게임과 같은 다이 위에 '노린 샷'과 '실제 샷'을 겹쳐 보여주는 다시보기
+   PICTURE 다이 (노린 샷 하늘색 점선, 실제 샷 금색 실선)
+   COLOUR 짙은 남색 바탕, 금색 = 실제, 하늘색 = 노린 샷, 캐릭터 막대는 금색
+   TYPE 시스템 산세리프 (게임 화면과 같은 느낌)
+   LAYOUT 위: 결론 한 줄 + 캐릭터 표 / 아래: 다이 다시보기(왼쪽) + 샷 정보(오른쪽), 폰은 세로로 쌓음 */
+:root{color-scheme:dark;--bg:#14181d;--panel:#1d232a;--ink:#eef1f4;--mute:#9aa6b2;--gold:#ffc43d;--cyan:#3fd8ff;--line:#2e3742;--ok:#7ee08a;--bad:#ff8a7a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:16px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(22px,4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+.find{font-size:16px;margin:0 0 14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.ch{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:4px 10px;align-items:center}
+.ch .nm{font-weight:700}
+.ch .bar{height:14px;background:#2a323c;border-radius:7px;overflow:hidden}
+.ch .bar i{display:block;height:100%;background:var(--gold);border-radius:7px}
+.ch .pc{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.ch .nt{grid-column:2/4;color:var(--mute);font-size:13px;margin:-2px 0 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%}
+td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+td:nth-child(n+2),th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.grid{display:grid;gap:16px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+.fig{position:relative;width:100%;aspect-ratio:2.18/1;background:#2b1d14;border-radius:14px}
+.fig.v{aspect-ratio:1/2.05;max-height:72svh;margin:0 auto}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.cases{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cases button{min-height:36px;font-size:13px;padding:0 10px}
+.cases button.ok{border-color:#7ee08a88}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button.on{border-color:var(--ink);background:#2a323c}
+button.big{background:var(--gold);color:#1a1300;border-color:var(--gold);font-weight:700;min-width:96px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.time{display:flex;align-items:center;gap:10px;margin-top:10px}
+.time input{flex:1;accent-color:var(--gold);height:32px}
+.time b{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.5em;text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:26px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.res{font-size:17px;font-weight:800;margin:0 0 8px}
+.res.ok{color:var(--ok)}.res.bad{color:var(--bad)}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.col h3{font-size:14px;margin:8px 0 6px}
+.col.g h3{color:var(--gold)}.col.c h3{color:var(--cyan)}
+.ev{list-style:none;margin:0;padding:0;font-size:13px}
+.ev li{padding:4px 6px;border-radius:6px;display:flex;gap:6px}
+.ev li span:first-child{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.ev li:not(.done){color:#6f7a86}.ev li.now{background:#ffffff1a}.ev li.hit{font-weight:700}
+.bench p{margin:6px 0;color:var(--mute);font-size:14px}
+#bout{font-variant-numeric:tabular-nums}
+</style>
+<div class="wrap">
+  <h1>컴터 두뇌 시험 · 1단계</h1>
+  <p class="sub">컴터와 1대1 대전모드 기획 · 무작위 배치 <span id="nn"></span>개에서 캐릭터마다 컴터가 직접 생각하고 친 결과 (<span id="dt"></span>)</p>
+  <p class="find" id="find"></p>
+  <div class="panel">
+    <h2>캐릭터별 한 샷 득점률</h2>
+    <div class="ch" id="chs"></div>
+    <details><summary>자세한 숫자</summary><div class="scroll"><table><thead><tr><th>캐릭터</th><th>득점</th><th>득점 샷 찾음</th><th>얻은 점수</th><th>생각 시간(시험 서버)</th><th>미리 쳐본 횟수</th></tr></thead><tbody id="tb"></tbody></table></div></details>
+  </div>
+  <div class="grid">
+    <div>
+      <h2>다시보기 — 노린 샷 vs 실제로 친 샷</h2>
+      <div class="cases" id="cases"></div>
+      <div class="fig" id="fig"><canvas id="cv"></canvas></div>
+      <div class="time"><input type="range" id="sc" min="0" max="1000" value="0" aria-label="재생 위치"><b id="tt">0.00 s</b></div>
+      <div class="ctl">
+        <button class="big" id="play">▶ 재생</button><button id="rew">↺ 처음</button>
+        <button class="sp" data-s="0.5">0.5×</button><button class="sp on" data-s="1">1×</button><button class="sp" data-s="2">2×</button>
+        <button class="tg on" id="tgA">실제 샷</button><button class="tg on" id="tgP">노린 샷</button>
+      </div>
+      <div class="key"><span><i style="border-color:var(--gold)"></i>실제로 친 샷 (오차 포함)</span><span><i style="border-color:var(--cyan);border-top-style:dashed"></i>컴터가 노린 샷 (오차 없이)</span></div>
+    </div>
+    <div class="panel">
+      <p class="res" id="res"></p>
+      <div class="scroll"><table><thead><tr><th></th><th>각도</th><th>힘</th><th>좌우 당점</th><th>상하 당점</th></tr></thead><tbody id="shot"></tbody></table></div>
+      <div class="cmp"><div class="col g"><h3>실제 샷 컨택</h3><ul class="ev" id="evA"></ul></div><div class="col c"><h3>노린 샷 컨택</h3><ul class="ev" id="evP"></ul></div></div>
+    </div>
+  </div>
+  <div class="panel bench">
+    <h2>이 폰에서 컴터 생각 속도 재보기</h2>
+    <p>게임에선 컴터가 이 폰 안에서 생각해요. 버튼을 누르면 캐릭터마다 한 번씩 실제로 생각해 보고 걸린 시간을 보여줘요. (재는 동안 화면이 잠깐씩 멈춰요)</p>
+    <button id="bench">⏱ 생각 속도 재기</button>
+    <div class="scroll"><table><thead><tr><th>캐릭터</th><th>생각 시간</th><th>미리 쳐본 횟수</th><th>1번당</th></tr></thead><tbody id="bout"></tbody></table></div>
+  </div>
+</div>
+<script>/*__LIB__*/</script>
+<script>
+{
+const ALL = __DATA__;
+const L = 2.448, W = 1.224, R = 0.03075, NAMES = ['흰 공(수구)', '주황', '빨강'], RAILS = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션', '위 장쿠션'], BC = ['#f7f7f2', '#ff9a1f', '#e8322b'], SC = { a: '#ffc43d', p: '#3fd8ff' };
+const $ = id => document.getElementById(id), esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$('nn').textContent = ALL.chars[0] ? ALL.chars[0].n : 0; $('dt').textContent = ALL.date;
+const pc = c => Math.round(c.ok / c.n * 100);
+const lo = ALL.chars[0], hi = ALL.chars[ALL.chars.length - 1];
+$('find').innerHTML = `한 샷 득점률은 <b>${esc(lo.name)} ${pc(lo)}%</b>부터 <b>${esc(hi.name)} ${pc(hi)}%</b>까지 — 모두 '친구들이 이길 수 있는' 낮은 쪽으로 퍼져 있어요.`;
+const mx = Math.max(10, ...ALL.chars.map(pc));
+$('chs').innerHTML = ALL.chars.map(c => `<span class="nm">${esc(c.name)}</span><span class="bar"><i style="width:${pc(c) / mx * 100}%"></i></span><span class="pc">${pc(c)}%</span><span class="nt">${esc(c.note)}</span>`).join('');
+$('tb').innerHTML = ALL.chars.map(c => `<tr><td>${esc(c.name)}</td><td>${c.ok}/${c.n}</td><td>${c.found}/${c.n}</td><td>${c.pts}점</td><td>${(c.ms / c.n / 1000).toFixed(1)}초</td><td>${Math.round(c.sims / c.n)}번</td></tr>`).join('');
+// 다시보기
+const fig = $('fig'), cv = $('cv'), ctx = cv.getContext('2d');
+let D = null, DUR = 1, t = 0, playing = false, speed = 1, show = { a: true, p: true }, last = null, vert = false, S = 1, ox = 0, oy = 0, RAIL = 0, gen = 0, hold = 0;
+const HOLD = 1500;
+const pos = (k, tt) => { const d = D[k], fr = d.fr, f = Math.max(0, Math.min(fr.length - 1, tt * d.hz)), i = Math.floor(f), u = f - i, a = fr[i], b = fr[Math.min(fr.length - 1, i + 1)]; return a.map((p, j) => [p[0] + (b[j][0] - p[0]) * u, p[1] + (b[j][1] - p[1]) * u]); };
+const P = (x, y) => vert ? [ox + (W - y) * S, oy + (L - x) * S] : [ox + x * S, oy + (W - y) * S];
+const evName = e => e.type === 'ball' ? `${NAMES[e.i]} ↔ ${NAMES[e.j]}` : `${NAMES[e.i]} · ${RAILS[e.side]}`;
+const list = (k, el) => { el.innerHTML = D[k].ev.map(e => `<li data-t="${e.t}" class="${e.type === 'ball' ? 'hit' : ''}"><span>${e.t.toFixed(2)}s</span><span>${evName(e)}</span></li>`).join('') || '<li>컨택 없음</li>'; };
+function load(i) { const c = ALL.cases[i]; D = { a: c.actual, p: c.plan }; DUR = Math.max(c.actual.dur, c.plan.dur);
+  document.querySelectorAll('#cases button').forEach((b, k) => b.classList.toggle('on', k === i));
+  $('res').className = 'res ' + (c.ok ? 'ok' : 'bad');
+  $('res').textContent = `${c.char} · 배치 ${c.lay} — ` + (c.ok ? `득점 (${c.pts}점)` : c.found ? '득점 샷을 찾았지만 실행 오차로 실패' : '득점 샷을 못 찾음 → 가장 아까운 샷');
+  const row = (n, s) => `<tr><td>${n}</td><td>${s.phi.toFixed(2)}°</td><td>${s.V.toFixed(2)} m/s</td><td>${s.a.toFixed(2)}</td><td>${s.b.toFixed(2)}</td></tr>`;
+  $('shot').innerHTML = row('노린 샷', c.planShot) + row('실제 샷', c.shot);
+  list('a', $('evA')); list('p', $('evP')); t = 0; hold = performance.now() + HOLD; layout(); setPlay(true); }
+$('cases').innerHTML = ALL.cases.map((c, i) => `<button class="${c.ok ? 'ok' : ''}">${esc(c.char)} ${c.ok ? '⭕' : c.found ? '△' : '✕'}</button>`).join('');
+document.querySelectorAll('#cases button').forEach((b, i) => b.onclick = () => load(i));
+function layout() { vert = innerWidth < 600; fig.classList.toggle('v', vert); const r2 = fig.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  cv.width = Math.round(r2.width * dpr); cv.height = Math.round(r2.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r2.width, h = r2.height, tw = vert ? W : L, th = vert ? L : W; RAIL = Math.min(w, h) * 0.06; S = Math.min((w - 2 * RAIL) / tw, (h - 2 * RAIL) / th); ox = (w - tw * S) / 2; oy = (h - th * S) / 2; draw(); }
+function path(k, bi) { const d = D[k], n = Math.min(d.fr.length - 1, Math.floor(t * d.hz)); if (n < 1) return; ctx.beginPath(); for (let i = 0; i <= n; i++) { const p = P(d.fr[i][bi][0], d.fr[i][bi][1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } const e = pos(k, t)[bi], q = P(e[0], e[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+function draw() { if (!D) return; const w = cv.width / (devicePixelRatio || 1), h = cv.height / (devicePixelRatio || 1); ctx.clearRect(0, 0, w, h);
+  const a = P(0, W), b = P(L, 0), x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]);
+  ctx.fillStyle = '#4a2f1e'; ctx.beginPath(); ctx.roundRect(x0 - RAIL, y0 - RAIL, x1 - x0 + 2 * RAIL, y1 - y0 + 2 * RAIL, 12); ctx.fill();
+  ctx.fillStyle = '#28506f'; ctx.fillRect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8); ctx.fillStyle = '#2f5f84'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.fillStyle = '#f3ead6'; for (let i = 0; i <= 8; i++) for (const yy of [0, W]) { const p = P(i * L / 8, yy), d = (yy ? -1 : 1) * RAIL * 0.5; ctx.beginPath(); ctx.arc(p[0] + (vert ? -d : 0), p[1] + (vert ? 0 : d), 2.2, 0, 7); ctx.fill(); }
+  for (let i = 0; i <= 4; i++) for (const xx of [0, L]) { const p = P(xx, i * W / 4), d = (xx ? 1 : -1) * RAIL * 0.5; ctx.beginPath(); ctx.arc(p[0] + (vert ? 0 : d), p[1] + (vert ? -d : 0), 2.2, 0, 7); ctx.fill(); }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const k of ['p', 'a']) { if (!show[k]) continue; for (const bi of [2, 1, 0]) { ctx.setLineDash(k === 'p' ? [7, 6] : []); ctx.lineWidth = bi === 0 ? 3 : 2; ctx.strokeStyle = bi === 0 ? SC[k] : BC[bi]; ctx.globalAlpha = bi === 0 ? 0.95 : 0.5; path(k, bi); } ctx.setLineDash([]); ctx.globalAlpha = 1; }
+  const r = Math.max(5, R * S);
+  for (const k of ['p', 'a']) { if (!show[k]) continue; pos(k, t).forEach((p0, bi) => { const p = P(p0[0], p0[1]); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7);
+    if (k === 'a') { ctx.fillStyle = BC[bi]; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = SC.a; ctx.stroke(); } else { ctx.lineWidth = 2.5; ctx.strokeStyle = BC[bi]; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); } }); }
+  $('tt').textContent = t.toFixed(2) + ' s'; $('sc').value = Math.round(t / DUR * 1000);
+  for (const id of ['evA', 'evP']) { const items = [...$(id).children]; let cur = -1; items.forEach((li, i) => { const d = +li.dataset.t <= t; li.classList.toggle('done', d); if (d) cur = i; }); items.forEach((li, i) => li.classList.toggle('now', i === cur && t < DUR)); } }
+const pb = $('play');
+const setPlay = on => { playing = on; pb.textContent = on ? '❚❚ 멈춤' : '▶ 재생'; gen++; if (on) { if (t >= DUR) t = 0; last = null; const g = gen; requestAnimationFrame(n => tick(n, g)); } };
+function tick(now, g) { if (!playing || g !== gen) return; if (last === null) last = now; if (hold && now < hold) { last = now; requestAnimationFrame(n => tick(n, g)); return; } hold = 0;
+  t = Math.max(0, t + Math.max(0, Math.min(0.1, (now - last) / 1000)) * speed); last = now; if (t >= DUR) { t = 0; hold = now + HOLD; }
+  try { draw(); } catch (e) {} requestAnimationFrame(n => tick(n, g)); }
+pb.onclick = () => setPlay(!playing);
+$('rew').onclick = () => { hold = 0; t = 0; draw(); setPlay(true); };
+$('sc').oninput = e => { hold = 0; t = Math.max(0, Math.min(DUR, e.target.value / 1000 * DUR)); last = null; draw(); };
+document.querySelectorAll('.sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.sp').forEach(x => x.classList.toggle('on', x === b)); });
+$('tgA').onclick = e => { show.a = !show.a; e.target.classList.toggle('on', show.a); draw(); };
+$('tgP').onclick = e => { show.p = !show.p; e.target.classList.toggle('on', show.p); draw(); };
+const ro = new ResizeObserver(() => layout()); ro.observe(document.body);
+if (ALL.cases.length) load(0);
+// 이 폰에서 생각 속도 재기 (배치 3개 고정)
+$('bench').onclick = () => { if (typeof CPU === 'undefined') { $('bout').innerHTML = '<tr><td>컴터 두뇌를 불러오지 못했어요</td></tr>'; return; }
+  const b = $('bench'); b.disabled = true; const lays = [[[0.4, 0.3], [1.6, 0.8], [2.0, 0.3]], [[1.2, 0.6], [0.5, 0.9], [2.1, 1.0]], [[2.0, 0.2], [0.6, 0.4], [1.0, 1.0]]];
+  const keys = Object.keys(CPU.CHARS); let k = 0; $('bout').innerHTML = '';
+  const next = () => { if (k >= keys.length) { b.disabled = false; b.textContent = '⏱ 다시 재기'; return; } const ch = CPU.CHARS[keys[k]]; b.textContent = `${ch.name} 생각 중…`;
+    setTimeout(() => { let ms = 0, sims = 0; lays.forEach((p, i) => { const d = CPU.decide(p, ch, 77 + i); ms += d.ms; sims += d.sims; });
+      $('bout').insertAdjacentHTML('beforeend', `<tr><td>${esc(ch.name)}</td><td>${(ms / lays.length / 1000).toFixed(1)}초</td><td>${Math.round(sims / lays.length)}번</td><td>${(ms / sims).toFixed(0)}ms</td></tr>`); k++; next(); }, 60); };
+  next(); };
+}
+</script>

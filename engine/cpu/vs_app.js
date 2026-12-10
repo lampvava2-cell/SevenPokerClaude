@@ -43,6 +43,10 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 .vsBox .sub{color:#9aa6b2;font-size:13px}
 .vsBox button{font:inherit;font-weight:700;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#1d2530;color:var(--fg);cursor:pointer}
 .vsBox button.go{background:var(--brass);color:#1a1206;border-color:var(--brass)}
+.vsRules{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;font-size:13.5px;line-height:1.5}
+.vsRules dt{font-weight:700;color:var(--brass);white-space:nowrap}
+.vsRules dd{margin:0;color:var(--fg)}
+.vsRules b{color:#fff}
 .vsWho{display:grid;gap:10px}
 .vsWho button{display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border:0;padding:13px 14px}
 .vsWho button::before{content:"";width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#d8dcd8 55%,#9aa29c)}
@@ -195,9 +199,30 @@ inBox.innerHTML = `<div class="box"><h2>🖥 컴터와 1대1 매치</h2><p class
   <form class="vsPin" id="vsPin" hidden autocomplete="off"><p class="sub">3김피디 본인 확인 — 비밀번호 4자리</p><input id="vsPinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"><button type="submit" class="go">확인</button><p class="err" id="vsPinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
   <button type="button" id="vsBack">메인메뉴로</button></div>`;
 async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+// 입장 전 안내: 룰과 알아둘 것 (이름 고른 뒤 한 번, 사람마다 지금 단계·이어하기 여부를 넣어서)
+const ruleBox = document.createElement('div'); ruleBox.className = 'vsBox vsRule'; ruleBox.hidden = true; ruleBox.setAttribute('role', 'dialog'); ruleBox.setAttribute('aria-modal', 'true'); document.body.appendChild(ruleBox);
+function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume = !!(p && p.cur && !p.cur.winner);
+  ruleBox.innerHTML = `<div class="box"><h2>📋 경기 전에 꼭 읽어주세요</h2>
+    <p class="sub">${i + 1}${esc(n)} · 상대 🖥 컴터 ${lv}단계${resume ? ` · ${p.cur.no}번째 경기 이어서 (${p.cur.sc.h}:${p.cur.sc.c})` : ''}</p>
+    <dl class="vsRules">
+      <dt>🎯 승리</dt><dd>3쿠션, <b>${TARGET}점</b>을 먼저 내는 쪽이 이겨요. 첫 샷(초구)은 내가 칩니다.</dd>
+      <dt>🔢 배점</dt><dd>적구부터 맞히면 <b>1점</b> · 쿠션 1~2번 먼저 맞고 들어가면 <b>2점</b> · 쿠션 3번 이상 먼저(빈쿠션)면 <b>3점</b>. 공이 다이 밖으로 나가면 실패.</dd>
+      <dt>🔁 차례</dt><dd>득점하면 계속 칩니다. 나는 <b>1회차</b>를 놓치면 같은 배치로 <b>2회차</b>를 한 번 더, 2회차도 놓치면 컴터 차례. 컴터는 기회가 <b>한 번</b>뿐이에요.</dd>
+      <dt>⚪🟠 수구</dt><dd>차례가 바뀔 때마다 수구가 흰 공 ↔ 주황 공으로 번갈아 바뀌어요.</dd>
+      <dt>🖥 컴터</dt><dd>4~6초 생각하고, 1초 동안 조준선을 보여준 뒤 칩니다. 그동안 화면은 잠겨요. 다이 바닥에 흘러가는 멘트는 그냥 약 올리는 말이니 흔들리지 마세요 😏</dd>
+      <dt>📈 단계</dt><dd>이기면 컴터가 <b>한 단계 강해져요</b>(1~10단계, 위쪽 칩에 표시). 지면 같은 단계로 다시 도전. 단계는 직접 고를 수 없고, <b>10단계를 이기면</b> 그때부터 칩을 눌러 자유롭게 고를 수 있어요.</dd>
+      <dt>💾 저장</dt><dd>매 샷마다 자동 저장돼요. 중간에 나가도 다음에 들어오면 <b>이어서</b> 칩니다. 경기 번호와 내 샷 고유번호도 계속 이어져요. 저장은 <b>이 폰(이 브라우저)</b>에만 됩니다.</dd>
+      <dt>🧰 화면</dt><dd>조작은 나 혼자 치기와 같아요. 초크·다방커피·3쿠션/4구 전환은 이 모드에선 쓰지 않아요.</dd>
+      <dt>🏁 끝나면</dt><dd>승자·점수·친 샷·득점률·최고 연속득점·2·3점 득점 등 요약이 나와요.</dd>
+    </dl>
+    <button type="button" class="go" id="vsRuleGo">${resume ? '이어서 경기장 입장' : '경기장 입장'}</button>
+    <button type="button" id="vsRuleBack">이름 다시 고르기</button></div>`;
+  inBox.hidden = true; ruleBox.hidden = false; ruleBox.querySelector('.box').scrollTop = 0;
+  $('vsRuleGo').onclick = () => { ruleBox.hidden = true; enter(i); };
+  $('vsRuleBack').onclick = () => { ruleBox.hidden = true; $('vsPin').hidden = true; inBox.hidden = false; }; }
 function enter(i) { who = ME[i]; P = pl(who); inBox.hidden = true; try { localStorage.setItem('vs_cpu_who', String(i)); } catch (e) {}
   if (P.cur && !P.cur.winner) { G = P.cur; start(true); } else { newMatch(P.level); start(false); } }
-inBox.querySelectorAll('.vsWho button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (i === 2) { $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; } enter(i); });
-$('vsPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('vsPinIn').value.trim()); if (h === PIN_HASH) enter(2); else { $('vsPinErr').hidden = false; $('vsPinIn').value = ''; $('vsPinIn').focus(); } });
+inBox.querySelectorAll('.vsWho button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (i === 2) { $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; } showRules(i); });
+$('vsPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('vsPinIn').value.trim()); if (h === PIN_HASH) showRules(2); else { $('vsPinErr').hidden = false; $('vsPinIn').value = ''; $('vsPinIn').focus(); } });
 $('vsBack').onclick = () => location.replace('./');
 })();

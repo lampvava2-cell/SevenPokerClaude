@@ -30,7 +30,8 @@ const CPU = (() => {
     for (let i = Math.floor(t3 * hz); i < f.length; i++) g = Math.min(g, Math.hypot(f[i][0] - f[i][o * 8], f[i][1] - f[i][o * 8 + 1]) - 2 * R0);
     return Math.max(0, g); }
   // 시드 난수 (같은 시드 → 같은 결정: 리플레이·시험 재현용)
-  function rng(seed) { let s = (seed >>> 0) || 1; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  function rng(seed) { let h = (seed >>> 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h ^= h >>> 16;   // 시드 섞기 (연속 시드의 첫 난수가 비슷해지지 않게)
+    let s = ((h >>> 0) % 2147483646) + 1; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
     r.n = () => { let u = 0, v = 0; while (!u) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }; return r; }
   /* 후보 샷 만들기 — 샷 종류 4가지를 섞음 (김피디 결정 2026-12-10)
      direct 적구 먼저 (보통 1점) · bank 쿠션 먼저 (2·3점) · push 밀어치기(오시: 상단당점 + 밀어 스트로크) · draw 극단 하단당점 끌어치기

@@ -2697,7 +2697,8 @@ async function cpuTurn() { const id = ++runId; busyFlag = false; setMode2(); top
   setShot(Object.assign({ stroke: d.plan.stroke }, d.plan)); $('verdict').textContent = '🖥 컴터 조준 중…';
   await wait(CPU.AIM_MS); if (id !== runId) return;
   setShot(d.shot); cpuShooting = true; G.cpuStyle = d.style; shoot(); cpuShooting = false; }
-async function endTurnTo(next) { G.turn = next; G.chance = 1; G.run = 0; G.cue ^= 1; G.lay = layoutNow(); saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
+// 차례 넘김: 배치는 수구를 바꾸기 '전' 기준으로 읽어야 공 색이 제자리에 남음 (공은 그대로, 수구 역할만 다른 공으로)
+async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; G.chance = 1; G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
   if (next === 'c') cpuTurn(); else humanTurn(true); }
 window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; busyFlag = true; setMode2();
   const j = judge(res), off = res.events.some(e => e.type === 'offtable'), ok = j.ok && !off, pts = ok ? points3(res) : 0, kiss = TALK.kiss(res.events) > 0, by = G.turn;

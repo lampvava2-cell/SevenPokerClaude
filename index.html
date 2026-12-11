@@ -384,7 +384,10 @@ function gamesHtml(ms) { ms = ms.filter(m => !m.dev);   // 개발자모드 시�
         <span class="meta">개시 ${day(m.created)} · 샷 ${m.shots}개 · 마지막 활동 ${ago(m.lastT)}</span><span class="sc">${sc}</span><span class="st">${stt}</span>${(m.rules || 1) < 2 && !done ? '<span class="rl">기회 1번 규칙 (예전 경기)</span>' : ''}</a>${who === 2 && (m.rules || 1) < 2 && !done ? `<button type="button" class="grule" data-m="${esc(m.id)}" data-n="${esc(m.name || mode + ' 경기')}">기회 2번 규칙 적용</button>` : ''}</div>`; }).join('');
 }
 let listReq = 0;
-async function loadGames() { const box = $('gList'), my = ++listReq; let cached = null;
+// 최신 목록을 받는 동안은 화면 전체에 '진행 중' 표시 → 다른 버튼을 못 누르게 (끝나면/실패하면 닫힘, 최대 3번 시도 동안)
+async function loadGames() { const my = listReq + 1; busy('최신 경기 목록 확인 중…', '잠시만 기다려 주세요');
+  try { await loadGames0(); } finally { if (my === listReq) $('loading').hidden = true; } }
+async function loadGames0() { const box = $('gList'), my = ++listReq; let cached = null;
   try { cached = JSON.parse(localStorage.getItem(LIST_KEY) || 'null'); } catch (e) {}
   const note = t => `<p class="muted lnote"><span class="spin"></span>${t}</p>`;
   if (cached && cached.ms) box.innerHTML = note('최신 목록 확인 중… (아래는 ' + ago(cached.t) + ' 목록)') + gamesHtml(cached.ms);
@@ -396,7 +399,7 @@ async function loadGames() { const box = $('gList'), my = ++listReq; let cached 
       if (tryN < 3) { const msg = `서버가 느려서 다시 시도하는 중… (${tryN + 1}/3)`;
         if (cached && cached.ms) box.querySelector('.lnote').innerHTML = '<span class="spin"></span>' + msg + ' · 아래는 ' + ago(cached.t) + ' 목록';
         else box.innerHTML = `<div class="loadrow"><span class="spin"></span>${msg}</div>`;
-        await new Promise(z => setTimeout(z, 1500 * tryN)); } } }
+        $('loadSub').textContent = msg; await new Promise(z => setTimeout(z, 1500 * tryN)); } } }
   if (my !== listReq) return;
   const retry = '<button type="button" class="chg" id="retryList">다시 불러오기</button>';
   if (cached && cached.ms) { box.innerHTML = `<p class="err">서버 응답이 늦어 최신 목록을 못 받았어요.</p><p class="muted">아래는 ${ago(cached.t)} 목록이에요. 경기에 들어가면 최신 상태로 보입니다.</p>${retry}` + gamesHtml(cached.ms); }

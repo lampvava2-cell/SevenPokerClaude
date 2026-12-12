@@ -615,5 +615,41 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
   addEventListener('pointerdown', e => { if (document.body.classList.contains('match')) return; if (typeof st !== 'undefined' && st && st.sound === false) return;
     const el = e.target.closest && e.target.closest('button,a[href],[role=button],summary,.chip'); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     if (window.TB_SND_SKIP && el.matches(window.TB_SND_SKIP)) return; const c = ac(); if (!c) return; try { SND[kind(el)](c.currentTime + 0.005); } catch (x) {} }, true); })();</script>
+<style>/* v2.01 메뉴 펼침 상태 아이콘 움직임: 혼자 연습 = 3D 공 회전(세로축), 멀티 = 공 3개 삼각형 그대로 시계바늘처럼 2D 회전, 옵션 = 흑백 사진에 무지개 색조가 흐름 */
+.ico { position: relative; }
+#multi > button[aria-expanded="true"] .ico img { animation: icoSpin2d 3.2s linear infinite; transform-origin: 49.6% 46%; }
+@keyframes icoSpin2d { to { transform: rotate(360deg); } }
+.ico.face { isolation: isolate; }
+.ico.face::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .5s;
+  background: linear-gradient(120deg, #ff3d6e, #ffb02e, #f9f871, #3ee0a0, #2bc0ff, #8a5cff, #ff4fd8, #ff3d6e); background-size: 400% 400%; mix-blend-mode: color; }
+#opt > button[aria-expanded="true"] .ico.face::after { opacity: 1; animation: icoTint 6s linear infinite; }
+#opt > button[aria-expanded="true"] .ico.face img { animation: icoGlow 6s linear infinite; }
+@keyframes icoTint { 0% { background-position: 0% 50%; filter: hue-rotate(0deg); } 50% { background-position: 100% 50%; filter: hue-rotate(180deg); } 100% { background-position: 0% 50%; filter: hue-rotate(360deg); } }
+@keyframes icoGlow { 0%, 100% { box-shadow: 0 0 0 2px rgba(255, 90, 140, .9), 0 0 12px rgba(255, 120, 160, .6); } 33% { box-shadow: 0 0 0 2px rgba(80, 210, 255, .9), 0 0 12px rgba(80, 210, 255, .6); } 66% { box-shadow: 0 0 0 2px rgba(255, 210, 80, .9), 0 0 12px rgba(255, 210, 80, .6); } }
+.ico canvas.icoBall { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgba(120, 50, 0, .35)); }
+@media (prefers-reduced-motion: reduce) { #multi > button[aria-expanded="true"] .ico img { animation-duration: 12s; } #opt > button[aria-expanded="true"] .ico.face::after, #opt > button[aria-expanded="true"] .ico.face img { animation-duration: 20s; } }
+</style>
+<script>/* 혼자 연습하기 아이콘: 펼쳐진 동안 그림을 구(공) 위에 입혀 12시-6시 축으로 3D 회전 (뒷면은 앞면 그림을 거울처럼) */
+(() => { const btn = document.querySelector('#solo > button'), img = btn && btn.querySelector('.ico img'); if (!img) return;
+  let cv = null, ctx = null, src = null, map = null, out = null, N = 0, raf = 0, t0 = 0;
+  function prep() { const dp = Math.min(3, window.devicePixelRatio || 1), box = img.getBoundingClientRect(); N = Math.max(48, Math.round((box.width || 50) * dp));
+    cv = document.createElement('canvas'); cv.className = 'icoBall'; cv.width = cv.height = N; cv.setAttribute('aria-hidden', 'true'); img.parentNode.appendChild(cv); ctx = cv.getContext('2d');
+    const t = document.createElement('canvas'); t.width = t.height = N; const tc = t.getContext('2d'); tc.drawImage(img, 0, 0, N, N); src = tc.getImageData(0, 0, N, N).data; out = ctx.createImageData(N, N);
+    const c = (N - 1) / 2, r = N * 0.478; map = [];   /* 공 원: 그림의 거의 꽉 찬 원 (192px 그림에서 4~187) */
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const nx = (x - c) / r, ny = (y - c) / r, d = nx * nx + ny * ny; if (d >= 0.985) continue; const cl = Math.sqrt(1 - ny * ny); map.push(y * N + x, Math.asin(Math.max(-1, Math.min(1, nx / cl))), cl, ny); } }
+  function frame(now) { const th = ((now - t0) / 2600) * Math.PI * 2, d = out.data, c = (N - 1) / 2, r = N * 0.478, K = 0.9;
+    d.set(src);   /* 둘레(테두리·그림자)는 원래 그림 그대로 */
+    for (let i = 0; i < map.length; i += 4) { const p = map[i], sx = c + r * K * map[i + 2] * Math.sin(map[i + 1] + th), sy = c + r * K * map[i + 3];
+      const q = ((Math.round(sy) * N) + Math.round(sx)) * 4, o = p * 4; d[o] = src[q]; d[o + 1] = src[q + 1]; d[o + 2] = src[q + 2]; d[o + 3] = 255; }
+    ctx.putImageData(out, 0, 0);
+    /* 고정된 빛·그림자 (돌아도 빛은 늘 왼쪽 위에서) */
+    const g = ctx.createRadialGradient(c * 0.7, c * 0.6, N * 0.03, c, c, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.25, 'rgba(255,255,255,.08)'); g.addColorStop(0.75, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(60,20,0,.45)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, r * 0.99, 0, 7); ctx.fill(); raf = requestAnimationFrame(frame); }
+  function set(on) { if (on) { if (!img.complete) { img.addEventListener('load', () => set(btn.getAttribute('aria-expanded') === 'true'), { once: true }); return; }
+      try { if (!cv) prep(); } catch (e) { return; } if (raf) return; img.style.visibility = 'hidden'; cv.hidden = false; t0 = performance.now(); raf = requestAnimationFrame(frame); }
+    else { cancelAnimationFrame(raf); raf = 0; if (cv) cv.hidden = true; img.style.visibility = ''; } }
+  new MutationObserver(() => set(btn.getAttribute('aria-expanded') === 'true')).observe(btn, { attributes: true, attributeFilter: ['aria-expanded'] });
+  set(btn.getAttribute('aria-expanded') === 'true'); })();
+</script>
 </body>
 </html>

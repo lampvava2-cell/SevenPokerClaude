@@ -2894,6 +2894,7 @@ let badgeT = 0; function showBadge(text, cls, ms) { badge.textContent = text; ba
 const turnBar = document.createElement('div'); turnBar.id = 'vsTurn'; turnBar.setAttribute('role', 'status'); turnBar.setAttribute('aria-live', 'polite'); turnBar.hidden = true;
 // ---------- 다방커피 쿠폰 (7~10단계 사람에게만): 경기마다 지급, 사람 차례 언제든(1·2회차) 한 샷에 하나만 ----------
 const TEA_BY_LV = { 7: { orbit: 1, cassia: 0 }, 8: { orbit: 1, cassia: 1 }, 9: { orbit: 2, cassia: 2 }, 10: { orbit: 3, cassia: 3 } };
+const BONUS_AT = [4, 8, 12, 16];   // 9·10단계: 이 점수를 넘어설 때마다 결명자차 +1
 const teaFor = lv => Object.assign({ orbit: 0, cassia: 0 }, TEA_BY_LV[lv] || {});
 const TEA_K = ['orbit', 'cassia'], TEA_NM = { orbit: '둥굴레차', cassia: '결명자차' }, TEA_IC = { orbit: '🫖', cassia: '🍵' };
 const TEA_EFF = { orbit: '수구 둘레에 큰 궤도 — 1적구를 맞히고 쿠션 3번 뒤 궤도가 2적구에 닿기만 해도 득점 · 점수는 일반 배점 그대로',
@@ -2995,8 +2996,12 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   const j = judge(res), off = res.events.some(e => e.type === 'offtable'), tea = res.shot && res.shot.tea, ok = (j.ok || !!res.orbitHit) && !off, pts = !ok ? 0 : j.ok ? points3(res) : 1,   /* 쿠폰은 기술지원만: 배점 혜택 없음 (둥굴레 궤도 득점은 기본 1점) */ kiss = TALK.kiss(res.events) > 0, by = G.turn;
   if (tea && by === 'h' && G.cp && G.cp[tea] > 0) { G.cp[tea]--; G.teaUsed = (G.teaUsed || 0) + 1; }   // 쿠폰 사용 (성공·실패 상관없이)
   G.n[by]++; if (by === 'h') P.shotNo++; if (kiss) G.kiss++;
+  const sc0 = G.sc[by];
   if (ok) { G.sc[by] += pts; G.ok[by]++; G.run += pts; G.best[by] = Math.max(G.best[by], G.run); if (pts > 1) G.big[by]++; }
+  /* 9·10단계 보너스: 내 점수가 4·8·12·16점을 넘어설 때마다 결명자차 1개 (3점에 두 칸 넘어도 칸마다) */
+  let bonus = 0; if (by === 'h' && ok && G.level >= 9 && G.cp) { for (const m of BONUS_AT) if (sc0 < m && G.sc.h >= m && G.sc.h < TARGET) bonus++; if (bonus) { G.cp.cassia += bonus; G.bonusCp = (G.bonusCp || 0) + bonus; } }
   G.lay = layoutNow(); topUI(); saveG();
+  if (bonus) setTimeout(() => showBadge(`🍵 ${G.sc.h}점 돌파 보너스 — 결명자차 +${bonus} (지금 ${G.cp.cassia}개)`, 'ok', 3200), 1200);
   talk(by === 'h' ? TALK.say('humanAfter', { ok }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;
@@ -3071,7 +3076,7 @@ function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume
       <dt>🔁 차례</dt><dd>득점하면 계속 칩니다. 나는 <b>1회차</b>를 놓치면 같은 배치로 <b>2회차</b>를 한 번 더, 2회차도 놓치면 컴터 차례. 컴터는 기회가 <b>한 번</b>뿐이에요.</dd>
       <dt>⚪🟠 수구</dt><dd>차례가 바뀔 때마다 수구가 흰 공 ↔ 주황 공으로 번갈아 바뀌어요.</dd>
       <dt>🖥 컴터</dt><dd>4~6초 생각하고, 1초 동안 조준선을 보여준 뒤 칩니다. 그동안 화면은 잠겨요. 다이 바닥에 흘러가는 멘트는 그냥 약 올리는 말이니 흔들리지 마세요 😏</dd>
-      <dt>☕ 쿠폰</dt><dd>컴터가 강한 후반엔 <b>다방커피 쿠폰</b>을 드려요 (경기마다 새로): 7단계 둥굴레차 1 · 8단계 둥굴레 1+결명자 1 · 9단계 2+2 · 10단계 3+3. 내 차례 언제든 위쪽 ☕ 칩으로 사용, <b>한 샷에 하나만</b>. 둥굴레차는 큰 궤도, 결명자차는 긴 예상 경로 — <b>기술지원만, 배점은 일반과 같아요</b>.</dd>
+      <dt>☕ 쿠폰</dt><dd>컴터가 강한 후반엔 <b>다방커피 쿠폰</b>을 드려요 (경기마다 새로): 7단계 둥굴레차 1 · 8단계 둥굴레 1+결명자 1 · 9단계 2+2 · 10단계 3+3. <b>9·10단계</b>는 내 점수가 <b>4·8·12·16점</b>이 될 때마다 결명자차 <b>1개 더</b>. 내 차례 언제든 위쪽 ☕ 칩으로 사용, <b>한 샷에 하나만</b>. 둥굴레차는 큰 궤도, 결명자차는 긴 예상 경로 — <b>기술지원만, 배점은 일반과 같아요</b>.</dd>
       <dt>📈 단계</dt><dd>이기면 컴터가 <b>한 단계 강해져요</b>(1~10단계, 위쪽 칩에 표시). 지면 같은 단계로 다시 도전. 단계는 직접 고를 수 없고, <b>10단계를 이기면</b> 그때부터 칩을 눌러 자유롭게 고를 수 있어요.</dd>
       <dt>💾 저장</dt><dd>매 샷마다 자동 저장돼요. 중간에 나가도 다음에 들어오면 <b>이어서</b> 칩니다. 경기 번호와 내 샷 고유번호도 계속 이어져요. 기록은 <b>서버</b>에 저장돼요.</dd>
       <dt>📱 기기</dt><dd>기록이 서버에 있어서 <b>다른 폰·태블릿·PC로 들어가도 그대로 이어서</b> 칠 수 있어요. 단, 두 기기에서 <b>동시에</b> 치면 나중에 친 기록만 남아요.</dd>

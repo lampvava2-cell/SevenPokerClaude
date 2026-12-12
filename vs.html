@@ -986,7 +986,7 @@ function drawSpin() { const s = 168, c = s / 2, r = 78; sx.clearRect(0, 0, s, s)
   const g = sx.createRadialGradient(c - 24, c - 28, 8, c, c, r); g.addColorStop(0, '#fff'); g.addColorStop(1, '#b9c0c9'); sx.fillStyle = g; sx.beginPath(); sx.arc(c, c, r, 0, 7); sx.fill();
   sx.strokeStyle = 'rgba(20,30,45,.35)'; sx.lineWidth = 1.5; sx.beginPath(); sx.moveTo(c - r, c); sx.lineTo(c + r, c); sx.moveTo(c, c - r); sx.lineTo(c, c + r); sx.stroke();
   // 범위 띠: 최대(주황), 극단(빨강)
-  const ring = (r0, r1, col) => { sx.fillStyle = col; sx.beginPath(); sx.arc(c, c, r * r1, 0, 7); sx.arc(c, c, r * r0, 0, 7, true); sx.fill(); };
+  const ring = (r0, r1, col) => { sx.fillStyle = col; sx.beginPath(); sx.arc(c, c, r * r1, 0, Math.PI * 2); sx.arc(c, c, r * r0, Math.PI * 2, 0, true); sx.fill(); };
   ring(ZONES.spin[0], ZONES.spin[1], 'rgba(232,176,74,.28)'); ring(ZONES.spin[1], params.miscue, 'rgba(226,103,91,.32)'); ring(params.miscue, 0.92, 'rgba(120,20,20,.45)');
   sx.strokeStyle = 'rgba(20,30,45,.18)'; for (const f of [0.2]) { sx.beginPath(); sx.arc(c, c, r * f, 0, 7); sx.stroke(); }
   sx.setLineDash([5, 5]); sx.strokeStyle = 'rgba(194,54,43,.6)'; sx.beginPath(); sx.arc(c, c, r * params.miscue, 0, 7); sx.stroke(); sx.setLineDash([]);

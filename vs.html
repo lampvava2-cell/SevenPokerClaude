@@ -2700,6 +2700,13 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 .vsRules dt{font-weight:700;color:var(--brass);white-space:nowrap}
 .vsRules dd{margin:0;color:var(--fg)}
 .vsRules b{color:#fff}
+#vsTurn{flex-basis:100%;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;padding:5px 10px;border-radius:10px;border:1px solid var(--brass);background:rgba(217,178,90,.16);color:#f3dc95;transition:background .3s,color .3s,border-color .3s}
+#vsTurn[hidden]{display:none}
+#vsTurn b{color:#fff}
+#vsTurn.c{border-color:#5aa0e6;background:rgba(70,140,220,.2);color:#b9dcff}
+#vsTurn.end{border-color:#9aa6b2;background:rgba(150,160,175,.15);color:#dfe5ea}
+#vsTurn i{display:inline-block;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#vsTurn i.tb0{background:radial-gradient(circle at 35% 30%,#fff,#c3c7cd)}#vsTurn i.tb1{background:radial-gradient(circle at 35% 30%,#ffb35c,#d65a0c)}
 .vsWho{display:grid;gap:10px}
 .vsWho button{display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border:0;padding:13px 14px}
 .vsWho button::before{content:"";width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#d8dcd8 55%,#9aa29c)}
@@ -2782,10 +2789,16 @@ window.feltText = () => { stageMark(); if (!talkCur || !M) return; const t = per
 const chip = (id, tag) => { const e = document.createElement(tag || 'span'); e.id = id; e.className = 'chip'; return e; };
 const cLv = chip('vsLv', 'button'), cSc = chip('vsScore'), cNo = chip('vsNo'); cLv.type = 'button';
 const badge = document.createElement('div'); badge.id = 'vsBadge'; badge.setAttribute('aria-live', 'polite');
-setTimeout(() => { const tb = $('topbar'), v = $('ver'); if (v && v.parentNode === tb) v.after(cLv, cSc, cNo); else tb.prepend(cLv, cSc, cNo); $('view').appendChild(badge);
+setTimeout(() => { const tb = $('topbar'), v = $('ver'); if (v && v.parentNode === tb) v.after(cLv, cSc, cNo); else tb.prepend(cLv, cSc, cNo); tb.appendChild(turnBar); $('view').appendChild(badge);
   chalks = []; pBoost = false; pTea = null; try { pChalkUI(); teaUI(); } catch (e) {} draw(); }, 0);
 let badgeT = 0; function showBadge(text, cls, ms) { badge.textContent = text; badge.className = 'on ' + (cls || ''); clearTimeout(badgeT); badgeT = setTimeout(() => badge.classList.remove('on'), ms || 1400); }
-function topUI() { if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free);
+// 누구 차례인지: 위쪽 메뉴 맨 아래 한 줄(=다이 바로 위)에 늘 표시. 사람=금색, 컴터=파랑
+const turnBar = document.createElement('div'); turnBar.id = 'vsTurn'; turnBar.setAttribute('role', 'status'); turnBar.setAttribute('aria-live', 'polite'); turnBar.hidden = true;
+function turnUI() { if (!G) { turnBar.hidden = true; return; } turnBar.hidden = false; const ball = `<i class="tb${G.cue}"></i>`;
+  if (G.winner) { turnBar.className = 'end'; turnBar.innerHTML = G.winner === 'h' ? `🏆 ${esc(who)} 승리 · 경기 끝` : '🖥 컴터 승리 · 경기 끝'; return; }
+  if (G.turn === 'h') { turnBar.className = 'h'; turnBar.innerHTML = `▶ <b>${esc(who)}</b> 칠 차례 · ${ball}${CUE_NM[G.cue]} · ${G.chance}회차${G.chance === 2 ? ' (마지막)' : ''}`; }
+  else { turnBar.className = 'c'; turnBar.innerHTML = `🖥 <b>컴터</b> 칠 차례 · ${ball}${CUE_NM[G.cue]}`; } }
+function topUI() { turnUI(); if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free);
   const tn = G.winner ? (G.winner === 'h' ? '🏆 승리' : '🖥 승리') : G.turn === 'h' ? `${G.chance}회차` : '컴터 차례';
   cSc.innerHTML = `나 <b>${G.sc.h}</b>:<b class="c">${G.sc.c}</b> 컴터 · ${tn}`; cSc.title = `${TARGET}점 먼저 · 수구 ${CUE_NM[G.cue]}`;
   cNo.textContent = `${G.no}경기 · 샷#${P.shotNo + (G.turn === 'h' && !G.winner ? 1 : 0)}`; cNo.title = `${G.no}번째 경기 · 내 샷 고유번호 (지금까지 친 샷 ${P.shotNo}개)`; }

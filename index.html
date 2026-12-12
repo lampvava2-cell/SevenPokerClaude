@@ -226,7 +226,7 @@ addEventListener('selectstart', e => { const t = e.target, el = t && (t.nodeType
     <circle cx="300" cy="370" r="9" fill="#fff"/><circle cx="330" cy="392" r="9" fill="#1d1d1d"/><circle cx="210" cy="420" r="9" fill="#2b8a3e"/></g>
   <rect width="400" height="860" fill="rgba(255,255,255,.08)"/>
 </svg>
-<div class="xmas" aria-hidden="true"><svg viewBox="0 0 100 130"><defs>
+<div class="xmas" aria-hidden="true" id="xmasTree"><svg viewBox="0 0 100 130"><defs>
 <radialGradient id="xbw" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d8d2c6"/></radialGradient>
 <radialGradient id="xbo" cx=".35" cy=".3"><stop offset="0" stop-color="#ffd890"/><stop offset="1" stop-color="#e86f0c"/></radialGradient>
 <radialGradient id="xbr" cx=".35" cy=".3"><stop offset="0" stop-color="#ff9a8a"/><stop offset="1" stop-color="#c41a14"/></radialGradient>
@@ -283,7 +283,7 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
   <div id="chromeBar" role="alert" hidden><span>이 화면은 <b>크롬</b>에서 열어야 내 차례 알림 등이 제대로 동작합니다.</span><a id="toChrome" href="#">크롬으로 열기</a></div>
   <header>
     <p class="welcome" id="welcome"></p>
-    <img class="logo" src="icons/app2-512.png" width="132" height="132" alt="탑 당구장 아이콘">
+    <div class="logo logoA" role="img" aria-label="탑 당구장 아이콘"><img class="lL" src="icons/logo/base.webp" alt=""><img class="lB lbw" src="icons/logo/ball_w.webp" alt=""><img class="lB lbo" src="icons/logo/ball_o.webp" alt=""><img class="lB lbr" src="icons/logo/ball_r.webp" alt=""><img class="lL" src="icons/logo/top.webp" alt=""><span class="lShine"></span></div>
     <h1 class="sr">탑 당구장</h1>
     <a class="guide" href="guide.html">📖 게임 진행 방식 →</a>
   </header>
@@ -650,6 +650,32 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
     else { cancelAnimationFrame(raf); raf = 0; if (cv) cv.hidden = true; img.style.visibility = ''; } }
   new MutationObserver(() => set(btn.getAttribute('aria-expanded') === 'true')).observe(btn, { attributes: true, attributeFilter: ['aria-expanded'] });
   set(btn.getAttribute('aria-expanded') === 'true'); })();
+</script>
+<style>/* v2.02 메인 간판: 층(펠트 · 공 3개 · 글자·테두리)으로 나눠 공은 천천히 떠다니고, 금테두리를 따라 반짝임이 돎 / 트리 누르면 바르르 */
+.logoA { position: relative; overflow: hidden; clip-path: inset(0 round 24%); }
+.logoA img { position: absolute; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.logoA .lL { inset: 0; width: 100%; height: 100%; }
+.logoA .lB { will-change: transform; }
+.lbw { left: 8.984%; top: 41.016%; width: 24.023%; animation: lbW 9s ease-in-out infinite; }
+.lbo { left: 66.406%; top: 39.063%; width: 24.805%; animation: lbO 11s ease-in-out infinite; }
+.lbr { left: 35.547%; top: 71.289%; width: 29.102%; animation: lbR 13s ease-in-out infinite; }
+@keyframes lbW { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(9%, -7%); } 50% { transform: translate(4%, 8%); } 75% { transform: translate(-7%, 3%); } }
+@keyframes lbO { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-9%, 6%); } 60% { transform: translate(-3%, -8%); } 80% { transform: translate(6%, -2%); } }
+@keyframes lbR { 0%, 100% { transform: translate(0, 0); } 35% { transform: translate(8%, -6%); } 65% { transform: translate(-8%, -4%); } }
+@property --lsh { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.lShine { position: absolute; inset: 1%; pointer-events: none; mix-blend-mode: screen;
+  background: conic-gradient(from var(--lsh), transparent 0deg 290deg, rgba(255, 214, 120, .0) 306deg, rgba(255, 236, 170, .9) 328deg, #fff 338deg, #fff 342deg, rgba(255, 230, 150, .8) 350deg, transparent 360deg),
+    conic-gradient(from calc(var(--lsh) + 180deg), transparent 0deg 330deg, rgba(255, 240, 190, .55) 345deg, transparent 360deg);
+  border-radius: 21%; padding: 6.6%; box-sizing: border-box; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: lShine 4.5s linear infinite; }
+@keyframes lShine { to { --lsh: 360deg; } }
+.xmas { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.xmas.shake svg { animation: xShake .7s cubic-bezier(.36, .07, .19, .97); transform-origin: 50% 96%; }
+@keyframes xShake { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(-7deg) translateX(-1px); } 20% { transform: rotate(6deg) translateX(1px); } 30% { transform: rotate(-6deg); } 40% { transform: rotate(5deg); } 50% { transform: rotate(-4deg); } 60% { transform: rotate(3deg); } 70% { transform: rotate(-2deg); } 80% { transform: rotate(1.5deg); } 90% { transform: rotate(-.8deg); } }
+@media (prefers-reduced-motion: reduce) { .logoA .lB { animation-duration: 40s; } .lShine { animation-duration: 12s; } }
+</style>
+<script>(() => { const t = document.getElementById('xmasTree'); if (!t) return;
+  t.addEventListener('pointerdown', () => { t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); try { if (navigator.vibrate) navigator.vibrate([18, 30, 14]); } catch (e) {} try { if (window.tbSnd) window.tbSnd('tick'); } catch (e) {} });
+  t.addEventListener('animationend', () => t.classList.remove('shake')); })();
 </script>
 </body>
 </html>

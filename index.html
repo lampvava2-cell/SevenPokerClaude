@@ -154,6 +154,8 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 #devLock { justify-self: end; }
 .dev.sim { margin-bottom: 0; border-color: #ffb14a; background: linear-gradient(180deg, #5a3a12, #2c1d0a); box-shadow: 0 0 12px rgba(255, 170, 60, .35); }
 .dev.sim b { color: #ffd76a; }
+.dev.sim.ana { margin-top: 10px; border-color: #7fc6ff; background: linear-gradient(180deg, #17344f, #0d1d2c); box-shadow: 0 0 12px rgba(90, 170, 255, .35); }
+.dev.sim.ana b { color: #bfe3ff; }
 footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 @media (prefers-reduced-motion: reduce) { .logo, h1, .sub, .guide { animation: none; } .arr { transition: none; } }
 /* 웰컴 한 줄 (v0.97): 맨 위, 좌상단 트리를 피해 오른쪽으로 · 늘 한 줄 */
@@ -312,9 +314,10 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
           <p class="muted" id="notiMsg">게임을 꺼 놓아도 내 차례가 되면 폰 알림으로 알려 줍니다. (내 차례일 때만)</p>
         </div>
       </section></div>
-    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">🔧 당구엔진 시뮬레이터</span></span><span class="arr">›</span></button>
+    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">🔧 당구엔진 시뮬레이터 · 🔬 샷 분석기</span></span><span class="arr">›</span></button>
       <div class="soon" id="optBox" hidden>
-        <a class="dev sim" href="simulator.html"><b>🔧 당구엔진 시뮬레이터</b><small>혼자 연습하기와 같은 화면 + 물리값 튜닝 · 내 튜닝버전 저장</small></a></div></div>
+        <a class="dev sim" href="simulator.html"><b>🔧 당구엔진 시뮬레이터</b><small>혼자 연습하기와 같은 화면 + 물리값 튜닝 · 내 튜닝버전 저장</small></a>
+        <a class="dev sim ana" href="analyzer.html"><b>🔬 샷 분석기</b><small>멀티 경기 샷 #번호를 넣으면 그 샷을 다시 쳐 보며 조준·두께·당점·세기·공의 길·성공 여유를 분석</small></a></div></div>
   </nav>
 </main>
 <script>
@@ -487,7 +490,7 @@ document.addEventListener('click', e => { const a = e.target.closest('a.g, a#new
   if (document.getElementById('gallery').classList.contains('on')) return; const href = a.href, isNew = a.id === 'newGame'; try { window.multiSnd && window.multiSnd(); } catch (err) {}
   showcase(() => { busy(isNew ? '새 경기 화면을 여는 중…' : '경기 화면을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요'); location.href = href; }, true); }, true);
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
-document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
+document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"], a[href="analyzer.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 // 옵션 소리: bg/sfx/option 폴더 중 무작위 (메뉴를 열 때만)
 document.querySelector('#opt > button').onclick = () => toggle('opt');   // 옵션: 조용히 메뉴만 펼침
 // 혼자 연습하기: 누르면 하위 메뉴 2개(나 혼자 치기 · 컴터와 1대1 매치)를 펼침

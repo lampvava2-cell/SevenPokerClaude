@@ -2797,6 +2797,14 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 .vsTeaList .tFace{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;display:grid;place-items:center;font-size:30px;background:#2a2f36}
 .vsTeaList b{display:block;font-size:16px}.vsTeaList em{font-style:normal;color:var(--brass);margin-left:4px}
 .vsTeaList small{display:block;font-size:12.5px;font-weight:500;color:#c3ccd5;line-height:1.4;margin-top:2px}
+#vsLoad{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(6,14,10,.55);backdrop-filter:blur(2px)}
+#vsLoad[hidden]{display:none}
+#vsLoad .lb{display:grid;justify-items:center;gap:14px;padding:22px 26px;border-radius:18px;background:rgba(14,24,20,.92);color:#fff;border:1px solid rgba(232,196,106,.4);box-shadow:0 12px 30px rgba(0,0,0,.45);text-align:center;max-width:80vw}
+#vsLoad .lb small{color:#b9c6bf}
+#vsLoad .vsSpin{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dcdfdb 55%,#a3aaa5);position:relative;animation:vsRoll .9s linear infinite}
+#vsLoad .vsSpin::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:#d6332a;top:8px;left:8px}
+@keyframes vsRoll{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#vsLoad .vsSpin{animation-duration:2.5s}}
 .vsWho{display:grid;gap:10px}
 .vsWho button{display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border:0;padding:13px 14px}
 .vsWho button::before{content:"";width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#d8dcd8 55%,#9aa29c)}
@@ -3038,9 +3046,14 @@ const prog = n => { const i = ME.indexOf(n), loc = DB[n], sv = SRV[i]; let p = l
   const l2 = cur ? `${cur.no}경기째 진행 중 ${cur.h}:${cur.c}` : `${p.matchNo}경기 끝냄`;
   return `<span>${esc(l1)}</span><span>${esc(l2)}${p.t ? ' · ' + esc(agoTxt(p.t)) : ''}</span>`; };
 function renderWho() { inBox.querySelectorAll('.vsWho button').forEach(b => { b.querySelector('small').innerHTML = prog(ME[+b.dataset.i]); }); }
+/* 서버 기록 불러오는 동안: 메인메뉴와 같은 '굴러가는 당구공' 진행 표시, 다른 버튼 못 누름 */
+const ldEl = document.createElement('div'); ldEl.id = 'vsLoad'; ldEl.setAttribute('role', 'status'); ldEl.setAttribute('aria-live', 'polite');
+ldEl.innerHTML = '<div class="lb"><span class="vsSpin"></span><b id="vsLdMsg"></b><small id="vsLdSub"></small></div>'; document.body.appendChild(ldEl);
+function vsBusy(msg, sub) { if (!msg) { ldEl.hidden = true; return; } $('vsLdMsg').textContent = msg; $('vsLdSub').textContent = sub || ''; ldEl.hidden = false; }
+vsBusy('서버에서 기록 불러오는 중…', '세 사람의 단계·진행 중 경기를 가져와요');
 let srvReady = false;
-jsonp({ op: 'vsGet' }, 12000).then(r => { mergeSrv(r); srvReady = true; renderWho(); const s = $('vsWhoNote'); if (s) s.hidden = true; })
-  .catch(() => { srvReady = true; const s = $('vsWhoNote'); if (s) s.textContent = '서버 기록을 못 불러왔어요 — 이 폰에 남은 기록으로 진행돼요 (다음 저장 때 서버로 올라가요)'; });
+jsonp({ op: 'vsGet' }, 12000).then(r => { mergeSrv(r); srvReady = true; vsBusy(); renderWho(); const s = $('vsWhoNote'); if (s) s.hidden = true; })
+  .catch(() => { srvReady = true; vsBusy(); const s = $('vsWhoNote'); if (s) s.textContent = '서버 기록을 못 불러왔어요 — 이 폰에 남은 기록으로 진행돼요 (다음 저장 때 서버로 올라가요)'; });
 inBox.innerHTML = `<div class="box"><h2>🖥 컴터와 1대1 매치</h2><p class="sub">${TARGET}점 먼저 내면 승리 · 이길 때마다 컴터가 한 단계씩 강해져요</p>
   <div class="vsWho">${ME.map((n, i) => `<button type="button" class="${ME_CLS[i]}${avHead(i) ? ' hasAv' : ''}" data-i="${i}">${avImg(i, 'wAv')}${i + 1}${n}<small>${prog(n)}</small></button>`).join('')}</div>
   <p class="sub" id="vsWhoNote">서버에서 세 사람 기록 불러오는 중…</p>
@@ -3068,8 +3081,8 @@ function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume
     <button type="button" class="go" id="vsRuleGo">${resume ? '이어서 경기장 입장' : '경기장 입장'}</button>
     <button type="button" id="vsRuleBack">이름 다시 고르기</button></div>`;
   inBox.hidden = true; ruleBox.hidden = false; ruleBox.querySelector('.box').scrollTop = 0;
-  $('vsRuleGo').onclick = async () => { const g = $('vsRuleGo'); if (g.disabled) return; g.disabled = true; g.textContent = '서버 기록 확인 중…';   /* 들어가기 직전 한 번 더: 다른 기기에서 방금 친 것까지 */
-    try { mergeSrv(await jsonp({ op: 'vsGet' }, 8000)); } catch (e) {} ruleBox.hidden = true; enter(i); };
+  $('vsRuleGo').onclick = async () => { const g = $('vsRuleGo'); if (g.disabled) return; g.disabled = true; g.textContent = '서버 기록 확인 중…'; vsBusy('최신 기록 확인 중…', '다른 기기에서 친 것까지 이어 받아요');   /* 들어가기 직전 한 번 더: 다른 기기에서 방금 친 것까지 */
+    try { mergeSrv(await jsonp({ op: 'vsGet' }, 8000)); } catch (e) {} vsBusy(); ruleBox.hidden = true; enter(i); };
   $('vsRuleBack').onclick = () => { ruleBox.hidden = true; $('vsPin').hidden = true; inBox.hidden = false; }; }
 function enter(i) { who = ME[i]; P = pl(who); inBox.hidden = true; try { localStorage.setItem('vs_cpu_who', String(i)); } catch (e) {}
   if (P.cur && !P.cur.winner) { G = P.cur; start(true); } else { newMatch(P.level); start(false); } pushNow(); }

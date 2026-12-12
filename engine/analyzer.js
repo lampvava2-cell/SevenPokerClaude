@@ -47,7 +47,12 @@ const css = document.createElement('style'); css.textContent = `
 .anTl li{display:grid;grid-template-columns:3.4em 1fr;gap:8px;padding:5px 8px;border-radius:8px;background:#1b232d}
 .anTl li i{font-style:normal;color:#9aa6b2;font-variant-numeric:tabular-nums}
 .anTl li.ball{border-left:3px solid #ffd58a}.anTl li.kiss{border-left:3px solid #ff8f7f}.anTl li.goal{border-left:3px solid #7fe0a8;background:#183025}
-.anWip{display:grid;gap:10px;justify-items:center;text-align:center}.anWip img{width:100%;max-height:58vh;object-fit:cover;object-position:50% 20%;border-radius:12px;display:block}.anWip b{font-size:30px;font-weight:900;color:#ffd14a;letter-spacing:1px;text-shadow:0 2px 0 #000}
+#anCue{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;opacity:0}
+#anCue.on{animation:anCue 1.8s ease-out forwards}
+#anCue::before{content:'';position:absolute;inset:-9px;border-radius:50%;border:3px solid #fff36b;box-shadow:0 0 14px 4px rgba(255,243,107,.85),inset 0 0 10px rgba(255,243,107,.6)}
+#anCue span{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:800;color:#1a1400;background:#fff36b;border-radius:999px;padding:2px 9px}
+@keyframes anCue{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}25%{opacity:.35}38%{opacity:1}52%{opacity:.35}66%{opacity:1}88%{opacity:1}100%{opacity:0}}
+.anWip{display:grid;gap:10px;justify-items:center;text-align:center}.anWip img{width:100%;height:auto;border-radius:12px;display:block}.anWip b{font-size:30px;font-weight:900;color:#ffd14a;letter-spacing:1px;text-shadow:0 2px 0 #000}
 .anVerdict{padding:10px;border-radius:10px;font-weight:800;text-align:center;font-size:16px}
 .anVerdict.ok{background:#183a27;color:#9ff0b8;border:1px solid #3f9a5f}.anVerdict.no{background:#3a1d1a;color:#ffb3a6;border:1px solid #a5473b}
 .anGrid{display:grid;gap:2px;margin:4px auto 0}
@@ -136,10 +141,19 @@ function place(C) { const md = C.md; if (mode !== md) setMode(md);
 function simOf(C, shot) { const P = shot.boost || shot.tg ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
   const bs = C.cm.map((c, k) => BP.makeBall(A_IDS[C.md][c], C.S.before[c].x, C.S.before[c].y, params));
   const res = BP.simulate(P, bs, shot); res.shot = shot; res.mode = C.md; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res); return res; }
+// 리플레이 전 수구 표시: 수구 둘레에 노란 고리가 3번 깜빡 + '수구 ○○공' 이름표 (멀티 게임 리플레이와 같은 모양)
+const PRE_MS = 1800;
+function cueMark(C) { setTimeout(() => { const v = $('view'), b = balls && balls[0]; if (!v || !b) return; let g = $('anCue'); if (!g) { g = document.createElement('div'); g.id = 'anCue'; v.appendChild(g); }
+  const p = new DOMPoint(b.x, b.y).matrixTransform(M), q = new DOMPoint(b.x + R, b.y).matrixTransform(M), rr = Math.max(8, Math.hypot(q.x - p.x, q.y - p.y) / dpr);
+  g.style.left = (p.x / dpr) + 'px'; g.style.top = (p.y / dpr) + 'px'; g.style.width = g.style.height = (rr * 2) + 'px';
+  g.innerHTML = ''; const t = document.createElement('span'); t.textContent = '수구 ' + MODES[C.md].full[C.cue]; g.appendChild(t);
+  g.classList.remove('on'); void g.offsetWidth; g.classList.add('on'); }, 100); }
 function replay() { const C = CUR; before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const res = simOf(C, C.S.shot); res.before = before.map(b => ({ x: b.x, y: b.y })); res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); draw(); res.aimDia = st.aimDia; res.fresh = true;
-  C.res = res; C.html = report(C); C.sens = null; last = res; startPlay(res);
-  const id = C.n; const wait = () => { if (CUR !== C || C.n !== id) return; if (play) return setTimeout(wait, 300); rep.innerHTML = C.html; wireRep(); rep.hidden = false; }; setTimeout(wait, 600); }
+  C.res = res; C.html = report(C); C.sens = null; last = res;
+  /* v2.10 바로 치지 않고 잠깐 쉬면서 수구가 어느 공인지 노란 고리로 알려 준 뒤 출발 */
+  const tok = C.go = {}; cueMark(C); setTimeout(() => { if (CUR !== C || C.go !== tok) return; C.go = null; startPlay(res); }, PRE_MS);
+  const id = C.n; const wait = () => { if (CUR !== C || C.n !== id) return; if (play || C.go === tok) return setTimeout(wait, 300); rep.innerHTML = C.html; wireRep(); rep.hidden = false; }; setTimeout(wait, 600); }
 
 // ---------- 분석 ----------
 const ok3 = res => { if (res.events.some(e => e.type === 'offtable')) return false; if (res.mode === 'four') return judge4(res).ok; return judge(res).ok || !!res.orbitHit; };

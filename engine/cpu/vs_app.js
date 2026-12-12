@@ -21,7 +21,19 @@ let DB = {}; try { DB = JSON.parse(localStorage.getItem(VS_KEY) || '{}') || {}; 
 const saveDB = () => { try { localStorage.setItem(VS_KEY, JSON.stringify(DB)); } catch (e) {} };
 const pl = name => (DB[name] = DB[name] || { level: 1, free: false, matchNo: 0, shotNo: 0, wins: 0, losses: 0, cur: null });
 let who = null, P = null, G = null;   // 사람 이름 · 그 사람 기록 · 진행 중 경기
-const saveG = () => { if (P) { P.cur = G; saveDB(); } };
+const saveG = () => { if (P) { P.cur = G; P.t = Date.now(); saveDB(); pushSoon(); } };
+// ---------- 서버에 현황 요약 올리기/받기 (멀티게임과 같은 Apps Script 주소, <script> 방식) — 입장 화면에서 세 사람 현황을 보여주려고 ----------
+const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';
+function jsonp(params, ms) { return new Promise((ok, no) => { const cb = '__vs' + Date.now() + Math.floor(Math.random() * 1e4), sc = document.createElement('script'); let done = false;
+  const end = e => { if (done) return; done = true; clearTimeout(t); delete window[cb]; sc.remove(); if (e) no(e); };
+  window[cb] = r => { end(); ok(r); }; sc.onerror = () => end(new Error('load')); const t = setTimeout(() => end(new Error('timeout')), ms || 12000);
+  sc.src = MULTI_URL + '?' + new URLSearchParams(Object.assign({}, params, { cb, t: Date.now() })); document.head.appendChild(sc); }); }
+const summ = p => ({ level: p.level, free: !!p.free, matchNo: p.matchNo, shotNo: p.shotNo, wins: p.wins, losses: p.losses, t: p.t || Date.now(), cur: p.cur && !p.cur.winner ? { no: p.cur.no, level: p.cur.level, sc: p.cur.sc } : null });
+let pushT = 0;
+function pushNow() { clearTimeout(pushT); pushT = 0; if (!P || who == null) return; const i = ME.indexOf(who);
+  jsonp(Object.assign({ op: 'vsPut', who: i, s: JSON.stringify(summ(P)) }, i === 2 ? { k: PIN_HASH } : {})).catch(() => {}); }
+function pushSoon() { if (!pushT) pushT = setTimeout(pushNow, 15000); }
+addEventListener('pagehide', () => { if (pushT) pushNow(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && pushT) pushNow(); });
 
 // ---------- 스타일 (나 혼자 치기 화면 색·모양 그대로: 남색 바탕 + 황동색 테두리) ----------
 const css = document.createElement('style'); css.textContent = `
@@ -57,7 +69,7 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 .vsWho{display:grid;gap:10px}
 .vsWho button{display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border:0;padding:13px 14px}
 .vsWho button::before{content:"";width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#d8dcd8 55%,#9aa29c)}
-.vsWho button small{margin-left:auto;font-weight:500;font-size:12px;opacity:.9;text-align:right}
+.vsWho button small{margin-left:auto;font-weight:500;font-size:12px;opacity:.92;text-align:right;display:grid;gap:1px;line-height:1.35}
 .vsWho .p0{background:linear-gradient(180deg,#2f6fc0,#1d4a86)}.vsWho .p1{background:linear-gradient(180deg,#2f9a5c,#1d6a3d)}.vsWho .p2{background:linear-gradient(180deg,#8a56c4,#5d3590)}
 .vsPin{display:grid;gap:8px}.vsPin[hidden]{display:none}
 .vsPin input{font:inherit;font-size:22px;letter-spacing:.4em;text-align:center;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f141b;color:var(--fg)}
@@ -226,7 +238,7 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
 const endBox = document.createElement('div'); endBox.className = 'vsBox'; endBox.hidden = true; endBox.setAttribute('role', 'dialog'); endBox.setAttribute('aria-modal', 'true'); document.body.appendChild(endBox);
 function finish() { busyFlag = true; setMode2(); const g = G, won = g.winner === 'h', lv = g.level, mins = Math.max(1, Math.round((Date.now() - g.t0) / 60000));
   if (won) { P.wins++; if (lv >= 10) P.free = true; P.level = Math.min(10, lv + 1); } else { P.losses++; P.level = lv; }
-  P.cur = null; saveDB(); talk(won ? TALK.say('cpuAfter', { ok: false }) : TALK.say('cpuAfter', { ok: true, pts: 3 }), 'now');
+  P.cur = null; P.t = Date.now(); saveDB(); pushNow(); talk(won ? TALK.say('cpuAfter', { ok: false }) : TALK.say('cpuAfter', { ok: true, pts: 3 }), 'now');
   const row = (k, h, c) => `<span>${k}</span><b>${h}</b><b>${c}</b>`, pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
   const nextLv = P.level;
   endBox.innerHTML = `<div class="box"><h2>${g.no}번째 경기 끝 · 컴터 ${lv}단계</h2>
@@ -252,9 +264,21 @@ cLv.onclick = () => { if (!G) return; if (!P.free) { showBadge('10단계까지 �
 
 // ---------- 들어오기: 이름 고르기 (김피디는 비밀번호) → 지난 경기 이어서 또는 새 경기 ----------
 const inBox = document.createElement('div'); inBox.className = 'vsBox'; inBox.setAttribute('role', 'dialog'); inBox.setAttribute('aria-modal', 'true'); document.body.appendChild(inBox);
-const prog = n => { const p = DB[n]; if (!p) return '처음'; return `컴터 ${p.level}단계 · ${p.matchNo}경기${p.cur ? ' · 이어서' : ''}`; };
+// 입장 화면 현황: 이 폰 기록과 서버 요약 중 더 최근 것으로 (다른 사람이 자기 폰에서 친 것도 보임)
+let SRV = {};
+const agoTxt = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };
+const prog = n => { const i = ME.indexOf(n), loc = DB[n], sv = SRV[i]; let p = loc, cur = loc && loc.cur && !loc.cur.winner ? { no: loc.cur.no, h: loc.cur.sc.h, c: loc.cur.sc.c } : null;
+  if (sv && (!loc || (sv.t || 0) > (loc.t || 0))) { p = sv; cur = sv.cur || null; }
+  if (!p || (!p.matchNo && !cur)) return '처음';
+  const l1 = `컴터 ${p.level}단계${p.free ? '(자유)' : ''} · ${p.wins || 0}승 ${p.losses || 0}패`;
+  const l2 = cur ? `${cur.no}경기째 진행 중 ${cur.h}:${cur.c}` : `${p.matchNo}경기 끝냄`;
+  return `<span>${esc(l1)}</span><span>${esc(l2)}${p.t ? ' · ' + esc(agoTxt(p.t)) : ''}</span>`; };
+function renderWho() { inBox.querySelectorAll('.vsWho button').forEach(b => { b.querySelector('small').innerHTML = prog(ME[+b.dataset.i]); }); }
+jsonp({ op: 'vsGet' }, 10000).then(r => { if (r && r.ok && r.st) { SRV = r.st; renderWho(); } const s = $('vsWhoNote'); if (s) s.hidden = true; })
+  .catch(() => { const s = $('vsWhoNote'); if (s) s.textContent = '다른 사람 현황을 못 불러왔어요 (이 폰 기록만 보여요)'; });
 inBox.innerHTML = `<div class="box"><h2>🖥 컴터와 1대1 매치</h2><p class="sub">${TARGET}점 먼저 내면 승리 · 이길 때마다 컴터가 한 단계씩 강해져요</p>
-  <div class="vsWho">${ME.map((n, i) => `<button type="button" class="${ME_CLS[i]}" data-i="${i}">${i + 1}${n}<small>${esc(prog(n))}</small></button>`).join('')}</div>
+  <div class="vsWho">${ME.map((n, i) => `<button type="button" class="${ME_CLS[i]}" data-i="${i}">${i + 1}${n}<small>${prog(n)}</small></button>`).join('')}</div>
+  <p class="sub" id="vsWhoNote">세 사람 현황 불러오는 중…</p>
   <form class="vsPin" id="vsPin" hidden autocomplete="off"><p class="sub">3김피디 본인 확인 — 비밀번호 4자리</p><input id="vsPinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"><button type="submit" class="go">확인</button><p class="err" id="vsPinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
   <button type="button" id="vsBack">메인메뉴로</button></div>`;
 async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -281,7 +305,7 @@ function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume
   $('vsRuleGo').onclick = () => { ruleBox.hidden = true; enter(i); };
   $('vsRuleBack').onclick = () => { ruleBox.hidden = true; $('vsPin').hidden = true; inBox.hidden = false; }; }
 function enter(i) { who = ME[i]; P = pl(who); inBox.hidden = true; try { localStorage.setItem('vs_cpu_who', String(i)); } catch (e) {}
-  if (P.cur && !P.cur.winner) { G = P.cur; start(true); } else { newMatch(P.level); start(false); } }
+  if (P.cur && !P.cur.winner) { G = P.cur; start(true); } else { newMatch(P.level); start(false); } pushNow(); }
 inBox.querySelectorAll('.vsWho button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (i === 2) { $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; } showRules(i); });
 $('vsPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('vsPinIn').value.trim()); if (h === PIN_HASH) showRules(2); else { $('vsPinErr').hidden = false; $('vsPinIn').value = ''; $('vsPinIn').focus(); } });
 $('vsBack').onclick = () => location.replace('./');

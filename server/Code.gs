@@ -27,6 +27,8 @@ function doGet(e) {
   if (p.op === 'tunes') r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
   if (p.op === 'tuneSave') r = tuneSave_(p);
   if (p.op === 'tuneDel') r = tuneDel_(p.id);
+  if (p.op === 'vsGet') r = { ok: true, st: vsGet_() };   // 컴터와 1대1 매치: 세 사람 현황 요약
+  if (p.op === 'vsPut') r = okWho ? vsPut_(p.who, p.s) : { ok: false, reason: 'who' };
   if (p.op === 'testpush') r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: 'who' };
   if (r) {
     var body = JSON.stringify(r);
@@ -79,6 +81,14 @@ function tuneDel_(id) { if (!id) return { ok: false, reason: 'id' }; var lock = 
     for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) { sh.deleteRow(i + 2); return { ok: true }; } return { ok: false, reason: 'no' }; }
   finally { lock.releaseLock(); } }
 function props_() { return PropertiesService.getScriptProperties(); }
+// ---- 컴터와 1대1 매치 현황 (사람마다 요약 한 줄: 단계·경기수·승패·진행 중 점수·마지막 시각). 실제 기록은 각자 폰에 있고 여기엔 보여주기용 요약만 ----
+function vsGet_() { var o = {}; ['0', '1', '2'].forEach(function (w) { var v = props_().getProperty('VS_' + w); if (v) { try { o[w] = JSON.parse(v); } catch (e) {} } }); return o; }
+function vsPut_(who, raw) { var s; try { s = JSON.parse(String(raw || '')); } catch (e) { return { ok: false, reason: 'json' }; }
+  var n = function (x) { x = Math.floor(+x); return isFinite(x) && x >= 0 ? Math.min(x, 1e7) : 0; };
+  var o = { level: Math.max(1, Math.min(10, n(s.level))), free: !!s.free, matchNo: n(s.matchNo), shotNo: n(s.shotNo), wins: n(s.wins), losses: n(s.losses), t: n(s.t) || Date.now() };
+  if (s.cur && s.cur.sc) o.cur = { no: n(s.cur.no), level: Math.max(1, Math.min(10, n(s.cur.level))), h: n(s.cur.sc.h), c: n(s.cur.sc.c) };
+  var old = props_().getProperty('VS_' + who); if (old) { try { if (JSON.parse(old).t > o.t) return { ok: true, older: true }; } catch (e) {} }   // 더 오래된 기록은 덮어쓰지 않음
+  props_().setProperty('VS_' + who, JSON.stringify(o)); return { ok: true }; }
 function cache_() { return CacheService.getScriptCache(); }
 
 function ss_() {

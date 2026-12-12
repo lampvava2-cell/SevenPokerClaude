@@ -65,6 +65,8 @@ function doGet(e) {
   if (p.op === &#x27;tunes&#x27;) r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
   if (p.op === &#x27;tuneSave&#x27;) r = tuneSave_(p);
   if (p.op === &#x27;tuneDel&#x27;) r = tuneDel_(p.id);
+  if (p.op === &#x27;vsGet&#x27;) r = { ok: true, st: vsGet_() };   // 컴터와 1대1 매치: 세 사람 현황 요약
+  if (p.op === &#x27;vsPut&#x27;) r = okWho ? vsPut_(p.who, p.s) : { ok: false, reason: &#x27;who&#x27; };
   if (p.op === &#x27;testpush&#x27;) r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: &#x27;who&#x27; };
   if (r) {
     var body = JSON.stringify(r);
@@ -117,6 +119,14 @@ function tuneDel_(id) { if (!id) return { ok: false, reason: &#x27;id&#x27; }; v
     for (var i = 0; i &lt; ids.length; i++) if (String(ids[i][0]) === String(id)) { sh.deleteRow(i + 2); return { ok: true }; } return { ok: false, reason: &#x27;no&#x27; }; }
   finally { lock.releaseLock(); } }
 function props_() { return PropertiesService.getScriptProperties(); }
+// ---- 컴터와 1대1 매치 현황 (사람마다 요약 한 줄: 단계·경기수·승패·진행 중 점수·마지막 시각). 실제 기록은 각자 폰에 있고 여기엔 보여주기용 요약만 ----
+function vsGet_() { var o = {}; [&#x27;0&#x27;, &#x27;1&#x27;, &#x27;2&#x27;].forEach(function (w) { var v = props_().getProperty(&#x27;VS_&#x27; + w); if (v) { try { o[w] = JSON.parse(v); } catch (e) {} } }); return o; }
+function vsPut_(who, raw) { var s; try { s = JSON.parse(String(raw || &#x27;&#x27;)); } catch (e) { return { ok: false, reason: &#x27;json&#x27; }; }
+  var n = function (x) { x = Math.floor(+x); return isFinite(x) &amp;&amp; x &gt;= 0 ? Math.min(x, 1e7) : 0; };
+  var o = { level: Math.max(1, Math.min(10, n(s.level))), free: !!s.free, matchNo: n(s.matchNo), shotNo: n(s.shotNo), wins: n(s.wins), losses: n(s.losses), t: n(s.t) || Date.now() };
+  if (s.cur &amp;&amp; s.cur.sc) o.cur = { no: n(s.cur.no), level: Math.max(1, Math.min(10, n(s.cur.level))), h: n(s.cur.sc.h), c: n(s.cur.sc.c) };
+  var old = props_().getProperty(&#x27;VS_&#x27; + who); if (old) { try { if (JSON.parse(old).t &gt; o.t) return { ok: true, older: true }; } catch (e) {} }   // 더 오래된 기록은 덮어쓰지 않음
+  props_().setProperty(&#x27;VS_&#x27; + who, JSON.stringify(o)); return { ok: true }; }
 function cache_() { return CacheService.getScriptCache(); }
 
 function ss_() {

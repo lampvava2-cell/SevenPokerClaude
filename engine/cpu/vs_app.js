@@ -186,8 +186,8 @@ const turnBar = document.createElement('div'); turnBar.id = 'vsTurn'; turnBar.se
 const TEA_BY_LV = { 7: { orbit: 1, cassia: 0 }, 8: { orbit: 1, cassia: 1 }, 9: { orbit: 2, cassia: 2 }, 10: { orbit: 3, cassia: 3 } };
 const teaFor = lv => Object.assign({ orbit: 0, cassia: 0 }, TEA_BY_LV[lv] || {});
 const TEA_K = ['orbit', 'cassia'], TEA_NM = { orbit: '둥굴레차', cassia: '결명자차' }, TEA_IC = { orbit: '🫖', cassia: '🍵' };
-const TEA_EFF = { orbit: '수구 둘레에 큰 궤도 — 1적구를 맞히고 쿠션 3번 뒤 궤도가 2적구에 닿기만 해도 득점 · 득점하면 <b>일괄 5점</b>',
-  cassia: '수구 예상 경로가 길게(4번째 컨택까지) 보여요 · 득점하면 <b>일괄 4점</b>' };
+const TEA_EFF = { orbit: '수구 둘레에 큰 궤도 — 1적구를 맞히고 쿠션 3번 뒤 궤도가 2적구에 닿기만 해도 득점 · 점수는 일반 배점 그대로',
+  cassia: '수구 예상 경로가 길게(4번째 컨택까지) 보여요 · 점수는 일반 배점 그대로' };
 const teaLeft = () => G && G.cp ? G.cp.orbit + G.cp.cassia : 0;
 function teaChip() { const on = typeof pTea !== 'undefined' && pTea && G && G.turn === 'h';
   cTea.hidden = !G || G.winner || (!teaLeft() && !on); if (cTea.hidden) return;
@@ -201,7 +201,7 @@ cTea.onclick = () => { if (!G || G.winner) return; if (G.turn !== 'h' || play ||
     ${pTea ? '<button type="button" id="vsTeaOff">이번 샷은 안 마실래요 (취소)</button>' : ''}<button type="button" id="vsTeaNo">닫기</button></div>`;
   teaBox.hidden = false;
   teaBox.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (!G.cp[k]) return; teaBox.hidden = true; pTea = k; try { teaG = null; } catch (e) {} draw(); teaChip();
-    showBadge(`${TEA_IC[k]} ${TEA_NM[k]} ON — 이번 샷에 적용 (${k === 'orbit' ? '득점 5점' : '득점 4점'})`, 'ok', 2000); });
+    showBadge(`${TEA_IC[k]} ${TEA_NM[k]} ON — 이번 샷에 적용 (배점은 일반과 같음)`, 'ok', 2000); });
   const off = $('vsTeaOff'); if (off) off.onclick = () => { teaBox.hidden = true; pTea = null; draw(); teaChip(); };
   $('vsTeaNo').onclick = () => { teaBox.hidden = true; }; };
 
@@ -280,7 +280,7 @@ async function cpuTurn() { const id = ++runId; busyFlag = false; pTea = null; te
 async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; G.chance = 1; G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
   if (next === 'c') cpuTurn(); else humanTurn(true, true); }
 window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; busyFlag = true; setMode2();
-  const j = judge(res), off = res.events.some(e => e.type === 'offtable'), tea = res.shot && res.shot.tea, ok = (j.ok || !!res.orbitHit) && !off, pts = !ok ? 0 : j.ok ? teaPts(tea, points3(res), false).pts : ORBIT_PTS, kiss = TALK.kiss(res.events) > 0, by = G.turn;
+  const j = judge(res), off = res.events.some(e => e.type === 'offtable'), tea = res.shot && res.shot.tea, ok = (j.ok || !!res.orbitHit) && !off, pts = !ok ? 0 : j.ok ? points3(res) : 1,   /* 쿠폰은 기술지원만: 배점 혜택 없음 (둥굴레 궤도 득점은 기본 1점) */ kiss = TALK.kiss(res.events) > 0, by = G.turn;
   if (tea && by === 'h' && G.cp && G.cp[tea] > 0) { G.cp[tea]--; G.teaUsed = (G.teaUsed || 0) + 1; }   // 쿠폰 사용 (성공·실패 상관없이)
   G.n[by]++; if (by === 'h') P.shotNo++; if (kiss) G.kiss++;
   if (ok) { G.sc[by] += pts; G.ok[by]++; G.run += pts; G.best[by] = Math.max(G.best[by], G.run); if (pts > 1) G.big[by]++; }
@@ -353,7 +353,7 @@ function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume
       <dt>🔁 차례</dt><dd>득점하면 계속 칩니다. 나는 <b>1회차</b>를 놓치면 같은 배치로 <b>2회차</b>를 한 번 더, 2회차도 놓치면 컴터 차례. 컴터는 기회가 <b>한 번</b>뿐이에요.</dd>
       <dt>⚪🟠 수구</dt><dd>차례가 바뀔 때마다 수구가 흰 공 ↔ 주황 공으로 번갈아 바뀌어요.</dd>
       <dt>🖥 컴터</dt><dd>4~6초 생각하고, 1초 동안 조준선을 보여준 뒤 칩니다. 그동안 화면은 잠겨요. 다이 바닥에 흘러가는 멘트는 그냥 약 올리는 말이니 흔들리지 마세요 😏</dd>
-      <dt>☕ 쿠폰</dt><dd>컴터가 강한 후반엔 <b>다방커피 쿠폰</b>을 드려요 (경기마다 새로): 7단계 둥굴레차 1 · 8단계 둥굴레 1+결명자 1 · 9단계 2+2 · 10단계 3+3. 내 차례 언제든 위쪽 ☕ 칩으로 사용, <b>한 샷에 하나만</b>. 둥굴레차 득점 5점 · 결명자차 득점 4점.</dd>
+      <dt>☕ 쿠폰</dt><dd>컴터가 강한 후반엔 <b>다방커피 쿠폰</b>을 드려요 (경기마다 새로): 7단계 둥굴레차 1 · 8단계 둥굴레 1+결명자 1 · 9단계 2+2 · 10단계 3+3. 내 차례 언제든 위쪽 ☕ 칩으로 사용, <b>한 샷에 하나만</b>. 둥굴레차는 큰 궤도, 결명자차는 긴 예상 경로 — <b>기술지원만, 배점은 일반과 같아요</b>.</dd>
       <dt>📈 단계</dt><dd>이기면 컴터가 <b>한 단계 강해져요</b>(1~10단계, 위쪽 칩에 표시). 지면 같은 단계로 다시 도전. 단계는 직접 고를 수 없고, <b>10단계를 이기면</b> 그때부터 칩을 눌러 자유롭게 고를 수 있어요.</dd>
       <dt>💾 저장</dt><dd>매 샷마다 자동 저장돼요. 중간에 나가도 다음에 들어오면 <b>이어서</b> 칩니다. 경기 번호와 내 샷 고유번호도 계속 이어져요. 저장은 <b>이 폰(이 브라우저)</b>에만 됩니다.</dd>
       <dt>📱 기기</dt><dd><b>가급적 늘 같은 폰(같은 브라우저)으로 플레이하세요.</b> 단계·경기 기록이 그 기기 안에만 저장되기 때문에, 다른 폰이나 다른 브라우저로 들어가면 처음부터 시작돼요.</dd>

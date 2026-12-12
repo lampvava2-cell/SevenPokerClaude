@@ -65,6 +65,7 @@ function doGet(e) {
   if (p.op === 'tunes') r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
   if (p.op === 'tuneSave') r = tuneSave_(p);
   if (p.op === 'tuneDel') r = tuneDel_(p.id);
+  if (p.op === 'shot') r = shotGet_(p.m, +p.n);   // 샷 분석기: 경기 하나의 샷 #n 기록 (배치·샷 설정·결과·댓글)
   if (p.op === 'vsGet') r = { ok: true, st: vsGet_(), full: vsFull_() };   // 컴터와 1대1 매치: 세 사람 현황 요약
   if (p.op === 'vsDel') r = (p.who === '2' &amp;&amp; p.k === PIN_HASH['2'] &amp;&amp; /^[012]$/.test(p.x || '')) ? (props_().deleteProperty('VS_' + p.x), props_().deleteProperty('VSF_' + p.x), { ok: true }) : { ok: false, reason: 'who' };   // 현황 한 줄 지우기 (김피디만)
   if (p.op === 'vsPut') r = okWho ? vsPut_(p.who, p.s) : { ok: false, reason: 'who' };
@@ -121,6 +122,18 @@ function tuneDel_(id) { if (!id) return { ok: false, reason: 'id' }; var lock = 
   finally { lock.releaseLock(); } }
 function props_() { return PropertiesService.getScriptProperties(); }
 // ---- 컴터와 1대1 매치 현황 (사람마다 요약 한 줄: 단계·경기수·승패·진행 중 점수·마지막 시각). 실제 기록은 각자 폰에 있고 여기엔 보여주기용 요약만 ----
+// ----- 샷 분석기: 경기 m 의 n번째 샷(#n) 원본 기록 -----
+function shotGet_(mid, n) {
+  if (!/^[a-z0-9]{4,40}$/i.test(mid || '') || !(n &gt;= 1)) return { ok: false, reason: 'arg' };
+  var f = findMatch_(mid); if (!f || f.m.hidden) return { ok: false, reason: 'no-match' };
+  var m = f.m, sh = ss_().getSheetByName('m_' + mid), last = sh ? sh.getLastRow() - 1 : 0; if (last &lt;= 0) return { ok: false, reason: 'no-shot' };
+  var rows = sh.getRange(2, 1, last, 4).getValues(), shot = null, cms = [], k = n - 1, md = {};
+  for (var i = 0; i &lt; rows.length; i++) { var t = rows[i][2]; if (t !== 'shot' &amp;&amp; t !== 'comment' &amp;&amp; t !== 'match') continue; var d; try { d = JSON.parse(rows[i][3]); } catch (e) { continue; }
+    if (t === 'match') { md = d; continue; }
+    if (d.k !== k) continue; if (t === 'shot' &amp;&amp; !shot) shot = d; if (t === 'comment') cms.push({ by: d.by, t: d.t, text: d.text }); }
+  if (!shot) return { ok: false, reason: 'no-shot', shots: m.shots };
+  return { ok: true, m: { id: m.id, name: m.name, mode: m.mode, created: m.created, players: (m.players || []).map(function (p) { return p &amp;&amp; p.name; }), rules: m.rules || 1, cueAlt: !!(m.cueAlt || md.cueAlt), engine: md.engine || m.engine || '', shots: m.shots, winner: m.winner, dev: !!m.dev }, shot: shot, comments: cms };
+}
 function vsGet_() { var o = {}; ['0', '1', '2'].forEach(function (w) { var v = props_().getProperty('VS_' + w); if (v) { try { o[w] = JSON.parse(v); } catch (e) {} } }); return o; }
 // 컴터와 1대1 매치 전체 기록(단계·전적·진행 중 경기 배치까지) — 기기가 바뀌어도 이어서 치게 (v1.96)
 function vsFull_() { var o = {}; ['0', '1', '2'].forEach(function (w) { var v = props_().getProperty('VSF_' + w); if (v) { try { o[w] = JSON.parse(v); } catch (e) {} } }); return o; }

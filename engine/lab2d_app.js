@@ -38,7 +38,7 @@ const DOTS = { three: ['#c33a2e', '#5a2508', '#f4f2ec'], four: ['#c33a2e', '#7a5
 let DOTCOL = DOTS.three;
 let COLORS = MODES.three.colors, NAMES = MODES.three.names;
 const RAILNAME = ['왼쪽 단쿠션', '오른쪽 단쿠션', '아래 장쿠션', '위 장쿠션'];
-const st = { pathMode: 'last', total: 0, aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.38, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
+const st = { pathMode: 'last', total: 0, aimMode: 'front', stroke: 'normal', tgt: 2, tgtMode: 'auto', phi: 0, a: 0, b: 0, elev: 5, power: 0.6, guide: true, path: true, ghost: true, nums: true, sound: true, edit: false, snap: true, rspeed: 1 };
 let balls = breakBalls(true), play = null, last = null, prev = null, before = null;
 // rnd(v1.16): 연습 3쿠션 초구 — 수구(흰 공) 중심을 다이아 x 1.7~2.35, y 1.0~1.75 사이에서 무작위 (현실처럼 매번 조금씩 다른 자리). 장외 공 되돌리기 등은 rnd 없이 기본 자리
 function breakBalls(rnd) {

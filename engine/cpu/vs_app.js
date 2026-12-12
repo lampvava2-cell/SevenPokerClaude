@@ -142,7 +142,7 @@ function applyLayout(lay, cue) { if (mode !== 'three') setMode('three'); const c
   COLORS = permL(MODES.three.colors, cue); NAMES = permL(MODES.three.names, cue); DOTCOL = permL(DOTS.three, cue); traceCache = null;
   balls = cm.map(c => BP.makeBall(IDS3[c], lay[c][0], lay[c][1], params)); last = prev = before = null; aimAt(2); buildPos(); ui(); draw(); }
 function layoutNow() { const cm = cuePerm(G.cue), lay = [null, null, null]; balls.forEach((b, k) => { lay[cm[k]] = [b.x, b.y]; }); return lay; }
-function resetAim() { st.a = 0; st.b = 0; st.elev = 5; st.power = 0.38; const e = $('elev'), pw = $('pow'); if (e) e.value = 5; if (pw) pw.value = Math.round(st.power * 1000);
+function resetAim() { st.a = 0; st.b = 0; st.elev = 5; st.power = 0.6; const e = $('elev'), pw = $('pow'); if (e) e.value = 5; if (pw) pw.value = Math.round(st.power * 1000);
   const nb = document.querySelector('#strokeSeg button[data-s="normal"]'); if (nb && st.stroke !== 'normal') nb.click(); st.stroke = 'normal'; aimAt(2); drawSpin(); ui(); draw(); }
 
 // ---------- 컴터 두뇌: 일꾼(Worker)에서 생각 — 생각하는 동안 화면이 멈추지 않게. 안 되면 화면 쪽에서 직접 ----------

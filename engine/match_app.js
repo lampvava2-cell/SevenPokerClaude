@@ -416,7 +416,7 @@ function cueFlash() { setTimeout(() => { const v = $('view'), b = balls && balls
 function placeTE() { const te = $('turnEnd'), a = new DOMPoint(0, 0).matrixTransform(M), b = new DOMPoint(L, W).matrixTransform(M), tx = Math.min(a.x, b.x) / dpr, tw = Math.abs(b.x - a.x) / dpr, tbB = $('topbar').getBoundingClientRect().bottom - $('view').getBoundingClientRect().top;
   te.style.left = (tx + 6) + 'px'; te.style.top = Math.max(Math.min(a.y, b.y) / dpr + 6, tbB + 6) + 'px'; te.style.maxWidth = (tw - 12) + 'px'; }
 // 샷 구성 초기화: 조준·당점·힘·스트로크·큐 기울기를 기본값으로, 직전 샷 궤적·리플레이도 지움 → 2회차·새 턴은 본인이 처음부터 다시 구성
-function resetShotSetup() { st.a = 0; st.b = 0; st.elev = 5; $('elev').value = 5; st.power = 0.38; $('pow').value = 380; st.tgtMode = 'auto';
+function resetShotSetup() { st.a = 0; st.b = 0; st.elev = 5; $('elev').value = 5; st.power = 0.6; $('pow').value = 600; st.tgtMode = 'auto';
   const nb = document.querySelector('#strokeSeg button[data-s="normal"]'); if (nb && st.stroke !== 'normal') nb.click();
   last = null; prev = null; before = null; aimAt(2); drawSpin(); ui(); draw(); }
 function turnChip() { chanceBadge(); const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차' : ' · 1회차') : ''}${MT.cueAlt ? ' · 수구 ' + CUE_NM[MT.mode][MT.cue] : ''}${MT.boost === MT.turn && MT.winner == null ? ' · 🧊초크 ×1.5' : ''} · ${fmtPt(MT.scores[MT.turn])}/${p.target}점`; }

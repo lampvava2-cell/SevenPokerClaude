@@ -1843,7 +1843,7 @@ const css = document.createElement('style'); css.textContent = `
 #anCue::before{content:'';position:absolute;inset:-9px;border-radius:50%;border:3px solid #fff36b;box-shadow:0 0 14px 4px rgba(255,243,107,.85),inset 0 0 10px rgba(255,243,107,.6)}
 #anCue span{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:800;color:#1a1400;background:#fff36b;border-radius:999px;padding:2px 9px}
 @keyframes anCue{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}25%{opacity:.35}38%{opacity:1}52%{opacity:.35}66%{opacity:1}88%{opacity:1}100%{opacity:0}}
-.anWip{display:grid;gap:10px;justify-items:center;text-align:center}.anWip img{width:100%;height:auto;border-radius:12px;display:block}.anWip b{font-size:30px;font-weight:900;color:#ffd14a;letter-spacing:1px;text-shadow:0 2px 0 #000}
+.anWip{display:grid;gap:10px;justify-items:center;text-align:center}.anWip{gap:6px}.anWip img{display:block;width:auto;max-width:100%;height:calc(100vh - 330px);height:calc(100dvh - 330px);min-height:180px;object-fit:contain;border-radius:12px}.anWip b{font-size:26px!important}.anWip b{font-size:30px;font-weight:900;color:#ffd14a;letter-spacing:1px;text-shadow:0 2px 0 #000}
 .anVerdict{padding:10px;border-radius:10px;font-weight:800;text-align:center;font-size:16px}
 .anVerdict.ok{background:#183a27;color:#9ff0b8;border:1px solid #3f9a5f}.anVerdict.no{background:#3a1d1a;color:#ffb3a6;border:1px solid #a5473b}
 .anGrid{display:grid;gap:2px;margin:4px auto 0}

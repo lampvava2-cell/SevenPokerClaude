@@ -14,6 +14,9 @@ const PIN_HASH = '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6
 const IDS3 = ['w', 'o', 'r'], CUE_NM = ['흰 공', '주황 공'];
 const cuePerm = cue => cue ? [1, 0, 2] : [0, 1, 2];   // 물리 순서 k ↔ 색 번호 (자기 자신이 역함수)
 const permL = (arr, cue) => cuePerm(cue).map(c => arr[c]);
+const avHead = i => (typeof AVATAR !== 'undefined' && AVATAR[i] && AVATAR[i].head) || '';
+const avBody = i => (typeof AVATAR !== 'undefined' && AVATAR[i] && AVATAR[i].body) || '';
+const avImg = (i, cls) => { const u = avHead(i); return u ? `<img class="${cls}" src="${u}" alt="">` : (i === 'cpu' ? `<span class="${cls} cpuAv">🖥</span>` : ''); };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 저장 ----------
@@ -66,6 +69,11 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 #vsTurn.end{border-color:#9aa6b2;background:rgba(150,160,175,.15);color:#dfe5ea}
 #vsTurn i{display:inline-block;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 #vsTurn i.tb0{background:radial-gradient(circle at 35% 30%,#fff,#c3c7cd)}#vsTurn i.tb1{background:radial-gradient(circle at 35% 30%,#ffb35c,#d65a0c)}
+.vsWho button.hasAv::before{display:none}
+.vsWho .wAv{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:#f6f1e6;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 6px rgba(0,0,0,.35);margin:-6px 0}
+#vsTurn .tAv{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#f6f1e6;border:2px solid currentColor;margin:-3px 2px -3px 0;flex:none}
+#vsTurn .cpuAv{display:inline-grid;place-items:center;background:#1d2b3c;font-size:16px}
+.vsBox .rAv{display:block;margin:0 auto -4px;height:120px;width:auto;border-radius:12px;background:#f6f1e6;border:2px solid var(--brass)}
 .vsWho{display:grid;gap:10px}
 .vsWho button{display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border:0;padding:13px 14px}
 .vsWho button::before{content:"";width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#d8dcd8 55%,#9aa29c)}
@@ -154,9 +162,9 @@ let badgeT = 0; function showBadge(text, cls, ms) { badge.textContent = text; ba
 // 누구 차례인지: 위쪽 메뉴 맨 아래 한 줄(=다이 바로 위)에 늘 표시. 사람=금색, 컴터=파랑
 const turnBar = document.createElement('div'); turnBar.id = 'vsTurn'; turnBar.setAttribute('role', 'status'); turnBar.setAttribute('aria-live', 'polite'); turnBar.hidden = true;
 function turnUI() { if (!G) { turnBar.hidden = true; return; } turnBar.hidden = false; const ball = `<i class="tb${G.cue}"></i>`;
-  if (G.winner) { turnBar.className = 'end'; turnBar.innerHTML = G.winner === 'h' ? `🏆 ${esc(who)} 승리 · 경기 끝` : '🖥 컴터 승리 · 경기 끝'; return; }
-  if (G.turn === 'h') { turnBar.className = 'h'; turnBar.innerHTML = `▶ <b>${esc(who)}</b> 칠 차례 · ${ball}${CUE_NM[G.cue]} · ${G.chance}회차${G.chance === 2 ? ' (마지막)' : ''}`; }
-  else { turnBar.className = 'c'; turnBar.innerHTML = `🖥 <b>컴터</b> 칠 차례 · ${ball}${CUE_NM[G.cue]}`; } }
+  if (G.winner) { turnBar.className = 'end'; turnBar.innerHTML = G.winner === 'h' ? `${avImg(ME.indexOf(who), 'tAv')} 🏆 ${esc(who)} 승리 · 경기 끝` : `${avImg('cpu', 'tAv')} 컴터 승리 · 경기 끝`; return; }
+  if (G.turn === 'h') { turnBar.className = 'h'; turnBar.innerHTML = `${avImg(ME.indexOf(who), 'tAv') || '▶'} <b>${esc(who)}</b> 칠 차례 · ${ball}${CUE_NM[G.cue]} · ${G.chance}회차${G.chance === 2 ? ' (마지막)' : ''}`; }
+  else { turnBar.className = 'c'; turnBar.innerHTML = `${avImg('cpu', 'tAv')} <b>컴터</b> 칠 차례 · ${ball}${CUE_NM[G.cue]}`; } }
 function topUI() { turnUI(); if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free);
   const tn = G.winner ? (G.winner === 'h' ? '🏆 승리' : '🖥 승리') : G.turn === 'h' ? `${G.chance}회차` : '컴터 차례';
   cSc.innerHTML = `나 <b>${G.sc.h}</b>:<b class="c">${G.sc.c}</b> 컴터 · ${tn}`; cSc.title = `${TARGET}점 먼저 · 수구 ${CUE_NM[G.cue]}`;
@@ -242,7 +250,7 @@ function finish() { busyFlag = true; setMode2(); const g = G, won = g.winner ===
   const row = (k, h, c) => `<span>${k}</span><b>${h}</b><b>${c}</b>`, pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
   const nextLv = P.level;
   endBox.innerHTML = `<div class="box"><h2>${g.no}번째 경기 끝 · 컴터 ${lv}단계</h2>
-    <p class="vsWin">${won ? '🏆 ' + esc(who) + ' 승리!' : '🖥 컴터 승리'}</p>
+    ${won && avBody(ME.indexOf(who)) ? `<img class="rAv" src="${avBody(ME.indexOf(who))}" alt="">` : ''}<p class="vsWin">${won ? '🏆 ' + esc(who) + ' 승리!' : '🖥 컴터 승리'}</p>
     <p class="sub">${won ? (lv >= 10 ? '최고 단계 정복! 이제 단계를 골라서 칠 수 있어요' : `다음 경기는 컴터 ${nextLv}단계`) : `다음 경기도 컴터 ${nextLv}단계로 다시 도전`}</p>
     <div class="vsSum"><span></span><span class="h">나</span><span class="h">컴터</span>
       ${row('점수', g.sc.h, g.sc.c)}${row('친 샷', g.n.h + '번', g.n.c + '번')}${row('득점 샷', `${g.ok.h}번 (${pct(g.ok.h, g.n.h)})`, `${g.ok.c}번 (${pct(g.ok.c, g.n.c)})`)}
@@ -277,7 +285,7 @@ function renderWho() { inBox.querySelectorAll('.vsWho button').forEach(b => { b.
 jsonp({ op: 'vsGet' }, 10000).then(r => { if (r && r.ok && r.st) { SRV = r.st; renderWho(); } const s = $('vsWhoNote'); if (s) s.hidden = true; })
   .catch(() => { const s = $('vsWhoNote'); if (s) s.textContent = '다른 사람 현황을 못 불러왔어요 (이 폰 기록만 보여요)'; });
 inBox.innerHTML = `<div class="box"><h2>🖥 컴터와 1대1 매치</h2><p class="sub">${TARGET}점 먼저 내면 승리 · 이길 때마다 컴터가 한 단계씩 강해져요</p>
-  <div class="vsWho">${ME.map((n, i) => `<button type="button" class="${ME_CLS[i]}" data-i="${i}">${i + 1}${n}<small>${prog(n)}</small></button>`).join('')}</div>
+  <div class="vsWho">${ME.map((n, i) => `<button type="button" class="${ME_CLS[i]}${avHead(i) ? ' hasAv' : ''}" data-i="${i}">${avImg(i, 'wAv')}${i + 1}${n}<small>${prog(n)}</small></button>`).join('')}</div>
   <p class="sub" id="vsWhoNote">세 사람 현황 불러오는 중…</p>
   <form class="vsPin" id="vsPin" hidden autocomplete="off"><p class="sub">3김피디 본인 확인 — 비밀번호 4자리</p><input id="vsPinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"><button type="submit" class="go">확인</button><p class="err" id="vsPinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
   <button type="button" id="vsBack">메인메뉴로</button></div>`;
@@ -285,7 +293,7 @@ async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new T
 // 입장 전 안내: 룰과 알아둘 것 (이름 고른 뒤 한 번, 사람마다 지금 단계·이어하기 여부를 넣어서)
 const ruleBox = document.createElement('div'); ruleBox.className = 'vsBox vsRule'; ruleBox.hidden = true; ruleBox.setAttribute('role', 'dialog'); ruleBox.setAttribute('aria-modal', 'true'); document.body.appendChild(ruleBox);
 function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume = !!(p && p.cur && !p.cur.winner);
-  ruleBox.innerHTML = `<div class="box"><h2>📋 경기 전에 꼭 읽어주세요</h2>
+  ruleBox.innerHTML = `<div class="box">${avBody(i) ? `<img class="rAv" src="${avBody(i)}" alt="${esc(n)} 캐릭터">` : ''}<h2>📋 경기 전에 꼭 읽어주세요</h2>
     <p class="sub">${i + 1}${esc(n)} · 상대 🖥 컴터 ${lv}단계${resume ? ` · ${p.cur.no}번째 경기 이어서 (${p.cur.sc.h}:${p.cur.sc.c})` : ''}</p>
     <dl class="vsRules">
       <dt>🎯 승리</dt><dd>3쿠션, <b>${TARGET}점</b>을 먼저 내는 쪽이 이겨요. 첫 샷(초구)은 내가 칩니다.</dd>

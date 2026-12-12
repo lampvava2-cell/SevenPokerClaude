@@ -100,6 +100,14 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 .vsTeaList button.on{border-color:#7fe0a8;box-shadow:0 0 0 1px #7fe0a8 inset}
 .vsTeaList button:disabled{opacity:.4;filter:grayscale(1)}
 .vsTeaList .tFace{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;display:grid;place-items:center;font-size:30px;background:#2a2f36}
+.vsTeaList .tIco{width:30px;height:30px;vertical-align:-8px;margin-right:6px;border-radius:7px;background:#0f3a28;box-shadow:0 0 0 1px #2c5a44 inset}
+.vsTeaList .tIco .aim{transform-origin:8px 26px;animation:tAim 3.2s ease-in-out infinite}
+.vsTeaList .tIco .flow{stroke-dasharray:3 2.2;animation:tFlow .9s linear infinite}
+.vsTeaList .tIco .orb{transform-origin:15px 15px;animation:tOrb 2.4s linear infinite}
+@keyframes tAim{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(6deg)}}
+@keyframes tFlow{to{stroke-dashoffset:-5.2}}
+@keyframes tOrb{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.vsTeaList .tIco *{animation:none!important}}
 .vsTeaList b{display:block;font-size:16px}.vsTeaList em{font-style:normal;color:var(--brass);margin-left:4px}
 .vsTeaList small{display:block;font-size:12.5px;font-weight:500;color:#c3ccd5;line-height:1.4;margin-top:2px}
 #vsLoad{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(6,14,10,.55);backdrop-filter:blur(2px)}
@@ -201,18 +209,21 @@ const turnBar = document.createElement('div'); turnBar.id = 'vsTurn'; turnBar.se
 const TEA_BY_LV = { 7: { orbit: 1, cassia: 0 }, 8: { orbit: 1, cassia: 1 }, 9: { orbit: 2, cassia: 2 }, 10: { orbit: 3, cassia: 3 } };
 const BONUS_AT = [4, 8, 12, 16];   // 9·10단계: 이 점수를 넘어설 때마다 결명자차 +1
 const teaFor = lv => Object.assign({ orbit: 0, cassia: 0 }, TEA_BY_LV[lv] || {});
-const TEA_K = ['orbit', 'cassia'], TEA_NM = { orbit: '둥굴레차', cassia: '결명자차' }, TEA_IC = { orbit: '🫖', cassia: '🍵' };
+const TEA_K = ['cassia', 'orbit'], TEA_NM = { orbit: '둥굴레차', cassia: '결명자차' }, TEA_IC = { orbit: '🫖', cassia: '🍵' };
 const TEA_EFF = { orbit: '수구 둘레에 큰 궤도 — 1적구를 맞히고 쿠션 3번 뒤 궤도가 2적구에 닿기만 해도 득점 · 점수는 일반 배점 그대로',
   cassia: '수구 예상 경로가 길게(4번째 컨택까지) 보여요 · 점수는 일반 배점 그대로' };
+const TEA_SVG = {
+  cassia: '<svg class="tIco" viewBox="0 0 30 30" aria-hidden="true"><g class="aim"><polyline class="flow" points="8,26 24,6 29,14" fill="none" stroke="#ffe27a" stroke-width="1.6" stroke-linecap="round"/></g><circle cx="8" cy="26" r="3" fill="#fff"/></svg>',
+  orbit: '<svg class="tIco" viewBox="0 0 30 30" aria-hidden="true"><g class="orb"><circle class="flow" cx="15" cy="15" r="10" fill="none" stroke="#9fe8ff" stroke-width="1.4"/><circle cx="25" cy="15" r="1.9" fill="#9fe8ff"/></g><circle cx="15" cy="15" r="3.4" fill="#fff"/></svg>' };
 const teaLeft = () => G && G.cp ? G.cp.orbit + G.cp.cassia : 0;
 function teaChip() { const on = typeof pTea !== 'undefined' && pTea && G && G.turn === 'h';
   cTea.hidden = !G || G.winner || (!teaLeft() && !on); if (cTea.hidden) return;
-  cTea.classList.toggle('on', !!on); cTea.textContent = on ? `${TEA_IC[pTea]} ${TEA_NM[pTea]} ON · 이번 샷` : `☕ 둥굴레 ${G.cp.orbit} · 결명자 ${G.cp.cassia}`; }
+  cTea.classList.toggle('on', !!on); cTea.textContent = on ? `${TEA_IC[pTea]} ${TEA_NM[pTea]} ON · 이번 샷` : `☕ 결명자 ${G.cp.cassia} · 둥굴레 ${G.cp.orbit}`; }
 const teaBox = document.createElement('div'); teaBox.className = 'vsBox'; teaBox.hidden = true; teaBox.setAttribute('role', 'dialog'); teaBox.setAttribute('aria-modal', 'true'); document.body.appendChild(teaBox);
 cTea.onclick = () => { if (!G || G.winner) return; if (G.turn !== 'h' || play || busyFlag) { showBadge('내 차례에 쓸 수 있어요', '', 1400); return; }
   const face = k => (typeof TEA_FACE !== 'undefined' && TEA_FACE[k]) ? `<img class="tFace" src="${TEA_FACE[k]}" alt="">` : `<span class="tFace">${TEA_IC[k]}</span>`;
   teaBox.innerHTML = `<div class="box"><h2>☕ 다방커피 쿠폰</h2><p class="sub">컴터 ${G.level}단계 특별 지급 · 내 차례 언제든 사용 · 한 샷에 하나만</p>
-    <div class="vsTeaList">${TEA_K.map(k => `<button type="button" data-k="${k}"${G.cp[k] ? '' : ' disabled'}${pTea === k ? ' class="on"' : ''}>${face(k)}<span><b>${TEA_NM[k]} <em>${G.cp[k]}개</em></b><small>${TEA_EFF[k]}</small></span></button>`).join('')}</div>
+    <div class="vsTeaList">${TEA_K.map(k => `<button type="button" data-k="${k}"${G.cp[k] ? '' : ' disabled'}${pTea === k ? ' class="on"' : ''}>${face(k)}<span><b>${TEA_SVG[k]}${TEA_NM[k]} <em>${G.cp[k]}개</em></b><small>${TEA_EFF[k]}</small></span></button>`).join('')}</div>
     <p class="sub">공통: 미스큐 0% · 공이 바닥에 붙어요 · 쳐서 <b>실패해도 쿠폰은 사용돼요</b></p>
     ${pTea ? '<button type="button" id="vsTeaOff">이번 샷은 안 마실래요 (취소)</button>' : ''}<button type="button" id="vsTeaNo">닫기</button></div>`;
   teaBox.hidden = false;

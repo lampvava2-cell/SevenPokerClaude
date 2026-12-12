@@ -47,6 +47,7 @@ const css = document.createElement('style'); css.textContent = `
 .anTl li{display:grid;grid-template-columns:3.4em 1fr;gap:8px;padding:5px 8px;border-radius:8px;background:#1b232d}
 .anTl li i{font-style:normal;color:#9aa6b2;font-variant-numeric:tabular-nums}
 .anTl li.ball{border-left:3px solid #ffd58a}.anTl li.kiss{border-left:3px solid #ff8f7f}.anTl li.goal{border-left:3px solid #7fe0a8;background:#183025}
+.anWip{display:grid;gap:10px;justify-items:center;text-align:center}.anWip img{width:100%;max-height:58vh;object-fit:cover;object-position:50% 20%;border-radius:12px;display:block}.anWip b{font-size:30px;font-weight:900;color:#ffd14a;letter-spacing:1px;text-shadow:0 2px 0 #000}
 .anVerdict{padding:10px;border-radius:10px;font-weight:800;text-align:center;font-size:16px}
 .anVerdict.ok{background:#183a27;color:#9ff0b8;border:1px solid #3f9a5f}.anVerdict.no{background:#3a1d1a;color:#ffb3a6;border:1px solid #a5473b}
 .anGrid{display:grid;gap:2px;margin:4px auto 0}
@@ -167,7 +168,13 @@ function check(C) { const a = C.S.after, res = C.res; if (!a || !a.length) retur
   const f = res.frames[res.frames.length - 1], k2c = C.cm; let mx = 0;
   for (let k = 0; k < k2c.length; k++) { const c = k2c[k], p = a[c]; if (!p) continue; if (f[k * 8 + 7] > 1.5) continue; mx = Math.max(mx, Math.hypot(f[k * 8] - p.x, f[k * 8 + 1] - p.y)); }
   const mm = mx * 1000; return mm < 2 ? `✅ 기록과 똑같이 재현됐어요 (멈춘 자리 차이 ${mm.toFixed(1)}mm)` : `⚠ 기록된 멈춘 자리와 최대 ${mm < 1000 ? mm.toFixed(0) + 'mm' : (mm / 1000).toFixed(2) + 'm'} 달라요 — 그 뒤 당구 엔진이 바뀌었거나 장외 공 재배치 때문일 수 있어요`; }
-function report(C) { const S = C.S, s = S.shot, res = C.res, M = C.M, v = verdict(C);
+// v2.09 보고서 형식은 아직 정하는 중 → 지금은 공사중 그림만 (예전 보고서는 reportFull 로 보관)
+function report(C) { return `<div class="box"><h2>📊 #${C.n} 샷 분석</h2>
+    <div class="anWip"><img src="icons/ana_wip.jpg" alt="공사 현장 그림"><b>[공사중 입니더]</b></div>
+    <button type="button" class="go" id="anRe">▶ 다시 보기</button>
+    <button type="button" id="anTry">조작판으로 바꿔 쳐보기</button>
+    <button type="button" id="anOther">다른 샷 분석</button></div>`; }
+function reportFull(C) { const S = C.S, s = S.shot, res = C.res, M = C.M, v = verdict(C);
   const cueV = Math.hypot(res.frames[1][0] - res.frames[0][0], res.frames[1][1] - res.frames[0][1]) * params.recordHz;
   const pw = Math.round(Math.pow(Math.max(0, (s.V - 0.35) / 7.65), 1 / 1.6) * 100), cueNm = MODES[C.md].names[C.cue];
   const items = [s.boost ? '🧊 초크 (미스큐 0·바닥 붙음)' : '', s.tea ? ({ cassia: '🍵 결명자차', orbit: '🫖 둥굴레차', ginseng: '인삼차' }[s.tea] || '☕ 다방커피') : ''].filter(Boolean).join(' · ');

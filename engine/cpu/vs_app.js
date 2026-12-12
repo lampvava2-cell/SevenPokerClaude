@@ -36,8 +36,13 @@ function jsonp(params, ms) { return new Promise((ok, no) => { const cb = '__vs' 
 const summ = p => ({ level: p.level, free: !!p.free, matchNo: p.matchNo, shotNo: p.shotNo, wins: p.wins, losses: p.losses, t: p.t || Date.now(), cur: p.cur && !p.cur.winner ? { no: p.cur.no, level: p.cur.level, sc: p.cur.sc } : null });
 let pushT = 0;
 function pushNow() { clearTimeout(pushT); pushT = 0; if (!P || who == null) return; const i = ME.indexOf(who);
-  jsonp(Object.assign({ op: 'vsPut', who: i, s: JSON.stringify(summ(P)) }, i === 2 ? { k: PIN_HASH } : {})).catch(() => {}); }
-function pushSoon() { if (!pushT) pushT = setTimeout(pushNow, 15000); }
+  /* v1.96: 요약이 아니라 전체 기록(진행 중 경기 배치까지)을 서버에 — 다른 기기에서도 이어서 */
+  jsonp(Object.assign({ op: 'vsPut', who: i, s: JSON.stringify(Object.assign({}, P, { full: 1 })) }, i === 2 ? { k: PIN_HASH } : {}))
+    .then(r => { if (r && r.older && typeof showBadge === 'function') showBadge('다른 기기에 더 최근 기록이 있어요 — 메인메뉴로 나갔다 다시 들어오면 그 기록으로 이어져요', 'bad', 4000); }).catch(() => {}); }
+function pushSoon() { if (!pushT) pushT = setTimeout(pushNow, 3000); }
+/* 서버 기록 받아서 이 폰 기록보다 최근이면 바꿔 끼움 (이 폰 저장은 서버가 안 될 때 쓰는 예비) */
+function mergeSrv(r) { if (!r || !r.ok) return; if (r.st) SRV = r.st; const F = r.full || {};
+  ME.forEach((n, i) => { const f = F[i]; if (f && typeof f === 'object' && f.level && (!DB[n] || (f.t || 0) > (DB[n].t || 0))) DB[n] = f; }); saveDB(); }
 addEventListener('pagehide', () => { if (pushT) pushNow(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && pushT) pushNow(); });
 
 // ---------- 스타일 (나 혼자 치기 화면 색·모양 그대로: 남색 바탕 + 황동색 테두리) ----------
@@ -329,7 +334,7 @@ cLv.onclick = () => { if (!G) return; if (!P.free) { showBadge('10단계까지 �
 // ---------- 들어오기: 이름 고르기 (김피디는 비밀번호) → 지난 경기 이어서 또는 새 경기 ----------
 const inBox = document.createElement('div'); inBox.className = 'vsBox'; inBox.setAttribute('role', 'dialog'); inBox.setAttribute('aria-modal', 'true'); document.body.appendChild(inBox);
 // 입장 화면 현황: 이 폰 기록과 서버 요약 중 더 최근 것으로 (다른 사람이 자기 폰에서 친 것도 보임)
-let SRV = {};
+var SRV = {};
 const agoTxt = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };
 const prog = n => { const i = ME.indexOf(n), loc = DB[n], sv = SRV[i]; let p = loc, cur = loc && loc.cur && !loc.cur.winner ? { no: loc.cur.no, h: loc.cur.sc.h, c: loc.cur.sc.c } : null;
   if (sv && (!loc || (sv.t || 0) > (loc.t || 0))) { p = sv; cur = sv.cur || null; }
@@ -338,11 +343,12 @@ const prog = n => { const i = ME.indexOf(n), loc = DB[n], sv = SRV[i]; let p = l
   const l2 = cur ? `${cur.no}경기째 진행 중 ${cur.h}:${cur.c}` : `${p.matchNo}경기 끝냄`;
   return `<span>${esc(l1)}</span><span>${esc(l2)}${p.t ? ' · ' + esc(agoTxt(p.t)) : ''}</span>`; };
 function renderWho() { inBox.querySelectorAll('.vsWho button').forEach(b => { b.querySelector('small').innerHTML = prog(ME[+b.dataset.i]); }); }
-jsonp({ op: 'vsGet' }, 10000).then(r => { if (r && r.ok && r.st) { SRV = r.st; renderWho(); } const s = $('vsWhoNote'); if (s) s.hidden = true; })
-  .catch(() => { const s = $('vsWhoNote'); if (s) s.textContent = '다른 사람 현황을 못 불러왔어요 (이 폰 기록만 보여요)'; });
+let srvReady = false;
+jsonp({ op: 'vsGet' }, 12000).then(r => { mergeSrv(r); srvReady = true; renderWho(); const s = $('vsWhoNote'); if (s) s.hidden = true; })
+  .catch(() => { srvReady = true; const s = $('vsWhoNote'); if (s) s.textContent = '서버 기록을 못 불러왔어요 — 이 폰에 남은 기록으로 진행돼요 (다음 저장 때 서버로 올라가요)'; });
 inBox.innerHTML = `<div class="box"><h2>🖥 컴터와 1대1 매치</h2><p class="sub">${TARGET}점 먼저 내면 승리 · 이길 때마다 컴터가 한 단계씩 강해져요</p>
   <div class="vsWho">${ME.map((n, i) => `<button type="button" class="${ME_CLS[i]}${avHead(i) ? ' hasAv' : ''}" data-i="${i}">${avImg(i, 'wAv')}${i + 1}${n}<small>${prog(n)}</small></button>`).join('')}</div>
-  <p class="sub" id="vsWhoNote">세 사람 현황 불러오는 중…</p>
+  <p class="sub" id="vsWhoNote">서버에서 세 사람 기록 불러오는 중…</p>
   <form class="vsPin" id="vsPin" hidden autocomplete="off"><p class="sub">3김피디 본인 확인 — 비밀번호 4자리</p><input id="vsPinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"><button type="submit" class="go">확인</button><p class="err" id="vsPinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
   <button type="button" id="vsBack">메인메뉴로</button></div>`;
 async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -359,19 +365,20 @@ function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume
       <dt>🖥 컴터</dt><dd>4~6초 생각하고, 1초 동안 조준선을 보여준 뒤 칩니다. 그동안 화면은 잠겨요. 다이 바닥에 흘러가는 멘트는 그냥 약 올리는 말이니 흔들리지 마세요 😏</dd>
       <dt>☕ 쿠폰</dt><dd>컴터가 강한 후반엔 <b>다방커피 쿠폰</b>을 드려요 (경기마다 새로): 7단계 둥굴레차 1 · 8단계 둥굴레 1+결명자 1 · 9단계 2+2 · 10단계 3+3. 내 차례 언제든 위쪽 ☕ 칩으로 사용, <b>한 샷에 하나만</b>. 둥굴레차는 큰 궤도, 결명자차는 긴 예상 경로 — <b>기술지원만, 배점은 일반과 같아요</b>.</dd>
       <dt>📈 단계</dt><dd>이기면 컴터가 <b>한 단계 강해져요</b>(1~10단계, 위쪽 칩에 표시). 지면 같은 단계로 다시 도전. 단계는 직접 고를 수 없고, <b>10단계를 이기면</b> 그때부터 칩을 눌러 자유롭게 고를 수 있어요.</dd>
-      <dt>💾 저장</dt><dd>매 샷마다 자동 저장돼요. 중간에 나가도 다음에 들어오면 <b>이어서</b> 칩니다. 경기 번호와 내 샷 고유번호도 계속 이어져요. 저장은 <b>이 폰(이 브라우저)</b>에만 됩니다.</dd>
-      <dt>📱 기기</dt><dd><b>가급적 늘 같은 폰(같은 브라우저)으로 플레이하세요.</b> 단계·경기 기록이 그 기기 안에만 저장되기 때문에, 다른 폰이나 다른 브라우저로 들어가면 처음부터 시작돼요.</dd>
+      <dt>💾 저장</dt><dd>매 샷마다 자동 저장돼요. 중간에 나가도 다음에 들어오면 <b>이어서</b> 칩니다. 경기 번호와 내 샷 고유번호도 계속 이어져요. 기록은 <b>서버</b>에 저장돼요.</dd>
+      <dt>📱 기기</dt><dd>기록이 서버에 있어서 <b>다른 폰·태블릿·PC로 들어가도 그대로 이어서</b> 칠 수 있어요. 단, 두 기기에서 <b>동시에</b> 치면 나중에 친 기록만 남아요.</dd>
       <dt>🧰 화면</dt><dd>조작은 나 혼자 치기와 같아요. 초크·다방커피·3쿠션/4구 전환은 이 모드에선 쓰지 않아요.</dd>
       <dt>🏁 끝나면</dt><dd>승자·점수·친 샷·득점률·최고 연속득점·2·3점 득점 등 요약이 나와요.</dd>
     </dl>
     <button type="button" class="go" id="vsRuleGo">${resume ? '이어서 경기장 입장' : '경기장 입장'}</button>
     <button type="button" id="vsRuleBack">이름 다시 고르기</button></div>`;
   inBox.hidden = true; ruleBox.hidden = false; ruleBox.querySelector('.box').scrollTop = 0;
-  $('vsRuleGo').onclick = () => { ruleBox.hidden = true; enter(i); };
+  $('vsRuleGo').onclick = async () => { const g = $('vsRuleGo'); if (g.disabled) return; g.disabled = true; g.textContent = '서버 기록 확인 중…';   /* 들어가기 직전 한 번 더: 다른 기기에서 방금 친 것까지 */
+    try { mergeSrv(await jsonp({ op: 'vsGet' }, 8000)); } catch (e) {} ruleBox.hidden = true; enter(i); };
   $('vsRuleBack').onclick = () => { ruleBox.hidden = true; $('vsPin').hidden = true; inBox.hidden = false; }; }
 function enter(i) { who = ME[i]; P = pl(who); inBox.hidden = true; try { localStorage.setItem('vs_cpu_who', String(i)); } catch (e) {}
   if (P.cur && !P.cur.winner) { G = P.cur; start(true); } else { newMatch(P.level); start(false); } pushNow(); }
-inBox.querySelectorAll('.vsWho button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (i === 2) { $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; } showRules(i); });
+inBox.querySelectorAll('.vsWho button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!srvReady) { const s = $('vsWhoNote'); if (s) { s.hidden = false; s.textContent = '서버 기록 불러오는 중이에요 — 잠깐만 기다려 주세요'; } return; } if (i === 2) { $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; } showRules(i); });
 $('vsPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('vsPinIn').value.trim()); if (h === PIN_HASH) showRules(2); else { $('vsPinErr').hidden = false; $('vsPinIn').value = ''; $('vsPinIn').focus(); } });
 $('vsBack').onclick = () => location.replace('./');
 })();

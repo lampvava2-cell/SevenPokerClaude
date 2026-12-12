@@ -14,8 +14,10 @@ const PIN_HASH = '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6
 const IDS3 = ['w', 'o', 'r'], CUE_NM = ['흰 공', '주황 공'];
 const cuePerm = cue => cue ? [1, 0, 2] : [0, 1, 2];   // 물리 순서 k ↔ 색 번호 (자기 자신이 역함수)
 const permL = (arr, cue) => cuePerm(cue).map(c => arr[c]);
-const avHead = i => (typeof AVATAR !== 'undefined' && AVATAR[i] && AVATAR[i].head) || '';
-const avBody = i => (typeof AVATAR !== 'undefined' && AVATAR[i] && AVATAR[i].body) || '';
+const CPU_LIST = (typeof AVATAR !== 'undefined' && AVATAR.cpuList) || [];
+const cpuChar = () => (G && G.cpuAv != null && CPU_LIST[G.cpuAv]) || null;   // 이번 경기 컴터 캐릭터
+const avHead = i => { if (i === 'cpu') { const c = cpuChar(); return c ? c.img : ''; } return (typeof AVATAR !== 'undefined' && AVATAR[i] && AVATAR[i].head) || ''; };
+const avBody = i => { if (i === 'cpu') { const c = cpuChar(); return c ? c.img : ''; } return (typeof AVATAR !== 'undefined' && AVATAR[i] && AVATAR[i].body) || ''; };
 const avImg = (i, cls) => { const u = avHead(i); return u ? `<img class="${cls}" src="${u}" alt="">` : (i === 'cpu' ? `<span class="${cls} cpuAv">🖥</span>` : ''); };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -62,17 +64,26 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 .vsRules dt{font-weight:700;color:var(--brass);white-space:nowrap}
 .vsRules dd{margin:0;color:var(--fg)}
 .vsRules b{color:#fff}
-#vsTurn{flex-basis:100%;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;padding:5px 10px;border-radius:10px;border:1px solid var(--brass);background:rgba(217,178,90,.16);color:#f3dc95;transition:background .3s,color .3s,border-color .3s}
+#vsTurn{flex-basis:100%;pointer-events:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(13,17,22,.72);color:var(--fg)}
 #vsTurn[hidden]{display:none}
-#vsTurn b{color:#fff}
-#vsTurn.c{border-color:#5aa0e6;background:rgba(70,140,220,.2);color:#b9dcff}
-#vsTurn.end{border-color:#9aa6b2;background:rgba(150,160,175,.15);color:#dfe5ea}
-#vsTurn i{display:inline-block;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#vsTurn .vs{display:flex;align-items:center;gap:6px;min-width:0;padding:3px 6px;border-radius:10px;border:1px solid transparent;opacity:.5;filter:grayscale(.5);transition:opacity .3s,filter .3s,background .3s,border-color .3s}
+#vsTurn .vsC{justify-content:flex-end;text-align:right}
+#vsTurn .vs.on{opacity:1;filter:none}
+#vsTurn .vsH.on{border-color:var(--brass);background:rgba(217,178,90,.18)}
+#vsTurn .vsC.on{border-color:#5aa0e6;background:rgba(70,140,220,.2)}
+#vsTurn .nm{display:grid;font-weight:700;font-size:13px;line-height:1.15;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#vsTurn .nm small{font-size:10.5px;font-weight:500;opacity:.8;overflow:hidden;text-overflow:ellipsis}
+#vsTurn .sc{font-size:20px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+#vsTurn .vsH .sc{margin-left:auto}#vsTurn .vsC .sc{margin-right:auto}
+#vsTurn .mid{display:grid;justify-items:center;text-align:center;line-height:1.2}
+#vsTurn .mid b{font-size:13px;color:#f3dc95;white-space:nowrap}#vsTurn.c .mid b{color:#b9dcff}#vsTurn.end .mid b{color:#fff}
+#vsTurn .mid small{display:flex;align-items:center;gap:4px;font-size:11px;opacity:.9;white-space:nowrap}
+#vsTurn i{display:inline-block;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 #vsTurn i.tb0{background:radial-gradient(circle at 35% 30%,#fff,#c3c7cd)}#vsTurn i.tb1{background:radial-gradient(circle at 35% 30%,#ffb35c,#d65a0c)}
+#vsTurn .vAv{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 18%;background:#f6f1e6;border:2px solid rgba(255,255,255,.8);flex:none}
+#vsTurn .cpuAv{display:inline-grid;place-items:center;background:#1d2b3c;font-size:20px}
 .vsWho button.hasAv::before{display:none}
 .vsWho .wAv{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:#f6f1e6;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 6px rgba(0,0,0,.35);margin:-6px 0}
-#vsTurn .tAv{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#f6f1e6;border:2px solid currentColor;margin:-3px 2px -3px 0;flex:none}
-#vsTurn .cpuAv{display:inline-grid;place-items:center;background:#1d2b3c;font-size:16px}
 .vsBox .rAv{display:block;margin:0 auto -4px;height:120px;width:auto;border-radius:12px;background:#f6f1e6;border:2px solid var(--brass)}
 .vsWho{display:grid;gap:10px}
 .vsWho button{display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border:0;padding:13px 14px}
@@ -161,10 +172,16 @@ setTimeout(() => { const tb = $('topbar'), v = $('ver'); if (v && v.parentNode =
 let badgeT = 0; function showBadge(text, cls, ms) { badge.textContent = text; badge.className = 'on ' + (cls || ''); clearTimeout(badgeT); badgeT = setTimeout(() => badge.classList.remove('on'), ms || 1400); }
 // 누구 차례인지: 위쪽 메뉴 맨 아래 한 줄(=다이 바로 위)에 늘 표시. 사람=금색, 컴터=파랑
 const turnBar = document.createElement('div'); turnBar.id = 'vsTurn'; turnBar.setAttribute('role', 'status'); turnBar.setAttribute('aria-live', 'polite'); turnBar.hidden = true;
-function turnUI() { if (!G) { turnBar.hidden = true; return; } turnBar.hidden = false; const ball = `<i class="tb${G.cue}"></i>`;
-  if (G.winner) { turnBar.className = 'end'; turnBar.innerHTML = G.winner === 'h' ? `${avImg(ME.indexOf(who), 'tAv')} 🏆 ${esc(who)} 승리 · 경기 끝` : `${avImg('cpu', 'tAv')} 컴터 승리 · 경기 끝`; return; }
-  if (G.turn === 'h') { turnBar.className = 'h'; turnBar.innerHTML = `${avImg(ME.indexOf(who), 'tAv') || '▶'} <b>${esc(who)}</b> 칠 차례 · ${ball}${CUE_NM[G.cue]} · ${G.chance}회차${G.chance === 2 ? ' (마지막)' : ''}`; }
-  else { turnBar.className = 'c'; turnBar.innerHTML = `${avImg('cpu', 'tAv')} <b>컴터</b> 칠 차례 · ${ball}${CUE_NM[G.cue]}`; } }
+// 다이 위 대결 띠: [내 캐릭터·이름·점수]  가운데 차례  [점수·컴터·컴터 캐릭터] — 칠 쪽이 밝게
+function turnUI() { if (!G) { turnBar.hidden = true; return; } turnBar.hidden = false; const ball = `<i class="tb${G.cue}"></i>`, c = cpuChar();
+  const hOn = !G.winner ? G.turn === 'h' : G.winner === 'h', cOn = !G.winner ? G.turn === 'c' : G.winner === 'c';
+  const mid = G.winner ? `<b>🏆 ${G.winner === 'h' ? esc(who) : '컴터'} 승리</b><small>경기 끝</small>`
+    : G.turn === 'h' ? `<b>◀ 칠 차례</b><small>${ball}${CUE_NM[G.cue]} · ${G.chance}회차${G.chance === 2 ? '(마지막)' : ''}</small>`
+    : `<b>칠 차례 ▶</b><small>${ball}${CUE_NM[G.cue]}</small>`;
+  turnBar.className = G.winner ? 'end' : G.turn;
+  turnBar.innerHTML = `<span class="vs vsH${hOn ? ' on' : ''}">${avImg(ME.indexOf(who), 'vAv')}<span class="nm">${esc(who)}</span><b class="sc">${G.sc.h}</b></span>
+    <span class="mid">${mid}</span>
+    <span class="vs vsC${cOn ? ' on' : ''}"><b class="sc">${G.sc.c}</b><span class="nm">컴터${c ? `<small>${esc(c.n)}</small>` : ''}</span>${avImg('cpu', 'vAv')}</span>`; }
 function topUI() { turnUI(); if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free);
   const tn = G.winner ? (G.winner === 'h' ? '🏆 승리' : '🖥 승리') : G.turn === 'h' ? `${G.chance}회차` : '컴터 차례';
   cSc.innerHTML = `나 <b>${G.sc.h}</b>:<b class="c">${G.sc.c}</b> 컴터 · ${tn}`; cSc.title = `${TARGET}점 먼저 · 수구 ${CUE_NM[G.cue]}`;
@@ -198,10 +215,11 @@ function think(m) { return new Promise((ok, no) => {
 let busyFlag = false, cpuShooting = false, runId = 0;
 window.canShoot = () => !!G && !G.winner && !busyFlag && (G.turn === 'h' || cpuShooting);
 const setMode2 = () => { document.body.classList.toggle('vsCpu', !!G && G.turn === 'c' && !G.winner); document.body.classList.toggle('vsWait', busyFlag); };
+const pickCpuAv = () => CPU_LIST.length ? Math.floor(Math.random() * CPU_LIST.length) : null;
 function newMatch(level) { P.matchNo++; const bb = breakBalls(true);
-  G = { no: P.matchNo, level, sc: { h: 0, c: 0 }, turn: 'h', chance: 1, cue: 0, lay: [0, 1, 2].map(i => [bb[i].x, bb[i].y]), n: { h: 0, c: 0 }, ok: { h: 0, c: 0 }, run: 0, best: { h: 0, c: 0 }, big: { h: 0, c: 0 }, kiss: 0, t0: Date.now() };
+  G = { no: P.matchNo, level, sc: { h: 0, c: 0 }, turn: 'h', chance: 1, cue: 0, lay: [0, 1, 2].map(i => [bb[i].x, bb[i].y]), n: { h: 0, c: 0 }, ok: { h: 0, c: 0 }, run: 0, best: { h: 0, c: 0 }, big: { h: 0, c: 0 }, kiss: 0, t0: Date.now(), cpuAv: pickCpuAv() };
   saveG(); }
-async function start(resume) { const id = ++runId; applyLayout(G.lay, G.cue); topUI();
+async function start(resume) { const id = ++runId; if (G.cpuAv == null && CPU_LIST.length) { G.cpuAv = pickCpuAv(); saveG(); } applyLayout(G.lay, G.cue); topUI();
   showBadge(resume ? `${G.no}번째 경기 이어서 · 컴터 ${G.level}단계` : `${G.no}번째 경기 · 컴터 ${G.level}단계`, '', 2000);
   await wait(900); if (id !== runId) return;
   if (G.turn === 'c') cpuTurn(); else humanTurn(true); }
@@ -250,7 +268,7 @@ function finish() { busyFlag = true; setMode2(); const g = G, won = g.winner ===
   const row = (k, h, c) => `<span>${k}</span><b>${h}</b><b>${c}</b>`, pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
   const nextLv = P.level;
   endBox.innerHTML = `<div class="box"><h2>${g.no}번째 경기 끝 · 컴터 ${lv}단계</h2>
-    ${won && avBody(ME.indexOf(who)) ? `<img class="rAv" src="${avBody(ME.indexOf(who))}" alt="">` : ''}<p class="vsWin">${won ? '🏆 ' + esc(who) + ' 승리!' : '🖥 컴터 승리'}</p>
+    ${(() => { const u = won ? avBody(ME.indexOf(who)) : avBody('cpu'); return u ? `<img class="rAv" src="${u}" alt="">` : ''; })()}<p class="vsWin">${won ? '🏆 ' + esc(who) + ' 승리!' : '🖥 컴터 승리'}</p>
     <p class="sub">${won ? (lv >= 10 ? '최고 단계 정복! 이제 단계를 골라서 칠 수 있어요' : `다음 경기는 컴터 ${nextLv}단계`) : `다음 경기도 컴터 ${nextLv}단계로 다시 도전`}</p>
     <div class="vsSum"><span></span><span class="h">나</span><span class="h">컴터</span>
       ${row('점수', g.sc.h, g.sc.c)}${row('친 샷', g.n.h + '번', g.n.c + '번')}${row('득점 샷', `${g.ok.h}번 (${pct(g.ok.h, g.n.h)})`, `${g.ok.c}번 (${pct(g.ok.c, g.n.c)})`)}

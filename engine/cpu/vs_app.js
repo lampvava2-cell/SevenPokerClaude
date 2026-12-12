@@ -106,8 +106,8 @@ function stageMark() { if (!M) return; const RA = 0.125, CU = 0.045, dm = CU + (
 
 // ---------- 다이 바닥 멘트: 기존 안내 글씨처럼 천에 새긴 반투명 글자, 페이드인 → 유지 → 페이드아웃 ----------
 let talkQ = [], talkCur = null, talkRAF = 0;
-function talk(text, kind) { if (!text) return; if (kind === 'now') talkQ = []; talkQ.push({ text: String(text) }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
-function nextTalk() { talkCur = talkQ.shift() || null; if (!talkCur) return; const n = talkCur.text.length; talkCur.t0 = performance.now(); talkCur.hold = Math.min(4200, 1600 + n * 70); if (!talkRAF) talkRAF = requestAnimationFrame(talkTick); }
+function talk(text, kind, src) { if (!text) return; if (kind === 'now') talkQ = []; talkQ.push({ text: String(text), src: src || '' }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
+function nextTalk() { talkCur = talkQ.shift() || null; if (!talkCur) return; const n = talkCur.text.length; talkCur.t0 = performance.now(); talkCur.hold = talkCur.src ? Math.min(6500, 2600 + n * 80) : Math.min(4200, 1600 + n * 70); /* 명대사는 조금 더 오래 */ if (!talkRAF) talkRAF = requestAnimationFrame(talkTick); }
 function talkTick() { talkRAF = 0; if (!talkCur) return; const t = performance.now() - talkCur.t0, end = 450 + talkCur.hold + 700;
   if (!play) draw(); if (t >= end) { talkCur = null; nextTalk(); if (!talkCur && !play) draw(); return; } talkRAF = requestAnimationFrame(talkTick); }
 function wrapLines(text, maxW) { const words = text.split(' '), out = []; let cur = '';
@@ -121,7 +121,8 @@ window.feltText = () => { stageMark(); if (!talkCur || !M) return; const t = per
   for (let k = 0; k < 6; k++) { ctx.font = font(fs); lines = wrapLines(talkCur.text, along * 0.84); if (lines.length * fs * 1.3 <= across * 0.7 || fs <= 12 * dpr) break; fs *= 0.88; }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.globalAlpha = a * 0.4; const lh = fs * 1.3, y0 = -(lines.length - 1) * lh / 2;
   lines.forEach((l, i) => ctx.fillText(l, 0, y0 + i * lh));
-  ctx.font = font(Math.round(fs * 0.5)); ctx.globalAlpha = a * 0.3; ctx.fillText('🖥 컴터', 0, y0 - lh * 0.95);
+  ctx.font = font(Math.round(fs * 0.5)); ctx.globalAlpha = a * 0.3;
+  if (talkCur.src) ctx.fillText('— ' + talkCur.src, 0, y0 + (lines.length - 1) * lh + lh * 0.95); else ctx.fillText('🖥 컴터', 0, y0 - lh * 0.95);
   ctx.restore(); };
 
 // ---------- 위쪽 표시 (상단 메뉴 옆): 컴터 단계 · 점수 · 경기/샷 번호 ----------
@@ -171,7 +172,11 @@ async function start(resume) { const id = ++runId; applyLayout(G.lay, G.cue); to
   showBadge(resume ? `${G.no}번째 경기 이어서 · 컴터 ${G.level}단계` : `${G.no}번째 경기 · 컴터 ${G.level}단계`, '', 2000);
   await wait(900); if (id !== runId) return;
   if (G.turn === 'c') cpuTurn(); else humanTurn(true); }
-function humanTurn(first) { setMode2(); topUI(); if (first) resetAim();
+// 명대사: 컴터가 득점 실패한 뒤 사람 차례로 넘어갈 때 (섞은 주머니에서 하나씩, 다 쓰면 다시 섞음)
+let quoteBag = [];
+function nextQuote() { if (typeof QUOTES === 'undefined' || !QUOTES.length) return null; if (!quoteBag.length) { quoteBag = QUOTES.map((q, i) => i); for (let i = quoteBag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [quoteBag[i], quoteBag[j]] = [quoteBag[j], quoteBag[i]]; } } return QUOTES[quoteBag.pop()]; }
+function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); if (first) resetAim();
+  if (afterCpuMiss) { const q = nextQuote(); if (q) { talk(q[0], '', q[1]); showBadge(`내 차례 · 수구 ${CUE_NM[G.cue]}`, 'ok', 1300); return; } }
   showBadge(G.chance === 2 ? '2회차 — 같은 배치 마지막 기회' : first ? `내 차례 · 수구 ${CUE_NM[G.cue]}` : '1회차', G.chance === 2 ? 'c2' : 'ok', 1300);
   if (Math.random() < (first ? 0.9 : 0.55)) setTimeout(() => talk(TALK.say('humanPre', { spice: G.level / 10 })), first ? 900 : 300); }
 async function cpuTurn() { const id = ++runId; busyFlag = false; setMode2(); topUI(); showBadge('🖥 컴터 차례', 'cpu', 1300);
@@ -189,7 +194,7 @@ async function cpuTurn() { const id = ++runId; busyFlag = false; setMode2(); top
   setShot(d.shot); cpuShooting = true; G.cpuStyle = d.style; shoot(); cpuShooting = false; }
 // 차례 넘김: 배치는 수구를 바꾸기 '전' 기준으로 읽어야 공 색이 제자리에 남음 (공은 그대로, 수구 역할만 다른 공으로)
 async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; G.chance = 1; G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
-  if (next === 'c') cpuTurn(); else humanTurn(true); }
+  if (next === 'c') cpuTurn(); else humanTurn(true, true); }
 window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; busyFlag = true; setMode2();
   const j = judge(res), off = res.events.some(e => e.type === 'offtable'), ok = j.ok && !off, pts = ok ? points3(res) : 0, kiss = TALK.kiss(res.events) > 0, by = G.turn;
   G.n[by]++; if (by === 'h') P.shotNo++; if (kiss) G.kiss++;

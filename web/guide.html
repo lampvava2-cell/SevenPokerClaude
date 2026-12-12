@@ -52,20 +52,19 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 </style>
 </head>
 <body>
-<header><a href="./">← 메인</a><b>게임 진행 방식</b><span class="count" id="count">1 / 12</span></header>
+<header><a href="./">← 메인</a><b>게임 진행 방식</b><span class="count" id="count">1 / 13</span></header>
 <main class="deck" id="deck" tabindex="0" aria-label="게임 진행 방식 슬라이드 (옆으로 넘기세요)">
 <section class="slide" aria-label="1"><div class="inner">
   <span class="step">탑 당구장 · 게임 진행 방식</span>
   <h2>당구를 카톡 하듯이 쳐요 🎱</h2>
-  <div class="idea big"><p>셋이 <b class="k">동시에 접속 안 해도 돼요.</b> 내 차례가 오면 한 샷 치고, 그 샷이 단톡방 메시지처럼 <b class="k">샷 채팅창</b>에 차곡차곡 쌓여요.</p></div>
+  <div class="idea big"><p>셋이 <b class="k">동시에 접속 안 해도 돼요.</b> 내 차례가 오면 한 샷 치고, 그 샷은 단톡방 메시지처럼 <b class="k">샷 채팅창</b>에 차곡차곡 쌓여요.</p></div>
   <div class="flow">
-    <div><i>1</i><span>메인에서 <b>멀티플레이 → 내 이름</b> 누르고 경기에 들어가요.</span></div>
-    <div><i>2</i><span><b>샷 채팅창</b>에서 그동안 친 샷이랑 수다를 구경해요.</span></div>
-    <div><i>3</i><span>내 차례면 <b>치러 가기</b> → 당구대에서 한 샷!</span></div>
-    <div><i>4</i><span>득점하면 계속 치고, 실패하면 <b>같은 배치로 한 번 더</b>(2회차, 점수는 똑같이). 2회차도 놓치면 다음 사람 차례예요.</span></div>
-    <div><i>5</i><span>결정적인 순간엔 <b>🧊 초크바르기</b>! 그 턴 동안 득점 ×1.5에 ☕ 다방커피 이용권까지.</span></div>
+    <div><i>1</i><span><b>멀티플레이 → 내 이름</b> 누르고 경기에 들어가요.</span></div>
+    <div><i>2</i><span>내 차례면 <b>치러 가기</b> → 한 샷!</span></div>
+    <div><i>3</i><span>득점하면 계속, 실패하면 <b>같은 배치로 한 번 더</b>.</span></div>
+    <div><i>4</i><span>다른 사람 샷엔 <b>한마디</b> 남기며 구경해요.</span></div>
   </div>
-  <p>바쁘면 며칠 뒤에 쳐도 괜찮아요. 브라우저를 닫아도 기록은 그대로 남아 있어요.</p>
+  <p>바쁘면 며칠 뒤에 쳐도 괜찮아요. 기록은 늘 그대로 남아 있어요 😊</p>
   <p style="color:var(--mut)">옆으로 넘기거나 아래 <b>다음</b>을 눌러 주세요 →</p>
 </div></section>
 
@@ -73,10 +72,8 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
   <span class="step">1 · 들어가기</span>
   <h2>메인 → 멀티플레이 → 내 이름</h2>
   <ul><li>당구대 색이 곧 내 색이에요: <b class="p0">1이디렉 파랑</b> · <b class="p1">2박도령 초록</b> · <b class="p2">3김피디 보라</b></li>
-    <li>이름 왼쪽 동그라미가 <b class="k">내 캐릭터</b>예요. 컴터와 1대1 매치에서도 같은 캐릭터로 나와요.</li>
-    <li>3김피디는 비밀번호 4자리를 한 번 더 넣어야 해요.</li>
-    <li>이름을 잘못 눌렀다면? 메인으로 돌아와서 다시 고르면 끝이에요.</li>
-    <li>🔔 <b class="k">'내 차례' 알림 받기</b>를 켜 두면, 게임을 꺼 놔도 내 차례일 때 폰으로 알려줘요. (폰마다 한 번만 켜면 돼요)</li></ul>
+    <li>이름 옆 동그라미는 <b class="k">내 캐릭터</b>예요. 3김피디는 비밀번호를 한 번 더 넣어요.</li>
+    <li>🔔 <b class="k">'내 차례' 알림 받기</b>를 켜 두면 게임을 꺼 놔도 폰으로 알려줘요. (폰마다 한 번만!)</li></ul>
   <div class="shots"><figure><img src="guide/02_names.jpg" alt="멀티플레이를 펼치면 나오는 이름 버튼과 알림 받기 버튼" loading="lazy"><figcaption>내 이름 누르기</figcaption></figure>
     <figure><img src="guide/03_pin.jpg" alt="3김피디를 누르면 나오는 비밀번호 입력 칸" loading="lazy"><figcaption>3김피디는 비밀번호</figcaption></figure></div>
 </div></section>
@@ -84,188 +81,125 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 <section class="slide" aria-label="3"><div class="inner">
   <span class="step">2 · 경기 고르기</span>
   <h2>하고 있는 경기를 눌러서 입장!</h2>
-  <ul><li>경기마다 이름, 종목, 셋의 점수(샷 순서대로), <b class="k">지금 누구 차례인지</b>가 보여요. 내 차례면 <span class="chipx">(내 차례!)</span> 표시가 떠요.</li>
-    <li>경기는 여러 개를 동시에 굴려도 돼요. 새로 하려면 <span class="chipx">+ 새 경기 만들기</span> → 종목, 이름, 각자 목표 점수(최대 30점)를 정해요. <b>샷 순서는 그때 무작위로</b> 정해져요.</li>
-    <li>목표 점수에 <b>먼저 닿는 사람이 바로 승리</b>, 경기도 그 자리에서 끝나요.</li>
-    <li>🏆 경기가 끝나면 <b class="k">우승 축하 화면</b>이 떠요. 아래로 내리면 <b>이번 경기 통계</b>(총 샷 · 득점 타율 · 최대 연속 득점 · 미스큐 · 뱅크샷 시도/성공 · 스핀 강도)를 셋이 비교해 볼 수 있어요. 다시 보려면 대기실 맨 아래 <span class="chipx">🏆 경기 결과 · 통계 보기</span></li>
-    <li>끝난 경기는 목록에 <b>[게임종료 · 🏆 우승자 우승]</b>으로 표시돼요.</li>
-    <li>경기 지우기(🗑)는 3김피디만 할 수 있어요.</li></ul>
+  <ul><li>내 차례인 경기엔 <span class="chipx">(내 차례!)</span>가 떠요. 경기는 여러 개를 같이 굴려도 돼요.</li>
+    <li><span class="chipx">+ 새 경기 만들기</span>: 종목 · 이름 · 각자 목표 점수(최대 30점). <b>샷 순서는 무작위</b>로 정해져요.</li>
+    <li>목표 점수에 <b class="k">먼저 닿는 사람이 바로 우승</b> 🏆 축하 화면 아래에서 셋의 경기 통계도 볼 수 있어요.</li></ul>
   <div class="shots"><figure><img src="guide/05_list.jpg" alt="진행 중인 경기 목록 화면" loading="lazy"><figcaption>경기 목록</figcaption></figure>
     <figure><img src="guide/04_new.jpg" alt="새 경기 만들기 화면" loading="lazy"><figcaption>새 경기 만들기</figcaption></figure></div>
 </div></section>
 
 <section class="slide" aria-label="4"><div class="inner">
-  <span class="step">3 · 주판 점수판</span>
-  <h2>당구장 벽에 걸린 그 주판이에요</h2>
-  <ul><li>한 사람에 한 줄. 알은 늘 <b>30개</b>(흰 5개 · 빨강 5개씩)예요. 줄은 <b class="k">위에서부터 샷 순서</b>대로 놓여요.</li>
-    <li>시작할 땐 <b class="k">목표 점수만큼 알이 왼쪽</b>에 모여 있어요. 득점할 때마다 한 알씩 '딱!' 하고 오른쪽으로 넘어가요. → <b>왼쪽 알이 다 넘어가면 승리!</b></li>
-    <li>0.5점(초크 ×1.5로 생겨요)을 따면 알 <b>위쪽 반쪽만</b> 넘어가요.</li>
-    <li>오른쪽 끝 숫자는 <b>내 점수 / 목표</b>, 금색 테두리 줄이 <b>지금 차례인 사람</b>이에요. 이름 밑엔 그 사람이 지금 뭘 하는지(대기실, 조준 중, 오프라인 …)가 떠요.</li>
-    <li>이름 옆 <b>🧊 숫자</b>는 가진 초크 개수, <b>☕다방커피 숫자</b>는 가진 다방커피 이용권이에요 (0장이면 어둡게, 4구 경기엔 표시 안 함).</li>
-    <li>점수판을 <b>톡 누르면</b> 글자 주판 ↔ 그림 주판으로 바뀌어요. 취향대로 골라 쓰세요.</li></ul>
-  <div class="shots"><figure><img src="guide/15_abacus.jpg" alt="샷 채팅창 위쪽 주판 점수판" loading="lazy"><figcaption>주판 점수판</figcaption></figure></div>
+  <span class="step">3 · 샷 채팅창</span>
+  <h2>주판 점수판 + 샷 카드</h2>
+  <ul><li>맨 위 <b class="k">주판</b>: 한 사람에 한 줄, 득점할 때마다 알이 '딱!' 하고 넘어가요. <b>왼쪽 알이 다 넘어가면 승리!</b> 금색 테두리 줄이 지금 차례예요.</li>
+    <li>이름 옆 <b>🧊 숫자</b>는 가진 초크, <b>☕ 숫자</b>는 다방커피 이용권이에요.</li>
+    <li>아래 <b class="k">카드 한 장 = 샷 하나</b>. 썸네일 다이 색으로 누가 쳤는지, 옆에 결과와 구질이 적혀요. 맨 아래 점선 카드는 <b>지금 치는 중</b>인 샷이에요.</li></ul>
+  <div class="shots"><figure><img src="guide/15_abacus.jpg" alt="샷 채팅창 위쪽 주판 점수판" loading="lazy"><figcaption>주판 점수판</figcaption></figure>
+    <figure><img src="guide/11_chat_top.jpg" alt="샷 채팅창: 주판 점수판과 샷 카드" loading="lazy"><figcaption>샷 카드</figcaption></figure></div>
 </div></section>
 
 <section class="slide" aria-label="5"><div class="inner">
-  <span class="step">4 · 샷 채팅창 보는 법</span>
-  <h2>카드 한 장 = 누군가 친 샷 하나</h2>
-  <ul><li>썸네일 <b class="k">당구대 색</b>을 보면 누가 쳤는지 바로 알아요. 이름 아래 <b>🧊 숫자</b>는 그 사람이 지금 가진 초크 개수예요.</li>
-    <li>옆에는 결과(<span class="chipx">득점 +1</span> <span class="chipx">실패</span>), 이번 <b>수구</b>(흰 공/주황 공), 구질 이름, 당점 · 밀어/보통/끊어 · 큐 기울기가 적혀 있어요.</li>
-    <li>회색 줄은 진행 안내예요: <span class="chipx">턴 끝 → 2박도령 차례 (수구 주황 공)</span></li>
-    <li>맨 아래 <b>점선 카드</b>는 <b>지금 치고 있는 샷</b>이에요.</li>
-    <li>위쪽 초록 점 <span class="chipx">●</span>은 서버랑 잘 연결됐다는 뜻이에요.</li></ul>
-  <div class="shots"><figure><img src="guide/11_chat_top.jpg" alt="샷 채팅창: 주판 점수판과 샷 카드" loading="lazy"><figcaption>샷 채팅창</figcaption></figure>
-    <figure><img src="guide/12_chat_bottom.jpg" alt="샷 채팅창 맨 아래 치는 중 카드와 치러 가기 버튼" loading="lazy"><figcaption>맨 아래 '치는 중' 카드</figcaption></figure></div>
+  <span class="step">4 · 내 차례</span>
+  <h2>'치러 가기' 누르고 한 샷</h2>
+  <ul><li>조작은 <b>혼자 연습하기랑 똑같아요</b>. 조준 · 당점 · 힘 정하고 <span class="chipx">샷</span>!</li>
+    <li>수구는 <b class="k">차례마다 흰 공 ↔ 주황 공</b>으로 바뀌어요. 들어가면 내 수구가 <b>노랗게 반짝</b>이니 걱정 마세요. (4구는 흰 공 ↔ 노란 공)</li>
+    <li>힘 게이지의 <b>단쿠션1 · 장쿠션1</b> 눈금은 쿠션 한 번 왕복하는 힘이에요. 세기 감 잡을 때 써 보세요.</li>
+    <li>아직 안 쳤으면 <span class="chipx">← 샷 채팅창</span>으로 잠깐 나갔다 와도 괜찮아요.</li></ul>
+  <div class="shots"><figure><img src="guide/06_play.jpg" alt="치러 들어가면 수구 둘레가 노랗게 반짝이는 화면" loading="lazy"><figcaption>수구 반짝!</figcaption></figure>
+    <figure><img src="guide/20_marks.jpg" alt="힘 게이지 눈금, 레일 위 초크, 끌어치기 뒤 초크 자국" loading="lazy"><figcaption>힘 눈금 · 레일 초크</figcaption></figure></div>
 </div></section>
 
 <section class="slide" aria-label="6"><div class="inner">
-  <span class="step">5 · 수구는 번갈아!</span>
-  <h2>흰 공 ↔ 주황 공, 차례마다 바뀌어요</h2>
-  <ul><li>진짜 당구장처럼 <b class="k">수구가 2개</b>예요. 차례가 넘어갈 때마다 흰 공과 주황 공이 번갈아 수구가 돼요.<br>예) 샷 순서대로 첫 사람 <b>흰 공</b> → 둘째 <b>주황 공</b> → 셋째 <b>흰 공</b> → 다시 첫 사람 <b>주황 공</b> …</li>
-    <li>한 턴 안에서는(1회차든 2회차든) 같은 공으로 쳐요.</li>
-    <li>헷갈릴까 봐 <b>치러 들어갈 때</b>, 그리고 <b>리플레이가 시작될 때</b> 수구 둘레가 <b class="k">노랗게 반짝</b>여요. 치는 화면 맨 위에도 '수구 ○○ 공'이 적혀 있고요.</li>
-    <li>4구 경기는 흰 공 ↔ 노란 공이에요.</li></ul>
-  <div class="shots"><figure><img src="guide/06_play.jpg" alt="치러 들어가면 수구 둘레가 노랗게 반짝이는 화면" loading="lazy"><figcaption>수구 반짝!</figcaption></figure></div>
-</div></section>
-
-<section class="slide" aria-label="7"><div class="inner">
-  <span class="step">6 · 내 차례</span>
-  <h2>'내 차례 — 치러 가기' 누르고 한 샷</h2>
-  <ul><li>조작은 <b>혼자 연습하기랑 똑같아요</b>. 조준, 당점, 두께, 힘, 밀어/보통/끊어 정하고 <span class="chipx">샷</span>!</li>
-    <li>새 턴이나 2회차가 시작되면 당점 · 힘 · 기울기가 <b>기본값으로 돌아가요</b>. 매번 새로 맞춰서 쳐 주세요.</li>
-    <li>궤적 · 가이드 · 소리 같은 위쪽 설정은 내가 바꿔 둔 그대로 다음에도 유지돼요.</li>
-    <li>아직 안 쳤으면 <span class="chipx">← 샷 채팅창</span>으로 잠깐 나갔다 와도 괜찮아요.</li>
-    <li><b class="k">힘 게이지 눈금</b>: <b>단쿠션1</b> = 짧은 쿠션 쪽으로 쳐서 딱 한 번 왕복할 힘, <b>장쿠션1</b> = 긴 쿠션 쪽으로 딱 한 번 왕복할 힘. 세기 감 잡을 때 써 보세요.</li>
-    <li><b class="k">초크 자국</b>: 아래 당점을 세게 줘서 끌어치면 수구 자리에 하얀 초크 자국이 남을 때가 있어요. 다른 사람 다이에도 같은 자리에 보이고, 샷이 지날 때마다 옅어져 15샷 뒤 사라져요.</li>
-    <li>나무틀 위 <b>파란 초크</b>는 <b>내가 가진 초크 개수</b>만큼 놓여 있어요. 자리는 턴마다 바뀌어요.</li></ul>
-  <div class="shots"><figure><img src="guide/07_score.jpg" alt="득점했을 때 화면" loading="lazy"><figcaption>득점하면 이어서 계속</figcaption></figure>
-    <figure><img src="guide/20_marks.jpg" alt="힘 게이지 눈금, 레일 위 초크, 끌어치기 뒤 초크 자국" loading="lazy"><figcaption>힘 눈금 · 레일 초크 · 초크 자국</figcaption></figure></div>
-</div></section>
-
-<section class="slide" aria-label="8"><div class="inner">
-  <span class="step">7 · 점수 규칙</span>
-  <h2>실패하면 같은 배치로 한 번 더 (2회차)!</h2>
-  <ul><li><b class="k">샷 순서</b>: 새 경기를 만들 때 <b>무작위로</b> 정해지고, 그 경기가 끝날 때까지 그대로예요. 처음 들어갈 때 순서를 한 번 알려 주고, 점수판(주판)도 위에서부터 그 순서로 놓여요.</li>
-    <li><b class="k">3쿠션 점수</b>: 그냥 맞히면 1점 · 쿠션 1~2번 먼저 치고 맞히면 2점 · 쿠션 3번 먼저(빈쿠션) 3점</li>
-    <li><b class="k">4구</b>: 빨간 공 둘 다 맞히면 +1, 상대 수구를 맞히면 파울 −1</li>
-    <li><b class="k">득점</b>하면 그대로 이어서 쳐요. 다음 샷은 <b>다시 1회차</b>부터 — 그래서 턴 안에서 <b>실패할 때마다</b> 같은 배치로 한 번 더 기회가 있어요. (2회차에 득점해도 다음 샷은 다시 1회차)</li>
-    <li><b class="k">1회차 실패</b>면 "2회차 기회!"가 떠요. 공이 <b class="k">1회차 직전 자리로 되돌아가서</b>, 같은 배치로 한 번 더 칠 수 있어요. (현실 당구엔 없는, 탑 당구장만의 규칙!) 이때 득점해도 <b>1회차와 똑같은 점수</b>를 받아요.<br><b>초크를 바른 턴</b>엔 2회차 득점도 <b>×1.5</b>예요.</li>
-    <li>치는 화면에 들어가면 <b>지금 몇 회차인지</b> 1초쯤 크게 떴다가 사라져요: 초록 <b>1회차</b> / 빨간 <b>2회차(마지막 기회)</b>. 맨 위 차례 표시에도 늘 적혀 있어요. 샷 채팅창 카드에도 <span class="chipx">1회차</span> <span class="chipx">2회차 (같은 배치 재도전)</span> 표시가 붙어요.</li>
-    <li><b class="k">2회차까지 실패</b>면 "득점 실패 하셨슴다"가 뜨고, 잠시 뒤 자동으로 샷 채팅창으로 나가면서 다음 사람 차례가 돼요.</li></ul>
-  <div class="shots"><figure><img src="guide/08_chance.jpg" alt="1회차 실패 후 2회차 기회 안내" loading="lazy"><figcaption>1회차 실패 → 2회차 기회</figcaption></figure>
+  <span class="step">5 · 점수 규칙</span>
+  <h2>실패해도 한 번 더! (2회차)</h2>
+  <ul><li><b class="k">3쿠션</b>: 그냥 맞히면 <b>1점</b> · 쿠션 1~2번 먼저 <b>2점</b> · 빈쿠션 <b>3점</b></li>
+    <li><b class="k">4구</b>: 빨간 공 둘 다 맞히면 +1, 상대 수구를 맞히면 −1</li>
+    <li>득점하면 계속 쳐요. <b>1회차를 놓치면</b> 공이 제자리로 돌아와 <b class="k">같은 배치로 한 번 더</b>! 점수도 똑같이 받아요. (탑 당구장만의 규칙 😉)</li>
+    <li>2회차까지 놓치면 다음 사람 차례예요.</li></ul>
+  <div class="shots"><figure><img src="guide/08_chance.jpg" alt="1회차 실패 후 2회차 기회 안내" loading="lazy"><figcaption>1회차 실패 → 2회차</figcaption></figure>
     <figure><img src="guide/08_fail.jpg" alt="2회차도 실패해서 턴이 넘어가는 안내" loading="lazy"><figcaption>2회차 실패 → 다음 사람</figcaption></figure></div>
 </div></section>
 
+<section class="slide" aria-label="7"><div class="inner">
+  <span class="step">6 · 초크바르기 (3쿠션)</span>
+  <h2>🧊 결정적인 순간엔 초크!</h2>
+  <ul><li>모두 <b>초크 1개</b>로 시작하고, <b class="k">한 턴에 3점</b> 낼 때마다 1개씩 더 생겨요.</li>
+    <li><b>1회차 샷</b>에서 <span class="chipx">🧊 초크바르기</span> → YES. 그 턴 동안 큐가 무지개빛으로 빛나요 ✨</li>
+    <li>효과: <b>미스큐 없음</b> · 공이 바닥에 착 붙어 구름 · 득점은 <b class="k">×1.5</b> (빈쿠션 3점이면 4.5점!)</li>
+    <li>득점이 이어지는 한 계속되고, 2회차까지 놓치면 끝나요. 초크 턴 득점 <b>2번마다 ☕ 이용권 1장</b>도 받아요.</li></ul>
+  <div class="shots"><figure><img src="guide/16_chalk_ask.jpg" alt="초크바르기 하시겠어요 확인창" loading="lazy"><figcaption>YES 누르면 시작</figcaption></figure>
+    <figure><img src="guide/18_chalk_neon.jpg" alt="초크 바른 뒤 형광으로 빛나는 큐" loading="lazy"><figcaption>무지개빛 큐 · 초크 ON</figcaption></figure></div>
+</div></section>
+
+<section class="slide" aria-label="8"><div class="inner">
+  <span class="step">7 · 다방커피</span>
+  <h2>☕ 이용권은 차곡차곡 모아 두세요</h2>
+  <div class="idea"><p>🔒 멀티플레이 다방커피는 <b class="k">지금 오픈 준비 중</b>이에요. 버튼은 잠겨 있어도 <b>이용권은 그대로 쌓이니</b> 문 열면 바로 쓸 수 있어요. (혼자 연습하기에선 미리 맛볼 수 있어요)</p></div>
+  <ul><li>🍵 <b>결명자차</b>: 예상 경로가 길게 보여요</li>
+    <li>🫖 <b>둥글레차</b>: 수구 둘레 큰 궤도가 2적구에 닿기만 해도 득점</li>
+    <li>🥤 <b>우롱차</b>: 도움 없이 치는 승부 샷 — 2·3점짜리로 득점하면 두 사람에게서 점수를 빼앗아요</li>
+    <li>1회차 샷 한 번에 1장, 초크랑은 같이 못 써요. 자세한 혜택은 열릴 때 다시 알려드릴게요!</li></ul>
+  <div class="shots"><figure><img src="guide/19_cup.jpg" alt="다방커피 이용권 획득 화면" loading="lazy"><figcaption>☕ 이용권 획득!</figcaption></figure></div>
+</div></section>
+
 <section class="slide" aria-label="9"><div class="inner">
-  <span class="step">8 · 초크바르기 ①</span>
-  <h2>🧊 초크 바르고 한 방!</h2>
-  <ul><li>초크는 <b class="k">3쿠션 전용</b>이에요 (4구엔 초크·다방커피가 없어요).</li>
-    <li>모두 <b class="k">초크 1개</b>로 시작해요. <b>한 턴에 3점</b>을 낼 때마다 초크가 <b>1개 더</b> 생겨요. (한 턴에 6점이면 2개!)</li>
-    <li>쓰는 법: 치는 화면 위쪽 <span class="chipx">🧊 초크바르기 (개수)</span> 버튼, 또는 <b>나무틀 위 초크를 톡</b> → <b>초크바르기 메뉴표</b>(🎯 샷 기술지원 · 🏆 득점하면 · 🔁 얼마나 가나 · ❌ 실패하면 · ☕ 보너스 · 🧊 초크 충전 · ⚠️ 알아두기) 확인 → "초크바르기 하시겠어요?" → <b>YES</b></li>
-    <li>신나는 음악과 함께 <b>이벤트 화면</b>이 떠요. 설명을 읽고 <span class="chipx">숙지완료</span>를 누르면 경기로 돌아가요.</li>
-    <li>⚠️ <b>1회차 샷에서만</b> 쓸 수 있어요. 2회차에 누르면 "초크바르기는 1회차 샷에서만 가능합니다"가 떠요.</li>
-    <li>한 번 쓰면 초크가 1개 줄어요.</li></ul>
-  <div class="shots"><figure><img src="guide/16_chalk_ask.jpg" alt="초크바르기 하시겠어요 확인창" loading="lazy"><figcaption>YES / NO</figcaption></figure>
-    <figure><img src="guide/17_chalk_event.jpg" alt="초크바르기 이벤트 화면" loading="lazy"><figcaption>이벤트 화면 → 숙지완료</figcaption></figure></div>
+  <span class="step">8 · 한마디 (신경전 😏)</span>
+  <h2>글은 언제나 '샷'에 남겨요</h2>
+  <ul><li>샷 카드마다 <span class="chipx">이 샷에 한마디</span> 칸이 있어요. 칭찬도 놀림도 훈수도 여기에!</li>
+    <li>맨 아래 <b>'치는 중' 카드</b>에 쓰면 지금 고민 중인 사람 <b class="k">당구대 바닥에 실시간으로</b> 떠요 ㅋㅋ</li>
+    <li>다 치고 나면 그 글들은 그 샷의 댓글로 남아요.</li></ul>
+  <div class="shots"><figure><img src="guide/10_typing.jpg" alt="치는 중 카드에 한마디를 쓰는 화면" loading="lazy"><figcaption>구경하는 사람이 쓰면</figcaption></figure>
+    <figure><img src="guide/09_talk.jpg" alt="치는 사람 당구대 바닥에 투명하게 뜬 글" loading="lazy"><figcaption>치는 사람 바닥에 쏙</figcaption></figure></div>
 </div></section>
 
 <section class="slide" aria-label="10"><div class="inner">
-  <span class="step">9 · 초크바르기 ②</span>
-  <h2>그 턴 동안은 무적 큐 ✨</h2>
-  <ul><li>큐가 <b class="k">무지개 형광빛</b>으로 번쩍여요.</li>
-    <li><b>미스큐 0%</b> — 당점을 어디 줘도 틱사그리 없어요.</li>
-    <li>공이 <b>다이 바닥에 착 붙어서</b> 굴러가요. 튀지도, 장외로 나가지도 않아요.</li>
-    <li>득점하면 <b class="k">점수 ×1.5</b> — 빈쿠션 3점이면 4.5점! <b>2회차 득점도 똑같이 ×1.5</b>예요.</li>
-    <li>초크 턴 득점 <b>2번마다 ☕ 다방커피 이용권 1장</b>. 한 초크 턴에 연속 2번이어도, 이번 초크 턴 1번 + 다른 초크 턴 1번이어도 <b>합쳐서 2번이면 1장</b>이에요. 받을 때마다 획득 화면이 떠요. 쓰는 법은 다음 장!</li>
-    <li>1회차에 실패해도 <b>2회차도 초크 모드</b>로 쳐요. 득점하면(1회차든 2회차든) <b>다음 샷 1회차도 초크 그대로</b> — 득점이 이어지는 한 계속돼요.</li>
-    <li><b>2회차까지 실패</b>하면 초크 해제, 다음 사람 차례. <b>얻은 점수 · 이용권은 그대로</b> 남아요.</li></ul>
-  <div class="shots"><figure><img src="guide/18_chalk_neon.jpg" alt="초크 바른 뒤 형광으로 빛나는 큐" loading="lazy"><figcaption>형광 큐 · 초크 ON</figcaption></figure>
-    <figure><img src="guide/19_cup.jpg" alt="다방커피 이용권 획득 화면" loading="lazy"><figcaption>☕ 이용권 획득!</figcaption></figure></div>
-</div></section>
-
-<section class="slide" aria-label="11"><div class="inner">
-  <span class="step">10 · 다방커피</span>
-  <h2>☕ 이용권으로 다방커피 주문!</h2>
-  <div class="idea"><p>🔒 <b class="k">지금은 오픈 준비 중</b>이에요. 멀티플레이 경기의 다방커피 버튼은 잠겨 있지만 <b>이용권은 그대로 쌓여요</b>. 문을 열면 모아 둔 이용권으로 바로 주문할 수 있어요. (혼자 연습하기에선 미리 맛볼 수 있어요)</p></div>
-  <ul><li>초크 턴 득점 2번마다 받는 <b class="k">다방커피 이용권</b>으로 차를 주문해요. 치는 화면 위쪽 <span class="chipx">🧊 초크바르기</span> 옆 <span class="chipx">☕ 다방커피 (장수)</span> 버튼 → <b>다방커피 메뉴표</b>(세 가지 차의 🎯 샷 기술지원 · 🏆 득점하면 · ❌ 실패하면 · ⚠️ 알아두기를 한눈에 비교)에서 차 고르기 → "이걸로 주문할까요?" <b>YES</b> → 배달 화면 → <b>숙지완료</b></li>
-    <li>이용권이 <b>0장이면 버튼이 어둡고</b>, 1장이라도 있으면 <b>금빛으로 반짝</b>여요. 대기실 점수판·샷 카드에도 <b>☕다방커피 n</b>으로 보여요.</li>
-    <li>⏱ <b>1회차 샷에서만</b> 주문할 수 있고 이용권 <b>1장</b>이 들어요. 효과는 <b>주문 직후 1회차 샷 한 번</b>뿐 — 실패하면 해제되고 <b>2회차는 일반 모드</b>로 쳐요. 2회차에 득점해서 다음 샷이 다시 1회차가 되면, 남은 이용권으로 또 주문할 수 있어요.</li>
-    <li>⚖️ <b class="k">점수 혜택은 한 경기에 1번만</b>: 다방커피로 득점해서 점수 혜택(결명자차 4점 · 둥글레차 5점 · 우롱차 빼앗기)을 <b>한 번 받으면</b>, 그 경기에서 남은 이용권은 <b>특수기능(긴 경로·궤도)만</b> 쓸 수 있고 득점해도 <b>일반 점수</b>예요. 이용권은 여러 장 모을 수 있고 장수도 그대로 보여요. ☕ 표시는 혜택 전엔 <b>금색</b>, 받은 뒤엔 <b>은색</b>. (우롱차 1점짜리 득점처럼 혜택이 없었던 샷은 안 쳐요)</li>
-    <li>🍵 <b class="k">결명자차</b>: 눈이 좋아져요 — 수구 예상 경로가 <b>컨택 4번째까지</b> 길게 보여요(그 뒤는 방향만 짧게). 득점하면 몇 점짜리든 <b>일괄 4점</b></li>
-    <li>🫖 <b class="k">둥글레차</b>: 수구 둘레에 <b>큰 궤도</b>(공 반지름 4배)가 생겨요. 1적구를 맞힌 뒤(3쿠션은 쿠션 3번 채운 뒤) 궤도가 <b>2적구에 닿기만 해도 득점</b>! 득점하면 어떤 샷이든 <b>일괄 5점</b></li>
-    <li>🥤 <b class="k">우롱차</b>: 보조기능은 없어요 — 그냥 치는 샷! <b>예상 경로·지난 궤적이 꺼져요</b> (상단 궤적 버튼을 눌러도 반응 없음 · 치고 나면 다시 보여요) · <b>기본 가이드라인은 그대로</b> 보이고 가이드 버튼으로 켜고 끌 수 있어요 <b>2점·3점짜리(빈쿠션) 샷으로 득점</b>하면 나머지 두 사람에게서 <b>3점씩 빼앗아 +6점</b>. 상대 점수가 3점이 안 되면 그 사람은 0점에서 멈추지만 나는 그래도 6점을 다 받아요. 1점짜리 득점이면 효과 없이 1점만.</li>
-    <li>🌈 다방커피를 마시면 다이의 <b>쿠션(공이 튕기는 부분)이 무지개색</b>으로 빙글빙글 흘러요.</li>
-    <li>세 잔 모두 <b>미스큐 0% · 공이 바닥에 붙어요</b>.</li>
-    <li>다방커피도 <b>3쿠션 전용</b> — 4구 경기엔 버튼이 안 보여요.</li>
-    <li>⚠️ <b>초크와 다방커피는 함께 못 써요</b>. 초크 모드(그 턴)에는 다방커피 주문 불가, 다방커피를 마신 샷에는 초크 불가.</li>
-    <li>다방커피로 얻은 점수는 <b>점수만</b> 받아요 — 초크 충전(한 턴 3점마다 +1) 같은 다른 혜택엔 안 들어가요.</li></ul>
-</div></section>
-
-<section class="slide" aria-label="12"><div class="inner">
-  <span class="step">11 · 한마디 (신경전 😏)</span>
-  <h2>글은 언제나 '샷'에 남겨요</h2>
-  <ul><li>샷 카드마다 <span class="chipx">이 샷에 한마디</span> 칸이 있어요. 칭찬, 놀림, 훈수 다 여기에! (따로 수다 떠는 입력창은 없어요)</li>
-    <li>맨 아래 <b>'치는 중' 카드</b>에 쓰면, 지금 고민 중인 사람 <b class="k">당구대 바닥에 실시간으로 투명하게</b> 떠요. 신경전 포인트예요 ㅋㅋ</li>
-    <li>그 사람이 다 치고 나면 그 글들은 그 샷의 댓글로 남아요. 바닥 글은 그 순간에만 보이고 리플레이엔 안 나와요.</li></ul>
-  <div class="shots"><figure><img src="guide/10_typing.jpg" alt="치는 중 카드에 한마디를 쓰는 화면" loading="lazy"><figcaption>구경하는 사람: '치는 중' 카드에 쓰기</figcaption></figure>
-    <figure><img src="guide/09_talk.jpg" alt="치는 사람 당구대 바닥에 투명하게 뜬 글" loading="lazy"><figcaption>치는 사람: 바닥에 글이 떠요</figcaption></figure></div>
-</div></section>
-
-<section class="slide" aria-label="13"><div class="inner">
-  <span class="step">12 · 컴터와 1대1 매치</span>
-  <h2>메인 → 혼자 연습하기 → 컴터와 1대1</h2>
-  <ul><li>비밀번호 없이 바로 들어가요. (3김피디만 이름 고를 때 비밀번호)</li>
-    <li>이름 버튼에 <b class="k">세 사람 현황</b>이 보여요: 컴터 몇 단계 · 몇 승 몇 패 · 몇 경기째 진행 중 · 언제 쳤는지.</li>
-    <li>기록은 <b class="k">서버</b>에 저장돼요. <b>다른 폰·태블릿·PC로 들어가도 하던 경기를 그대로 이어서</b> 쳐요. (두 기기에서 동시에 치면 나중 기록만 남아요)</li>
-    <li>서버에서 기록을 가져오는 동안엔 <b>굴러가는 당구공</b>이 떠요. 잠깐만 기다리면 돼요.</li>
-    <li>이름을 고르면 <b class="k">경기 전 안내</b>가 나와요. 한 번 읽고 <span class="chipx">경기장 입장</span>!</li></ul>
+  <span class="step">9 · 컴터와 1대1 매치</span>
+  <h2>혼자 연습하기 → 컴터와 1대1</h2>
+  <ul><li>이름 버튼에 셋의 <b class="k">단계 · 전적 · 진행 경기</b>가 보여요.</li>
+    <li>기록은 <b class="k">서버에 저장</b>돼요. 폰이 바뀌어도 하던 경기를 그대로 이어서 쳐요. (불러오는 동안 당구공이 굴러가요)</li>
+    <li>이름을 고르면 경기 전 안내가 나와요. 한 번 읽고 <span class="chipx">경기장 입장</span>!</li></ul>
   <div class="shots"><figure><img src="guide/21_vs_menu.jpg" alt="컴터와 1대1 매치 입장 화면: 세 사람 이름과 현황" loading="lazy"><figcaption>세 사람 현황</figcaption></figure>
     <figure><img src="guide/22_vs_rules.jpg" alt="경기 전에 꼭 읽어주세요 안내창" loading="lazy"><figcaption>경기 전 안내</figcaption></figure></div>
 </div></section>
 
-<section class="slide" aria-label="14"><div class="inner">
-  <span class="step">13 · 컴터와 1대1 매치</span>
+<section class="slide" aria-label="11"><div class="inner">
+  <span class="step">10 · 컴터와 1대1 매치</span>
   <h2>20점 먼저! 이길수록 컴터가 강해져요</h2>
-  <ul><li>3쿠션, <b class="k">20점</b> 먼저 내면 승리. 배점은 멀티와 같아요: 적구 먼저 <b>1점</b> · 쿠션 1~2번 먼저 <b>2점</b> · 빈쿠션 <b>3점</b>.</li>
-    <li>나는 <b>1회차·2회차</b>, 컴터는 기회 <b>한 번</b>. 차례가 바뀔 때마다 수구가 흰 공 ↔ 주황 공.</li>
-    <li>다이 위 <b class="k">대결 띠</b>: 왼쪽 나 · 오른쪽 컴터(경기마다 캐릭터가 랜덤), 가운데에 단계 · 경기 번호 · 샷 번호 · 누구 차례인지.</li>
-    <li>이기면 컴터가 <b>한 단계 강해져요</b> (1~10단계). 단계마다 <b>다이 색</b>이 바뀌고 위쪽 나무틀에 <b>난이도 03/10</b>처럼 적혀요. 10단계를 이기면 단계를 자유롭게 골라요.</li>
-    <li>컴터가 놓치면 다이 바닥에 <b>원펀맨 명대사</b>가 잠깐 흘러요. 첫 샷 수구 자리는 경기마다 조금씩 달라요.</li></ul>
+  <ul><li>3쿠션 <b class="k">20점</b> 먼저 내면 승리. 배점은 멀티와 같아요.</li>
+    <li>나는 1·2회차, 컴터는 기회 <b>한 번</b>뿐이에요.</li>
+    <li>이기면 컴터가 <b>한 단계</b>씩 강해져요 (1~10단계, 단계마다 다이 색이 달라요). 10단계를 이기면 단계를 마음대로 골라요.</li>
+    <li>다이 위 <b>대결 띠</b> 가운데에 단계 · 경기 · 샷 번호가 적혀 있어요.</li></ul>
   <div class="shots"><figure><img src="guide/23_vs_play.jpg" alt="컴터와 1대1 경기 화면과 위쪽 대결 띠" loading="lazy"><figcaption>대결 띠 · 단계별 다이 색</figcaption></figure></div>
 </div></section>
 
-<section class="slide" aria-label="15"><div class="inner">
-  <span class="step">14 · 컴터와 1대1 매치</span>
-  <h2>☕ 7~10단계엔 다방커피 쿠폰</h2>
-  <p>후반 컴터는 세니까 <b class="k">경기마다</b> 쿠폰을 드려요.</p>
+<section class="slide" aria-label="12"><div class="inner">
+  <span class="step">11 · 컴터와 1대1 매치</span>
+  <h2>☕ 7~10단계엔 쿠폰 선물</h2>
   <div class="flow">
     <div><i>7</i><span>둥굴레차 1</span></div>
     <div><i>8</i><span>둥굴레차 1 · 결명자차 1</span></div>
     <div><i>9</i><span>둥굴레차 2 · 결명자차 2</span></div>
     <div><i>10</i><span>둥굴레차 3 · 결명자차 3</span></div>
   </div>
-  <p>🍵 <b class="k">9·10단계 보너스</b>: 내 점수가 <b>4 · 8 · 12 · 16점</b>이 될 때마다 결명자차가 <b>1개씩 더</b> 생겨요. (3점짜리로 넘어가도 그 칸은 챙겨줘요)</p>
-  <ul><li>위쪽 <span class="chipx">☕ 둥굴레 n · 결명자 n</span>을 눌러 골라요. <b>내 차례</b>(1·2회차) 언제든, <b>한 샷에 하나만</b>.</li>
-    <li><b class="k">기술지원만</b> 해줘요: 둥굴레차는 수구 둘레 큰 궤도, 결명자차는 길게 보이는 예상 경로. <b>점수는 일반 배점 그대로</b>예요. (둥굴레 궤도가 2적구에 닿아 득점이면 1점)</li>
-    <li>치면 쿠폰 1개가 줄어요. <b>실패해도 줄어요</b>.</li></ul>
+  <ul><li>9·10단계에선 내 점수가 <b>4 · 8 · 12 · 16점</b>이 될 때마다 결명자차가 <b>1개씩 더</b>!</li>
+    <li>위쪽 <span class="chipx">☕ 쿠폰</span>을 눌러 <b>한 샷에 하나</b>. 실패해도 1개 줄어요.</li>
+    <li><b class="k">기술 도움만</b> 줘요. 점수는 일반 배점 그대로예요.</li></ul>
   <div class="shots"><figure><img src="guide/24_vs_coupon.jpg" alt="다방커피 쿠폰 고르기 창" loading="lazy"><figcaption>쿠폰 고르기</figcaption></figure></div>
 </div></section>
 
-<section class="slide" aria-label="16"><div class="inner">
-  <span class="step">15 · 다시 보기 · 꿀팁</span>
+<section class="slide" aria-label="13"><div class="inner">
+  <span class="step">12 · 다시 보기 · 꿀팁</span>
   <h2>썸네일을 한 번, 두 번 눌러 보세요</h2>
-  <ul><li><b class="k">한 번</b> 누르면 썸네일 안에서 바로 리플레이해요. 수구가 반짝인 뒤에 출발해요.</li>
-    <li><b class="k">두 번</b> 누르면 큰 당구대에서 리플레이 + 댓글을 볼 수 있어요. <span class="chipx">내가 쳐보기</span>로 그 배치를 직접 쳐볼 수도 있어요. <b>점수엔 안 남는 연습</b>이니 마음껏!</li>
-    <li>보고 있는 중에 누가 샷을 끝내면 새 썸네일이 <b>알아서 한 번</b> 재생돼요. 위쪽 <span class="chipx">🔁 반복</span>을 켜면 계속 돌아가요.</li></ul>
+  <ul><li><b class="k">한 번</b>: 썸네일 안에서 바로 리플레이</li>
+    <li><b class="k">두 번</b>: 큰 당구대 리플레이 + 댓글. <span class="chipx">내가 쳐보기</span>로 그 배치를 직접 쳐볼 수도 있어요 (점수엔 안 남아요)</li></ul>
   <div class="flow">
-    <div><i>🌐</i><span>셋 다 <b>크롬</b>으로 여는 게 좋아요. 알림이랑 리플레이가 제대로 돼요.</span></div>
-    <div><i>⏳</i><span>내 차례가 아니면 그냥 닫아도 돼요. 언제 열어도 다 보여요.</span></div>
-    <div><i>💪</i><span>치는 세기는 처음에 늘 <b>표준강도(60%)</b>로 맞춰져 있어요. 모든 모드가 같은 당구 엔진이라 공 구르는 느낌도 똑같아요.</span></div>
-    <div><i>↩</i><span>폰 뒤로가기를 누르면 "메인으로 나갈까요?" 하고 한 번 물어봐요.</span></div>
-    <div><i>🎱</i><span>조작이 낯설면 메인의 <b>혼자 연습하기</b>로 먼저 손을 풀어 보세요. 연습(3쿠션)에도 초크가 늘 1개 있어요 — 써도 안 줄고, 이벤트 화면 없이 <b>바로 다음 1샷</b>에 효과(득점 ×1.5, 쿠폰은 없음). 초구 수구 자리는 현실처럼 <b>매번 조금씩 달라요</b>.</span></div>
+    <div><i>🌐</i><span>셋 다 <b>크롬</b>으로 여는 게 좋아요.</span></div>
+    <div><i>🎱</i><span>조작이 낯설면 <b>혼자 연습하기</b>로 먼저 손을 풀어 보세요. 모든 모드가 같은 엔진이라 감이 똑같아요.</span></div>
+    <div><i>🔬</i><span>그 샷 궁금하다면? <b>옵션 → 샷 분석기</b>에 샷 번호(#)를 넣으면 이것저것 분석해 줘요.</span></div>
+    <div><i>🎄</i><span>메인 간판을 누르면 뒷면 사진이, 트리를 누르면… 직접 눌러 보세요 😄</span></div>
   </div>
   <div class="shots"><figure><img src="guide/13_replay.jpg" alt="두 번 눌러 들어간 리플레이 화면" loading="lazy"><figcaption>두 번 누르면 큰 리플레이</figcaption></figure>
-    <figure><img src="guide/14_try.jpg" alt="내가 쳐보기 연습 화면" loading="lazy"><figcaption>내가 쳐보기 (기록 안 남아요)</figcaption></figure></div>
+    <figure><img src="guide/14_try.jpg" alt="내가 쳐보기 연습 화면" loading="lazy"><figcaption>내가 쳐보기</figcaption></figure></div>
   <p style="text-align:center"><a href="./" style="color:var(--brass);font-weight:700">메인으로 가기 →</a></p>
 </div></section>
 

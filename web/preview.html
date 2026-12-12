@@ -283,7 +283,7 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
   <div id="chromeBar" role="alert" hidden><span>이 화면은 <b>크롬</b>에서 열어야 내 차례 알림 등이 제대로 동작합니다.</span><a id="toChrome" href="#">크롬으로 열기</a></div>
   <header>
     <p class="welcome" id="welcome"></p>
-    <div class="logo logoA" role="img" aria-label="탑 당구장 아이콘"><img class="lL" src="icons/logo/base.webp" alt=""><img class="lB lbw" src="icons/logo/ball_w.webp" alt=""><img class="lB lbo" src="icons/logo/ball_o.webp" alt=""><img class="lB lbr" src="icons/logo/ball_r.webp" alt=""><img class="lL" src="icons/logo/top.webp" alt=""><span class="lShine"></span></div>
+    <div class="logo logoFlip" id="logoFlip" role="button" tabindex="0" aria-pressed="false" aria-label="탑 당구장 아이콘 (누르면 뒤집혀요)"><div class="lfIn"><div class="logoA lfFace"><img class="lL" src="icons/logo/base.webp" alt=""><img class="lB lbw" src="icons/logo/ball_w.webp" alt=""><img class="lB lbo" src="icons/logo/ball_o.webp" alt=""><img class="lB lbr" src="icons/logo/ball_r.webp" alt=""><img class="lL" src="icons/logo/top.webp" alt=""><span class="lShine"></span></div><div class="lfFace lfBack"><img src="icons/logo/back.webp" alt="그 시절 우리 사진"></div></div></div>
     <h1 class="sr">탑 당구장</h1>
     <a class="guide" href="guide.html">📖 게임 진행 방식 →</a>
   </header>
@@ -676,6 +676,24 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
 <script>(() => { const t = document.getElementById('xmasTree'); if (!t) return;
   t.addEventListener('pointerdown', () => { t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); try { if (navigator.vibrate) navigator.vibrate([18, 30, 14]); } catch (e) {} try { if (window.tbSnd) window.tbSnd('tick'); } catch (e) {} });
   t.addEventListener('animationend', () => t.classList.remove('shake')); })();
+</script>
+<style>/* v2.03 간판 누르면: 꾹 눌림 → 3D로 뒤집혀 뒷면 사진, 다시 누르면 같은 방식으로 앞면 */
+.logoFlip { perspective: 700px; box-shadow: none !important; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.logoFlip:focus-visible .lfIn { outline: 3px solid #ffd76a; outline-offset: 4px; border-radius: 24%; }
+.lfIn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.3, .1, .2, 1); }
+.logoFlip.flip .lfIn { transform: rotateY(180deg); }
+.lfIn.press { animation: lfPress .2s ease-out; }
+@keyframes lfPress { 0% { scale: 1; } 45% { scale: .9; } 100% { scale: 1; } }
+.lfFace { position: absolute; inset: 0; border-radius: 24%; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 16px 36px rgba(20, 30, 45, .45), 0 0 0 1px rgba(255, 220, 140, .5); }
+.lfBack { transform: rotateY(180deg); overflow: hidden; border: 3px solid #e7bd5a; box-shadow: 0 16px 36px rgba(20, 30, 45, .45), 0 0 0 2px rgba(120, 80, 10, .6), inset 0 0 12px rgba(0, 0, 0, .35); background: #222; }
+.lfBack img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (prefers-reduced-motion: reduce) { .lfIn { transition-duration: .3s; } }
+</style>
+<script>(() => { const f = document.getElementById('logoFlip'); if (!f) return; let busy = false;
+  const inr = f.querySelector('.lfIn'); const go = () => { if (busy) return; busy = true; inr.classList.remove('press'); void inr.offsetWidth; inr.classList.add('press'); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} try { if (window.tbSnd) window.tbSnd('open'); } catch (e) {}
+    setTimeout(() => { const on = !f.classList.contains('flip'); f.classList.toggle('flip', on); f.setAttribute('aria-pressed', on ? 'true' : 'false'); setTimeout(() => { busy = false; }, 650); }, 200); };
+  f.addEventListener('click', go); f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  inr.addEventListener('animationend', e => { if (e.animationName === 'lfPress') inr.classList.remove('press'); }); })();
 </script>
 </body>
 </html>

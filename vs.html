@@ -2780,6 +2780,16 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 .vsWho button.hasAv::before{display:none}
 .vsWho .wAv{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:#f6f1e6;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 6px rgba(0,0,0,.35);margin:-6px 0}
 .vsBox .rAv{display:block;margin:0 auto -4px;height:120px;width:auto;border-radius:12px;background:#f6f1e6;border:2px solid var(--brass)}
+#vsTea.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}
+#vsTea{border-color:#e0a84a;color:#ffd68a;background:rgba(120,72,20,.45);font-weight:700}
+#vsTea[hidden]{display:none}
+.vsTeaList{display:grid;gap:10px}
+.vsTeaList button{display:flex;gap:12px;align-items:center;text-align:left;padding:10px}
+.vsTeaList button.on{border-color:#7fe0a8;box-shadow:0 0 0 1px #7fe0a8 inset}
+.vsTeaList button:disabled{opacity:.4;filter:grayscale(1)}
+.vsTeaList .tFace{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;display:grid;place-items:center;font-size:30px;background:#2a2f36}
+.vsTeaList b{display:block;font-size:16px}.vsTeaList em{font-style:normal;color:var(--brass);margin-left:4px}
+.vsTeaList small{display:block;font-size:12.5px;font-weight:500;color:#c3ccd5;line-height:1.4;margin-top:2px}
 .vsWho{display:grid;gap:10px}
 .vsWho button{display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border:0;padding:13px 14px}
 .vsWho button::before{content:"";width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,#d8dcd8 55%,#9aa29c)}
@@ -2860,13 +2870,36 @@ window.feltText = () => { stageMark(); if (!talkCur || !M) return; const t = per
 
 // ---------- 위쪽 표시 (상단 메뉴 옆): 컴터 단계 · 점수 · 경기/샷 번호 ----------
 const chip = (id, tag) => { const e = document.createElement(tag || 'span'); e.id = id; e.className = 'chip'; return e; };
-const cLv = chip('vsLv', 'button'), cSc = chip('vsScore'), cNo = chip('vsNo'); cLv.type = 'button';
+const cLv = chip('vsLv', 'button'), cSc = chip('vsScore'), cNo = chip('vsNo'), cTea = chip('vsTea', 'button'); cLv.type = 'button'; cTea.type = 'button'; cTea.hidden = true;
 const badge = document.createElement('div'); badge.id = 'vsBadge'; badge.setAttribute('aria-live', 'polite');
-setTimeout(() => { const tb = $('topbar'), v = $('ver'); if (v && v.parentNode === tb) v.after(cLv, cSc, cNo); else tb.prepend(cLv, cSc, cNo); tb.appendChild(turnBar); $('view').appendChild(badge);
+setTimeout(() => { const tb = $('topbar'), v = $('ver'); if (v && v.parentNode === tb) v.after(cLv, cSc, cNo, cTea); else tb.prepend(cLv, cSc, cNo, cTea); tb.appendChild(turnBar); $('view').appendChild(badge);
   chalks = []; pBoost = false; pTea = null; try { pChalkUI(); teaUI(); } catch (e) {} draw(); }, 0);
 let badgeT = 0; function showBadge(text, cls, ms) { badge.textContent = text; badge.className = 'on ' + (cls || ''); clearTimeout(badgeT); badgeT = setTimeout(() => badge.classList.remove('on'), ms || 1400); }
 // 누구 차례인지: 위쪽 메뉴 맨 아래 한 줄(=다이 바로 위)에 늘 표시. 사람=금색, 컴터=파랑
 const turnBar = document.createElement('div'); turnBar.id = 'vsTurn'; turnBar.setAttribute('role', 'status'); turnBar.setAttribute('aria-live', 'polite'); turnBar.hidden = true;
+// ---------- 다방커피 쿠폰 (7~10단계 사람에게만): 경기마다 지급, 사람 차례 언제든(1·2회차) 한 샷에 하나만 ----------
+const TEA_BY_LV = { 7: { orbit: 1, cassia: 0 }, 8: { orbit: 1, cassia: 1 }, 9: { orbit: 2, cassia: 2 }, 10: { orbit: 3, cassia: 3 } };
+const teaFor = lv => Object.assign({ orbit: 0, cassia: 0 }, TEA_BY_LV[lv] || {});
+const TEA_K = ['orbit', 'cassia'], TEA_NM = { orbit: '둥굴레차', cassia: '결명자차' }, TEA_IC = { orbit: '🫖', cassia: '🍵' };
+const TEA_EFF = { orbit: '수구 둘레에 큰 궤도 — 1적구를 맞히고 쿠션 3번 뒤 궤도가 2적구에 닿기만 해도 득점 · 득점하면 <b>일괄 5점</b>',
+  cassia: '수구 예상 경로가 길게(4번째 컨택까지) 보여요 · 득점하면 <b>일괄 4점</b>' };
+const teaLeft = () => G && G.cp ? G.cp.orbit + G.cp.cassia : 0;
+function teaChip() { const on = typeof pTea !== 'undefined' && pTea && G && G.turn === 'h';
+  cTea.hidden = !G || G.winner || (!teaLeft() && !on); if (cTea.hidden) return;
+  cTea.classList.toggle('on', !!on); cTea.textContent = on ? `${TEA_IC[pTea]} ${TEA_NM[pTea]} ON · 이번 샷` : `☕ 둥굴레 ${G.cp.orbit} · 결명자 ${G.cp.cassia}`; }
+const teaBox = document.createElement('div'); teaBox.className = 'vsBox'; teaBox.hidden = true; teaBox.setAttribute('role', 'dialog'); teaBox.setAttribute('aria-modal', 'true'); document.body.appendChild(teaBox);
+cTea.onclick = () => { if (!G || G.winner) return; if (G.turn !== 'h' || play || busyFlag) { showBadge('내 차례에 쓸 수 있어요', '', 1400); return; }
+  const face = k => (typeof TEA_FACE !== 'undefined' && TEA_FACE[k]) ? `<img class="tFace" src="${TEA_FACE[k]}" alt="">` : `<span class="tFace">${TEA_IC[k]}</span>`;
+  teaBox.innerHTML = `<div class="box"><h2>☕ 다방커피 쿠폰</h2><p class="sub">컴터 ${G.level}단계 특별 지급 · 내 차례 언제든 사용 · 한 샷에 하나만</p>
+    <div class="vsTeaList">${TEA_K.map(k => `<button type="button" data-k="${k}"${G.cp[k] ? '' : ' disabled'}${pTea === k ? ' class="on"' : ''}>${face(k)}<span><b>${TEA_NM[k]} <em>${G.cp[k]}개</em></b><small>${TEA_EFF[k]}</small></span></button>`).join('')}</div>
+    <p class="sub">공통: 미스큐 0% · 공이 바닥에 붙어요 · 쳐서 <b>실패해도 쿠폰은 사용돼요</b></p>
+    ${pTea ? '<button type="button" id="vsTeaOff">이번 샷은 안 마실래요 (취소)</button>' : ''}<button type="button" id="vsTeaNo">닫기</button></div>`;
+  teaBox.hidden = false;
+  teaBox.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (!G.cp[k]) return; teaBox.hidden = true; pTea = k; try { teaG = null; } catch (e) {} draw(); teaChip();
+    showBadge(`${TEA_IC[k]} ${TEA_NM[k]} ON — 이번 샷에 적용 (${k === 'orbit' ? '득점 5점' : '득점 4점'})`, 'ok', 2000); });
+  const off = $('vsTeaOff'); if (off) off.onclick = () => { teaBox.hidden = true; pTea = null; draw(); teaChip(); };
+  $('vsTeaNo').onclick = () => { teaBox.hidden = true; }; };
+
 // 다이 위 대결 띠: [내 캐릭터·이름·점수]  가운데 차례  [점수·컴터·컴터 캐릭터] — 칠 쪽이 밝게
 function turnUI() { if (!G) { turnBar.hidden = true; return; } turnBar.hidden = false; const ball = `<i class="tb${G.cue}"></i>`, c = cpuChar();
   const hOn = !G.winner ? G.turn === 'h' : G.winner === 'h', cOn = !G.winner ? G.turn === 'c' : G.winner === 'c';
@@ -2877,7 +2910,7 @@ function turnUI() { if (!G) { turnBar.hidden = true; return; } turnBar.hidden = 
   turnBar.innerHTML = `<span class="vs vsH${hOn ? ' on' : ''}">${avImg(ME.indexOf(who), 'vAv')}<span class="nm">${esc(who)}</span><b class="sc">${G.sc.h}</b></span>
     <span class="mid">${mid}</span>
     <span class="vs vsC${cOn ? ' on' : ''}"><b class="sc">${G.sc.c}</b><span class="nm">컴터${c ? `<small>${esc(c.n)}</small>` : ''}</span>${avImg('cpu', 'vAv')}</span>`; }
-function topUI() { turnUI(); if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free);
+function topUI() { turnUI(); teaChip(); if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free);
   const tn = G.winner ? (G.winner === 'h' ? '🏆 승리' : '🖥 승리') : G.turn === 'h' ? `${G.chance}회차` : '컴터 차례';
   cSc.innerHTML = `나 <b>${G.sc.h}</b>:<b class="c">${G.sc.c}</b> 컴터 · ${tn}`; cSc.title = `${TARGET}점 먼저 · 수구 ${CUE_NM[G.cue]}`;
   cNo.textContent = `${G.no}경기 · 샷#${P.shotNo + (G.turn === 'h' && !G.winner ? 1 : 0)}`; cNo.title = `${G.no}번째 경기 · 내 샷 고유번호 (지금까지 친 샷 ${P.shotNo}개)`; }
@@ -2912,9 +2945,9 @@ window.canShoot = () => !!G && !G.winner && !busyFlag && (G.turn === 'h' || cpuS
 const setMode2 = () => { document.body.classList.toggle('vsCpu', !!G && G.turn === 'c' && !G.winner); document.body.classList.toggle('vsWait', busyFlag); };
 const pickCpuAv = () => CPU_LIST.length ? Math.floor(Math.random() * CPU_LIST.length) : null;
 function newMatch(level) { P.matchNo++; const bb = breakBalls(true);
-  G = { no: P.matchNo, level, sc: { h: 0, c: 0 }, turn: 'h', chance: 1, cue: 0, lay: [0, 1, 2].map(i => [bb[i].x, bb[i].y]), n: { h: 0, c: 0 }, ok: { h: 0, c: 0 }, run: 0, best: { h: 0, c: 0 }, big: { h: 0, c: 0 }, kiss: 0, t0: Date.now(), cpuAv: pickCpuAv() };
+  G = { no: P.matchNo, level, sc: { h: 0, c: 0 }, turn: 'h', chance: 1, cue: 0, lay: [0, 1, 2].map(i => [bb[i].x, bb[i].y]), n: { h: 0, c: 0 }, ok: { h: 0, c: 0 }, run: 0, best: { h: 0, c: 0 }, big: { h: 0, c: 0 }, kiss: 0, t0: Date.now(), cpuAv: pickCpuAv(), cp: teaFor(level) };
   saveG(); }
-async function start(resume) { const id = ++runId; if (G.cpuAv == null && CPU_LIST.length) { G.cpuAv = pickCpuAv(); saveG(); } applyLayout(G.lay, G.cue); topUI();
+async function start(resume) { const id = ++runId; pTea = null; if (!G.cp) { G.cp = teaFor(G.level); saveG(); } if (G.cpuAv == null && CPU_LIST.length) { G.cpuAv = pickCpuAv(); saveG(); } applyLayout(G.lay, G.cue); topUI();
   showBadge(resume ? `${G.no}번째 경기 이어서 · 컴터 ${G.level}단계` : `${G.no}번째 경기 · 컴터 ${G.level}단계`, '', 2000);
   await wait(900); if (id !== runId) return;
   if (G.turn === 'c') cpuTurn(); else humanTurn(true); }
@@ -2925,7 +2958,7 @@ function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); if (first) resetA
   if (afterCpuMiss) { const q = nextQuote(); if (q) { talk(q[0], '', q[1]); showBadge(`내 차례 · 수구 ${CUE_NM[G.cue]}`, 'ok', 1300); return; } }
   showBadge(G.chance === 2 ? '2회차 — 같은 배치 마지막 기회' : first ? `내 차례 · 수구 ${CUE_NM[G.cue]}` : '1회차', G.chance === 2 ? 'c2' : 'ok', 1300);
   if (Math.random() < (first ? 0.9 : 0.55)) setTimeout(() => talk(TALK.say('humanPre', { spice: G.level / 10 })), first ? 900 : 300); }
-async function cpuTurn() { const id = ++runId; busyFlag = false; setMode2(); topUI(); showBadge('🖥 컴터 차례', 'cpu', 1300);
+async function cpuTurn() { const id = ++runId; busyFlag = false; pTea = null; teaBox.hidden = true; setMode2(); topUI(); showBadge('🖥 컴터 차례', 'cpu', 1300);
   const t0 = performance.now(), want = CPU.THINK_MS[0] + Math.random() * (CPU.THINK_MS[1] - CPU.THINK_MS[0]);
   setTimeout(() => { if (id === runId) talk(TALK.say('cpuPre')); }, 500);
   $('verdict').textContent = '🖥 컴터 생각 중…'; $('verdict').className = 'chip';
@@ -2942,7 +2975,8 @@ async function cpuTurn() { const id = ++runId; busyFlag = false; setMode2(); top
 async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; G.chance = 1; G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
   if (next === 'c') cpuTurn(); else humanTurn(true, true); }
 window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; busyFlag = true; setMode2();
-  const j = judge(res), off = res.events.some(e => e.type === 'offtable'), ok = j.ok && !off, pts = ok ? points3(res) : 0, kiss = TALK.kiss(res.events) > 0, by = G.turn;
+  const j = judge(res), off = res.events.some(e => e.type === 'offtable'), tea = res.shot && res.shot.tea, ok = (j.ok || !!res.orbitHit) && !off, pts = !ok ? 0 : j.ok ? teaPts(tea, points3(res), false).pts : ORBIT_PTS, kiss = TALK.kiss(res.events) > 0, by = G.turn;
+  if (tea && by === 'h' && G.cp && G.cp[tea] > 0) { G.cp[tea]--; G.teaUsed = (G.teaUsed || 0) + 1; }   // 쿠폰 사용 (성공·실패 상관없이)
   G.n[by]++; if (by === 'h') P.shotNo++; if (kiss) G.kiss++;
   if (ok) { G.sc[by] += pts; G.ok[by]++; G.run += pts; G.best[by] = Math.max(G.best[by], G.run); if (pts > 1) G.big[by]++; }
   G.lay = layoutNow(); topUI(); saveG();
@@ -3014,6 +3048,7 @@ function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume
       <dt>🔁 차례</dt><dd>득점하면 계속 칩니다. 나는 <b>1회차</b>를 놓치면 같은 배치로 <b>2회차</b>를 한 번 더, 2회차도 놓치면 컴터 차례. 컴터는 기회가 <b>한 번</b>뿐이에요.</dd>
       <dt>⚪🟠 수구</dt><dd>차례가 바뀔 때마다 수구가 흰 공 ↔ 주황 공으로 번갈아 바뀌어요.</dd>
       <dt>🖥 컴터</dt><dd>4~6초 생각하고, 1초 동안 조준선을 보여준 뒤 칩니다. 그동안 화면은 잠겨요. 다이 바닥에 흘러가는 멘트는 그냥 약 올리는 말이니 흔들리지 마세요 😏</dd>
+      <dt>☕ 쿠폰</dt><dd>컴터가 강한 후반엔 <b>다방커피 쿠폰</b>을 드려요 (경기마다 새로): 7단계 둥굴레차 1 · 8단계 둥굴레 1+결명자 1 · 9단계 2+2 · 10단계 3+3. 내 차례 언제든 위쪽 ☕ 칩으로 사용, <b>한 샷에 하나만</b>. 둥굴레차 득점 5점 · 결명자차 득점 4점.</dd>
       <dt>📈 단계</dt><dd>이기면 컴터가 <b>한 단계 강해져요</b>(1~10단계, 위쪽 칩에 표시). 지면 같은 단계로 다시 도전. 단계는 직접 고를 수 없고, <b>10단계를 이기면</b> 그때부터 칩을 눌러 자유롭게 고를 수 있어요.</dd>
       <dt>💾 저장</dt><dd>매 샷마다 자동 저장돼요. 중간에 나가도 다음에 들어오면 <b>이어서</b> 칩니다. 경기 번호와 내 샷 고유번호도 계속 이어져요. 저장은 <b>이 폰(이 브라우저)</b>에만 됩니다.</dd>
       <dt>📱 기기</dt><dd><b>가급적 늘 같은 폰(같은 브라우저)으로 플레이하세요.</b> 단계·경기 기록이 그 기기 안에만 저장되기 때문에, 다른 폰이나 다른 브라우저로 들어가면 처음부터 시작돼요.</dd>

@@ -28,6 +28,7 @@ function doGet(e) {
   if (p.op === 'tuneSave') r = tuneSave_(p);
   if (p.op === 'tuneDel') r = tuneDel_(p.id);
   if (p.op === 'vsGet') r = { ok: true, st: vsGet_() };   // 컴터와 1대1 매치: 세 사람 현황 요약
+  if (p.op === 'vsDel') r = (p.who === '2' && p.k === PIN_HASH['2'] && /^[012]$/.test(p.x || '')) ? (props_().deleteProperty('VS_' + p.x), { ok: true }) : { ok: false, reason: 'who' };   // 현황 한 줄 지우기 (김피디만)
   if (p.op === 'vsPut') r = okWho ? vsPut_(p.who, p.s) : { ok: false, reason: 'who' };
   if (p.op === 'testpush') r = okWho ? { ok: true, sent: pushTo_(+p.who) } : { ok: false, reason: 'who' };
   if (r) {
@@ -85,7 +86,7 @@ function props_() { return PropertiesService.getScriptProperties(); }
 function vsGet_() { var o = {}; ['0', '1', '2'].forEach(function (w) { var v = props_().getProperty('VS_' + w); if (v) { try { o[w] = JSON.parse(v); } catch (e) {} } }); return o; }
 function vsPut_(who, raw) { var s; try { s = JSON.parse(String(raw || '')); } catch (e) { return { ok: false, reason: 'json' }; }
   var n = function (x) { x = Math.floor(+x); return isFinite(x) && x >= 0 ? Math.min(x, 1e7) : 0; };
-  var o = { level: Math.max(1, Math.min(10, n(s.level))), free: !!s.free, matchNo: n(s.matchNo), shotNo: n(s.shotNo), wins: n(s.wins), losses: n(s.losses), t: n(s.t) || Date.now() };
+  var o = { level: Math.max(1, Math.min(10, n(s.level))), free: !!s.free, matchNo: n(s.matchNo), shotNo: n(s.shotNo), wins: n(s.wins), losses: n(s.losses), t: Math.min(Math.floor(+s.t) || 0, Date.now() + 864e5) || Date.now() };   // t 는 밀리초 시각 (1e7 제한 받지 않음)
   if (s.cur && s.cur.sc) o.cur = { no: n(s.cur.no), level: Math.max(1, Math.min(10, n(s.cur.level))), h: n(s.cur.sc.h), c: n(s.cur.sc.c) };
   var old = props_().getProperty('VS_' + who); if (old) { try { if (JSON.parse(old).t > o.t) return { ok: true, older: true }; } catch (e) {} }   // 더 오래된 기록은 덮어쓰지 않음
   props_().setProperty('VS_' + who, JSON.stringify(o)); return { ok: true }; }

@@ -2772,6 +2772,8 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 #vsTurn .vsH .sc{margin-left:auto}#vsTurn .vsC .sc{margin-right:auto}
 #vsTurn .mid{display:grid;justify-items:center;text-align:center;line-height:1.2}
 #vsTurn .mid b{font-size:13px;color:#f3dc95;white-space:nowrap}#vsTurn.c .mid b{color:#b9dcff}#vsTurn.end .mid b{color:#fff}
+#vsTurn .mid .inf{font-style:normal;font-size:10.5px;color:#c9b27a;white-space:nowrap;letter-spacing:-.2px;margin-bottom:1px}#vsTurn .mid .inf b{color:var(--brass);font-size:12px}
+#vsLv[hidden],#vsScore[hidden],#vsNo[hidden]{display:none}
 #vsTurn .mid small{display:flex;align-items:center;gap:4px;font-size:11px;opacity:.9;white-space:nowrap}
 #vsTurn i{display:inline-block;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 #vsTurn i.tb0{background:radial-gradient(circle at 35% 30%,#fff,#c3c7cd)}#vsTurn i.tb1{background:radial-gradient(circle at 35% 30%,#ffb35c,#d65a0c)}
@@ -2906,11 +2908,13 @@ function turnUI() { if (!G) { turnBar.hidden = true; return; } turnBar.hidden = 
   const mid = G.winner ? `<b>🏆 ${G.winner === 'h' ? esc(who) : '컴터'} 승리</b><small>경기 끝</small>`
     : G.turn === 'h' ? `<b>◀ 칠 차례</b><small>${ball}${CUE_NM[G.cue]} · ${G.chance}회차${G.chance === 2 ? '(마지막)' : ''}</small>`
     : `<b>칠 차례 ▶</b><small>${ball}${CUE_NM[G.cue]}</small>`;
+  const shotN = P.shotNo + (G.turn === 'h' && !G.winner ? 1 : 0);
+  const info = `<em class="inf">컴터 <b>${G.level}</b>단계 · ${G.no}경기 · 샷#${shotN}</em>`;
   turnBar.className = G.winner ? 'end' : G.turn;
   turnBar.innerHTML = `<span class="vs vsH${hOn ? ' on' : ''}">${avImg(ME.indexOf(who), 'vAv')}<span class="nm">${esc(who)}</span><b class="sc">${G.sc.h}</b></span>
-    <span class="mid">${mid}</span>
+    <span class="mid">${info}${mid}</span>
     <span class="vs vsC${cOn ? ' on' : ''}"><b class="sc">${G.sc.c}</b><span class="nm">컴터${c ? `<small>${esc(c.n)}</small>` : ''}</span>${avImg('cpu', 'vAv')}</span>`; }
-function topUI() { turnUI(); teaChip(); if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free);
+function topUI() { turnUI(); teaChip(); if (!G) return; cLv.textContent = `🖥 컴터 ${G.level}단계${P.free ? '▾' : ''}`; cLv.classList.toggle('free', !!P.free); cLv.hidden = !P.free; cSc.hidden = cNo.hidden = true;   /* 정보는 대결 띠로 옮김, 단계 칩은 자유 선택(▾)일 때만 */
   const tn = G.winner ? (G.winner === 'h' ? '🏆 승리' : '🖥 승리') : G.turn === 'h' ? `${G.chance}회차` : '컴터 차례';
   cSc.innerHTML = `나 <b>${G.sc.h}</b>:<b class="c">${G.sc.c}</b> 컴터 · ${tn}`; cSc.title = `${TARGET}점 먼저 · 수구 ${CUE_NM[G.cue]}`;
   cNo.textContent = `${G.no}경기 · 샷#${P.shotNo + (G.turn === 'h' && !G.winner ? 1 : 0)}`; cNo.title = `${G.no}번째 경기 · 내 샷 고유번호 (지금까지 친 샷 ${P.shotNo}개)`; }

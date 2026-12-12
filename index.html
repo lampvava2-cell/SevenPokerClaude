@@ -105,6 +105,8 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .who p { margin: 2px 2px 0; color: var(--ink2); font-size: .86rem; }
 .who a { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.06rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 14px rgba(0, 0, 0, .22); }
 .who a::before { content: ""; width: 26px; height: 26px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff, #d8dcd8 55%, #9aa29c); box-shadow: 0 2px 4px rgba(0, 0, 0, .35); }
+.who a.hasAv::before { display: none; }
+.who a .wAv { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: none; background: #f6f1e6; border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); margin: -6px 0; }
 .who a small { margin-left: auto; font-weight: 500; opacity: .9; font-size: .8rem; }
 .who a.mine { box-shadow: inset 0 0 0 2px #ffd36b, 0 6px 14px rgba(0, 0, 0, .22); }
 .p0 { background: linear-gradient(135deg, #3b8cf0, #1a4e9c); } .p1 { background: linear-gradient(135deg, #39b061, #17622f); } .p2 { background: linear-gradient(135deg, #9466db, #4c2b86); }
@@ -292,9 +294,9 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
     <div class="item" id="multi"><button type="button" aria-expanded="false" aria-controls="whoList"><span class="ico" aria-hidden="true"><img src="icons/m-multi.png" alt=""></span><span class="no">2</span><span><span class="t">멀티플레이</span><span class="d">내 이름 → 진행 중인 경기로 입장</span></span><span class="arr">›</span></button>
       <div class="who" id="whoList" hidden>
         <p id="whoQ">나는…</p>
-        <a class="p0" data-i="0" href="#">1이디렉 <small>파랑 다이</small></a>
-        <a class="p1" data-i="1" href="#">2박도령 <small>초록 다이</small></a>
-        <a class="p2" data-i="2" href="#">3김피디 <small>보라 다이</small></a>
+        <a class="p0 hasAv" data-i="0" href="#"><img class="wAv" src="icons/av0.jpg" alt="" width="46" height="46">1이디렉 <small>파랑 다이</small></a>
+        <a class="p1 hasAv" data-i="1" href="#"><img class="wAv" src="icons/av1.jpg" alt="" width="46" height="46">2박도령 <small>초록 다이</small></a>
+        <a class="p2 hasAv" data-i="2" href="#"><img class="wAv" src="icons/av2.jpg" alt="" width="46" height="46">3김피디 <small>보라 다이</small></a>
         <form class="pin" id="pinBox" hidden autocomplete="off"><label for="pinIn">3김피디 본인 확인 — 비밀번호 4자리</label>
           <div class="pinrow"><input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-describedby="pinErr"><button type="submit">확인</button></div>
           <p class="err" id="pinErr" hidden>비밀번호가 맞지 않습니다.</p></form>

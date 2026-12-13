@@ -90,7 +90,7 @@ rep.addEventListener('click', e => { if (e.target === rep) rep.hidden = true; })
 let LIST = [], CUR = null;   // CUR = { M, S(샷 기록), cms, res(다시 친 결과), cue, cm }
 const err = t => { const e = $('anErr'); e.textContent = t || ''; e.hidden = !t; };
 const selM = () => LIST.find(m => m.id === $('anMatch').value);
-function info() { const m = selM(); $('anInfo').textContent = m ? `${m.mode === 'four' ? '4구' : '3쿠션'} · 샷 #1 ~ #${m.shots || 0} · ${when(m.created)} 시작${m.winner != null ? ' · 끝난 경기' : ''}` : ''; const n = $('anNo'); if (m) n.max = m.shots || 1; }
+function info() { const m = selM(); $('anInfo').textContent = m ? `${m.mode === 'four' ? '4구' : '3쿠션'} · 샷 ${m.gLast ? `#${m.gFirst > 1 && (m.shots || 0) > m.gLast - m.gFirst + 1 ? 1 : m.gFirst} ~ #${m.gLast} (다른 경기와 번호가 이어져 띄엄띄엄일 수 있어요)` : `#1 ~ #${m.shots || 0}`} · ${when(m.created)} 시작${m.winner != null ? ' · 끝난 경기' : ''}` : ''; const n = $('anNo'); if (m) n.max = m.shots || 1; }
 $('anMatch').onchange = () => { info(); err(''); };
 $('anHome').onclick = () => { location.href = './'; };
 $('anNo').addEventListener('keydown', e => { if (e.key === 'Enter') $('anGo').click(); });
@@ -109,11 +109,11 @@ jp({ op: 'list' }).then(r => { LIST = (r && r.matches || []).filter(m => !m.dev 
 
 $('anGo').onclick = async () => { const m = selM(), n = Math.floor(+$('anNo').value); err('');
   if (!m) return err('경기를 먼저 골라 주세요');
-  if (!(n >= 1) || n > (m.shots || 0)) return err(`샷 번호는 #1 ~ #${m.shots || 0} 사이로 넣어 주세요`);
+  if (!(n >= 1) || n > Math.max(m.shots || 0, m.gLast || 0)) return err(`이 경기의 샷 번호가 아니에요 (대기실 샷 카드의 #번호를 넣어 주세요)`);
   busyOn(`#${n} 샷 불러오는 중…`, '서버에서 그 샷의 배치와 설정을 가져와요');
   let r; try { r = await jp({ op: 'shot', m: m.id, n }); } catch (e) { busyOn(); return err('서버 연결이 안 돼요. 잠시 뒤 다시 해 주세요.'); }
   busyOn();
-  if (!r || !r.ok) return err(r && r.reason === 'no-shot' ? `#${n} 샷 기록이 없어요` : r && r.reason === 'op' ? '서버가 아직 샷 분석기를 몰라요 (서버 새 버전 배포 필요)' : '그 샷을 못 찾았어요');
+  if (!r || !r.ok) return err(r && r.reason === 'no-shot' ? `이 경기에는 #${n} 샷이 없어요 (다른 경기 샷일 수 있어요)` : r && r.reason === 'op' ? '서버가 아직 샷 분석기를 몰라요 (서버 새 버전 배포 필요)' : '그 샷을 못 찾았어요');
   if (!r.shot || !r.shot.before || !r.shot.shot) return err('이 샷엔 다시 칠 수 있는 기록이 없어요');
   try { history.replaceState(null, '', `?m=${encodeURIComponent(m.id)}&n=${n}`); } catch (e) {}
   pick.hidden = true; load(r, n); };

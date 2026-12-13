@@ -89,12 +89,12 @@ function shotGet_(mid, n) {
   if (!/^[a-z0-9]{4,40}$/i.test(mid || '') || !(n >= 1)) return { ok: false, reason: 'arg' };
   var f = findMatch_(mid); if (!f || f.m.hidden) return { ok: false, reason: 'no-match' };
   var m = f.m, sh = ss_().getSheetByName('m_' + mid), last = sh ? sh.getLastRow() - 1 : 0; if (last <= 0) return { ok: false, reason: 'no-shot' };
-  var rows = sh.getRange(2, 1, last, 4).getValues(), shot = null, cms = [], k = n - 1, md = {};
+  var rows = sh.getRange(2, 1, last, 4).getValues(), shot = null, cms = [], md = {}, ds = [];
   for (var i = 0; i < rows.length; i++) { var t = rows[i][2]; if (t !== 'shot' && t !== 'comment' && t !== 'match') continue; var d; try { d = JSON.parse(rows[i][3]); } catch (e) { continue; }
-    if (t === 'match') { md = d; continue; }
-    if (d.k !== k) continue; if (t === 'shot' && !shot) shot = d; if (t === 'comment') cms.push({ by: d.by, t: d.t, text: d.text }); }
+    if (t === 'match') { md = d; continue; } ds.push([t, d]); if (t === 'shot' && !shot && (d.g === n || (d.g == null && d.k === n - 1))) shot = d; }   // 샷 번호: 고유번호(g) 또는 예전 샷은 경기 안 순번
+  if (shot) ds.forEach(function (x) { if (x[0] === 'comment' && x[1].k === shot.k) cms.push({ by: x[1].by, t: x[1].t, text: x[1].text }); });
   if (!shot) return { ok: false, reason: 'no-shot', shots: m.shots };
-  return { ok: true, m: { id: m.id, name: m.name, mode: m.mode, created: m.created, players: (m.players || []).map(function (p) { return p && p.name; }), rules: m.rules || 1, cueAlt: !!(m.cueAlt || md.cueAlt), engine: md.engine || m.engine || '', shots: m.shots, winner: m.winner, dev: !!m.dev }, shot: shot, comments: cms };
+  return { ok: true, m: { id: m.id, name: m.name, mode: m.mode, created: m.created, players: (m.players || []).map(function (p) { return p && p.name; }), rules: m.rules || 1, cueAlt: !!(m.cueAlt || md.cueAlt), engine: md.engine || m.engine || '', shots: m.shots, gFirst: m.gFirst || 0, gLast: m.gLast || 0, winner: m.winner, dev: !!m.dev }, shot: shot, comments: cms };
 }
 function vsGet_() { var o = {}; ['0', '1', '2'].forEach(function (w) { var v = props_().getProperty('VS_' + w); if (v) { try { o[w] = JSON.parse(v); } catch (e) {} } }); return o; }
 // 컴터와 1대1 매치 전체 기록(단계·전적·진행 중 경기 배치까지) — 기기가 바뀌어도 이어서 치게 (v1.96)
@@ -156,6 +156,11 @@ function deleteMatch_(mid, who) {
 }
 function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); var c = cache_(); c.put('L_' + f.m.id, String(f.m.last), 21600); c.remove('LIST'); }
 
+// ----- 샷 고유번호 (v2.16): 어느 멀티 경기에서 치든 직전 샷 다음 번호 (경기 안에서는 7, 9, 24 처럼 띄엄띄엄일 수 있음)
+// 처음 쓸 때는 지금까지 경기들의 가장 큰 샷 수 다음부터 (예전 샷들은 경기 안 순번 #1, #2 … 그대로). 개발자모드 시험 방은 경기 안 순번
+function shotG_() { var P = props_(), g = +P.getProperty('SHOT_G');
+  if (!(g >= 0)) { g = 0; listFromSheet_().forEach(function (m) { if (!m.dev) g = Math.max(g, m.gLast || 0, m.shots || 0); }); }
+  g++; P.setProperty('SHOT_G', String(g)); return g; }
 // ----- 우승 기록 (나중에 'Hall of fame' 목록으로 보여 줄 데이터) -----
 // 'hof' 탭: 경기가 끝날 때마다 한 줄. 회차는 종목(3쿠션/4구)별로 1부터. 개발자모드 시험 방은 안 남김.
 // 탭이 처음 생길 때, 이미 끝나 있던 경기들도 끝난 순서대로 먼저 채워 넣음 (잘못 들어간 줄은 시트에서 지우면 됨)
@@ -287,8 +292,9 @@ function post_(req) {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
         var by = d.by, mm = f.m, ok = d.sum && d.sum.kind === 'ok', two = (mm.rules || 1) >= 2;
         // 규칙 2: 샷마다 기회 2번 — 2회차 득점도 1회차와 같은 점수(full2, 예전 기록은 ÷ 2), 1회차 실패면 같은 사람이 같은 배치로 2회차, 득점하면 다시 1회차 / 초크바르기 턴이면 득점 ×1.5
+        if (!mm.dev) { d.g = shotG_(); json = JSON.stringify(d); mm.gLast = d.g; if (!mm.gFirst) mm.gFirst = d.g; }   // 샷 고유번호: 모든 멀티 경기를 통틀어 이어지는 번호
         chalkShot_(mm, d); mm.shots++;
-        mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
+        mm.lastShot = { by: by, no: d.g || d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
         if (mm.scores[by] >= mm.players[by].target) { mm.winner = by; try { hofAdd_(mm, d.t || Date.now()); } catch (e) {} }   // 우승 기록(명예의 전당) 한 줄
         else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = nextTurn_(mm); chalkTurnEnd_(mm); notify = mm.dev ? null : mm.turn; } }
         else mm.chance = 1;   // 득점하면 다음 샷은 다시 1회차 (턴 안에서 득점 실패할 때마다 같은 배치로 한 번 더)

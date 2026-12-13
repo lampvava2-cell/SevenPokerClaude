@@ -20,6 +20,8 @@ const BACKEND = (window.google && google.script && google.script.run) ? {
   kind: 'local', poll: 1000,
   call: req => new Promise(ok => { let S; try { S = JSON.parse(localStorage.getItem(LOCAL_SRV) || 'null'); } catch (e) {}
     S = S || { matches: {} }; ok(srvHandle(S, req, () => { try { localStorage.setItem(LOCAL_SRV, JSON.stringify(S)); } catch (e) {} })); }) };
+// 샷 고유번호 (v2.16): 서버가 붙인 g (모든 멀티 경기 통틀어 이어짐), 예전 샷·시험 방은 경기 안 순번
+const sno = it => it.g || it.k + 1;
 // 우승 기록 (서버 Code.gs 의 hof 탭과 같은 내용): 회차는 종목별 1부터 · 기간은 시작일·종료일 모두 셈
 const HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 1만원 공제 쿠폰';
 const hofDay = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
@@ -40,6 +42,7 @@ function srvHandle(S, req, save) {
     if (type === 'chalk') { const r = chalkUse(x.m, d); if (r) return { ok: false, reason: r }; }
     if (type === 'tea') { const r = teaUse(x.m, d); if (r) return { ok: false, reason: r }; }
     if (type === 'shot') { const m = x.m; if (d.k !== m.shots || m.winner != null) return { ok: false, reason: 'stale' };
+      if (!m.dev) { if (!(S.g >= 0)) S.g = Math.max(0, ...Object.values(S.matches).filter(y => !y.m.dev).map(y => y.m.gLast || y.m.shots || 0)); d.g = ++S.g; m.gLast = d.g; if (!m.gFirst) m.gFirst = d.g; }
       chalkShot(m, d); m.shots++;
       if (m.scores[d.by] >= m.players[d.by].target) { m.winner = d.by; if (!m.dev) { S.hof = S.hof || []; if (!S.hof.some(h => h.mid === m.id)) S.hof.push({ no: S.hof.filter(h => h.mode === m.mode).length + 1, mid: m.id, mode: m.mode, name: m.name, winner: (m.players[d.by] || {}).name || '', start: m.created, end: d.t, days: hofDays(m.created, d.t), prize: HOF_PRIZE }); } }
       else if (d.sum.kind !== 'ok') { if ((m.rules || 1) >= 2 && (m.chance || 1) === 1) m.chance = 2; else { m.chance = 1; m.turn = nextTurn(m); chalkTurnEnd(m); } } else m.chance = 1; }   // 득점하면 다음 샷은 다시 1회차
@@ -86,7 +89,7 @@ function myStatus() { if (document.visibilityState === 'hidden') return 'away';
   if (view === 'setup') return 'setup'; const ae = document.activeElement; return ae && ae.dataset && ae.dataset.for && ae.value ? 'typing' : 'chat'; }
 function presOf(i) { const p = PRES.who[i]; if (!p) return { on: false, txt: '오프라인' }; const age = PRES.now - p.t + (Date.now() - PRES.got);
   if (age > PRES_ON || p.s === 'away') { const m = Math.round(age / 60000); return { on: false, txt: '오프라인' + (age < 6 * 3600e3 ? ` · ${m < 1 ? '방금' : m < 60 ? m + '분 전' : Math.round(m / 60) + '시간 전'}` : '') }; }
-  const [k, n] = p.s.split(':'); return { on: true, txt: (PRES_TXT[k] || '접속 중') + (n != null && MT ? ` (#${+n + 1} 샷)` : '') }; }
+  const [k, n] = p.s.split(':'); return { on: true, txt: (PRES_TXT[k] || '접속 중') + (n != null && MT ? ` (#${MT.shots[+n] ? sno(MT.shots[+n]) : +n + 1} 샷)` : '') }; }
 function setPres(r) { const was = JSON.stringify(PRES.who); PRES = { now: r.now, got: Date.now(), who: r.who || {} }; if (JSON.stringify(PRES.who) !== was) presChanged(); }
 function presChanged() { if (!MT) return; if (view === 'chat') renderBoard(); if (view === 'play' || view === 'try' || view === 'rv') renderWatch(); }
 // 상태가 바뀌면 바로 한 번 알림 (다음 확인까지 기다리지 않게)
@@ -135,7 +138,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
     if (e.type === 'cupzero') { chalkInit(m); m.cups = [0, 0, 0]; m.tea = null; continue; }   // v1.17: 대기실 공지(다방커피 오픈 안내)는 안 띄움 — 이용권 0장 맞춤만
     if (e.type === 'comment') { (cms[d.k] = cms[d.k] || []).push({ id: d.id, by: d.by, text: d.text, t: d.t }); continue; }
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;
-      const it = { id: d.id, kind: 'shot', by, t: d.t, k: d.k, inning: m.inning, cue: m.cueAlt ? m.cue : 0, boost: m.boost === by, before: d.before, shot: d.shot, sum: d.sum, comments: (cms[d.k] = cms[d.k] || []) };
+      const it = { id: d.id, kind: 'shot', by, t: d.t, k: d.k, g: d.g, inning: m.inning, cue: m.cueAlt ? m.cue : 0, boost: m.boost === by, before: d.before, shot: d.shot, sum: d.sum, comments: (cms[d.k] = cms[d.k] || []) };
       // 규칙 2(한 턴에 기회 2번): 1회차 득점 = 점수 그대로, 2회차 득점 = 점수 ÷ 2. 1회차 실패면 같은 사람이 2회차, 2회차 실패면 턴 끝
       it.chance = m.chance; m.items.push(it); m.shots.push(it); if (m.ts && m.ts.by === by) m.ts.n++; const cr = chalkShot(m, d); it.gain = cr.pts; it.tea = cr.tea || null; m.layout = d.after;
       const nm = i => `${i + 1}${m.players[i].name}`;
@@ -337,7 +340,7 @@ function shotHow(sh) { const a = Math.max(-1, Math.min(1, sh.a || 0)), b = Math.
 function itemNode(it) { const d = document.createElement('div');
   if (it.kind === 'sys') { d.className = 'sys' + (it.win ? ' win' : '') + (it.tsum ? ' tsum' : ''); d.textContent = it.text; return d; }
   const mine = it.by === me; d.className = 'msg' + (mine ? ' me' : '');
-  const no = it.pending ? MT.shots.length + 1 : it.k + 1; // 샷 고유번호: 이 경기에서 몇 번째 샷인지 (#1부터)
+  const no = it.pending ? '?' : sno(it); // 샷 고유번호: 모든 멀티 경기를 통틀어 이어지는 번호 (치는 중인 샷은 칠 때 정해짐)
   const who = `<span class="who"><b class="sno">#${no}</b> ${esc(pn(it.by))} · ${it.pending ? '지금 차례' : hhmm(it.t)}</span>`;
   if (it.kind === 'text') return null; // 샷에 묶이지 않은 글은 쓰지 않음 (예전 기록은 숨김)
   const s = it.sum, cms = it.comments || [], shown = cms; // 댓글은 줄이지 않고 전부 보여줌
@@ -358,7 +361,7 @@ const thumbObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isInter
   else if (cv.dataset.auto) { markSeen(it.id); replayThumb(cv, it); }
   else if (cv.dataset.anim) animateThumb(cv, it); else drawThumb(cv, it); }), { root: null, rootMargin: '0px', threshold: 0.6 });
 let shownCount = 0, keepFor = null, autoFrom = null; // 남기기 버튼으로 보낸 샷 칸에 커서 유지
-function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80, top0 = feed.scrollTop;
   // 다시 그려도 쓰던 글·커서를 잃지 않게: 입력 중인 칸과 임시 글 보관
   const ae = document.activeElement, focusFor = keepFor || (ae && ae.dataset && ae.dataset.for), drafts = {};
   feed.querySelectorAll('.rep input').forEach(x => { if (x.value) drafts[x.dataset.for] = x.value; });
@@ -373,11 +376,12 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   if (MT.winner == null) { const n = itemNode(pendingItem()); feed.appendChild(n); drawThumb(n.querySelector('canvas'), pendingItem()); }
   shownCount = MT.items.length;
   feed.querySelectorAll('.rep input').forEach(x => { if (drafts[x.dataset.for]) x.value = drafts[x.dataset.for]; });
-  if (atBottom || animateNew) feed.scrollTop = feed.scrollHeight;
+  const won = MT.winner != null, first = won && winPlace(feed);   // 경기가 끝났으면 맨 끝 = 우승 카드
+  if (won) feed.scrollTop = first || animateNew ? winTop() : top0; else if (atBottom || animateNew) feed.scrollTop = feed.scrollHeight;
   // 커서는 늘 맨 아래 샷(치는 중 카드)의 한마디 칸에 — 다른 샷 칸에 쓰던 중이면 그 칸 유지
   const keep = focusTo && feed.querySelector(`.rep input[data-for="${focusTo}"]`), ins = feed.querySelectorAll('.rep input'), tgt = keep || ins[ins.length - 1];
   const busy = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !focusFor && ae.offsetParent; // 다른 입력칸(이름 선택 등) 사용 중이면 뺏지 않음
-  if (tgt && view === 'chat' && !busy) { tgt.focus({ preventScroll: true }); if (!keep || atBottom) feed.scrollTop = feed.scrollHeight; } }
+  if (tgt && view === 'chat' && !busy && !won) { tgt.focus({ preventScroll: true }); if (!keep || atBottom) feed.scrollTop = feed.scrollHeight; } }
 function renderFooter() { const myTurn = MT.winner == null && MT.turn === me;
   $('goPlay').hidden = !myTurn; $('waitMsg').hidden = myTurn; $('winBtn').hidden = MT.winner == null;
   $('waitMsg').textContent = MT.winner != null ? `${pn(MT.winner)} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차(실패하면 다음 사람)' : ' · 1회차(실패해도 한 번 더)') : ''} · 맨 아래 샷에 미리 한마디 가능`; }
@@ -388,7 +392,7 @@ function trySh(it) { if (play) return; view = 'try'; $('chat').hidden = true; do
   loadTable(it.before, it.by, it.cue || 0); const sh = it.shot; st.phi = sh.phi; st.a = sh.a; st.b = sh.b; st.elev = Math.round(sh.elev * 180 / Math.PI); $('elev').value = st.elev;
   st.power = Math.min(1, Math.pow(Math.max(0, (sh.V - 0.35) / 7.65), 1 / 1.6)); $('pow').value = Math.round(st.power * 1000);
   const sb = document.querySelector(`#strokeSeg button[data-s="${sh.stroke || 'normal'}"]`); if (sb) sb.click();
-  $('mTurn').textContent = `연습 · #${it.k + 1} ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
+  $('mTurn').textContent = `연습 · #${sno(it)} ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
   drawSpin(); ui(); draw(); resize(); }
 $('rvTry').onclick = () => { rvCdStop(); if (rvItem) { if (play) { play = null; rollSound(0); $('live').hidden = true; } trySh(rvItem); } };
 function showChat(animateNew) { const backId = (view === 'rv' || view === 'try') && rvItem ? rvItem.id : null; rvCdStop(); if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); if (backId) feedShow(backId); }
@@ -533,7 +537,7 @@ function tipInfo(sh) { const pw = Math.round(Math.pow(Math.max(0, (sh.V - 0.35) 
   return { label: spinLabel(sh.a || 0, sh.b || 0), more: `세기 ${pw}% · 기울기 ${el}°` }; }
 function rvTipRender(it) { const el = $('rvTip'); if (!it || !it.shot || it.pending) { el.hidden = true; return; } const t = tipInfo(it.shot); el.hidden = false;
   el.innerHTML = tipBall(it.shot.a || 0, it.shot.b || 0, 46) + `<div class="tt"><small>당점</small><b>${esc(t.label)}</b><small>${esc(t.more)}</small></div>`; }
-function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `#${it.k + 1} · ${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
+function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `#${sno(it)} · ${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
   const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(pn(c.by))}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
   $('rvList').scrollTop = $('rvList').scrollHeight; rvTipRender(it); }
 function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
@@ -735,12 +739,24 @@ let winImgOk = false;
 { const im = $('winImg'); im.onload = () => { winImgOk = true; im.hidden = false; $('winSvg').hidden = true; }; im.onerror = () => { winImgOk = false; im.hidden = true; $('winSvg').hidden = false; }; im.src = FX_BASE + 'win-event.jpg' + fxVer(); }
 $('winHome').href = HOME_URL;
 const winKey = () => 'tb_win_' + MT.id;
-function winAuto() { if (!MT || MT.winner == null || MT.dev || !$('winFx').hidden) return; let seen = null; try { seen = localStorage.getItem(winKey()); } catch (e) {} if (seen) return;
-  try { localStorage.setItem(winKey(), '1'); } catch (e) {} setTimeout(() => winShow(true), 600); }
-function winShow(tune) { if (!MT || MT.winner == null) return; const fx = $('winFx');
-  $('winH').innerHTML = `경기종료.<br>${esc(pn(MT.winner))} 님이 우승하였습니다!!<br>짝짝짝 👏👏👏`;
+// v2.16 우승 이벤트·경기 결과는 대기실(샷 채팅창) 맨 끝 카드로: 그 경기는 더 칠 샷이 없으니 마지막 줄 = 우승 카드
+// 처음 볼 때(기기마다 한 번)는 주판 연출이 끝난 뒤 카드로 스크롤 + 축하 음악. 폭죽은 카드 윗부분이 화면에 보일 때만 터짐
+function winPlace(feed) { const fx = $('winFx'), key = MT.id + ':' + MT.winner; fx.classList.add('inFeed'); fx.hidden = false; feed.appendChild(fx);
+  if (fx.dataset.key === key) return false; fx.dataset.key = key; winFill(); return true; }
+const winTop = () => { const fx = $('winFx'), feed = $('feed'); return fx.parentNode === feed ? Math.max(0, fx.getBoundingClientRect().top - feed.getBoundingClientRect().top + feed.scrollTop - 8) : feed.scrollHeight; };
+function winScroll() { const feed = $('feed'); if (!feed) return; feed.scrollTo({ top: winTop(), behavior: 'smooth' }); }
+function winAuto() { if (!MT || MT.winner == null || MT.dev) return; let seen = null; try { seen = localStorage.getItem(winKey()); } catch (e) {} if (seen) return;
+  try { localStorage.setItem(winKey(), '1'); } catch (e) {} const id = MT.id;
+  const go = () => { if (!MT || MT.id !== id || view !== 'chat') return; if (abSeq) return setTimeout(go, 300); winScroll(); fxTune('win'); fwKick(); };
+  setTimeout(go, 600); }
+function winFill() { $('winH').innerHTML = `경기종료.<br>${esc(pn(MT.winner))} 님이 우승하였습니다!!<br>짝짝짝 👏👏👏`;
   { const cb = $('winCharBox'), src = typeof WIN_CHAR !== 'undefined' && WIN_CHAR[MT.winner]; cb.hidden = !src; if (src) { $('winChar').src = src; cb.style.animation = 'none'; void cb.offsetWidth; cb.style.animation = ''; } }
-  fx.hidden = false; fx.scrollTop = 0; $('winX').focus(); if (tune) fxTune('win'); winStatsRender(); winHof(); fwStart(); }
+  winStatsRender(); winHof(); }
+function winShow(tune) { if (!MT || MT.winner == null) return; if (view !== 'chat') showChat(); winScroll(); if (tune) fxTune('win'); fwKick(); }
+// 폭죽: 우승 카드 윗부분(트로피)이 보이면 시작, 안 보이면 멈춤
+const fwObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && view === 'chat') { if (!fwRaf) fwStart(); } else fwStop(); }), { threshold: 0.25 }) : null;
+{ const h = document.querySelector('#winFx .whero'); if (fwObs && h) fwObs.observe(h); }
+function fwKick() { fwStop(); fwStart(); }
 // v2.15 폭죽: 아래에서 불꽃이 솟아올라 '펑' 하고 여러 색 불똥으로 퍼짐 (화면 위 덧그림 · 처음 7초는 연달아, 그 뒤엔 가끔)
 let fwRaf = 0;
 function fwStart() { fwStop(); if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -780,8 +796,8 @@ function winHof() { const el = $('winHof'), id = MT.id, my = ++hofJob, md = MT.m
   const ask = n => BACKEND.call({ op: 'hof', mid: id }).then(r => { if (r && r.hof) draw(r.hof); else if (n < 6) setTimeout(() => ask(n + 1), 1500); else el.innerHTML = `<p class="hq">우승 기록을 아직 못 받았어요 (${md}) — 잠시 뒤 다시 열어 주세요</p>`; })
     .catch(() => { if (n < 6) setTimeout(() => ask(n + 1), 1500); });
   ask(0); }
-const winHide = () => { $('winFx').hidden = true; fxStop(); fwStop(); };
-$('winX').onclick = winHide; $('winClose').onclick = winHide; $('winBtn').onclick = () => winShow(false);
+const winHide = () => { fxStop(); };
+$('winX').onclick = winHide; $('winClose').onclick = winHide; $('winBtn').onclick = () => { winScroll(); fwKick(); };
 // 샷 1개 → 미스큐 여부(난수·당점·힘으로 바로 계산) / 뱅크샷 시도(수구가 공보다 쿠션을 먼저 맞음: 다시 굴려 봄) / 당점 거리
 function winShot(it) { const P = matchParams(MT), sh = it.shot || {}, off = Math.hypot(sh.a || 0, sh.b || 0);
   const pm = (sh.boost || sh.tg) ? 0 : BP.miscueProb(P, off, sh.V), mis = (sh.roll ?? 1) < pm;

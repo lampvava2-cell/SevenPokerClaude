@@ -285,6 +285,7 @@ function post_(req) {
       listSheet_().appendRow([d.id, JSON.stringify(m)]); f = findMatch_(d.id); notify = m.dev ? null : m.turn;
     } else {
       f = findMatch_(d.mid); if (!f) return { ok: false, reason: 'no-match' }; if (f.m.hidden) return { ok: false, reason: 'deleted' }; fix2_(f); cz_(f);
+      if (type !== 'shot' && f.m.winner != null) return { ok: false, reason: 'over' };   // v2.17 끝난 경기 대기실은 마감 — 우승 카드 뒤로 더 쌓이지 않음
       if (type === 'rules') { if ((f.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
       if (type === 'chalk') { var cr = chalkUse_(f.m, d); if (cr) return { ok: false, reason: cr }; }
       if (type === 'tea') { var tr = teaUse_(f.m, d); if (tr) return { ok: false, reason: tr }; }

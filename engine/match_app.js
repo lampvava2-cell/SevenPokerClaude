@@ -38,6 +38,7 @@ function srvHandle(S, req, save) {
     if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1, cz: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (isOrder(d.order)) { x.m.order = d.order; x.m.turn = d.order[0]; } if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
     else { x = S.matches[d.mid]; if (!x) return { ok: false, reason: 'no-match' }; }
     if (x.rows.some(r => r.d.id === d.id) && type !== 'match') return { ok: true, dup: true };
+    if (type !== 'match' && type !== 'shot' && x.m.winner != null) return { ok: false, reason: 'over' };
     if (type === 'rules') { if ((x.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; x.m.rules = 2; x.m.chance = 1; }
     if (type === 'chalk') { const r = chalkUse(x.m, d); if (r) return { ok: false, reason: r }; }
     if (type === 'tea') { const r = teaUse(x.m, d); if (r) return { ok: false, reason: r }; }
@@ -131,6 +132,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
     if (e.type === 'match') { m = { id: d.id, name: d.name || '', mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [], rules: d.rules || 1, chance: 1, cueAlt: !!d.cueAlt, cue: 0 }; if (d.dev) m.dev = 1; if (isOrder(d.order) && d.solo == null) { m.order = d.order; m.turn = d.order[0];  } if (d.solo != null) { m.solo = d.solo; m.turn = d.solo; } chalkInit(m); cms = {};
       m.layout = startLayout(m); m.items.push({ id: d.id + 's', kind: 'sys', t: d.t, text: `${m.name ? '「' + m.name + '」 ' : ''}${m.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${orderOf(m).map(i => `${i + 1}${m.players[i].name}(${m.players[i].target}점)`).join(' → ')} · 첫 차례 ${m.turn + 1}${m.players[m.turn].name}${m.cueAlt ? ` (수구 흰 공) · 수구 2개를 차례마다 번갈아 사용` : ''}` }); if (isOrder(m.order)) m.items.push({ id: d.id + 'o', kind: 'sys', t: d.t, text: `🎲 이번 경기 샷 순서 (무작위로 정함): ${d.order.map(i => `${i + 1}${d.players[i].name}`).join(' → ')} · 경기 끝날 때까지 그대로` }); continue; }
     if (!m || d.mid !== m.id) continue;
+    if (m.winner != null) continue;   // v2.17 경기가 끝난 대기실은 우승 카드가 마지막 — 그 뒤 기록(한마디 등)은 받지 않음
     if (!m.ts) tsStart(m);
     if (e.type === 'rules') { if (m.rules < 2) { m.rules = d.rules || 2; m.chance = 1; m.items.push({ id: d.id + 'r', kind: 'sys', t: d.t, text: '📢 이 경기도 지금부터 한 턴에 기회 2번 (2회차 득점도 1회차와 같은 점수)' }); } continue; }
     if (e.type === 'chalk') { const nm0 = `${d.by + 1}${m.players[d.by].name}`; if (!chalkUse(m, d)) { if (m.ts && m.ts.by === d.by) m.ts.chalk++; m.items.push({ id: d.id + 'k', kind: 'sys', chalk: true, t: d.t, text: `🧊 ${nm0} 초크바르기! 이번 턴 득점 ×1.5 · 미스큐·점프 없음 (남은 초크 ${m.chalks[d.by]}개)` }); } continue; }
@@ -159,7 +161,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
   if (m) m.pendingComments = (cms[m.shots.length] = cms[m.shots.length] || []);
   return m; }
 let MT = null, me = 0, view = 'chat', rvItem = null; const expanded = new Set();
-function addComment(id, t) { const it = id === 'pending' ? pendingItem() : MT.items.find(x => x.id === id); if (!it) return null; const k = id === 'pending' ? MT.shots.length : it.k;
+function addComment(id, t) { if (MT.winner != null) return null; const it = id === 'pending' ? pendingItem() : MT.items.find(x => x.id === id); if (!it) return null; const k = id === 'pending' ? MT.shots.length : it.k;
   NET.post('comment', { id: uid('c'), mid: MT.id, by: me, t: nowT(), text: t.slice(0, 300), k }); return id === 'pending' ? pendingItem() : MT.items.find(x => x.id === id); }
 const resCache = new Map();
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -347,7 +349,7 @@ function itemNode(it) { const d = document.createElement('div');
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(pn(it.by))}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
     <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span>${noItems() ? '' : `<span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 초크${(MT.chalks || [])[it.by] || 0}</span><span class="tcup${(MT.cups || [])[it.by] ? ' on' : ''}${(MT.teaBon || [])[it.by] ? ' used' : ''}" title="${esc(pn(it.by))} 지금 보유 다방커피 이용권" aria-label="${esc(pn(it.by))} 보유 다방커피 이용권 ${(MT.cups || [])[it.by] || 0}장">☕ 다방커피${(MT.cups || [])[it.by] || 0}</span>`}<span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div data-cid="${esc(c.id)}"${cmNew(c) ? ' class="nw"' : ''}><b>${esc(pn(c.by))}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
-    <form class="rep" autocomplete="off" lang="ko"><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
+    <form class="rep" autocomplete="off" lang="ko"${MT.winner != null ? ' hidden' : ''}><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
   if (!it.pending) { const tb = d.querySelector('.thumb'); let tm = 0; tb.onclick = () => { if (tm) { clearTimeout(tm); tm = 0; openShot(it); return; }
       tm = setTimeout(() => { tm = 0; replayThumb(tb.querySelector('canvas'), it); }, 280); }; tb.ondblclick = e => e.preventDefault(); }
@@ -369,6 +371,7 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   let focusTo = focusFor; const done = shownCount > 0 && MT.items.length > shownCount ? MT.items.slice(shownCount).find(x => x.kind === 'shot') : null;
   if (done) { if (drafts.pending) { drafts[done.id] = drafts.pending; delete drafts.pending; } if (focusTo === 'pending') focusTo = done.id; }
   const seen = autoSeen(), firstNew = autoFrom == null ? MT.items.length : autoFrom;
+  { const fx = $('winFx'); if (fx && fx.parentNode === feed) { fx.hidden = true; fx.classList.remove('inFeed'); document.body.appendChild(fx); } }   /* v2.17 대기실을 다시 그릴 때 우승 카드는 지우지 않고 잠시 빼 둠 (다른 경기 방으로 옮겨도 살아 있게) */
   feed.innerHTML = ''; MT.items.forEach((it, i) => { const n = itemNode(it); if (!n) return; feed.appendChild(n); const cv = n.querySelector('canvas');
     if (cv) { cv.dataset.id = it.id; if (animateNew && i >= shownCount) cv.dataset.anim = '1';
       if (it.kind === 'shot' && it.by !== me && !seen.has(it.id) && shownCount > 0 && i >= firstNew) cv.dataset.auto = '1';
@@ -384,7 +387,7 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   if (tgt && view === 'chat' && !busy && !won) { tgt.focus({ preventScroll: true }); if (!keep || atBottom) feed.scrollTop = feed.scrollHeight; } }
 function renderFooter() { const myTurn = MT.winner == null && MT.turn === me;
   $('goPlay').hidden = !myTurn; $('waitMsg').hidden = myTurn; $('winBtn').hidden = MT.winner == null;
-  $('waitMsg').textContent = MT.winner != null ? `${pn(MT.winner)} 승리로 경기 끝 · 새 경기를 만들 수 있어요` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차(실패하면 다음 사람)' : ' · 1회차(실패해도 한 번 더)') : ''} · 맨 아래 샷에 미리 한마디 가능`; }
+  $('waitMsg').textContent = MT.winner != null ? `${pn(MT.winner)} 승리로 경기 끝 · 이 대기실은 여기서 마감 · 새 경기는 새 대기실에서 열려요` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차(실패하면 다음 사람)' : ' · 1회차(실패해도 한 번 더)') : ''} · 맨 아래 샷에 미리 한마디 가능`; }
 function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter(); winAuto();
   $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(pn(i))}</option>`).join(''); }
 // 지나간 샷을 그 배치에서 내가 다시 쳐보기 (연습: 기록·점수·턴에 전혀 안 남음). 처음엔 원래 샷의 조준·힘·당점·스트로크·기울기 그대로
@@ -538,7 +541,7 @@ function tipInfo(sh) { const pw = Math.round(Math.pow(Math.max(0, (sh.V - 0.35) 
 function rvTipRender(it) { const el = $('rvTip'); if (!it || !it.shot || it.pending) { el.hidden = true; return; } const t = tipInfo(it.shot); el.hidden = false;
   el.innerHTML = tipBall(it.shot.a || 0, it.shot.b || 0, 46) + `<div class="tt"><small>당점</small><b>${esc(t.label)}</b><small>${esc(t.more)}</small></div>`; }
 function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `#${sno(it)} · ${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
-  const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(pn(c.by))}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
+  $('rvForm').hidden = MT.winner != null; const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(pn(c.by))}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
   $('rvList').scrollTop = $('rvList').scrollHeight; rvTipRender(it); }
 function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${pn(it.by)} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');

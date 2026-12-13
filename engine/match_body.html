@@ -275,6 +275,10 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
 .wart svg { width: 100%; height: auto; }
 .wart .cf rect, .wart .cf circle { animation: spark 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 #winH { margin: -70px 0 0; position: relative; max-width: 440px; padding: 12px 14px; border-radius: 14px; background: rgba(10, 14, 24, .72); font-size: 24px; line-height: 1.35; color: #fff; text-shadow: 0 0 12px #ffb347, 0 0 24px #ff7a00; animation: fxPop .7s .2s cubic-bezier(.2,1.6,.4,1) both; }
+#winHof { max-width: 440px; width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 14px; background: rgba(40, 28, 8, .78); border: 1px solid #d6a54a; color: #f3e6c8; text-align: left; font-size: 15px; line-height: 1.55; box-shadow: 0 0 18px rgba(255, 190, 80, .25); }
+#winHof p { margin: 0; } #winHof .hh { font-size: 16px; color: #fff; } #winHof .hh b { color: #ffd76a; }
+#winHof dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 10px 0; } #winHof dt { color: #d6b77a; } #winHof dt::after { content: ' :'; } #winHof dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+#winHof .hp { padding-top: 8px; border-top: 1px dashed rgba(214, 165, 74, .5); color: #ffe2a8; font-weight: 700; } #winHof .hq { color: #c9b48a; text-align: center; }
 .wdown { margin: 8px 0 0; color: #c9d3e3; font-size: 14px; animation: wbob 1.4s ease-in-out infinite; }
 @keyframes wbob { 50% { transform: translateY(6px); } }
 .wstat { align-content: start !important; }
@@ -359,6 +363,7 @@ body.try #mTurn { color: #9ad0ff; border-color: #9ad0ff; }
         <rect x="150" y="128" width="20" height="34" fill="#d69a1e"/><rect x="118" y="160" width="84" height="22" rx="4" fill="#8a5a12"/>
         <g class="cf"><rect x="40" y="30" width="8" height="14" fill="#ff3df0"/><rect x="270" y="50" width="8" height="14" fill="#3dffb8"/><rect x="60" y="150" width="8" height="14" fill="#4d8fe0"/><rect x="252" y="170" width="8" height="14" fill="#ffd34d"/><circle cx="90" cy="100" r="5" fill="#ff7a59"/><circle cx="236" cy="110" r="5" fill="#9466db"/></g></svg></div>
     <h2 id="winH"></h2>
+    <div id="winHof" aria-live="polite"></div>
     <p class="wdown" aria-hidden="true">아래로 내려 경기 통계 보기 ▼</p>
   </section>
   <section class="wstat" aria-labelledby="wsH"><h3 id="wsH">📊 이번 경기 통계</h3><div id="winStats"></div></section>

@@ -156,11 +156,33 @@ function deleteMatch_(mid, who) {
 }
 function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); var c = cache_(); c.put('L_' + f.m.id, String(f.m.last), 21600); c.remove('LIST'); }
 
+// ----- 우승 기록 (나중에 'Hall of fame' 목록으로 보여 줄 데이터) -----
+// 'hof' 탭: 경기가 끝날 때마다 한 줄. 회차는 종목(3쿠션/4구)별로 1부터. 개발자모드 시험 방은 안 남김.
+// 탭이 처음 생길 때, 이미 끝나 있던 경기들도 끝난 순서대로 먼저 채워 넣음 (잘못 들어간 줄은 시트에서 지우면 됨)
+var HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 1만원 공제 쿠폰';
+function hofDays_(a, b) { var f = function (t) { return Utilities.formatDate(new Date(t), 'Asia/Seoul', 'yyyy-MM-dd'); }, d = function (s) { var x = s.split('-'); return Date.UTC(+x[0], +x[1] - 1, +x[2]); };
+  return Math.round((d(f(b)) - d(f(a))) / 864e5) + 1; }   // 시작한 날과 끝난 날을 모두 셈 (같은 날이면 1일)
+function hofRow_(m, no, end) { var w = m.players[m.winner] || {}; return [no, m.id, m.mode, m.name || '', w.name || '', new Date(m.created), new Date(end), hofDays_(m.created, end), HOF_PRIZE, new Date()]; }
+function hofSheet_(skip) { var ss = ss_(), sh = ss.getSheetByName('hof'); if (sh) return sh;
+  sh = ss.insertSheet('hof'); sh.appendRow(['회차', '경기ID', '종목', '경기 이름', '우승', '시작', '종료', '기간(일)', '상품', '기록한 때']);
+  var old = listFromSheet_().filter(function (m) { return !m.dev && m.winner != null && m.id !== skip; }).sort(function (a, b) { return (a.lastT || 0) - (b.lastT || 0); }), cnt = {};
+  old.forEach(function (m) { cnt[m.mode] = (cnt[m.mode] || 0) + 1; sh.appendRow(hofRow_(m, cnt[m.mode], m.lastT || m.created)); });
+  return sh; }
+function hofAdd_(m, end) { if (m.dev || m.winner == null) return; var sh = hofSheet_(m.id), n = sh.getLastRow() - 1, rows = n > 0 ? sh.getRange(2, 1, n, 3).getValues() : [], no = 1;
+  for (var i = 0; i < rows.length; i++) { if (rows[i][1] === m.id) return; if (rows[i][2] === m.mode) no++; }
+  sh.appendRow(hofRow_(m, no, end)); m.hof = no; }
+function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) return { ok: true, hof: null }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, hof: null };
+  var rows = sh.getRange(2, 1, n, 9).getValues();
+  for (var i = 0; i < rows.length; i++) if (rows[i][1] === mid) { var r = rows[i], t = function (v) { return v instanceof Date ? v.getTime() : +v || 0; };
+    return { ok: true, hof: { no: +r[0], mode: r[2], name: r[3], winner: r[4], start: t(r[5]), end: t(r[6]), days: +r[7], prize: r[8] } }; }
+  return { ok: true, hof: null }; }
+
 // ----- 화면(게임)에서 부르는 단 하나의 입구 -----
 function api(req) {
   if (req.op === 'list') return { matches: listMatches_() };
   if (req.op === 'sync') return sync_(req);
   if (req.op === 'post') return post_(req);
+  if (req.op === 'hof') return hofGet_(req.mid);
   return { ok: false, reason: 'op' };
 }
 
@@ -267,7 +289,7 @@ function post_(req) {
         // 규칙 2: 샷마다 기회 2번 — 2회차 득점도 1회차와 같은 점수(full2, 예전 기록은 ÷ 2), 1회차 실패면 같은 사람이 같은 배치로 2회차, 득점하면 다시 1회차 / 초크바르기 턴이면 득점 ×1.5
         chalkShot_(mm, d); mm.shots++;
         mm.lastShot = { by: by, no: d.k + 1, tag: (d.sum && d.sum.tag) || '', name: (d.sum && d.sum.name) || '' };
-        if (mm.scores[by] >= mm.players[by].target) mm.winner = by;
+        if (mm.scores[by] >= mm.players[by].target) { mm.winner = by; try { hofAdd_(mm, d.t || Date.now()); } catch (e) {} }   // 우승 기록(명예의 전당) 한 줄
         else if (!ok) { if (two && (mm.chance || 1) === 1) mm.chance = 2; else { mm.chance = 1; mm.turn = nextTurn_(mm); chalkTurnEnd_(mm); notify = mm.dev ? null : mm.turn; } }
         else mm.chance = 1;   // 득점하면 다음 샷은 다시 1회차 (턴 안에서 득점 실패할 때마다 같은 배치로 한 번 더)
       }

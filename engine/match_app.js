@@ -20,12 +20,18 @@ const BACKEND = (window.google && google.script && google.script.run) ? {
   kind: 'local', poll: 1000,
   call: req => new Promise(ok => { let S; try { S = JSON.parse(localStorage.getItem(LOCAL_SRV) || 'null'); } catch (e) {}
     S = S || { matches: {} }; ok(srvHandle(S, req, () => { try { localStorage.setItem(LOCAL_SRV, JSON.stringify(S)); } catch (e) {} })); }) };
+// 우승 기록 (서버 Code.gs 의 hof 탭과 같은 내용): 회차는 종목별 1부터 · 기간은 시작일·종료일 모두 셈
+const HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 1만원 공제 쿠폰';
+const hofDay = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+const hofDays = (a, b) => Math.round((hofDay(b) - hofDay(a)) / 864e5) + 1;
+const hofDate = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${z(d.getFullYear() % 100)}년${z(d.getMonth() + 1)}월${z(d.getDate())}일`; };
 // 서버 규칙 (Apps Script Code.gs의 api()와 똑같은 동작): 경기 여러 개, 경기마다 이벤트 줄
 function srvHandle(S, req, save) {
   if (req.op === 'list') return { matches: Object.values(S.matches).map(x => Object.assign({}, x.m, { last: undefined })).sort((a, b) => (b.lastT || 0) - (a.lastT || 0)) };
   if (req.op === 'sync') { const x = S.matches[req.mid]; if (!x) return { ok: false, reason: 'no-match' };
     const now = Date.now(), P = x.pres = x.pres || {}; if (req.pres && req.pres.who >= 0) { P[req.pres.who] = { s: req.pres.s, t: now }; save(); }
     return { mid: req.mid, last: x.m.last, events: x.rows.filter(r => r.seq > (req.since || 0)), pres: { now, who: P } }; }
+  if (req.op === 'hof') return { ok: true, hof: (S.hof || []).find(h => h.mid === req.mid) || null };
   if (req.op === 'post') { const d = req.d, type = req.type; let x;
     if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1, cz: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (isOrder(d.order)) { x.m.order = d.order; x.m.turn = d.order[0]; } if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
     else { x = S.matches[d.mid]; if (!x) return { ok: false, reason: 'no-match' }; }
@@ -35,7 +41,7 @@ function srvHandle(S, req, save) {
     if (type === 'tea') { const r = teaUse(x.m, d); if (r) return { ok: false, reason: r }; }
     if (type === 'shot') { const m = x.m; if (d.k !== m.shots || m.winner != null) return { ok: false, reason: 'stale' };
       chalkShot(m, d); m.shots++;
-      if (m.scores[d.by] >= m.players[d.by].target) m.winner = d.by;
+      if (m.scores[d.by] >= m.players[d.by].target) { m.winner = d.by; if (!m.dev) { S.hof = S.hof || []; if (!S.hof.some(h => h.mid === m.id)) S.hof.push({ no: S.hof.filter(h => h.mode === m.mode).length + 1, mid: m.id, mode: m.mode, name: m.name, winner: (m.players[d.by] || {}).name || '', start: m.created, end: d.t, days: hofDays(m.created, d.t), prize: HOF_PRIZE }); } }
       else if (d.sum.kind !== 'ok') { if ((m.rules || 1) >= 2 && (m.chance || 1) === 1) m.chance = 2; else { m.chance = 1; m.turn = nextTurn(m); chalkTurnEnd(m); } } else m.chance = 1; }   // 득점하면 다음 샷은 다시 1회차
     const seq = ++x.m.last; x.rows.push({ seq, type, d }); x.m.lastT = d.t; save(); return { ok: true, seq }; }
   return { ok: false, reason: 'op' }; }
@@ -733,7 +739,19 @@ function winAuto() { if (!MT || MT.winner == null || MT.dev || !$('winFx').hidde
   try { localStorage.setItem(winKey(), '1'); } catch (e) {} setTimeout(() => winShow(true), 600); }
 function winShow(tune) { if (!MT || MT.winner == null) return; const fx = $('winFx');
   $('winH').innerHTML = `경기종료.<br>${esc(pn(MT.winner))} 님이 우승하였습니다!!<br>짝짝짝 👏👏👏`;
-  fx.hidden = false; fx.scrollTop = 0; $('winX').focus(); if (tune) fxTune('win'); winStatsRender(); }
+  fx.hidden = false; fx.scrollTop = 0; $('winX').focus(); if (tune) fxTune('win'); winStatsRender(); winHof(); }
+// 우승 기록 카드: 서버 hof 탭에 남은 기록(회차·날짜·기간·상품). 방금 끝난 경기는 기록이 늦게 올 수 있어 몇 번 다시 물어봄
+let hofJob = 0;
+function winHof() { const el = $('winHof'), id = MT.id, my = ++hofJob, md = MT.mode === 'four' ? '4구' : '3쿠션';
+  const draw = h => { if (my !== hofJob || !MT || MT.id !== id) return;
+    if (!h) { el.innerHTML = MT.dev ? '<p class="hq">개발자모드 시험 경기는 우승 기록을 남기지 않아요</p>' : '<p class="hq">우승 기록 불러오는 중…</p>'; return; }
+    el.innerHTML = `<p class="hh">🏆 <b>${h.no}회차</b> 멀티 ${h.mode === 'four' ? '4구' : '3쿠션'} 경기에서 <b>${esc(h.winner)}</b> 님이 우승했습니다</p>
+      <dl><dt>경기시작날짜</dt><dd>${hofDate(h.start)}</dd><dt>경기종료날짜</dt><dd>${hofDate(h.end)}</dd><dt>총 기간</dt><dd>${h.days} 일</dd></dl>
+      <p class="hp">🎁 상품 : ${esc(h.prize || HOF_PRIZE)}</p>`; };
+  draw(null); if (MT.dev) return;
+  const ask = n => BACKEND.call({ op: 'hof', mid: id }).then(r => { if (r && r.hof) draw(r.hof); else if (n < 6) setTimeout(() => ask(n + 1), 1500); else el.innerHTML = `<p class="hq">우승 기록을 아직 못 받았어요 (${md}) — 잠시 뒤 다시 열어 주세요</p>`; })
+    .catch(() => { if (n < 6) setTimeout(() => ask(n + 1), 1500); });
+  ask(0); }
 const winHide = () => { $('winFx').hidden = true; fxStop(); };
 $('winX').onclick = winHide; $('winClose').onclick = winHide; $('winBtn').onclick = () => winShow(false);
 // 샷 1개 → 미스큐 여부(난수·당점·힘으로 바로 계산) / 뱅크샷 시도(수구가 공보다 쿠션을 먼저 맞음: 다시 굴려 봄) / 당점 거리

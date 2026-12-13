@@ -739,7 +739,35 @@ function winAuto() { if (!MT || MT.winner == null || MT.dev || !$('winFx').hidde
   try { localStorage.setItem(winKey(), '1'); } catch (e) {} setTimeout(() => winShow(true), 600); }
 function winShow(tune) { if (!MT || MT.winner == null) return; const fx = $('winFx');
   $('winH').innerHTML = `경기종료.<br>${esc(pn(MT.winner))} 님이 우승하였습니다!!<br>짝짝짝 👏👏👏`;
-  fx.hidden = false; fx.scrollTop = 0; $('winX').focus(); if (tune) fxTune('win'); winStatsRender(); winHof(); }
+  { const cb = $('winCharBox'), src = typeof WIN_CHAR !== 'undefined' && WIN_CHAR[MT.winner]; cb.hidden = !src; if (src) { $('winChar').src = src; cb.style.animation = 'none'; void cb.offsetWidth; cb.style.animation = ''; } }
+  fx.hidden = false; fx.scrollTop = 0; $('winX').focus(); if (tune) fxTune('win'); winStatsRender(); winHof(); fwStart(); }
+// v2.15 폭죽: 아래에서 불꽃이 솟아올라 '펑' 하고 여러 색 불똥으로 퍼짐 (화면 위 덧그림 · 처음 7초는 연달아, 그 뒤엔 가끔)
+let fwRaf = 0;
+function fwStart() { fwStop(); if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('winFw'), c = cv.getContext('2d'), dp = Math.min(2, window.devicePixelRatio || 1), t0 = performance.now(); let W = 0, H = 0, next = 0, last = t0; const rk = [], pt = [];
+  const size = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dp; cv.height = H * dp; c.setTransform(dp, 0, 0, dp, 0, 0); }; size();
+  const HUES = [0, 30, 48, 120, 190, 280, 320];
+  const launch = () => { const x = W * (0.12 + Math.random() * 0.76); rk.push({ x, y: H + 10, vx: (Math.random() - 0.5) * 60, vy: -(H * (0.95 + Math.random() * 0.45)), ty: H * (0.12 + Math.random() * 0.33), h: HUES[Math.random() * HUES.length | 0] }); };
+  const boom = r => { const n = 70 + (Math.random() * 50 | 0), ring = Math.random() < 0.35, sp = 120 + Math.random() * 120, h2 = Math.random() < 0.4 ? HUES[Math.random() * HUES.length | 0] : r.h;
+    for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n + Math.random() * 0.1, v = ring ? sp : sp * (0.25 + Math.random() * 0.85);
+      pt.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.45 + Math.random() * 0.35, h: i % 3 ? r.h : h2, s: 1.4 + Math.random() * 1.6, tw: Math.random() < 0.3 }); }
+    pt.push({ flash: 1, x: r.x, y: r.y, life: 1, dec: 4 }); };
+  const step = now => { const dt = Math.min(0.05, (now - last) / 1000), el = now - t0; last = now;
+    if (cv.clientWidth !== W || cv.clientHeight !== H) size();
+    if (now >= next) { launch(); if (el < 7000 && Math.random() < 0.4) launch(); next = now + (el < 7000 ? 260 + Math.random() * 420 : 900 + Math.random() * 1400); }
+    c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';   /* 매 장면 깨끗이 지우고 꼬리는 지난 자리에서 선으로 (잔상이 남지 않게) */
+    for (let i = rk.length - 1; i >= 0; i--) { const r = rk[i]; r.vy += 380 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      c.strokeStyle = `hsla(${r.h},100%,70%,.55)`; c.lineWidth = 2.4; c.beginPath(); c.moveTo(r.x, r.y); c.lineTo(r.x - r.vx * 0.05, r.y - r.vy * 0.05); c.stroke();
+      c.fillStyle = `hsl(${r.h},100%,82%)`; c.beginPath(); c.arc(r.x, r.y, 2.2, 0, 7); c.fill();
+      if (r.y <= r.ty || r.vy >= -40) { boom(r); rk.splice(i, 1); } }
+    for (let i = pt.length - 1; i >= 0; i--) { const q = pt[i]; q.life -= q.dec * dt; if (q.life <= 0) { pt.splice(i, 1); continue; }
+      if (q.flash) { const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, 70); g.addColorStop(0, `rgba(255,250,220,${q.life * 0.8})`); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(q.x - 70, q.y - 70, 140, 140); continue; }
+      q.vx *= 1 - 1.6 * dt; q.vy = q.vy * (1 - 1.6 * dt) + 90 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+      const al = q.tw ? q.life * (0.4 + 0.6 * Math.abs(Math.sin(now / 45 + i))) : q.life;
+      c.strokeStyle = `hsla(${q.h},100%,${55 + 25 * q.life}%,${al})`; c.lineWidth = q.s * (0.6 + q.life * 0.9); c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * 0.06, q.y - q.vy * 0.06); c.stroke(); }
+    fwRaf = requestAnimationFrame(step); };
+  fwRaf = requestAnimationFrame(step); }
+function fwStop() { cancelAnimationFrame(fwRaf); fwRaf = 0; const cv = $('winFw'); if (cv && cv.width) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); }
 // 우승 기록 카드: 서버 hof 탭에 남은 기록(회차·날짜·기간·상품). 방금 끝난 경기는 기록이 늦게 올 수 있어 몇 번 다시 물어봄
 let hofJob = 0;
 function winHof() { const el = $('winHof'), id = MT.id, my = ++hofJob, md = MT.mode === 'four' ? '4구' : '3쿠션';
@@ -752,7 +780,7 @@ function winHof() { const el = $('winHof'), id = MT.id, my = ++hofJob, md = MT.m
   const ask = n => BACKEND.call({ op: 'hof', mid: id }).then(r => { if (r && r.hof) draw(r.hof); else if (n < 6) setTimeout(() => ask(n + 1), 1500); else el.innerHTML = `<p class="hq">우승 기록을 아직 못 받았어요 (${md}) — 잠시 뒤 다시 열어 주세요</p>`; })
     .catch(() => { if (n < 6) setTimeout(() => ask(n + 1), 1500); });
   ask(0); }
-const winHide = () => { $('winFx').hidden = true; fxStop(); };
+const winHide = () => { $('winFx').hidden = true; fxStop(); fwStop(); };
 $('winX').onclick = winHide; $('winClose').onclick = winHide; $('winBtn').onclick = () => winShow(false);
 // 샷 1개 → 미스큐 여부(난수·당점·힘으로 바로 계산) / 뱅크샷 시도(수구가 공보다 쿠션을 먼저 맞음: 다시 굴려 봄) / 당점 거리
 function winShot(it) { const P = matchParams(MT), sh = it.shot || {}, off = Math.hypot(sh.a || 0, sh.b || 0);

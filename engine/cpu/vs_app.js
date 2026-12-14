@@ -307,7 +307,8 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   let bonus = 0; if (by === 'h' && ok && G.level >= 9 && G.cp) { for (const m of BONUS_AT) if (sc0 < m && G.sc.h >= m && G.sc.h < TARGET) bonus++; if (bonus) { G.cp.cassia += bonus; G.bonusCp = (G.bonusCp || 0) + bonus; } }
   G.lay = layoutNow(); topUI(); saveG();
   if (bonus) setTimeout(() => showBadge(`🍵 ${G.sc.h}점 돌파 보너스 — 결명자차 +${bonus} (지금 ${G.cp.cassia}개)`, 'ok', 3200), 1200);
-  talk(by === 'h' ? TALK.say('humanAfter', { ok }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
+  const hb = res.shot && res.shot.b != null ? res.shot.b : st.b, roll = by === 'h' && ok && j.ok && (() => { try { return /우라마시|오마시/.test(classify3(res)[0] || ''); } catch (e) { return false; } })();
+  talk(by === 'h' ? TALK.say('humanAfter', { ok, pts, roll, draw: hb <= -0.4 }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;
   if (ok) { busyFlag = false; G.chance = 1; saveG(); if (by === 'c') return cpuTurn(); return humanTurn(false); }

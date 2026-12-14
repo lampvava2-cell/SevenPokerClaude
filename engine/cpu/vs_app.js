@@ -95,6 +95,12 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 #vsTea.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}
 #vsTea{border-color:#e0a84a;color:#ffd68a;background:rgba(120,72,20,.45);font-weight:700}
 #vsTea[hidden]{display:none}
+#vsTea.has{animation:teaNeon 2.4s ease-in-out infinite;border-color:#ffc94a}
+@keyframes teaNeon{0%,100%{box-shadow:0 0 0 1px rgba(255,201,74,.55),0 0 6px rgba(255,190,60,.35);text-shadow:0 0 3px rgba(255,214,120,.5)}
+45%{box-shadow:0 0 0 3.5px rgba(255,214,90,.95),0 0 18px rgba(255,190,60,.85),0 0 30px rgba(255,170,40,.4);text-shadow:0 0 8px rgba(255,226,140,.95),0 0 14px rgba(255,180,60,.7);color:#fff3c4}
+55%{box-shadow:0 0 0 1px rgba(255,201,74,.4),0 0 4px rgba(255,190,60,.2);text-shadow:none;color:#d9b062}
+62%{box-shadow:0 0 0 3px rgba(255,214,90,.9),0 0 16px rgba(255,190,60,.8);text-shadow:0 0 8px rgba(255,226,140,.9);color:#fff3c4}}
+@media (prefers-reduced-motion: reduce){#vsTea.has{animation-duration:5s}}
 .vsTeaList{display:grid;gap:10px}
 .vsTeaList button{display:flex;gap:12px;align-items:center;text-align:left;padding:10px}
 .vsTeaList button.on{border-color:#7fe0a8;box-shadow:0 0 0 1px #7fe0a8 inset}
@@ -208,7 +214,7 @@ const TEA_EFF = { orbit: '수구 둘레에 큰 궤도 — 1적구를 맞히고 �
 const teaLeft = () => G && G.cp ? G.cp.orbit + G.cp.cassia : 0;
 function teaChip() { const on = typeof pTea !== 'undefined' && pTea && G && G.turn === 'h';
   cTea.hidden = !G || G.winner || (!teaLeft() && !on); if (cTea.hidden) return;
-  cTea.classList.toggle('on', !!on); cTea.textContent = on ? `${TEA_IC[pTea]} ${TEA_NM[pTea]} ON · 이번 샷` : `☕ 결명자 ${G.cp.cassia} · 둥굴레 ${G.cp.orbit}`; }
+  cTea.classList.toggle('on', !!on); cTea.classList.toggle('has', !on && teaLeft() > 0);   /* 쿠폰이 남아 있으면 늘 반짝 (네온) */ cTea.textContent = on ? `${TEA_IC[pTea]} ${TEA_NM[pTea]} ON · 이번 샷` : `☕ 결명자 ${G.cp.cassia} · 둥굴레 ${G.cp.orbit}`; }
 const teaBox = document.createElement('div'); teaBox.className = 'vsBox'; teaBox.hidden = true; teaBox.setAttribute('role', 'dialog'); teaBox.setAttribute('aria-modal', 'true'); document.body.appendChild(teaBox);
 cTea.onclick = () => { if (!G || G.winner) return; if (G.turn !== 'h' || play || busyFlag) { showBadge('내 차례에 쓸 수 있어요', '', 1400); return; }
   const face = k => (typeof TEA_FACE !== 'undefined' && TEA_FACE[k]) ? `<img class="tFace" src="${TEA_FACE[k]}" alt="">` : `<span class="tFace">${TEA_IC[k]}</span>`;

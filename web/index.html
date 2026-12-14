@@ -615,19 +615,14 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
   addEventListener('pointerdown', e => { if (document.body.classList.contains('match')) return; if (typeof st !== 'undefined' && st && st.sound === false) return;
     const el = e.target.closest && e.target.closest('button,a[href],[role=button],summary,.chip'); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     if (window.TB_SND_SKIP && el.matches(window.TB_SND_SKIP)) return; const c = ac(); if (!c) return; try { SND[kind(el)](c.currentTime + 0.005); } catch (x) {} }, true); })();</script>
-<style>/* v2.01 메뉴 펼침 상태 아이콘 움직임: 혼자 연습 = 3D 공 회전(세로축), 멀티 = 공 3개 삼각형 그대로 시계바늘처럼 2D 회전, 옵션 = 흑백 사진에 무지개 색조가 흐름 */
+<style>/* v2.01 메뉴 펼침 상태 아이콘 움직임: 혼자 연습 = 3D 공 회전(세로축), 멀티 = 공 3개 삼각형 그대로 시계바늘처럼 2D 회전, 옵션 = 사진이 다트판처럼 회전 */
 .ico { position: relative; }
 #multi > button[aria-expanded="true"] .ico img { animation: icoSpin2d 3.2s linear infinite; transform-origin: 49.6% 46%; }
 @keyframes icoSpin2d { to { transform: rotate(360deg); } }
-.ico.face { isolation: isolate; }
-.ico.face::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .5s;
-  background: linear-gradient(120deg, #ff3d6e, #ffb02e, #f9f871, #3ee0a0, #2bc0ff, #8a5cff, #ff4fd8, #ff3d6e); background-size: 400% 400%; mix-blend-mode: color; }
-#opt > button[aria-expanded="true"] .ico.face::after { opacity: 1; animation: icoTint 6s linear infinite; }
-#opt > button[aria-expanded="true"] .ico.face img { animation: icoGlow 6s linear infinite; }
-@keyframes icoTint { 0% { background-position: 0% 50%; filter: hue-rotate(0deg); } 50% { background-position: 100% 50%; filter: hue-rotate(180deg); } 100% { background-position: 0% 50%; filter: hue-rotate(360deg); } }
-@keyframes icoGlow { 0%, 100% { box-shadow: 0 0 0 2px rgba(255, 90, 140, .9), 0 0 12px rgba(255, 120, 160, .6); } 33% { box-shadow: 0 0 0 2px rgba(80, 210, 255, .9), 0 0 12px rgba(80, 210, 255, .6); } 66% { box-shadow: 0 0 0 2px rgba(255, 210, 80, .9), 0 0 12px rgba(255, 210, 80, .6); } }
+/* v2.20 옵션 = 무지개 색조 대신, 펼친 동안 사진 전체가 다트판처럼 시계 방향으로 차분하게 회전 */
+#opt > button[aria-expanded="true"] .ico.face img { animation: icoSpin2d 8s linear infinite; transform-origin: 50% 50%; }
 .ico canvas.icoBall { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgba(120, 50, 0, .35)); }
-@media (prefers-reduced-motion: reduce) { #multi > button[aria-expanded="true"] .ico img { animation-duration: 12s; } #opt > button[aria-expanded="true"] .ico.face::after, #opt > button[aria-expanded="true"] .ico.face img { animation-duration: 20s; } }
+@media (prefers-reduced-motion: reduce) { #multi > button[aria-expanded="true"] .ico img { animation-duration: 12s; } #opt > button[aria-expanded="true"] .ico.face img { animation-duration: 20s; } }
 </style>
 <script>/* 혼자 연습하기 아이콘: 펼쳐진 동안 그림을 구(공) 위에 입혀 12시-6시 축으로 3D 회전 (뒷면은 앞면 그림을 거울처럼) */
 (() => { const btn = document.querySelector('#solo > button'), img = btn && btn.querySelector('.ico img'); if (!img) return;

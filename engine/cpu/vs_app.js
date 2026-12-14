@@ -169,7 +169,8 @@ function stageMark() { if (!M) return; const RA = 0.125, CU = 0.045, dm = CU + (
 
 // ---------- 다이 바닥 멘트: 기존 안내 글씨처럼 천에 새긴 반투명 글자, 페이드인 → 유지 → 페이드아웃 ----------
 let talkQ = [], talkCur = null, talkRAF = 0;
-function talk(text, kind, src) { if (!text) return; if (kind === 'now') talkQ = []; talkQ.push({ text: String(text), src: src || '' }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
+let callN = 0, callAt = 11 + Math.floor(Math.random() * 9);   /* 호칭 넣는 간격: 평균 15문장에 한 번 (11~19번째 사이에서 무작위) */
+function talk(text, kind, src) { if (!text) return; if (!src && who && TALK.callName && ++callN >= callAt) { callN = 0; callAt = 11 + Math.floor(Math.random() * 9); text = TALK.callName(String(text), who); } if (kind === 'now') talkQ = []; talkQ.push({ text: String(text), src: src || '' }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
 function nextTalk() { talkCur = talkQ.shift() || null; if (!talkCur) return; const n = talkCur.text.length; talkCur.t0 = performance.now(); talkCur.hold = talkCur.src ? Math.min(6500, 2600 + n * 80) : Math.min(4200, 1600 + n * 70); /* 명대사는 조금 더 오래 */ if (!talkRAF) talkRAF = requestAnimationFrame(talkTick); }
 function talkTick() { talkRAF = 0; if (!talkCur) return; const t = performance.now() - talkCur.t0, end = 450 + talkCur.hold + 700;
   if (!play) draw(); if (t >= end) { talkCur = null; nextTalk(); if (!talkCur && !play) draw(); return; } talkRAF = requestAnimationFrame(talkTick); }

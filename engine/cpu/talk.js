@@ -274,7 +274,14 @@ const TALK = (() => {
   // 키스 판정: 적구끼리 부딪히거나, 수구가 이미 맞힌 적구를 또 맞힘
   function kiss(events) { const seen = new Set(); let k = 0;
     for (const e of events) { if (e.type !== 'ball') continue; if (e.i !== 0 && e.j !== 0) { k++; continue; } const o = e.i === 0 ? e.j : e.i; if (seen.has(o)) k++; seen.add(o); } return k; }
+  /* 2026-12-14 호칭: 치는 사람 이름을 넣은 부름말을 문장 앞이나 뒤에 붙임 — 너무 자주면 질리니까 대략 15문장에 한 번 (vs_app 의 talk 에서 간격 조절)
+     {n} = 사람 이름 (이디렉·박도령·김피디) */
+  const CALL_PRE = ['어이 {n}니마,', '허허 {n}요.', '이거보세요 {n}님,', '{n} 슨생님,', '와 {n} 행님,', '돌겠네요 {n}님.',
+    '아이고 {n}님아,', '보이소 {n}님,', '{n} 선수님,', '자자 {n}씨,', '저기요 {n}님,', '야야 {n}아,', '들어보이소 {n} 행님,', '참말로 {n}님,', '{n} 사장님,'];
+  const CALL_POST = ['안 그래요 {n}님?', '그쵸 {n} 슨생님?', '맞제 {n} 행님?', '돌겠네요 {n}님.', '허허 {n}요.', '알겠어요 {n}님?', '{n}니마 ㅋ', '들었죠 {n}님?', '기억해 두이소 {n} 선수님.'];
+  function callName(text, name, rnd) { if (!text || !name) return text; const r = rnd || Math.random, pre = r() < 0.6, L = pre ? CALL_PRE : CALL_POST, t = L[Math.floor(r() * L.length)].replace(/\{n\}/g, name);
+    return pre ? t + ' ' + text : (x => x + (/[.?!~ㅋ)]$/.test(x) ? ' ' : ', '))(text.replace(/\s+$/, '')) + t; }
   const count = () => Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.length]));
-  return { LINES: L, say, kiss, count };
+  return { LINES: L, say, kiss, count, callName };
 })();
 if (typeof module !== 'undefined') module.exports = TALK;

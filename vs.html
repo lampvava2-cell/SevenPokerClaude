@@ -2679,8 +2679,15 @@ const TALK = (() => {
   // 키스 판정: 적구끼리 부딪히거나, 수구가 이미 맞힌 적구를 또 맞힘
   function kiss(events) { const seen = new Set(); let k = 0;
     for (const e of events) { if (e.type !== 'ball') continue; if (e.i !== 0 && e.j !== 0) { k++; continue; } const o = e.i === 0 ? e.j : e.i; if (seen.has(o)) k++; seen.add(o); } return k; }
+  /* 2026-12-14 호칭: 치는 사람 이름을 넣은 부름말을 문장 앞이나 뒤에 붙임 — 너무 자주면 질리니까 대략 15문장에 한 번 (vs_app 의 talk 에서 간격 조절)
+     {n} = 사람 이름 (이디렉·박도령·김피디) */
+  const CALL_PRE = ['어이 {n}니마,', '허허 {n}요.', '이거보세요 {n}님,', '{n} 슨생님,', '와 {n} 행님,', '돌겠네요 {n}님.',
+    '아이고 {n}님아,', '보이소 {n}님,', '{n} 선수님,', '자자 {n}씨,', '저기요 {n}님,', '야야 {n}아,', '들어보이소 {n} 행님,', '참말로 {n}님,', '{n} 사장님,'];
+  const CALL_POST = ['안 그래요 {n}님?', '그쵸 {n} 슨생님?', '맞제 {n} 행님?', '돌겠네요 {n}님.', '허허 {n}요.', '알겠어요 {n}님?', '{n}니마 ㅋ', '들었죠 {n}님?', '기억해 두이소 {n} 선수님.'];
+  function callName(text, name, rnd) { if (!text || !name) return text; const r = rnd || Math.random, pre = r() < 0.6, L = pre ? CALL_PRE : CALL_POST, t = L[Math.floor(r() * L.length)].replace(/\{n\}/g, name);
+    return pre ? t + ' ' + text : (x => x + (/[.?!~ㅋ)]$/.test(x) ? ' ' : ', '))(text.replace(/\s+$/, '')) + t; }
   const count = () => Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.length]));
-  return { LINES: L, say, kiss, count };
+  return { LINES: L, say, kiss, count, callName };
 })();
 if (typeof module !== 'undefined') module.exports = TALK;
 // 컴터와 1대1 매치: 컴터가 득점 실패한 뒤 ~ 사람이 치기 전 사이에 다이 바닥에 띄우는 명대사 (김피디 제공, 원문 그대로) — [대사, 출처]
@@ -2999,7 +3006,8 @@ function stageMark() { if (!M) return; const RA = 0.125, CU = 0.045, dm = CU + (
 
 // ---------- 다이 바닥 멘트: 기존 안내 글씨처럼 천에 새긴 반투명 글자, 페이드인 → 유지 → 페이드아웃 ----------
 let talkQ = [], talkCur = null, talkRAF = 0;
-function talk(text, kind, src) { if (!text) return; if (kind === 'now') talkQ = []; talkQ.push({ text: String(text), src: src || '' }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
+let callN = 0, callAt = 11 + Math.floor(Math.random() * 9);   /* 호칭 넣는 간격: 평균 15문장에 한 번 (11~19번째 사이에서 무작위) */
+function talk(text, kind, src) { if (!text) return; if (!src && who && TALK.callName && ++callN >= callAt) { callN = 0; callAt = 11 + Math.floor(Math.random() * 9); text = TALK.callName(String(text), who); } if (kind === 'now') talkQ = []; talkQ.push({ text: String(text), src: src || '' }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
 function nextTalk() { talkCur = talkQ.shift() || null; if (!talkCur) return; const n = talkCur.text.length; talkCur.t0 = performance.now(); talkCur.hold = talkCur.src ? Math.min(6500, 2600 + n * 80) : Math.min(4200, 1600 + n * 70); /* 명대사는 조금 더 오래 */ if (!talkRAF) talkRAF = requestAnimationFrame(talkTick); }
 function talkTick() { talkRAF = 0; if (!talkCur) return; const t = performance.now() - talkCur.t0, end = 450 + talkCur.hold + 700;
   if (!play) draw(); if (t >= end) { talkCur = null; nextTalk(); if (!talkCur && !play) draw(); return; } talkRAF = requestAnimationFrame(talkTick); }

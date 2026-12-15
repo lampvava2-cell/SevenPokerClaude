@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>숨은 그림 열기 시험</title>
+<style>
+:root{--bg:#10151b;--ink:#eef3f7;--sub:#9fb0bf;--tile:#1f4e6e;--tileEdge:#173c55;--gold:#ffc94a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans KR',system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:14px 16px 28px}
+h1{font-size:19px;margin:2px 0 2px}.sub{color:var(--sub);font-size:13px;margin:0 0 10px}
+.bar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.sc{font-size:22px;font-weight:800}.sc b{color:var(--gold)}
+.prog{flex:1;height:10px;border-radius:6px;background:#26313b;overflow:hidden}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb13b,#ffe08a);transition:width .5s}
+.board{position:relative;width:100%;aspect-ratio:379/662;border-radius:14px;overflow:hidden;background:#fff center/cover no-repeat;box-shadow:0 8px 24px rgba(0,0,0,.45);perspective:900px}
+.t{position:absolute;display:grid;place-items:center;background:var(--tile);box-shadow:inset 0 0 0 1.5px var(--tileEdge);font-weight:800;font-size:clamp(30px,10vw,46px);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);transform-style:preserve-3d;backface-visibility:hidden}
+.t.next{color:#ffe7a3}
+.t.go{animation:tileGo 1.05s cubic-bezier(.3,.7,.3,1) forwards;z-index:5}
+@keyframes tileGo{0%{transform:scale(1);box-shadow:inset 0 0 0 1.5px var(--tileEdge)}
+ 22%{transform:scale(1.12);background:#2b6a93;box-shadow:inset 0 0 0 3px var(--gold),0 0 22px rgba(255,201,74,.9)}
+ 40%{transform:scale(1.12) rotateY(0)}
+ 100%{transform:scale(.6) rotateY(180deg) translateY(-6%);opacity:0}}
+.t.gone{visibility:hidden}
+.pop{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:54px;font-weight:900;color:var(--gold);text-shadow:0 3px 0 #7a4b00,0 0 18px rgba(255,190,60,.8);pointer-events:none;animation:pop 1.3s ease-out forwards;z-index:9;white-space:nowrap}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}70%{opacity:1;transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-95%) scale(.95)}}
+canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.clear{position:absolute;left:0;right:0;bottom:7%;text-align:center;z-index:10;animation:pop2 .8s ease-out both}
+.clear b{display:inline-block;padding:10px 18px;border-radius:14px;background:rgba(16,21,27,.82);color:var(--gold);font-size:24px;border:2px solid var(--gold);box-shadow:0 0 18px rgba(255,201,74,.6)}
+@keyframes pop2{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
+button{font:inherit;font-weight:700;font-size:16px;color:#fff;border:0;border-radius:12px;padding:13px 6px;background:#2c3a47;cursor:pointer}
+button.p{background:linear-gradient(180deg,#e0a33c,#b07418);color:#1b1205}
+button:disabled{opacity:.4}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{color:var(--sub);font-size:12.5px;line-height:1.55;margin-top:12px}
+</style></head><body><main>
+<h1>🖼️ 1단계 · 숨은 그림 열기 (시험판)</h1>
+<p class="sub">득점 1점마다 번호 순서대로 사각형이 한 장씩 사라져요 · 번호 위치는 매번 무작위</p>
+<div class="bar"><span class="sc">득점 <b id="n">0</b> / 20</span><span class="prog"><i id="pg"></i></span></div>
+<div class="board" id="board"><canvas class="fx" id="fx"></canvas></div>
+<div class="btns"><button class="p" data-p="1">+1점</button><button class="p" data-p="2">+2점</button><button class="p" data-p="3">+3점</button></div>
+<div class="row2"><button id="auto">▶ 자동 시연</button><button id="reset">↺ 처음부터 (번호 섞기)</button></div>
+<p class="note">· 실제 게임에서는 컴터와 1대1 매치에서 내가 득점할 때마다 이 장면이 나와요 (2·3점짜리면 2·3장).<br>· 20점을 채우면 그림이 전부 열리고 단계 클리어.<br>· 다음 번호(곧 열릴 칸)는 숫자를 금빛으로 표시해요.</p>
+</main>
+<script>
+const IMG = '__IMG__';
+const COLS = 4, ROWS = 5, N = COLS * ROWS, board = document.getElementById('board'), fx = document.getElementById('fx'), cx = fx.getContext('2d');
+board.style.backgroundImage = `url(${IMG})`;
+let tiles = [], score = 0, queue = 0, busy = false, autoT = 0;
+function build() { board.querySelectorAll('.t,.pop,.clear').forEach(e => e.remove());
+  const nums = Array.from({ length: N }, (_, i) => i + 1); for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [nums[i], nums[j]] = [nums[j], nums[i]]; }
+  tiles = []; nums.forEach((no, k) => { const c = k % COLS, r = Math.floor(k / COLS), d = document.createElement('div'); d.className = 't'; d.textContent = no;
+    Object.assign(d.style, { left: c * 100 / COLS + '%', top: r * 100 / ROWS + '%', width: 100 / COLS + 0.15 + '%', height: 100 / ROWS + 0.15 + '%' }); board.appendChild(d); tiles[no] = d; });
+  score = 0; queue = 0; busy = false; ui(); }
+function ui() { document.getElementById('n').textContent = score; document.getElementById('pg').style.width = score / N * 100 + '%';
+  tiles.forEach((t, i) => t && t.classList.toggle('next', i === score + 1));
+  document.querySelectorAll('[data-p]').forEach(b => b.disabled = score >= N); }
+function add(p) { if (score + queue >= N) return; queue += Math.min(p, N - score - queue); const pop = document.createElement('div'); pop.className = 'pop'; pop.textContent = `+${p}점!`; board.appendChild(pop); setTimeout(() => pop.remove(), 1400); step(); }
+function step() { if (busy || !queue) return; busy = true; queue--; score++; const t = tiles[score]; ui(); t.classList.add('go'); sparkle(t);
+  setTimeout(() => { t.classList.add('gone'); busy = false; if (score >= N) clear(); else step(); }, 620); }
+// 반짝이 가루
+let parts = [], raf = 0;
+function sparkle(t) { const b = board.getBoundingClientRect(), r = t.getBoundingClientRect(), dpr = devicePixelRatio || 1; fx.width = b.width * dpr; fx.height = b.height * dpr;
+  const x0 = (r.left - b.left + r.width / 2) * dpr, y0 = (r.top - b.top + r.height / 2) * dpr;
+  for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, v = (1.5 + Math.random() * 4.5) * dpr; parts.push({ x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5 * dpr, life: 1, s: (1.5 + Math.random() * 2.5) * dpr, h: 38 + Math.random() * 20 }); }
+  if (!raf) raf = requestAnimationFrame(tick); }
+function tick() { cx.clearRect(0, 0, fx.width, fx.height); parts = parts.filter(p => p.life > 0);
+  for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.09; p.vx *= 0.985; p.life -= 0.018; cx.globalAlpha = Math.max(0, p.life); cx.fillStyle = `hsl(${p.h},100%,${60 + p.life * 25}%)`; cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, 6.283); cx.fill(); }
+  raf = parts.length ? requestAnimationFrame(tick) : 0; }
+function clear() { const c = document.createElement('div'); c.className = 'clear'; c.innerHTML = '<b>🎉 1단계 클리어! 그림 완성</b>'; board.appendChild(c);
+  const b = board.getBoundingClientRect(); for (let k = 0; k < 6; k++) setTimeout(() => sparkle({ getBoundingClientRect: () => ({ left: b.left + Math.random() * b.width, top: b.top + Math.random() * b.height * 0.7, width: 0, height: 0 }) }), k * 220); stopAuto(); }
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => add(+b.dataset.p));
+document.getElementById('reset').onclick = () => { stopAuto(); parts = []; build(); };
+function stopAuto() { clearInterval(autoT); autoT = 0; document.getElementById('auto').textContent = '▶ 자동 시연'; }
+document.getElementById('auto').onclick = () => { if (autoT) return stopAuto(); if (score >= N) build(); document.getElementById('auto').textContent = '■ 멈춤';
+  autoT = setInterval(() => { const x = Math.random(); add(x < 0.7 ? 1 : x < 0.9 ? 2 : 3); }, 2200); };
+build();
+</script></body></html>

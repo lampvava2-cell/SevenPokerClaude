@@ -2702,8 +2702,8 @@ function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scroll
   feed.querySelectorAll('.rep input').forEach(x => { if (drafts[x.dataset.for]) x.value = drafts[x.dataset.for]; });
   const won = MT.winner != null, first = won && winPlace(feed);   // 경기가 끝났으면 맨 끝 = 우승 카드
   if (won) feed.scrollTop = first || animateNew ? winTop() : top0; else if (atBottom || animateNew) feed.scrollTop = feed.scrollHeight;
-  // 커서는 늘 맨 아래 샷(치는 중 카드)의 한마디 칸에 — 다른 샷 칸에 쓰던 중이면 그 칸 유지
-  const keep = focusTo && feed.querySelector(`.rep input[data-for="${focusTo}"]`), ins = feed.querySelectorAll('.rep input'), tgt = keep || ins[ins.length - 1];
+  // 커서: 쓰던 칸이 있으면 다시 그려도 그 칸 유지 (처음부터 자동으로 칸에 넣지는 않음)
+  const keep = focusTo && feed.querySelector(`.rep input[data-for="${focusTo}"]`), tgt = keep;   /* v2.22 자판은 필요할 때만: 내가 한마디 칸을 눌러 쓰던 중일 때만 커서를 되돌림 (그 외엔 자동으로 칸에 커서를 넣지 않음 → 폰 자판이 저절로 안 뜸) */
   const busy = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !focusFor && ae.offsetParent; // 다른 입력칸(이름 선택 등) 사용 중이면 뺏지 않음
   if (tgt && view === 'chat' && !busy && !won) { tgt.focus({ preventScroll: true }); if (!keep || atBottom) feed.scrollTop = feed.scrollHeight; } }
 function renderFooter() { const myTurn = MT.winner == null && MT.turn === me;

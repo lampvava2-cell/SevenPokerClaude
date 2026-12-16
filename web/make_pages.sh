@@ -3,3 +3,6 @@
 cd "$(dirname "$0")"
 ../engine/build2d.sh >/dev/null
 mkdir -p out && cp index.html out/index.html && cp ../engine/index.html out/practice.html && ./make_simulator.sh out/simulator.html && ./make_vs.sh out/vs.html && ./make_analyzer.sh out/analyzer.html && touch out/.nojekyll && cp guide.html out/guide.html && mkdir -p out/sfx && cp sfx/*.mp3 out/sfx/ && mkdir -p out/guide && cp guide/*.jpg out/guide/ && cp sw.js manifest.webmanifest preview.html out/ && mkdir -p out/bg && cp bg/README.md out/bg/ && mkdir -p out/icons && cp icons/*.png icons/*.jpg out/icons/ && mkdir -p out/icons/logo && cp icons/logo/*.webp out/icons/logo/
+# v2.28 메인 날짜 띠 뒷면 = 게임 버전: docs/DESIGN.md 마지막 'vN.NN' 줄 번호 + 올린 날짜(한국 시간)
+VER=$(grep -oE '^- v[0-9]+\.[0-9]+' ../docs/DESIGN.md | tail -1 | sed 's/^- //'); DAY=$(TZ=Asia/Seoul date +'%-m월%-d일')
+[ -n "$VER" ] && for f in out/index.html out/preview.html; do sed -i "s/const TB_VER = 'dev', TB_DATE = ''/const TB_VER = '$VER', TB_DATE = '$DAY'/" "$f"; done

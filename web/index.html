@@ -689,7 +689,7 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
 <script>/* v2.29 🎄 트리에 눈이 쌓임: 시간이 지날수록 가지 윗면부터 흰 눈이 쌓여 오래 두면 거의 덮임 (방문하지 않는 동안에도 쌓임).
    트리를 누르면 흔들리면서 쌓인 눈이 우수수 떨어지고 깨끗한 트리로 → 다시 처음부터 쌓임. 마지막으로 턴 시각은 이 폰에 기억 */
 (() => { const t = document.getElementById('xmasTree'), svg = t && t.querySelector('svg'); if (!svg) return;
-  const NS = 'http://www.w3.org/2000/svg', LK = 'tb_tree_snow0', TAU = 6 * 60e3, N = 320;
+  const NS = 'http://www.w3.org/2000/svg', LK = 'tb_tree_snow0', TAU = 3 * 60e3, N = 320;
   const TIERS = [[14, 56, 0, 30], [56, 86, 16, 38], [86, 112, 22, 44]];   // [윗y, 아랫y, 윗변 반폭, 아랫변 반폭] — 트리 모양 그대로
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // 늘 같은 자리에 쌓이게 고정 난수
   const pts = []; while (pts.length < N) { const k = Math.floor(rnd() * 3), [y0, y1, h0, h1] = TIERS[k], y = y0 + rnd() * (y1 - y0), half = h0 + (h1 - h0) * (y - y0) / (y1 - y0), x = 50 + (rnd() * 2 - 1) * half;

@@ -57,7 +57,7 @@ function doGet(e) {
   var r = null, okWho = p.who === '0' || p.who === '1' || (p.who === '2' &amp;&amp; p.k === PIN_HASH['2']);
   if (p.op === 'list') r = { ok: true, ver: 2, matches: listMatches_() };
   if (p.op === 'vapid') r = { ok: true, key: vapid_().pub };
-  if (p.op === 'mine') r = { ok: true, matches: listMatches_().filter(function (m) { return !m.dev &amp;&amp; m.winner == null &amp;&amp; String(m.turn) === p.who; }) };   // 개발자모드 시험 방은 '내 차례' 대상 아님
+  if (p.op === 'mine') r = { ok: true, next: shotGPeek_() + 1, matches: listMatches_().filter(function (m) { return !m.dev &amp;&amp; m.winner == null &amp;&amp; String(m.turn) === p.who; }) };   // next: 다음에 칠 샷의 고유번호 (v2.27)   // 개발자모드 시험 방은 '내 차례' 대상 아님
   if (p.op === 'sub') r = okWho ? subscribe_(+p.who, p.sub) : { ok: false, reason: 'who' };
   if (p.op === 'unsub') r = unsubscribe_(p.endpoint);
   if (p.op === 'delete') r = (p.who === '2' &amp;&amp; p.k === PIN_HASH['2']) ? deleteMatch_(p.m, 2) : { ok: false, reason: 'who' };   // 삭제는 3김피디(비밀번호 확인)만
@@ -199,6 +199,8 @@ function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.i
 function shotG_() { var P = props_(), g = +P.getProperty('SHOT_G');
   if (!(g &gt;= 0)) { g = 0; listFromSheet_().forEach(function (m) { if (!m.dev) g = Math.max(g, m.gLast || 0, m.shots || 0); }); }
   g++; P.setProperty('SHOT_G', String(g)); return g; }
+// 지금까지 매겨진 마지막 샷 고유번호 (올리지 않고 보기만) — '내 차례' 알림에 '다음 샷 #n' 표시용
+function shotGPeek_() { var g = +props_().getProperty('SHOT_G'); if (g &gt;= 0) return g; g = 0; listFromSheet_().forEach(function (m) { if (!m.dev) g = Math.max(g, m.gLast || 0, m.shots || 0); }); return g; }
 // ----- 우승 기록 (나중에 'Hall of fame' 목록으로 보여 줄 데이터) -----
 // 'hof' 탭: 경기가 끝날 때마다 한 줄. 회차는 종목(3쿠션/4구)별로 1부터. 개발자모드 시험 방은 안 남김.
 // 탭이 처음 생길 때, 이미 끝나 있던 경기들도 끝난 순서대로 먼저 채워 넣음 (잘못 들어간 줄은 시트에서 지우면 됨)

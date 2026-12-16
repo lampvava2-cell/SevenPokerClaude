@@ -325,7 +325,7 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
         <div class="noti" id="notiBox">
           <button type="button" id="notiBtn">🔔 이 폰에 '내 차례' 알림 받기</button>
           <button type="button" class="sub2" id="notiTest" hidden>시험 알림 보내기</button>
-          <p class="muted" id="notiMsg">게임을 꺼 놓아도 내 차례가 되면 폰 알림으로 알려 줍니다. (내 차례일 때만)</p>
+          <p class="muted" id="notiMsg">게임 중이든 꺼 놓았든 내 차례가 되면 늘 폰 알림으로 알려 줍니다.</p>
         </div>
       </section></div>
     <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">🔧 당구엔진 시뮬레이터 · 🔬 샷 분석기</span></span><span class="arr">›</span></button>
@@ -440,7 +440,7 @@ async function notiRender() { const btn = $('notiBtn'), msg = $('notiMsg');
   if (Notification.permission === 'denied') { btn.hidden = true; $('notiTest').hidden = true; msg.innerHTML = '알림이 차단되어 있습니다. 크롬 주소창 왼쪽 아이콘 → <b>권한 → 알림 허용</b> 후 이 페이지를 새로 고쳐 주세요.'; return; }
   const reg = await swReady, sub = await reg.pushManager.getSubscription(), m = await readMe(), on = !!sub && m && m.who === who;
   btn.hidden = false; btn.classList.toggle('on', on); btn.textContent = on ? `🔔 알림 켜짐 (${NAMES[who]}) — 끄기` : `🔔 이 폰에 '내 차례' 알림 받기`; $('notiTest').hidden = !on;
-  msg.textContent = on ? '내 차례가 되면 이 폰으로 알림이 옵니다. 게임을 꺼 놓아도 됩니다.' : sub && m ? `지금 이 폰은 ${NAMES[m.who]} 알림을 받는 중입니다. 누르면 ${NAMES[who]}(으)로 바꿉니다.` : '게임을 꺼 놓아도 내 차례가 되면 폰 알림으로 알려 줍니다. (내 차례일 때만)'; }
+  msg.textContent = on ? '내 차례가 되면 이 폰으로 늘 알림이 옵니다 (게임 중이든 꺼 놓았든).' : sub && m ? `지금 이 폰은 ${NAMES[m.who]} 알림을 받는 중입니다. 누르면 ${NAMES[who]}(으)로 바꿉니다.` : '게임 중이든 꺼 놓았든 내 차례가 되면 늘 폰 알림으로 알려 줍니다.'; }
 $('notiBtn').onclick = async () => { const btn = $('notiBtn'), msg = $('notiMsg'); btn.disabled = true; const btnTxt = btn.textContent; btn.innerHTML = '<span class="spin"></span>알림 설정 중…';
   try { const reg = await swReady, old = await reg.pushManager.getSubscription(), m = await readMe();
     if (old && m && m.who === who) { await jsonp({ op: 'unsub', endpoint: old.endpoint }).catch(() => {}); await old.unsubscribe(); await saveMe(null); return; }   // 끄기

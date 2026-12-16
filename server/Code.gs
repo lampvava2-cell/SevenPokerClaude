@@ -306,8 +306,8 @@ function post_(req) {
     f.m.last = seq; f.m.lastT = d.t || Date.now(); saveMatch_(f); c.put('ID_' + d.id, '1', 21600);
     var res = { ok: true, seq: seq };
   } finally { lock.releaseLock(); }
-  // 차례가 넘어가면 다음 사람에게 '내 차례' 알림 (그 사람이 지금 게임을 보고 있지 않을 때만)
-  if (notify != null) { try { if (!isOnline_(f.m.id, notify)) pushTo_(notify); } catch (e) {} }
+  // 차례가 넘어가면 다음 사람에게 '내 차례' 알림 — v2.26: 게임을 보고 있든 꺼져 있든 늘 보냄 (김피디 결정)
+  if (notify != null) { try { pushTo_(notify); } catch (e) {} }
   return res;
 }
 

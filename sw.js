@@ -11,7 +11,8 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
     const r = await (await fetch(MULTI_URL + '?op=mine&who=' + who + '&t=' + Date.now(), { signal: ctl.signal })).json(), g = (r.matches || [])[0];
     if (g) { const p = g.players, ls = g.lastShot, nm = i => `${i + 1}${p[i].name}`;
-      title = `🎱 ${nm(who)} 차례입니다`; body = `[${g.name || '경기'}] ` + (ls ? `${nm(ls.by)} #${ls.no} ${ls.tag} → 이제 내 차례` : '첫 차례');
+      const nx = r.next > 0 ? `#${r.next}` : '';   // v2.27 몇 번째 샷을 칠 차례인지 (샷 고유번호)
+      title = `🎱 ${nm(who)} 차례입니다${nx ? ' · 샷 ' + nx : ''}`; body = `[${g.name || '경기'}] ` + (ls ? `${nm(ls.by)} #${ls.no} ${ls.tag} → 이제 내가 ${nx || '다음'} 샷을 칠 차례` : `첫 차례${nx ? ' · ' + nx + ' 샷' : ''}`);
       url = MULTI_URL + '?who=' + who + (me && me.k ? '&k=' + me.k : '') + '&m=' + g.id; tag = 'turn-' + g.id; }
     else { title = '🎱 탑 당구장'; body = '알림이 잘 연결되어 있습니다. (지금 내 차례인 경기는 없음)'; }
   } catch (err) { /* 서버에 못 물어보면 기본 문구 */ }

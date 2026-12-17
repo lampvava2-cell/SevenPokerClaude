@@ -147,8 +147,9 @@
     pBoost = false; chalks = []; const cb = $('chalkBtn'); if (cb) cb.hidden = true;
     if (TEA.ginseng) TEA.ginseng.soon = true; const g = document.querySelector('button[data-tea="ginseng"]'); if (g) { g.disabled = true; const em = g.querySelector('em'); if (em) em.textContent = em.dataset.t = '시뮬레이터에서는 쓸 수 없어요'; }
     if (pTea === 'ginseng') pTea = 'cassia'; teaUI(); draw(); }
+  // v2.58 추가옵션 모음에서 '기록'도 없앰
   // v2.57 상단 메뉴 정리: 초크바르기 없앰(결명자차에 같은 효과가 들어 있음) · '배치'를 추가옵션 모음에서 꺼내 상단에 따로
-  { const cs = document.createElement('style'); cs.textContent = '#chalkBtn,#chalkAsk{display:none!important}#placeBtn{font-weight:800;border-color:#7fe0a8;color:#c8ffe0}#placeBtn[aria-pressed="true"]{background:rgba(127,224,168,.18)}'; document.head.appendChild(cs);
+  { const cs = document.createElement('style'); cs.textContent = '#chalkBtn,#chalkAsk,#menu [data-t="info"]{display:none!important}#placeBtn{font-weight:800;border-color:#7fe0a8;color:#c8ffe0}#placeBtn[aria-pressed="true"]{background:rgba(127,224,168,.18)}'; document.head.appendChild(cs);
     setTimeout(() => { const pb = document.querySelector('#menu [data-t="place"]'); if (!pb) return;
       pb.id = 'placeBtn'; pb.textContent = '📍 공 배치'; pb.title = '공을 원하는 곳에 놓기 · 초구·랜덤 배치';
       btn.after(pb);   // 물리튜닝 버튼 바로 옆

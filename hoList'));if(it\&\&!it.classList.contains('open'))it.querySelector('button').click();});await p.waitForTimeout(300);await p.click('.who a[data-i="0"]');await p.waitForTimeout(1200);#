@@ -1,0 +1,1 @@
+await p.waitForTimeout(400);await p.evaluate(()=>{const it=[...document.querySelectorAll('.item')].find(e=>e.querySelector('

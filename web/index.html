@@ -770,12 +770,16 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
   const go = () => { const now = Date.now(); if (now - last < 120) return; last = now;   /* 손가락 한 번에 두 번 들어오는 것만 막음 */
     f.classList.remove('press'); void f.offsetWidth; f.classList.add('press');
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} try { if (window.tbSnd) window.tbSnd('open'); } catch (e) {}
+    setTimeout(spin, 90); };   /* v2.54 눌림(가장 깊이 눌린 순간) 직후 바로 회전 시작 */
+  const spin = () => {
     let from = ang; if (anim) { try { from = cur(); } catch (e) {} anim.cancel(); }
     on = !on; const to = on ? 180 : 0; ang = to; f.classList.toggle('flip', on); f.setAttribute('aria-pressed', on ? 'true' : 'false');
     const dur = Math.max(250, 900 * Math.abs(to - from) / 180);
     anim = inr.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${to}deg)` }], { duration: dur, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
     anim.onfinish = () => { inr.style.transform = `rotateY(${to}deg)`; if (anim) { anim.cancel(); anim = null; } }; };
-  f.addEventListener('click', go); f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  /* v2.54 손가락이 닿는 순간(pointerdown) 바로 반응 — 손을 뗄 때까지 기다리지 않음. 뒤따라 오는 click 은 무시 */
+  let downT = 0; f.addEventListener('pointerdown', e => { if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return; downT = Date.now(); go(); });
+  f.addEventListener('click', () => { if (Date.now() - downT < 1500) return; go(); }); f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   f.addEventListener('animationend', e => { if (e.animationName === 'lfPress') f.classList.remove('press'); }); })();
 </script>
 </body>

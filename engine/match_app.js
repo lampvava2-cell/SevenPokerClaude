@@ -407,14 +407,14 @@ function renderFooter() { const myTurn = MT.winner == null && MT.turn === me;
 function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter(); winAuto();
   $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(pn(i))}</option>`).join(''); }
 // 지나간 샷을 그 배치에서 내가 다시 쳐보기 (연습: 기록·점수·턴에 전혀 안 남음). 처음엔 원래 샷의 조준·힘·당점·스트로크·기울기 그대로
-function trySh(it) { if (play) return; view = 'try'; $('chat').hidden = true; document.body.classList.add('match', 'try'); document.body.classList.remove('rv'); lockPlay(false);
+function trySh(it) { if (play) return; view = 'try'; if (window.setRefShot) setRefShot(null); $('chat').hidden = true; document.body.classList.add('match', 'try'); document.body.classList.remove('rv'); lockPlay(false);
   loadTable(it.before, it.by, it.cue || 0); const sh = it.shot; st.phi = sh.phi; st.a = sh.a; st.b = sh.b; st.elev = Math.round(sh.elev * 180 / Math.PI); $('elev').value = st.elev;
   st.power = Math.min(1, Math.pow(Math.max(0, (sh.V - 0.35) / 7.65), 1 / 1.6)); $('pow').value = Math.round(st.power * 1000);
   const sb = document.querySelector(`#strokeSeg button[data-s="${sh.stroke || 'normal'}"]`); if (sb) sb.click();
   $('mTurn').textContent = `연습 · #${sno(it)} ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
   drawSpin(); ui(); draw(); resize(); }
 $('rvTry').onclick = () => { rvCdStop(); if (rvItem) { if (play) { play = null; rollSound(0); $('live').hidden = true; } trySh(rvItem); } };
-function showChat(animateNew) { const backId = (view === 'rv' || view === 'try') && rvItem ? rvItem.id : null; rvCdStop(); if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); if (backId) feedShow(backId); }
+function showChat(animateNew) { if (window.setRefShot) setRefShot(null); const backId = (view === 'rv' || view === 'try') && rvItem ? rvItem.id : null; rvCdStop(); if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); if (backId) feedShow(backId); }
 // 리플레이(두 번 터치)·내가 쳐보기에서 나오면 맨 아래로 내리지 않고, 방금 보고 나온 그 샷 카드가 화면 가운데쯤 보이게
 function feedShow(id) { const feed = $('feed'), cv = feed.querySelector(`canvas[data-id="${id}"]`), el = cv && cv.closest('.shot'); if (!el) return;
   const fr = feed.getBoundingClientRect(), er = el.getBoundingClientRect(); feed.scrollTop += (er.top - fr.top) - Math.max(0, (fr.height - er.height) / 2); }
@@ -423,6 +423,9 @@ function feedShow(id) { const feed = $('feed'), cv = feed.querySelector(`canvas[
 let setupMode = 'three';
 const defaultName = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()} ${setupMode === 'four' ? '4구' : '3쿠션'}`; };
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+// v2.50 2회차 참조: 내 2회차면 바로 앞 샷(같은 사람의 1회차)의 당점·강도·조준점
+function multiRef() { if (!MT || MT.winner != null || (MT.rules || 1) < 2 || MT.chance !== 2 || MT.turn !== me) return null; const it = MT.shots[MT.shots.length - 1];
+  if (!it || it.by !== MT.turn || !it.shot || !it.before) return null; const c = it.before[it.cue || 0]; return c ? { a: it.shot.a, b: it.shot.b, V: it.shot.V, phi: it.shot.phi, cx: c.x, cy: c.y } : null; }
 function showSetup() { $('sName').placeholder = defaultName(); view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
 $('board').onclick = () => setAbStyle(abStyle === 'txt' ? 'gfx' : 'txt'); $('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
 $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(30, +$('sT' + i).value || 10)) }));
@@ -499,7 +502,7 @@ function syncDust() { if (!MT) { dusts = []; return; } const n = MT.shots.length
   dusts.push(...live); }
 window.dustLive = shot => { if (!MT || !shot.boost) return; const k = MT.shots.length, d = makeDust(balls[0].x, balls[0].y, shot.phi, seedRnd(MT.id + ':d' + k)); d.k = k; d.made = performance.now(); dusts.push(d); };
 window.skidLive = shot => { if (!MT) return; const k = MT.shots.length, s = makeSkid(balls[0].x, balls[0].y, shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; skids.push(s); } };
-function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); syncDust(); view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
+function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); syncDust(); view = 'play'; if (window.setRefShot) setRefShot(multiRef()); $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); setTimeout(() => chanceBadge(true), 120); }
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
@@ -559,7 +562,7 @@ function rvTipRender(it) { const el = $('rvTip'); if (!it || !it.shot || it.pend
 function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `#${sno(it)} · ${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
   $('rvForm').hidden = MT.winner != null; const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(pn(c.by))}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
   $('rvList').scrollTop = $('rvList').scrollHeight; rvTipRender(it); }
-function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
+function openShot(it) { if (play) return; rvItem = it; view = 'rv'; if (window.setRefShot) setRefShot(null); $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${pn(it.by)} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
   rvRender(); resize(); rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res); }); }
 // 썸네일 두 번 눌러 들어오면 처음 공 배치를 볼 수 있게 2초 카운트다운(2.0 → 0.1) 뒤 리플레이 시작

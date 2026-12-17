@@ -147,6 +147,9 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .cmark{position:absolute;left:calc(11px + (100% - 22px) * var(--p,0));top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:9px;line-height:1;color:#bfe3ff;pointer-events:none;white-space:nowrap}
 .cmark i{display:block;width:2px;height:14px;background:#8fd0ff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 .cmark.lo i{height:24px}
+.refTri{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:6;opacity:.8}   /* v2.50 1회차 참조 삼각형 */
+.refTri[hidden]{display:none}.refTri svg{display:block;width:100%;height:100%;animation:refSpin 2.4s linear infinite;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+@keyframes refSpin{to{transform:rotate(360deg)}}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 /* 초크바르기 버튼·확인창 (연습·멀티 공용) */
 #chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
@@ -1253,7 +1256,7 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
 function toWorld(e) { const r = cv.getBoundingClientRect(); return new DOMPoint((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr).matrixTransform(M.inverse()); }
 
 /* ---------- drawing ---------- */
-function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0d1116'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
+function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0d1116'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
   const TH = THEMES[themeIdx]; ctx.fillStyle = TH.wood; rr(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 0.04); ctx.fill();
   ctx.fillStyle = teaGlow() ? rainbow() : TH.cushion; ctx.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);   // 다방커피 ON: 쿠션이 무지개로 흐름
   ctx.fillStyle = TH.cloth; ctx.fillRect(0, 0, L, W);
@@ -1543,6 +1546,21 @@ function drawSpin() { const s = 168, c = s / 2, r = 78; sx.clearRect(0, 0, s, s)
   sx.strokeStyle = 'rgba(20,30,45,.18)'; for (const f of [0.2]) { sx.beginPath(); sx.arc(c, c, r * f, 0, 7); sx.stroke(); }
   sx.setLineDash([5, 5]); sx.strokeStyle = 'rgba(194,54,43,.6)'; sx.beginPath(); sx.arc(c, c, r * params.miscue, 0, 7); sx.stroke(); sx.setLineDash([]);
   sx.fillStyle = '#1d5aa6'; sx.beginPath(); sx.arc(c + st.a * r, c - st.b * r, 9, 0, 7); sx.fill(); sx.strokeStyle = '#fff'; sx.lineWidth = 2; sx.stroke(); }
+// v2.50 2회차 참조 표시: 1회차에 친 당점·강도·조준점(다이 점숫자 줄)을 반투명 회전 삼각형으로 — 컴터 매치·멀티가 window.setRefShot 으로 켜고 끔(턴 끝나면 null)
+let REF = null; const refEl = {};
+function refMk(k, par) { if (!refEl[k]) { if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+    const e = document.createElement('span'); e.className = 'refTri'; e.setAttribute('aria-hidden', 'true'); e.title = '1회차';
+    e.innerHTML = '<svg viewBox="-12 -12 24 24"><polygon points="0,-10 8.66,5 -8.66,5" fill="rgba(255,206,84,.5)" stroke="rgba(255,255,255,.85)" stroke-width="1.6" stroke-linejoin="round"/></svg>'; par.appendChild(e); refEl[k] = e; }
+  return refEl[k]; }
+function refUpd() { if (!REF) { for (const k in refEl) refEl[k].hidden = true; return; }
+  const sp = $('spin'); if (sp) { const e = refMk('spin', sp.parentElement), k = sp.clientWidth / 168; e.style.left = sp.offsetLeft + (84 + REF.a * 78) * k + 'px'; e.style.top = sp.offsetTop + (84 - REF.b * 78) * k + 'px'; e.hidden = false; }
+  const pw = $('pow'); if (pw) { const e = refMk('pow', pw.parentElement), p = Math.pow(Math.max(0, (REF.V - 0.35) / 7.65), 1 / 1.6); e.style.left = pw.offsetLeft + 11 + (pw.offsetWidth - 22) * Math.min(1, p) + 'px'; e.style.top = pw.offsetTop + pw.offsetHeight / 2 + 'px'; e.hidden = false; }
+  if (M && REF.cx != null) { const dx = Math.cos(REF.phi), dy = Math.sin(REF.phi), dm = CUSH + (RAIL - CUSH) / 2;
+    const tx = dx > 0 ? (L + dm - REF.cx) / dx : dx < 0 ? (-dm - REF.cx) / dx : Infinity, ty = dy > 0 ? (W + dm - REF.cy) / dy : dy < 0 ? (-dm - REF.cy) / dy : Infinity, t = Math.min(tx, ty);
+    const x = REF.cx + dx * t, y = REF.cy + dy * t, e = refMk('aim', cv.parentElement);
+    e.style.left = cv.offsetLeft + (M.a * x + M.c * y + M.e) / dpr + 'px'; e.style.top = cv.offsetTop + (M.b * x + M.d * y + M.f) / dpr + 'px'; e.hidden = false; } }
+window.setRefShot = r => { REF = r && isFinite(r.phi) ? { a: +r.a || 0, b: +r.b || 0, V: +r.V || 0, phi: +r.phi, cx: r.cx, cy: r.cy } : null; refUpd(); };
+window.addEventListener('resize', () => setTimeout(refUpd, 60));
 // 당점: 패드를 누른 곳으로 바로 이동하지 않고, 끄는 만큼 천천히 상대 이동(감도 0.5) → 손가락을 떼도 틀어지지 않음
 function setSpin(a, b) { const m = Math.hypot(a, b), lim = 0.9; // 한계(미스큐) 너머까지 움직일 수 있음 if (m > lim) { a *= lim / m; b *= lim / m; }
   st.a = Math.abs(a) < 0.005 ? 0 : a; st.b = Math.abs(b) < 0.005 ? 0 : b; drawSpin(); ui(); if (pTea === 'cassia' && !play) draw(); }   // 결명자차 가이드는 당점도 반영 → 다이를 다시 그려 재계산
@@ -2751,14 +2769,14 @@ function renderFooter() { const myTurn = MT.winner == null && MT.turn === me;
 function renderChat(animateNew) { renderBoard(); renderFeed(animateNew); renderFooter(); winAuto();
   $('meSel').innerHTML = MT.players.map((p, i) => `<option value="${i}"${i === me ? ' selected' : ''}>${esc(pn(i))}</option>`).join(''); }
 // 지나간 샷을 그 배치에서 내가 다시 쳐보기 (연습: 기록·점수·턴에 전혀 안 남음). 처음엔 원래 샷의 조준·힘·당점·스트로크·기울기 그대로
-function trySh(it) { if (play) return; view = 'try'; $('chat').hidden = true; document.body.classList.add('match', 'try'); document.body.classList.remove('rv'); lockPlay(false);
+function trySh(it) { if (play) return; view = 'try'; if (window.setRefShot) setRefShot(null); $('chat').hidden = true; document.body.classList.add('match', 'try'); document.body.classList.remove('rv'); lockPlay(false);
   loadTable(it.before, it.by, it.cue || 0); const sh = it.shot; st.phi = sh.phi; st.a = sh.a; st.b = sh.b; st.elev = Math.round(sh.elev * 180 / Math.PI); $('elev').value = st.elev;
   st.power = Math.min(1, Math.pow(Math.max(0, (sh.V - 0.35) / 7.65), 1 / 1.6)); $('pow').value = Math.round(st.power * 1000);
   const sb = document.querySelector(`#strokeSeg button[data-s="${sh.stroke || 'normal'}"]`); if (sb) sb.click();
   $('mTurn').textContent = `연습 · #${sno(it)} ${pn(it.by)}의 배치 · 기록 안 남음`; $('verdict').textContent = '자유롭게 쳐보세요 (기록 안 남음)'; $('verdict').className = 'chip';
   drawSpin(); ui(); draw(); resize(); }
 $('rvTry').onclick = () => { rvCdStop(); if (rvItem) { if (play) { play = null; rollSound(0); $('live').hidden = true; } trySh(rvItem); } };
-function showChat(animateNew) { const backId = (view === 'rv' || view === 'try') && rvItem ? rvItem.id : null; rvCdStop(); if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); if (backId) feedShow(backId); }
+function showChat(animateNew) { if (window.setRefShot) setRefShot(null); const backId = (view === 'rv' || view === 'try') && rvItem ? rvItem.id : null; rvCdStop(); if ($('chanceBadge')) $('chanceBadge').hidden = true; document.body.classList.remove('try'); lockPlay(false); if (view === 'play') saveOpts(); view = 'chat'; $('tableTalk').hidden = true; $('turnEnd').hidden = true; themeIdx = userTheme; document.body.classList.remove('match', 'rv'); $('chat').hidden = false; $('setup').hidden = true; renderChat(animateNew); if (backId) feedShow(backId); }
 // 리플레이(두 번 터치)·내가 쳐보기에서 나오면 맨 아래로 내리지 않고, 방금 보고 나온 그 샷 카드가 화면 가운데쯤 보이게
 function feedShow(id) { const feed = $('feed'), cv = feed.querySelector(`canvas[data-id="${id}"]`), el = cv && cv.closest('.shot'); if (!el) return;
   const fr = feed.getBoundingClientRect(), er = el.getBoundingClientRect(); feed.scrollTop += (er.top - fr.top) - Math.max(0, (fr.height - er.height) / 2); }
@@ -2767,6 +2785,9 @@ function feedShow(id) { const feed = $('feed'), cv = feed.querySelector(`canvas[
 let setupMode = 'three';
 const defaultName = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()} ${setupMode === 'four' ? '4구' : '3쿠션'}`; };
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+// v2.50 2회차 참조: 내 2회차면 바로 앞 샷(같은 사람의 1회차)의 당점·강도·조준점
+function multiRef() { if (!MT || MT.winner != null || (MT.rules || 1) < 2 || MT.chance !== 2 || MT.turn !== me) return null; const it = MT.shots[MT.shots.length - 1];
+  if (!it || it.by !== MT.turn || !it.shot || !it.before) return null; const c = it.before[it.cue || 0]; return c ? { a: it.shot.a, b: it.shot.b, V: it.shot.V, phi: it.shot.phi, cx: c.x, cy: c.y } : null; }
 function showSetup() { $('sName').placeholder = defaultName(); view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
 $('board').onclick = () => setAbStyle(abStyle === 'txt' ? 'gfx' : 'txt'); $('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
 $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name: FRIENDS[i], target: Math.max(1, Math.min(30, +$('sT' + i).value || 10)) }));
@@ -2843,7 +2864,7 @@ function syncDust() { if (!MT) { dusts = []; return; } const n = MT.shots.length
   dusts.push(...live); }
 window.dustLive = shot => { if (!MT || !shot.boost) return; const k = MT.shots.length, d = makeDust(balls[0].x, balls[0].y, shot.phi, seedRnd(MT.id + ':d' + k)); d.k = k; d.made = performance.now(); dusts.push(d); };
 window.skidLive = shot => { if (!MT) return; const k = MT.shots.length, s = makeSkid(balls[0].x, balls[0].y, shot, seedRnd(MT.id + ':' + k)); if (s) { s.k = k; skids.push(s); } };
-function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); syncDust(); view = 'play'; $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
+function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); syncDust(); view = 'play'; if (window.setRefShot) setRefShot(multiRef()); $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); setTimeout(() => chanceBadge(true), 120); }
 $('goPlay').onclick = enterPlay;
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
@@ -2903,7 +2924,7 @@ function rvTipRender(it) { const el = $('rvTip'); if (!it || !it.shot || it.pend
 function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `#${sno(it)} · ${pn(it.by)}의 샷 · ${s.tag}`; $('rvSub').textContent = `${s.name} · ${hhmm(it.t)} · ${it.inning}이닝`;
   $('rvForm').hidden = MT.winner != null; const cms = it.comments || []; $('rvList').innerHTML = cms.length ? cms.map(c => `<div class="c"><b>${esc(pn(c.by))}</b>${esc(c.text)}</div>`).join('') : '<div class="empty">아직 댓글이 없습니다. 첫 한마디를 남겨 보세요.</div>';
   $('rvList').scrollTop = $('rvList').scrollHeight; rvTipRender(it); }
-function openShot(it) { if (play) return; rvItem = it; view = 'rv'; $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
+function openShot(it) { if (play) return; rvItem = it; view = 'rv'; if (window.setRefShot) setRefShot(null); $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${pn(it.by)} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
   rvRender(); resize(); rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res); }); }
 // 썸네일 두 번 눌러 들어오면 처음 공 배치를 볼 수 있게 2초 카운트다운(2.0 → 0.1) 뒤 리플레이 시작

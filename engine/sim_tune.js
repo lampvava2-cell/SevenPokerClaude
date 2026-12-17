@@ -146,7 +146,9 @@
   { const f = document.querySelector('#modeSeg button[data-m="four"]'); if (f) f.hidden = true;
     pBoost = false; chalks = []; const cb = $('chalkBtn'); if (cb) cb.hidden = true;
     if (TEA.ginseng) TEA.ginseng.soon = true; const g = document.querySelector('button[data-tea="ginseng"]'); if (g) { g.disabled = true; const em = g.querySelector('em'); if (em) em.textContent = em.dataset.t = '시뮬레이터에서는 쓸 수 없어요'; }
-    if (pTea === 'ginseng') pTea = 'cassia'; teaUI(); draw(); }
+    // v2.59 둥글레차도 우롱차처럼 비활성(회색)
+    if (TEA.orbit) TEA.orbit.soon = true; const o = document.querySelector('button[data-tea="orbit"]'); if (o) { o.disabled = true; const em = o.querySelector('em'); if (em) em.textContent = em.dataset.t = '시뮬레이터에서는 쓸 수 없어요'; }
+    if (pTea === 'ginseng' || pTea === 'orbit') pTea = 'cassia'; teaUI(); draw(); }
   // v2.58 추가옵션 모음에서 '기록'도 없앰
   // v2.57 상단 메뉴 정리: 초크바르기 없앰(결명자차에 같은 효과가 들어 있음) · '배치'를 추가옵션 모음에서 꺼내 상단에 따로
   { const cs = document.createElement('style'); cs.textContent = '#chalkBtn,#chalkAsk,#menu [data-t="info"]{display:none!important}#placeBtn{font-weight:800;border-color:#7fe0a8;color:#c8ffe0}#placeBtn[aria-pressed="true"]{background:rgba(127,224,168,.18)}'; document.head.appendChild(cs);

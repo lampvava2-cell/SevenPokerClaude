@@ -136,16 +136,16 @@ document.body.classList.add('vs');
 // ---------- 스테이지(=컴터 단계)마다 다이색 + 나무틀 오른쪽 위 "STAGE 04" 마크 ----------
 // 연습 화면의 THEMES 뒤에 붙여 쓰고(저장된 연습 다이색 설정은 건드리지 않음), 단계가 바뀌면 그 색으로
 const STAGE_TH = [
-  { cloth: '#3a8c46', cushion: '#2e7438', edge: 'rgba(255,255,255,.38)', edgeW: 1.2, wood: '#6a4a2c', diamond: '#f4ecd8' }, // 1 새싹 그린
-  { cloth: '#1f62b4', cushion: '#17508f', edge: 'rgba(255,255,255,.38)', edgeW: 1.2, wood: '#4e321d', diamond: '#efe6d2' }, // 2 대회 블루
-  { cloth: '#16807b', cushion: '#106561', edge: 'rgba(255,255,255,.38)', edgeW: 1.2, wood: '#4a3322', diamond: '#f0e6cf' }, // 3 틸
-  { cloth: '#5f6f2a', cushion: '#4c5a21', edge: 'rgba(255,255,255,.42)', edgeW: 1.2, wood: '#3e2b1a', diamond: '#efe7c8' }, // 4 올리브 카키
-  { cloth: '#3f5b72', cushion: '#4f6d86', edge: 'rgba(225,238,250,.6)', edgeW: 1.4, wood: '#2c2420', diamond: '#d8e0e8' }, // 5 스틸 블루그레이
-  { cloth: '#5b3a8c', cushion: '#6a4a9e', edge: 'rgba(240,228,255,.55)', edgeW: 1.4, wood: '#3b2a1f', diamond: '#eadfc2' }, // 6 로열 퍼플
-  { cloth: '#1d3a6b', cushion: '#2f528c', edge: 'rgba(214,230,255,.7)', edgeW: 1.5, wood: '#2f2219', diamond: '#d9c9a3' }, // 7 딥 네이비
-  { cloth: '#7e1f2e', cushion: '#963242', edge: 'rgba(255,224,214,.62)', edgeW: 1.5, wood: '#2a1a12', diamond: '#e8d9b8' }, // 8 버건디 와인
-  { cloth: '#363c43', cushion: '#525b65', edge: 'rgba(235,242,248,.72)', edgeW: 1.5, wood: '#1d1d20', diamond: '#cfd6dd' }, // 9 차콜
-  { cloth: '#15181c', cushion: '#30353c', edge: 'rgba(240,206,120,.85)', edgeW: 1.5, wood: '#5a3d22', diamond: '#e8c46a' }, // 10 블랙 & 골드
+  { cloth: '#3a8c46', cushion: '#2e7438', edge: 'rgba(255,255,255,.38)', edgeW: 0.6, wood: '#6a4a2c', diamond: '#f4ecd8' }, // 1 새싹 그린
+  { cloth: '#1f62b4', cushion: '#17508f', edge: 'rgba(255,255,255,.38)', edgeW: 0.6, wood: '#4e321d', diamond: '#efe6d2' }, // 2 대회 블루
+  { cloth: '#16807b', cushion: '#106561', edge: 'rgba(255,255,255,.38)', edgeW: 0.6, wood: '#4a3322', diamond: '#f0e6cf' }, // 3 틸
+  { cloth: '#5f6f2a', cushion: '#4c5a21', edge: 'rgba(255,255,255,.42)', edgeW: 0.6, wood: '#3e2b1a', diamond: '#efe7c8' }, // 4 올리브 카키
+  { cloth: '#3f5b72', cushion: '#4f6d86', edge: 'rgba(225,238,250,.6)', edgeW: 0.7, wood: '#2c2420', diamond: '#d8e0e8' }, // 5 스틸 블루그레이
+  { cloth: '#5b3a8c', cushion: '#6a4a9e', edge: 'rgba(240,228,255,.55)', edgeW: 0.7, wood: '#3b2a1f', diamond: '#eadfc2' }, // 6 로열 퍼플
+  { cloth: '#1d3a6b', cushion: '#2f528c', edge: 'rgba(214,230,255,.7)', edgeW: 0.75, wood: '#2f2219', diamond: '#d9c9a3' }, // 7 딥 네이비
+  { cloth: '#7e1f2e', cushion: '#963242', edge: 'rgba(255,224,214,.62)', edgeW: 0.75, wood: '#2a1a12', diamond: '#e8d9b8' }, // 8 버건디 와인
+  { cloth: '#363c43', cushion: '#525b65', edge: 'rgba(235,242,248,.72)', edgeW: 0.75, wood: '#1d1d20', diamond: '#cfd6dd' }, // 9 차콜
+  { cloth: '#15181c', cushion: '#30353c', edge: 'rgba(240,206,120,.85)', edgeW: 0.75, wood: '#5a3d22', diamond: '#e8c46a' }, // 10 블랙 & 골드
 ];
 const STAGE0 = THEMES.length; THEMES.push(...STAGE_TH);
 let stageNo = 1;

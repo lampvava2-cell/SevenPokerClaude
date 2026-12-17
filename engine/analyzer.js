@@ -128,7 +128,7 @@ function busyOn(msg, sub) { let el = $('anLoad'); if (!el) { el = document.creat
 function load(r, n) { const S = r.shot, M = r.m, md = M.mode === 'four' ? 'four' : 'three', cue = S.cue || 0;
   CUR = { M, S, n, cms: r.comments || [], md, cue, cm: aPerm(cue, S.before.length) };
   head.innerHTML = `<b>#${n}</b> ${aEsc(pName(M, S.by))} · ${aEsc(M.name || '')} · ${when(S.t)}${S.chance === 2 ? ' · 2회차' : ''}`;
-  cRep.hidden = cBack.hidden = false; place(CUR); replay(); }
+  cBack.hidden = false; place(CUR); replay(); }   /* v2.73 📊 분석 보기 칩도 숨김 (안내판 없앰) */
 function place(C) { const md = C.md; if (mode !== md) setMode(md);
   try { themeIdx = PL_THEME[C.S.by] ?? themeIdx; } catch (e) {}
   COLORS = aPermL(MODES[md].colors, C.cue); NAMES = aPermL(MODES[md].names, C.cue); DOTCOL = aPermL(DOTS[md], C.cue); traceCache = null;
@@ -154,7 +154,7 @@ function replay() { const C = CUR; before = balls.map(b => Object.assign({}, b, 
   C.res = res; C.html = report(C); C.sens = null; last = res;
   /* v2.10 바로 치지 않고 잠깐 쉬면서 수구가 어느 공인지 노란 고리로 알려 준 뒤 출발 */
   const tok = C.go = {}; cueMark(C); setTimeout(() => { if (CUR !== C || C.go !== tok) return; C.go = null; startPlay(res); }, PRE_MS);
-  const id = C.n; const wait = () => { if (CUR !== C || C.n !== id) return; if (play || C.go === tok) return setTimeout(wait, 300); rep.innerHTML = C.html; wireRep(); rep.hidden = false; }; setTimeout(wait, 600); }
+  /* v2.73 리플레이가 끝나도 분석 안내판(공사중)은 띄우지 않음 */ }
 
 // ---------- 분석 ----------
 const ok3 = res => { if (res.events.some(e => e.type === 'offtable')) return false; if (res.mode === 'four') return judge4(res).ok; return judge(res).ok || !!res.orbitHit; };

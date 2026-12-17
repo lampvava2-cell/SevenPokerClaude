@@ -752,18 +752,28 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
 .logoFlip:focus-visible .lfIn { outline: 3px solid #ffd76a; outline-offset: 4px; border-radius: 24%; }
 .lfIn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.3, .1, .2, 1); }
 .logoFlip.flip .lfIn { transform: rotateY(180deg); }
-.lfIn.press { animation: lfPress .2s ease-out; }
+.logoFlip.press { animation: lfPress .2s ease-out; }   /* v2.46 눌림은 바깥 틀에, 회전은 안쪽에 — 둘이 같은 요소에서 겹치면 가끔 회전이 안 되던 문제 */
 @keyframes lfPress { 0% { scale: 1; } 45% { scale: .9; } 100% { scale: 1; } }
 .lfFace { position: absolute; inset: 0; border-radius: 24%; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 16px 36px rgba(20, 30, 45, .45), 0 0 0 1px rgba(255, 220, 140, .5); }
 .lfBack { transform: rotateY(180deg); overflow: hidden; border: 3px solid #e7bd5a; box-shadow: 0 16px 36px rgba(20, 30, 45, .45), 0 0 0 2px rgba(120, 80, 10, .6), inset 0 0 12px rgba(0, 0, 0, .35); background: #222; }
 .lfBack img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (prefers-reduced-motion: reduce) { .lfIn { transition-duration: .3s; } }
 </style>
-<script>(() => { const f = document.getElementById('logoFlip'); if (!f) return; let busy = false;
-  const inr = f.querySelector('.lfIn'); const go = () => { if (busy) return; busy = true; inr.classList.remove('press'); void inr.offsetWidth; inr.classList.add('press'); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} try { if (window.tbSnd) window.tbSnd('open'); } catch (e) {}
-    setTimeout(() => { const on = !f.classList.contains('flip'); f.classList.toggle('flip', on); f.setAttribute('aria-pressed', on ? 'true' : 'false'); setTimeout(() => { busy = false; }, 650); }, 200); };
+<script>(() => { const f = document.getElementById('logoFlip'); if (!f) return;
+  /* v2.46 누를 때마다 반드시 뒤집힘: 회전을 직접 애니메이션(Web Animations)으로 돌리고, 도는 중에 또 누르면 그 자리에서 반대로 돌아감 */
+  const inr = f.querySelector('.lfIn'); let on = false, ang = 0, anim = null, last = 0;
+  inr.style.transition = 'none';
+  const cur = () => { const m = getComputedStyle(inr).transform; if (!m || m === 'none') return 0; const v = new DOMMatrix(m); return Math.min(180, Math.abs(Math.atan2(-v.m13, v.m11) * 180 / Math.PI)); };   /* 지금 각도 (0~180°) */
+  const go = () => { const now = Date.now(); if (now - last < 120) return; last = now;   /* 손가락 한 번에 두 번 들어오는 것만 막음 */
+    f.classList.remove('press'); void f.offsetWidth; f.classList.add('press');
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} try { if (window.tbSnd) window.tbSnd('open'); } catch (e) {}
+    let from = ang; if (anim) { try { from = cur(); } catch (e) {} anim.cancel(); }
+    on = !on; const to = on ? 180 : 0; ang = to; f.classList.toggle('flip', on); f.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const dur = Math.max(250, 900 * Math.abs(to - from) / 180);
+    anim = inr.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${to}deg)` }], { duration: dur, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
+    anim.onfinish = () => { inr.style.transform = `rotateY(${to}deg)`; if (anim) { anim.cancel(); anim = null; } }; };
   f.addEventListener('click', go); f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-  inr.addEventListener('animationend', e => { if (e.animationName === 'lfPress') inr.classList.remove('press'); }); })();
+  f.addEventListener('animationend', e => { if (e.animationName === 'lfPress') f.classList.remove('press'); }); })();
 </script>
 </body>
 </html>

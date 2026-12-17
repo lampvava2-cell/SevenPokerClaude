@@ -327,11 +327,12 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
           <p class="muted" id="notiMsg">게임 중이든 꺼 놓았든 내 차례가 되면 늘 폰 알림으로 알려 줍니다.</p>
         </div>
       </section></div>
-    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">🔧 당구엔진 시뮬레이터 · 🔬 샷 분석기 · 🗂 아카이브</span></span><span class="arr">›</span></button>
+    <div class="item" id="opt"><button type="button" aria-expanded="false" aria-controls="optBox"><span class="ico face" aria-hidden="true"><img src="icons/m-option.png" alt=""></span><span class="no">3</span><span><span class="t">옵션</span><span class="d">🔧 당구엔진 시뮬레이터 · 🔬 샷 분석기 · 🗂 아카이브 · 📚 보고서</span></span><span class="arr">›</span></button>
       <div class="soon" id="optBox" hidden>
         <a class="dev sim" href="simulator.html"><b>🔧 당구엔진 시뮬레이터</b><small>혼자 연습하기와 같은 화면 + 물리값 튜닝 · 내 튜닝버전 저장</small></a>
         <a class="dev sim ana" href="analyzer.html"><b>🔬 샷 분석기</b><small>멀티 경기 샷 #번호를 넣으면 그 샷을 다시 쳐 보며 조준·두께·당점·세기·공의 길·성공 여유를 분석</small></a>
-        <a class="dev sim arc" href="archive.html" data-busy="아카이브를 여는 중…"><b>🗂 아카이브</b><small>기록할 만한 것들을 모아 두는 곳 · 세 사람이 받은 우승 트로피·공제 쿠폰</small></a></div></div>
+        <a class="dev sim arc" href="archive.html" data-busy="아카이브를 여는 중…"><b>🗂 아카이브</b><small>기록할 만한 것들을 모아 두는 곳 · 세 사람이 받은 우승 트로피·공제 쿠폰</small></a>
+        <a class="dev sim arc" href="reports.html" data-busy="보고서 모음을 여는 중…"><b>📚 보고서</b><small>게임 물리엔진으로 본 당구 · 분리각·회전·두께·밀기끌기·이동거리 · 다운로드</small></a></div></div>
   </nav>
 </main>
 <script>
@@ -510,7 +511,7 @@ document.addEventListener('click', e => { const a = e.target.closest('a.g, a#new
   if (document.getElementById('gallery').classList.contains('on')) return; const href = a.href, isNew = a.id === 'newGame'; try { window.multiSnd && window.multiSnd(); } catch (err) {}
   showcase(() => { busy(isNew ? '새 경기 화면을 여는 중…' : '경기 화면을 여는 중…', '구글 서버에서 불러오느라 몇 초 걸릴 수 있어요'); location.href = href; }, true); }, true);
 // 연습장 링크는 누를 때 주소 끝에 분 단위 표시를 붙여서 폰 브라우저가 예전에 받아 둔 화면(최대 10분 보관)을 쓰지 않고 새로 받게 함
-document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"], a[href="analyzer.html"], a[href="archive.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
+document.querySelectorAll('a[href="practice.html"], a[href="simulator.html"], a[href="analyzer.html"], a[href="archive.html"], a[href="reports.html"]').forEach(a => a.addEventListener('pointerdown', () => { a.href = a.getAttribute('href').split('?')[0] + '?t=' + Math.floor(Date.now() / 60000); }));
 // 옵션 소리: bg/sfx/option 폴더 중 무작위 (메뉴를 열 때만)
 document.querySelector('#opt > button').onclick = () => toggle('opt');   // 옵션: 조용히 메뉴만 펼침
 // 혼자 연습하기: 누르면 하위 메뉴 2개(나 혼자 치기 · 컴터와 1대1 매치)를 펼침

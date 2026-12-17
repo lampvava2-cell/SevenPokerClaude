@@ -427,7 +427,7 @@ function jsonp(params) { return new Promise((ok, no) => { const cb = '__j' + Dat
   window[cb] = r => { end(); ok(r); }; sc.onerror = () => end(new Error('load')); const t = setTimeout(() => end(new Error('timeout')), 12000);
   sc.src = MULTI_URL + '?' + new URLSearchParams(Object.assign({}, params, { cb, t: Date.now() })); document.head.appendChild(sc); }); }
 // v2.43 누적우승상금: 이름 고르는 버튼에만 표시 (서버 hof 탭 합계 · 지난번 값을 폰에 저장해 두고 바로 보여 줌)
-const PRZ_KEY = 'tb_prize_v1', fmtWon = n => !n ? '0원' : n % 10000 === 0 ? `${n / 10000}만원` : n > 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, '')}만원` : `${n.toLocaleString()}원`;
+const PRZ_KEY = 'tb_prize_v1', fmtWon = n => { if (!n) return '0원'; const m = Math.floor(n / 10000), r = n % 10000; if (r % 1000) return `${n.toLocaleString()}원`; return (m ? `${m}만` : '') + (r ? `${r / 1000}천` : '') + '원'; };   /* 1만원 · 5천원 · 1만5천원 */
 function przShow(P) { if (!P) return; document.querySelectorAll('.who a[data-i]').forEach(a => { const e = a.querySelector('.wPrz'), v = P[NAMES[+a.dataset.i].slice(1)] || 0; if (!e) return;
   e.textContent = `누적우승상금${fmtWon(v)}`; e.classList.toggle('on', v > 0); e.hidden = false; }); }
 try { przShow(JSON.parse(store.get(PRZ_KEY) || 'null')); } catch (e) {}
@@ -573,7 +573,7 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     el.style.fontSize = ''; for (let f = 14; f > 9 && el.scrollWidth > el.clientWidth; f -= 0.5) el.style.fontSize = f + 'px'; };   // 한 줄에 들어갈 때까지 글자 줄임
   show(); addEventListener('resize', show); document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); });
   /* v2.28 날짜 띠 뒤집기: 뒷면 = 게임 버전 (번호 규칙: 어떤 업데이트든 한 번 반영될 때마다 v2.xx 의 끝자리 +1 — 설계 기록 docs/DESIGN.md 마지막 줄 번호. 올릴 때 make_pages.sh 가 TB_VER 에 넣음) */
-  const TB_VER = 'v2.43', TB_DATE = '12월17일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
+  const TB_VER = 'v2.44', TB_DATE = '12월17일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
   const whoosh = back => { try { C = C || new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); const t = C.currentTime, n = C.sampleRate * 0.28, buf = C.createBuffer(1, n, C.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6); const src = C.createBufferSource(), bp = C.createBiquadFilter(), g = C.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.4;
       bp.frequency.setValueAtTime(back ? 700 : 2600, t); bp.frequency.exponentialRampToValueAtTime(back ? 2600 : 700, t + 0.22); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);

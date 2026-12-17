@@ -562,7 +562,7 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     el.style.fontSize = ''; for (let f = 14; f > 9 && el.scrollWidth > el.clientWidth; f -= 0.5) el.style.fontSize = f + 'px'; };   // 한 줄에 들어갈 때까지 글자 줄임
   show(); addEventListener('resize', show); document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); });
   /* v2.28 날짜 띠 뒤집기: 뒷면 = 게임 버전 (번호 규칙: 어떤 업데이트든 한 번 반영될 때마다 v2.xx 의 끝자리 +1 — 설계 기록 docs/DESIGN.md 마지막 줄 번호. 올릴 때 make_pages.sh 가 TB_VER 에 넣음) */
-  const TB_VER = 'v2.32', TB_DATE = '12월17일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
+  const TB_VER = 'v2.33', TB_DATE = '12월17일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
   const whoosh = back => { try { C = C || new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); const t = C.currentTime, n = C.sampleRate * 0.28, buf = C.createBuffer(1, n, C.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6); const src = C.createBufferSource(), bp = C.createBiquadFilter(), g = C.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.4;
       bp.frequency.setValueAtTime(back ? 700 : 2600, t); bp.frequency.exponentialRampToValueAtTime(back ? 2600 : 700, t + 0.22); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
@@ -701,22 +701,27 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
   const G = document.createElementNS(NS, 'g'); G.setAttribute('fill', 'url(#xsn)'); svg.insertBefore(G, svg.querySelector('.xs-star'));
   const els = pts.map(q => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', q.x.toFixed(1)); c.setAttribute('cy', q.y.toFixed(1)); c.setAttribute('r', q.r.toFixed(2)); c.style.display = 'none'; G.appendChild(c); return c; });
   let t0 = 0; try { t0 = +localStorage.getItem(LK) || 0; } catch (e) {} if (!t0) { t0 = Date.now(); try { localStorage.setItem(LK, t0); } catch (e) {} }
-  /* v2.32 눈이 거의 다 쌓이면(96%) 작은 눈송이 대신 자연스러운 '눈 덮인 트리' 그림으로 바뀜 (가지마다 둥글게 덮인 눈 + 흘러내린 눈 자락, 장식 공은 눈 위로 보임) */
-  const CG = document.createElementNS(NS, 'g'), gr2 = document.createElementNS(NS, 'linearGradient'); gr2.id = 'xsc'; gr2.setAttribute('x1', '0'); gr2.setAttribute('y1', '0'); gr2.setAttribute('x2', '0'); gr2.setAttribute('y2', '1');
+  /* v2.32~33 눈이 쌓이면 작은 눈송이 대신 자연스러운 '눈 덮인 트리' 그림으로 바뀜 (3단계) (가지마다 둥글게 덮인 눈 + 흘러내린 눈 자락, 장식 공은 눈 위로 보임) */
+  const gr2 = document.createElementNS(NS, 'linearGradient'); gr2.id = 'xsc'; gr2.setAttribute('x1', '0'); gr2.setAttribute('y1', '0'); gr2.setAttribute('x2', '0'); gr2.setAttribute('y2', '1');
   gr2.innerHTML = '<stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f3f8fc"/><stop offset="1" stop-color="#d6e4ef"/>'; defs.appendChild(gr2);
-  const cap = (y0, y1, h0, h1, k) => { const yb = y0 + (y1 - y0) * (k === 0 ? 0.78 : 0.7), hb = h0 + (h1 - h0) * (yb - y0) / (y1 - y0) + 2.2, xl = 50 - hb, xr = 50 + hb, n = k === 0 ? 4 : k === 1 ? 5 : 6, w = (xr - xl) / n;
-    let d = h0 ? `M${50 - h0 - 1} ${y0 - 1.2} Q50 ${y0 - 3.2} ${50 + h0 + 1} ${y0 - 1.2}` : `M47 ${y0 + 1.5} Q50 ${y0 - 3} 53 ${y0 + 1.5}`;
-    d += ` L${xr + 0.6} ${yb - 1}`; for (let i = n; i > 0; i--) { const x0 = xl + w * i, x1 = x0 - w, dip = (i + k) % 2 ? 5.2 : 2.8; d += ` Q${(x0 + x1) / 2} ${yb + dip * 1.6} ${x1} ${yb}`; }
-    d += ` L${(h0 ? 50 - h0 - 1 : 47)} ${h0 ? y0 - 1.2 : y0 + 1.5} Z`; return d; };
-  CG.innerHTML = TIERS.map((q, k) => `<path d="${cap(q[0], q[1], q[2], q[3], k)}" fill="url(#xsc)" stroke="#c9d9e6" stroke-width=".7" stroke-linejoin="round"/>`).join('')
-    + '<path d="M40 108.5 Q50 104.5 60 108.5 Q58 111 55 109.6 Q52 111.6 48 109.8 Q44 111.4 40 108.5Z" fill="url(#xsc)" stroke="#c9d9e6" stroke-width=".5"/>'   // 선물 상자 위
-    + '<g fill="#fff" opacity=".9"><circle cx="38" cy="40" r=".9"/><circle cx="61" cy="34" r=".7"/><circle cx="28" cy="72" r=".8"/><circle cx="74" cy="70" r=".7"/><circle cx="20" cy="100" r=".8"/><circle cx="84" cy="97" r=".7"/></g>';   // 반짝 하이라이트
-  CG.style.opacity = '0'; CG.style.transition = 'opacity 1.4s ease'; CG.style.pointerEvents = 'none'; svg.insertBefore(CG, svg.querySelector('path[d^="M24 102"]'));   // 큐·장식 공은 눈 위로
-  G.style.transition = 'opacity 1.4s ease'; let full = false;
-  const setFull = on => { if (on === full) return; full = on; CG.style.opacity = on ? '1' : '0'; G.style.opacity = on ? '0' : '1'; };
+  /* v2.33 눈 덮인 그림 3단계: 1단계(살짝 · 35%) → 2단계(소복이 · 65%) → 3단계(가득 · 96%) — 단계마다 덮개 깊이·자락 크기가 커짐 */
+  const cap = (y0, y1, h0, h1, k, fr, ds) => { const yb = y0 + (y1 - y0) * fr[k], hb = h0 + (h1 - h0) * (yb - y0) / (y1 - y0) + 1.2 + ds, xl = 50 - hb, xr = 50 + hb, n = k === 0 ? 4 : k === 1 ? 5 : 6, w = (xr - xl) / n, up = 1.2 * ds;
+    let d = h0 ? `M${50 - h0 - 1} ${y0 - up} Q50 ${y0 - 2.6 * ds} ${50 + h0 + 1} ${y0 - up}` : `M47 ${y0 + 1.5} Q50 ${y0 - 2.6 * ds} 53 ${y0 + 1.5}`;
+    d += ` L${xr + 0.6} ${yb - 1}`; for (let i = n; i > 0; i--) { const x0 = xl + w * i, x1 = x0 - w, dip = ((i + k) % 2 ? 5.2 : 2.8) * ds; d += ` Q${(x0 + x1) / 2} ${yb + dip * 1.6} ${x1} ${yb}`; }
+    d += ` L${(h0 ? 50 - h0 - 1 : 47)} ${h0 ? y0 - up : y0 + 1.5} Z`; return d; };
+  const STAGE = [   // [쌓인 정도 기준, 층별 덮개 깊이, 자락 크기, 선물 상자 눈, 반짝점 수]
+    [0.35, [0.34, 0.26, 0.24], 0.45, '', 2], [0.65, [0.56, 0.46, 0.44], 0.72, 'M43 108.6 Q50 106 57 108.6 Q54 110.2 50 109.3 Q46 110.2 43 108.6Z', 4],
+    [0.96, [0.78, 0.7, 0.7], 1, 'M40 108.5 Q50 104.5 60 108.5 Q58 111 55 109.6 Q52 111.6 48 109.8 Q44 111.4 40 108.5Z', 6]];
+  const SP = ['<circle cx="38" cy="40" r=".9"/>', '<circle cx="74" cy="70" r=".7"/>', '<circle cx="61" cy="34" r=".7"/>', '<circle cx="20" cy="100" r=".8"/>', '<circle cx="28" cy="72" r=".8"/>', '<circle cx="84" cy="97" r=".7"/>'];
+  const CGS = STAGE.map(([, fr, ds, gift, nsp]) => { const c = document.createElementNS(NS, 'g');
+    c.innerHTML = TIERS.map((q, k) => `<path d="${cap(q[0], q[1], q[2], q[3], k, fr, ds)}" fill="url(#xsc)" stroke="#c9d9e6" stroke-width=".7" stroke-linejoin="round"/>`).join('')
+      + (gift ? `<path d="${gift}" fill="url(#xsc)" stroke="#c9d9e6" stroke-width=".5"/>` : '') + `<g fill="#fff" opacity=".9">${SP.slice(0, nsp).join('')}</g>`;
+    c.style.opacity = '0'; c.style.transition = 'opacity 1.4s ease'; c.style.pointerEvents = 'none'; svg.insertBefore(c, svg.querySelector('path[d^="M24 102"]')); return c; });   // 큐·장식 공은 눈 위로
+  G.style.transition = 'opacity 1.4s ease'; let stg = 0;   // stg: 0 = 작은 눈송이, 1~3 = 그림 단계
+  const setStg = n => { if (n === stg) return; stg = n; CGS.forEach((c, i) => { c.style.opacity = i + 1 === n ? '1' : '0'; }); G.style.opacity = n ? '0' : '1'; };
   let shown = 0, hold = 0; const level = () => 1 - Math.exp(-(Date.now() - t0) / TAU);
-  const upd = () => { if (hold || !t.isConnected) return; const lv = level(), n = Math.round(lv * N); for (let i = shown; i < n; i++) els[i].style.display = ''; for (let i = n; i < shown; i++) els[i].style.display = 'none'; shown = n; setFull(lv >= 0.96); };
-  CG.style.transition = G.style.transition = 'none'; upd(); void CG.getBoundingClientRect(); requestAnimationFrame(() => { CG.style.transition = G.style.transition = 'opacity 1.4s ease'; }); setInterval(upd, 2000);   // 처음 열 때는 바로 그 상태로
+  const upd = () => { if (hold || !t.isConnected) return; const lv = level(), n = Math.round(lv * N); for (let i = shown; i < n; i++) els[i].style.display = ''; for (let i = n; i < shown; i++) els[i].style.display = 'none'; shown = n; setStg(STAGE.reduce((a, q, i) => lv >= q[0] ? i + 1 : a, 0)); };
+  CGS.forEach(c => { c.style.transition = 'none'; }); G.style.transition = 'none'; upd(); void svg.getBoundingClientRect(); requestAnimationFrame(() => { CGS.forEach(c => { c.style.transition = 'opacity 1.4s ease'; }); G.style.transition = 'opacity 1.4s ease'; }); setInterval(upd, 2000);   // 처음 열 때는 바로 그 상태로
   // 털어내기: 보이던 눈송이를 화면 위 떨어지는 가루로 바꿔 우수수
   const cv = document.createElement('canvas'), W = 150, H = 240, dpr = Math.min(3, devicePixelRatio || 1); Object.assign(cv.style, { position: 'absolute', left: '-40px', top: '-20px', width: W + 'px', height: H + 'px', pointerEvents: 'none', zIndex: 3 });
   cv.width = W * dpr; cv.height = H * dpr; t.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr); let parts = [], raf = 0;
@@ -727,7 +732,7 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
     for (let i = from; i < to; i++) { const e = els[i]; if (e.style.display === 'none') continue; const r = e.getBoundingClientRect(); if (!r.width) continue;
       parts.push({ x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, r: Math.max(0.9, r.width / 2), vx: (Math.random() - 0.5) * 2.4, vy: -Math.random() * 1.6, a: 1, floor: 150 + Math.random() * 40 }); e.style.display = 'none'; }
     if (!raf) raf = requestAnimationFrame(tick); };
-  t.addEventListener('pointerdown', () => { if (!shown) return; hold = 1; if (full) { CG.style.transition = 'opacity .18s'; full = false; CG.style.opacity = '0'; setTimeout(() => { CG.style.transition = 'opacity 1.4s ease'; G.style.transition = 'none'; G.style.opacity = '1'; void G.offsetWidth; G.style.transition = 'opacity 1.4s ease'; }, 420); } const n = shown, cut = Math.round(n * 0.55);
+  t.addEventListener('pointerdown', () => { if (!shown) return; hold = 1; if (stg) { const c = CGS[stg - 1]; c.style.transition = 'opacity .18s'; stg = 0; CGS.forEach(x => { x.style.opacity = '0'; }); setTimeout(() => { c.style.transition = 'opacity 1.4s ease'; G.style.transition = 'none'; G.style.opacity = '1'; void G.offsetWidth; G.style.transition = 'opacity 1.4s ease'; }, 420); } const n = shown, cut = Math.round(n * 0.55);
     setTimeout(() => drop(cut, n), 60); setTimeout(() => drop(0, cut), 240);   // 바깥 눈 먼저, 이어서 나머지
     setTimeout(() => { shown = 0; t0 = Date.now(); try { localStorage.setItem(LK, t0); } catch (e) {} hold = 0; }, 400); }); })();
 </script>

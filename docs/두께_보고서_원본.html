@@ -1,0 +1,95 @@
+<title>두께에 따른 두 공의 길</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>/*CSS*/</style>
+
+<section class="band hero"><div class="in">
+ <h1>1적구 길은 두께가 정하고, 수구 길은 두께와 힘이 같이 정한다</h1>
+ <p class="lead">수구 앞 60cm에 1적구를 두고 두께만 1/8씩 바꿔 쳤습니다. 노란 선이 1적구, 흰 선이 수구입니다. 두께와 힘을 바꾸며 두 공이 어디로 가는지 보세요.</p>
+ <svg class="tbl" id="main" viewBox="-110 -110 2668 1560" role="img" aria-label="두께별 두 공의 길"></svg>
+ <div class="ctl">
+  <div class="row"><label for="th">두께</label><input type="range" id="th" min="1" max="7" step="1" value="4"><span class="pw" id="thv"></span></div>
+  <div class="row"><label>치는 힘</label><div class="chips" id="pw"></div></div>
+  <p class="say" id="say"></p>
+ </div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>① 1적구: 두께 1/8마다 길이 확 바뀐다</h2>
+ <p class="sub">힘 50%로 두께만 바꿨을 때 1적구가 가는 길입니다. 힘을 30%나 70%로 바꿔도 1적구 길은 거의 같습니다.</p>
+ <div class="key"><b>👀 보는 법</b>얇게 맞힐수록 1적구는 옆(아래)으로 크게 꺾이고, 두껍게 맞힐수록 앞(오른쪽)으로 곧게 갑니다. 1적구를 보내고 싶은 곳은 힘이 아니라 두께로 맞추세요.</div>
+ <figure class="card"><svg class="tbl" id="fanObj" viewBox="-110 -110 2668 1560" role="img" aria-label="두께별 1적구 길"></svg><p id="fanObjTxt"></p></figure>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>② 수구: 약하게 치면 두꺼울수록 따라간다</h2>
+ <p class="sub">두께 1/8부터 7/8까지 일곱 번 친 수구 길을, 힘 30%와 70%로 나눠 겹쳤습니다. 진한 선일수록 두껍게 맞힌 것이고, 몇 개에만 두께를 적었습니다.</p>
+ <div class="key"><b>👀 보는 법</b>세게 치면 수구는 1적구와 직각 방향(접선)으로 갈라집니다. 약하게 치면 두껍게 맞을수록 수구가 앞으로 감겨 1적구를 따라가다 멈춥니다.</div>
+ <div class="grid2" id="fanCue"></div>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>③ 한 장으로 정리: 두 공이 처음 닿는 쿠션</h2>
+ <p class="sub">아래·위는 장쿠션, 오른쪽은 단쿠션입니다. 숫자는 장쿠션은 왼쪽 구석부터, 단쿠션은 아래 구석부터 센 포인트입니다.</p>
+ <div class="tw"><table><thead><tr><th>두께</th><th>1적구</th><th>수구 30%</th><th>수구 50%</th><th>수구 70%</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <p class="note">'멈춤'은 수구가 쿠션까지 못 가고 다이 위에서 선 경우입니다. 1포인트 = 30.6cm.</p>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>치면서 기억할 것</h2>
+ <div class="tips">
+  <div><span>🟡</span><p><b>1적구는 두께만 보세요</b>힘을 30%에서 70%로 바꿔도 1적구가 쿠션에 닿는 자리는 0.1포인트 안팎으로만 변합니다. 1적구 길은 두께가 전부입니다.</p></div>
+  <div><span>📏</span><p><b>두께 1/8 = 1적구 반~1포인트</b>얇은 쪽에서는 1/8 차이가 반 포인트 정도지만, 1/2보다 두꺼워지면 1/8마다 1포인트 넘게 움직입니다. 두껍게 칠수록 두께를 더 정확히 맞춰야 합니다.</p></div>
+  <div><span>⚪</span><p><b>수구를 앞으로 보내려면 얇게, 크게 꺾으려면 두껍게</b>1/8로 얇게 치면 수구는 거의 그대로 앞으로 가고(7P 근처), 두꺼울수록 옆으로 크게 갈라집니다(힘 70%에서 3/4이면 4.2P).</p></div>
+  <div><span>🐢</span><p><b>약하게 치면 두께를 올려도 수구가 안 벌어진다</b>힘 30%에서는 1/4부터 3/4까지 수구가 위 장쿠션 6~7P 근처에 모입니다. 7/8로 두껍게 맞히면 힘 50%로도 수구가 쿠션까지 못 가고 섭니다. 수구를 크게 벌리려면 힘을 70% 가까이 주세요.</p></div>
+ </div>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2 style="font-size:20px">실험 조건</h2>
+ <ul class="c">
+  <li>탑 당구장 게임과 같은 3쿠션 물리엔진 · 0.0001초 간격 계산 · 미스큐 없음</li>
+  <li>수구: 왼쪽(가로 1.5포인트, 다이 가운데 높이) · 1적구: 수구 앞 60cm, 두께만큼 아래로 비켜 둠 · 오른쪽으로 침</li>
+  <li>보통 스트로크 · 당점 정중앙 · 큐 기울기 5° · 두께 1/16 간격 × 힘 30·50·70% (정면은 1적구가 되돌아와 수구와 다시 부딪쳐서 뺌)</li>
+  <li>두께는 공을 겹쳐 본 폭입니다(정면 = 8/8). 궤적은 각 공이 첫 쿠션에 닿을 때까지</li>
+ </ul>
+ <p class="note">게임 엔진 시뮬레이션입니다. 실제 다이에서는 공 마찰(던짐)·천 상태에 따라 조금 달라질 수 있습니다.</p>
+</div></section>
+
+<script>
+{
+const D = /*DATA*/null;
+/*COMMON*/
+const TH = ['', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', '정면'];
+const row = (t8, p) => D.rows.find(r => r.t === t8 * 2 && r.p === p);
+let pw = 50;
+function endLab(c, txt, col, fs) { if (!c) return ''; const x = Math.min(D.L - 200, Math.max(200, c.x)), y = c.y;
+  const ty = c.side === 2 ? sy(y) - fs * 0.9 : c.side === 3 ? sy(y) + fs * 1.5 : sy(y) + fs * 0.35;
+  const tx = c.side === 1 ? c.x - 40 : x, an = c.side === 1 ? 'end' : 'middle';
+  return `<circle cx="${c.x}" cy="${sy(c.y)}" r="26" fill="${col}" stroke="#fff" stroke-width="6"/>` + label(tx, ty, txt, fs, an); }
+function stopMark(p, col) { const e = p[p.length - 1]; return `<circle cx="${e[0]}" cy="${sy(e[1])}" r="24" fill="none" stroke="${col}" stroke-width="8"/>`; }
+function main() { const t = +$('th').value, r = row(t, pw); $('thv').textContent = TH[t];
+  let h = frame() + pline(r.ob, '#f2c94c', 16) + pline(r.cue, '#ffffff', 16);
+  h += endLab(r.obC, '1적구 ' + railShort(r.obC), '#f2c94c', 58) + (r.cueC ? endLab(r.cueC, '수구 ' + railShort(r.cueC), '#ffffff', 58) : stopMark(r.cue, '#fff') + label(r.cue[r.cue.length - 1][0], sy(r.cue[r.cue.length - 1][1]) - 50, '수구 멈춤', 58));
+  h += ball(D.cue[0], D.cue[1], '#fbfbf6', .5) + ball(r.obj0[0], r.obj0[1], '#f2c94c', .55);
+  $('main').innerHTML = h;
+  $('say').innerHTML = `두께 ${TH[t]} · 힘 ${pw}%: 1적구는 <b>${railName(r.obC)}</b>, 수구는 <b>${r.cueC ? railName(r.cueC) : '쿠션 전에 멈춤'}</b>.`; }
+function fanObj() { let h = frame({ nf: 70, nc: 'var(--dim)' });
+  for (let t = 1; t <= 7; t++) { const r = row(t, 50), c = `color-mix(in oklab, #f2c94c ${30 + t * 10}%, #ffffff)`; h += pline(r.ob, c, 14);
+    const e = r.obC; h += `<circle cx="${e.x}" cy="${sy(e.y)}" r="24" fill="${c}" stroke="#fff" stroke-width="5"/>`; h += e.side === 2 ? label(e.x, sy(e.y) - 50, TH[t], 70) : label(e.x - 44, sy(e.y) + 24, TH[t], 70, 'end'); }
+  const r0 = row(4, 50); $('fanObj').innerHTML = h + ball(D.cue[0], D.cue[1], '#fbfbf6') + ball(r0.obj0[0], r0.obj0[1], '#f2c94c', .5);
+  $('fanObjTxt').innerHTML = [1, 2, 4, 6, 7].map(t => `${TH[t]} <b>${railShort(row(t, 50).obC)}</b>`).join(' · '); }
+function fanCue() { $('fanCue').innerHTML = [30, 70].map((p, i) => `<figure class="card"><figcaption>힘 ${p}%<small>${p === 30 ? '약하게' : '세게'}</small></figcaption><svg class="tbl" id="fc${i}" viewBox="-110 -110 2668 1560" role="img" aria-label="힘 ${p}% 수구 길"></svg><p id="fct${i}"></p></figure>`).join('');
+  [30, 70].forEach((p, i) => { let h = frame({ nf: 70, nc: 'var(--dim)' }), st = 0;
+    const LB = p === 30 ? [1, 4, 7] : [1, 2, 4, 6];
+    for (let t = 1; t <= 7; t++) { const r = row(t, p), c = `color-mix(in oklab, #7fd3ff ${30 + t * 10}%, #ffffff)`, lb = LB.includes(t) ? TH[t] : ''; h += pline(r.cue, c, 14);
+      if (r.cueC) { const e = r.cueC; h += `<circle cx="${e.x}" cy="${sy(e.y)}" r="24" fill="${c}" stroke="#fff" stroke-width="5"/>` + (lb ? (e.side === 3 ? label(e.x, sy(e.y) + 110, lb, 70) : label(e.x - 40, sy(e.y) + 90, lb, 70, 'end')) : ''); }
+      else { st++; const e = r.cue[r.cue.length - 1]; h += stopMark(r.cue, c) + (lb ? label(e[0], sy(e[1]) + 100, lb + ' 멈춤', 64) : ''); } }
+    $('fc' + i).innerHTML = h + ball(D.cue[0], D.cue[1], '#fbfbf6');
+    $('fct' + i).innerHTML = p === 30 ? `두께 ${TH[8 - st]}부터 수구가 쿠션까지 못 가고 멈춥니다(동그라미). 얇을 때만 위 장쿠션까지 갑니다.` : `모든 두께에서 수구가 위 장쿠션까지 갑니다. 두께 1/4이면 ${fmtP(row(2, 70).cueC.x)}, 1/2이면 ${fmtP(row(4, 70).cueC.x)}, 3/4이면 ${fmtP(row(6, 70).cueC.x)}.`; }); }
+function table() { $('tb').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(t => `<tr><td>${TH[t]}</td><td class="c0">${railShort(row(t, 50).obC)}</td>${[30, 50, 70].map(p => { const r = row(t, p); return `<td>${r.cueC ? railShort(r.cueC) : '<span class="stop">멈춤</span>'}</td>`; }).join('')}</tr>`).join(''); }
+$('pw').innerHTML = [30, 50, 70].map(p => `<button type="button" class="chip" data-p="${p}" aria-pressed="${p === pw}">${p}%</button>`).join('');
+$('pw').onclick = e => { const b = e.target.closest('button'); if (!b) return; pw = +b.dataset.p; $('pw').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); main(); };
+$('th').oninput = main;
+main(); fanObj(); fanCue(); table();
+}
+</script>

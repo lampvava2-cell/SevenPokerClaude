@@ -1,0 +1,114 @@
+<title>상하 당점, 밀기와 끌기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>/*CSS*/
+.heat{display:grid;gap:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.heat div{display:flex;align-items:center;justify-content:center;min-height:30px;border-radius:4px;font-weight:700}
+.heat .h{background:transparent;color:var(--dim);font-weight:700}
+.lg2{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:10px 0 0}.lg2 span{display:inline-flex;align-items:center;gap:6px}.lg2 i{width:14px;height:14px;border-radius:4px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.tabs button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 16px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{border-color:var(--ink)}
+.fact b{font-size:18px;word-break:keep-all}
+</style>
+
+<section class="band hero"><div class="in">
+ <h1>끌기는 힘이 모자라면 안 먹고, 밀어치면 사라진다</h1>
+ <p class="lead">1적구를 정면으로 맞히고 당점 높이와 힘, 스트로크만 바꿔 쳤습니다. 맞은 뒤 수구가 앞으로 따라가는지(밀기), 뒤로 끌려오는지(끌기) 공 개수로 보세요.</p>
+ <svg class="tbl" id="main" viewBox="-110 -110 2668 1444" role="img" aria-label="수구가 멈춘 자리"></svg>
+ <div class="ctl">
+  <div class="row"><label for="b">당점</label><input type="range" id="b" min="-50" max="50" step="10" value="-40"><span class="pw" id="bv"></span></div>
+  <div class="row"><label for="pow">치는 힘</label><input type="range" id="pow" min="15" max="80" step="5" value="50"><span class="pw" id="pwv"></span></div>
+  <div class="row"><label>스트로크</label><div class="chips" id="st"></div></div>
+  <p class="say" id="say"></p>
+ </div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>① 한눈에 보는 지도: 당점 × 힘</h2>
+ <p class="sub">칸마다 수구가 1적구를 맞은 자리에서 몇 개(공 너비) 움직였는지 적었습니다. 주황은 앞으로 따라감, 파랑은 뒤로 끌려옴, 진할수록 많이 움직입니다. '쿠'는 쿠션까지 간 경우입니다.</p>
+ <div class="key"><b>👀 보는 법</b>하단(아래 줄)이라도 왼쪽(약한 힘) 칸은 주황입니다. 약하게 치면 1적구까지 가는 동안 역회전이 다 풀려서 끌기가 안 됩니다. 파랑이 나오는 건 힘 40% 넘어서부터입니다.</div>
+ <div class="tabs" id="tabs"></div>
+ <div class="tw" style="padding:10px"><div class="heat" id="heat"></div></div>
+ <div class="lg2"><span><i style="background:#3b8ff0"></i>끌려옴</span><span><i style="background:var(--line)"></i>거의 제자리</span><span><i style="background:#ff8a3d"></i>따라감</span></div>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>② 같은 하단 40, 스트로크만 바꾸면</h2>
+ <p class="sub">힘 50%, 하단 40으로 세 가지 스트로크를 쳤습니다. 하얀 점선이 수구가 1적구를 맞은 자리입니다.</p>
+ <div class="key"><b>👀 보는 법</b>끊어치면 수구가 쿠션까지 끌려오고, 밀어치면 하단을 줘도 거의 제자리에 섭니다. 끌기는 끊어서 치세요.</div>
+ <figure class="card"><svg class="tbl" id="cmp" viewBox="-110 -110 2668 1444" role="img" aria-label="스트로크별 끌기"></svg><p id="cmpTxt"></p></figure>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>③ 정중앙도 약하게 치면 따라간다</h2>
+ <p class="sub">당점 정중앙, 보통 스트로크로 힘만 바꿨습니다. '수구가 서는 샷(스톱)'은 힘이 있어야 됩니다.</p>
+ <div class="fact" id="fact"></div>
+ <p class="note">약하게 치면 수구가 1적구에 닿기 전에 저절로 앞으로 구르기 시작해서, 맞은 뒤에도 따라갑니다. 보통 스트로크는 힘 40%를 넘어도 공 3개쯤 따라갑니다. 딱 세우려면 끊어치기(아래 팁)를 쓰세요.</p>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>치면서 기억할 것</h2>
+ <div class="tips">
+  <div><span>💪</span><p><b>끌려면 힘 50% 이상</b>1적구가 45cm쯤 떨어져 있으면 하단 40을 줘도 힘 30%로는 끌리지 않습니다. 50%부터 확실히 끌려오고, 그 이상은 쿠션까지 옵니다.</p></div>
+  <div><span>✂️</span><p><b>끌기는 끊어서, 밀기는 밀어서</b>끊어치기가 역회전을 가장 잘 남기고, 밀어치기는 역회전을 지웁니다. 반대로 따라가게 하려면 밀어치기가 가장 멀리 갑니다.</p></div>
+  <div><span>🎯</span><p><b>상단은 조금만 줘도 충분</b>상단 20과 40은 결과가 거의 같습니다. 보통 스트로크로 힘 40%만 넘어도 상단이면 수구가 쿠션까지 따라갑니다.</p></div>
+  <div><span>🛑</span><p><b>세우려면 끊어 + 정중앙 + 힘 40~50%</b>끊어치면 수구가 맞은 자리에 딱 섭니다. 보통 스트로크는 공 3개쯤 따라가고, 약하게 치면 오히려 10개 가까이 따라갑니다.</p></div>
+ </div>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2 style="font-size:20px">실험 조건</h2>
+ <ul class="c">
+  <li>탑 당구장 게임과 같은 3쿠션 물리엔진 · 0.0001초 간격 계산 · 미스큐 없음</li>
+  <li>수구와 1적구를 다이 가운데 줄에 45cm(중심 사이) 떨어뜨려 두고 정면(두께 100%)으로 침</li>
+  <li>당점 상50~하50(10 간격) × 힘 15~80%(5% 간격) × 끊어·보통·밀어, 396번 · 큐 기울기 5°</li>
+  <li>당점 숫자는 게임 당점판 표시와 같습니다(하40 = 아래로 공 반지름의 40%). 하50은 미스큐 위험 구간입니다</li>
+  <li>1적구가 쿠션 맞고 돌아와 수구와 다시 부딪치는 건 빼고, 수구가 멈추거나 쿠션에 닿을 때까지 쟀습니다</li>
+ </ul>
+ <p class="note">게임 엔진 시뮬레이션입니다. 실제 다이에서는 천 상태·초크에 따라 조금 달라질 수 있습니다.</p>
+</div></section>
+
+<script>
+{
+const D = /*DATA*/null;
+/*COMMON*/
+const SN = { snap: '끊어', normal: '보통', push: '밀어' }, row = (s, b, p) => D.rows.find(r => r.s === s && r.b === b && r.p === p);
+const bName = b => b === 0 ? '정중앙' : (b > 0 ? '상단 ' : '하단 ') + Math.abs(b);
+const mv = r => r && r.hit ? r.end - r.hx : null;
+const mvTxt = r => { if (!r || !r.hit) return '못 닿음'; const d = mv(r), n = ballN(d); if (r.cush != null) return d > 0 ? '앞 쿠션까지 따라감' : '뒤 쿠션까지 끌려옴'; if (Math.abs(d) < 30) return '그 자리에 섬'; return d > 0 ? `공 ${n}개 따라감` : `공 ${n}개 끌려옴`; };
+const Y = D.cue[1];
+function scene(rs, fs) { let h = frame({ nums: false });
+  h += `<line x1="${D.obj[0] - 62}" y1="${sy(Y) - 160}" x2="${D.obj[0] - 62}" y2="${sy(Y) + 160}" stroke="#fff" stroke-width="5" stroke-dasharray="18 14" opacity=".7"/>`;
+  for (let k = -16; k <= 18; k += 2) { const x = D.obj[0] - 62 + k * 61.5; if (x < 0 || x > D.L) continue; h += `<line x1="${x}" y1="${sy(Y) + 70}" x2="${x}" y2="${sy(Y) + (k % 10 === 0 ? 120 : 92)}" stroke="#cfe0d4" stroke-width="4"/>`; if (k % 10 === 0 && k) h += `<text x="${x}" y="${sy(Y) + 170}" text-anchor="middle" font-size="46" fill="#cfe0d4">${Math.abs(k)}개</text>`; }
+  h += ball(D.cue[0], Y, '#fbfbf6', .35) + ball(D.obj[0], Y, '#f2c94c', .55);
+  rs.forEach(({ r, c, t, dy }) => { if (!r || !r.hit) return; const yy = Y + (dy || 0);
+    h += pline([[D.cue[0], yy], [r.hx, yy]], '#ffffff55', 10) + `<line x1="${r.hx}" y1="${sy(yy)}" x2="${r.end}" y2="${sy(yy)}" stroke="${c}" stroke-width="16" stroke-linecap="round"/>`;
+    h += `<circle cx="${r.end}" cy="${sy(yy)}" r="${D.R}" fill="${c}" stroke="#fff" stroke-width="6"/>` + label(Math.min(D.L - fs * 4.5, Math.max(fs * 4.5, r.end)), sy(yy) - 56, t, fs); });
+  return h; }
+let st = 'snap';
+function main() { const b = +$('b').value, p = +$('pow').value, r = row(st, b, p); $('bv').textContent = bName(b); $('pwv').textContent = p + '%';
+  const d = mv(r), c = d == null ? '#fff' : d > 30 ? '#ff8a3d' : d < -30 ? '#3b8ff0' : '#fff';
+  $('main').innerHTML = scene([{ r, c, t: mvTxt(r) }], 80);
+  $('say').innerHTML = `${SN[st]} · ${bName(b)} · 힘 ${p}%: 수구가 <b>${mvTxt(r)}</b>.`; }
+function cell(r) { const d = mv(r); if (d == null) return ['var(--line)', '–'];
+  const n = Math.min(18, Math.abs(d) / 61.5), k = Math.round(15 + n / 18 * 85), col = Math.abs(d) < 30 ? 'var(--line)' : `color-mix(in oklab, ${d > 0 ? '#ff8a3d' : '#3b8ff0'} ${k}%, var(--card))`;
+  return [col, r.cush != null ? '쿠' : Math.abs(d) < 30 ? '0' : (d > 0 ? '+' : '−') + ballN(d)]; }
+let hs = 'normal';
+function heat() { const P = []; for (let p = 15; p <= 80; p += 5) P.push(p); const Bs = [50, 40, 30, 20, 10, 0, -10, -20, -30, -40, -50];
+  $('heat').style.gridTemplateColumns = `3.6em repeat(${P.length}, minmax(0,1fr))`;
+  let h = '<div class="h"></div>' + P.map(p => `<div class="h">${p}</div>`).join('');
+  Bs.forEach(b => { h += `<div class="h">${b === 0 ? '중앙' : (b > 0 ? '상' : '하') + Math.abs(b)}</div>` + P.map(p => { const [c, t] = cell(row(hs, b, p)); return `<div style="background:${c}" title="${bName(b)} 힘 ${p}%">${t}</div>`; }).join(''); });
+  $('heat').innerHTML = h + '<div class="h"></div>' + `<div class="h" style="grid-column:span ${P.length}">치는 힘(%) →</div>`;
+  $('tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === hs)); }
+function cmp() { const S = [['snap', '#3b8ff0'], ['normal', '#7fd3ff'], ['push', '#22d3a6']];
+  $('cmp').innerHTML = scene(S.map(([s, c], i) => ({ r: row(s, -40, 50), c, t: SN[s] + ': ' + mvTxt(row(s, -40, 50)), dy: 300 - i * 300 })), 60);
+  $('cmpTxt').innerHTML = S.map(([s]) => `${SN[s]} <b>${mvTxt(row(s, -40, 50))}</b>`).join(' · '); }
+function fact() { $('fact').innerHTML = [20, 30, 50].map(p => `<div><span>힘 ${p}%</span><b>${mvTxt(row('normal', 0, p)).replace('그 자리에 섬', '거의 섬')}</b><span>정중앙 · 보통</span></div>`).join(''); }
+$('st').innerHTML = Object.entries(SN).map(([k, n]) => `<button type="button" class="chip" data-s="${k}" aria-pressed="${k === st}">${n}</button>`).join('');
+$('st').onclick = e => { const b = e.target.closest('button'); if (!b) return; st = b.dataset.s; $('st').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); main(); };
+$('tabs').innerHTML = Object.entries(SN).map(([k, n]) => `<button type="button" data-s="${k}">${n}</button>`).join('');
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; hs = b.dataset.s; heat(); };
+$('b').oninput = $('pow').oninput = main;
+main(); heat(); cmp(); fact();
+}
+</script>

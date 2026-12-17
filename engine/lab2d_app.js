@@ -100,8 +100,8 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   drawSkids(); drawDust(); if (window.feltText) window.feltText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
   const gsOff = !play && pTea === 'ginseng';   // v1.66 우롱차: 치기 전엔 예상 경로·지난 궤적 숨김 (치는 동안 궤적은 보임) · 기본 가이드라인은 그대로(v1.67)
   { const el = $('pathBtn'); if (el) el.classList.toggle('gsOff', pTea === 'ginseng'); }
-  if (!gsOff && st.path && st.pathMode === 'on' && prev && !play) drawPaths(prev, prev.frames.length - 1, true); // '궤적 켜짐'만 이전 샷을 점선으로 겹쳐 보여줌 ('직전샷만'이 기본)
-  if (!gsOff && st.path && last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
+  /* v2.47 궤적은 공이 굴러가는 동안만 — 샷이 끝나고 다음 샷 준비 상태가 되면 지움 (이전 샷 겹쳐 보기도 없앰) */
+  if (!gsOff && st.path && last && play && play.res === last) drawPaths(last, play && play.res === last ? Math.floor(Math.max(0, play.t) * params.recordHz) : last.frames.length - 1, false);
   if (!play && st.guide) drawGuide();
   if (!play && pTea === 'cassia') drawTeaGuide();   // 결명자차: 실제 물리로 굴린 긴 예상 경로
   const bs = pos || balls.map(b => [b.x, b.y, b.z, 0, b.q]);
@@ -411,9 +411,9 @@ document.addEventListener('pointerdown', e => { const el = e.target.closest && e
 document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('#pathBtn'); if (el && pTea === 'ginseng') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 const toggle = (id, key, after) => { $(id).onclick = e => { st[key] = !st[key]; e.currentTarget.setAttribute('aria-pressed', st[key]); after && after(); draw(); }; };
 $('aimModeBtn').onclick = () => { st.aimMode = st.aimMode === 'back' ? 'front' : 'back'; $('aimModeBtn').textContent = st.aimMode === 'back' ? '조준: 큐 쪽 터치' : '조준: 진행 쪽 터치'; };
-toggle('guideBtn', 'guide'); // 궤적 3단: 켜짐(이번 샷 + 이전 샷 겹쳐보기) → 직전샷만(가장 최근 샷 궤적만 남김) → 꺼짐
-$('pathBtn').onclick = () => { st.pathMode = { last: 'off', off: 'on', on: 'last' }[st.pathMode]; st.path = st.pathMode !== 'off';
-  $('pathBtn').textContent = { on: '궤적 켜짐', last: '궤적 직전샷만', off: '궤적 꺼짐' }[st.pathMode]; $('pathBtn').setAttribute('aria-pressed', st.path);
+toggle('guideBtn', 'guide'); // 궤적: 켜짐(치는 동안만) ↔ 꺼짐
+$('pathBtn').onclick = () => { st.pathMode = st.pathMode === 'off' ? 'last' : 'off'; st.path = st.pathMode !== 'off';   /* v2.47 켜짐(치는 동안만 보임) ↔ 꺼짐 */
+  $('pathBtn').textContent = st.path ? '궤적 켜짐' : '궤적 꺼짐'; $('pathBtn').setAttribute('aria-pressed', st.path);
   draw(); }; toggle('numBtn', 'nums'); toggle('soundBtn', 'sound'); toggle('pSnap', 'snap');
 $('rspeed').onclick = e => { st.rspeed = { 1: 0.5, 0.5: 0.25, 0.25: 0.1, 0.1: 2, 2: 4, 4: 1 }[st.rspeed]; e.currentTarget.textContent = st.rspeed + 'x'; if (play) play.speed = st.rspeed; };
 const DT_TITLE = { place: '공 배치', phys: '물리값', info: '샷 기록' };

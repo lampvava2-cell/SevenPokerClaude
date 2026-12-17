@@ -472,7 +472,7 @@ function renderTalk() { const el = $('tableTalk'); if (!el) return; const cms = 
 const OPT_KEYS = ['pathMode', 'aimMode', 'guide', 'nums', 'sound'];
 function optKey() { return MATCH_KEY + '_opts_' + (MT ? MT.players[me].name : me); }
 function saveOpts() { const o = {}; OPT_KEYS.forEach(k => o[k] = st[k]); try { localStorage.setItem(optKey(), JSON.stringify(o)); } catch (e) {} }
-function applyOpts() { let o = null; try { o = JSON.parse(localStorage.getItem(optKey()) || 'null'); } catch (e) {} o = Object.assign({ pathMode: 'off', aimMode: 'front', guide: true, nums: true, sound: true }, o || {});
+function applyOpts() { let o = null; try { o = JSON.parse(localStorage.getItem(optKey()) || 'null'); } catch (e) {} o = Object.assign({ pathMode: 'off', aimMode: 'front', guide: true, nums: true, sound: true }, o || {}); if (o.pathMode === 'on') o.pathMode = 'last';
   for (let i = 0; i < 3 && st.pathMode !== o.pathMode; i++) $('pathBtn').click();
   if (o.aimMode && st.aimMode !== o.aimMode) $('aimModeBtn').click();
   [['guide', 'guideBtn'], ['nums', 'numBtn'], ['sound', 'soundBtn']].forEach(([k, id]) => { if (typeof o[k] === 'boolean' && st[k] !== o[k]) $(id).click(); }); }

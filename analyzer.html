@@ -721,7 +721,7 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
   // 아래쪽 접속 표시(mWatch)도 다이를 10% 넘게 줄이지 않는 선에서 비움.
   const cr = cv.getBoundingClientRect(), tbEl = document.getElementById('topbar'), tbB = tbEl && tbEl.offsetParent ? tbEl.getBoundingClientRect().bottom - cr.top : 0;
   const top = Math.max(44, Math.ceil(tbB) + 6), tw = (rot ? W : L) + 2 * RAIL, th = (rot ? L : W) + 2 * RAIL, fit = bt => Math.min((w - 16) / tw, (h - top - bt) / th);
-  const mw = document.getElementById('mWatch'); let bot = window.ANA_MODE ? 128 : 30;   // v2.70/2.72 샷 분석기: 아래에 리플레이 시간 막대 + 3D 줄 자리
+  const mw = document.getElementById('mWatch'); const anT = document.getElementById('anTime'); let bot = window.ANA_MODE ? (anT && !anT.hidden && anT.offsetHeight ? anT.offsetHeight + 42 : 128) : 30;   // v2.70~2.74 샷 분석기: 아래 시간 막대·3D·샷 정보 상자 높이만큼
   if (mw && !mw.hidden && mw.offsetHeight) { const need = Math.ceil(cr.bottom - mw.getBoundingClientRect().top) + 4; if (need > bot && fit(need) >= fit(30) * 0.9) bot = need; mw.classList.toggle('dim', need > bot); /* 공간이 모자라 다이와 겹치면 반투명 */ }
   scale = fit(bot);
   const ox = (w - tw * scale) / 2, oy = top + (h - top - bot - th * scale) / 2;
@@ -2270,11 +2270,15 @@ let bT = 0; function showBadge(t) { badge.textContent = t; badge.style.opacity =
 #anTime .r2{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px}#anTime .r2 button{font:700 12.5px "IBM Plex Sans KR",sans-serif;border-radius:9px;border:1px solid #3d5570;background:#1b2430;color:#e9eef4;padding:5px 2px;line-height:1.15}
 #anTime .r2 button small{display:block;font:700 13px "Barlow Condensed",sans-serif;color:#9aa6b2;font-variant-numeric:tabular-nums}#anTime .r2 button.set small{color:#9fd0ff}
 #anTime .r2 .go{background:linear-gradient(#ffd77a,#e2b04a);color:#1b1203;border:0;font-size:13.5px}
+#anTime .r3{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-top:1px solid #2c3642;padding-top:6px}#anTime .sum{font-size:12px;line-height:1.45;color:#cfd8e2}#anTime .sum b{color:#ffd77a;font-weight:700}
+#anTime .ed{font:700 12.5px "IBM Plex Sans KR",sans-serif;border-radius:9px;border:1px solid #5a6b80;background:#222d3a;color:#e9eef4;padding:7px 9px;white-space:nowrap}#anTime .ed[aria-pressed="true"]{background:#2f9e63;border-color:#2f9e63}
+body:not(.anRO) #anTime .r2,body:not(.anRO) #anTime .sum{display:none}body:not(.anRO) #anTime .r3{grid-template-columns:1fr;border-top:0;padding-top:0}body.anRO #panel{display:none!important}body.anRO #app{grid-template-columns:1fr!important;grid-template-rows:1fr!important}
 #anMsg{position:absolute;left:8px;right:8px;z-index:8;font-size:12.5px;line-height:1.4;padding:6px 10px;border-radius:10px;background:#1d2630f2;border:1px solid #3a4654;pointer-events:none;transition:opacity .3s}#anMsg.bad{color:#ff9d8f;border-color:#a8473b}#anMsg.ok{color:#8fe3a8}`;
   document.head.appendChild(css);
   const box = document.createElement('div'); box.id = 'anTime'; box.hidden = true;
   box.innerHTML = '<div class="r1"><button type="button" class="pp" aria-label="재생">▶</button><span class="tt"></span><div class="tr" role="slider" aria-label="리플레이 시간" tabindex="0"><div class="tb"></div><div class="sg"></div><div class="tks"></div><div class="tf"></div><div class="th"></div></div></div>'
-    + '<div class="r2"><button type="button" class="s3">3D 시작<small>--:--</small></button><button type="button" class="e3">3D 끝<small>--:--</small></button><button type="button" class="go">🎬 3D 리플레이</button></div>';
+    + '<div class="r2"><button type="button" class="s3">3D 시작<small>--:--</small></button><button type="button" class="e3">3D 끝<small>--:--</small></button><button type="button" class="go">🎬 3D 리플레이</button></div>'
+    + '<div class="r3"><span class="sum"></span><button type="button" class="ed" aria-pressed="false">🎛 바꿔 쳐 보기</button></div>';
   const view = document.getElementById('view'); view.appendChild(box);
   const msgEl = document.createElement('div'); msgEl.id = 'anMsg'; msgEl.hidden = true; msgEl.setAttribute('role', 'status'); view.appendChild(msgEl);
   const q = s => box.querySelector(s), tt = q('.tt'), tr = q('.tr'), tf = q('.tf'), th = q('.th'), tks = q('.tks'), sg = q('.sg'), pb = q('.pp');
@@ -2290,7 +2294,15 @@ let bT = 0; function showBadge(t) { badge.textContent = t; badge.style.opacity =
   const show = (res, t) => { if (res !== cur) { cur = res; ticks(res); lastT = -1; seg = { s: null, e: null }; paintSeg(); } const on = !!play && !paused(); if (pb.dataset.on !== String(on)) { pb.dataset.on = on; pb.textContent = on ? '⏸' : '▶'; pb.setAttribute('aria-label', on ? '정지' : '재생'); }
     if (Math.abs(t - lastT) < 0.004) return; lastT = t; const u = Math.min(1, t / res.duration) * 100;
     tf.style.width = u + '%'; th.style.left = u + '%'; tt.innerHTML = fmt(t) + ' <small>/ ' + fmt(res.duration) + '</small>'; tr.setAttribute('aria-valuetext', fmt(t)); };
-  const loop = () => { const res = resOf(); if (res && res.duration > 0) { box.hidden = false; show(res, nowT()); } else box.hidden = true; requestAnimationFrame(loop); };
+  /* v2.74 리플레이 모드: 조작판(당점·힘·두께·각도·샷 줄)은 접어 두고 다이를 크게, 대신 이 상자 아래에 이 샷을 친 값 한 줄 · [🎛 바꿔 쳐 보기] 로 조작판 열기/닫기 */
+  document.body.classList.add('anRO');
+  const tx = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
+  const snap = () => { const sp = document.querySelector('#strokeSeg [aria-pressed="true"]'), tgt = tx('tgt');
+    q('.sum').innerHTML = `🎯 당점 <b>${tx('spinTxt')}</b> · 기울기 <b>${tx('elevTxt')}</b> · ${sp ? '<b>' + sp.textContent + '</b> ' : ''}<b>${tx('powTxt')}</b><br>두께${tgt ? '(' + tgt + ')' : ''} <b>${tx('thkTxt')}</b> · 각도 <b>${tx('angTxt')}</b>`; };
+  q('.ed').onclick = () => { const ro = document.body.classList.toggle('anRO'), b = q('.ed'); b.textContent = ro ? '🎛 바꿔 쳐 보기' : '✅ 조작판 닫기'; b.setAttribute('aria-pressed', !ro); resize(); };
+  let boxH = -1, snapRes = null;
+  const loop = () => { const res = resOf(); if (res && res.duration > 0) { box.hidden = false; show(res, nowT()); if (res !== snapRes && CUR && res === CUR.res) { snapRes = res; setTimeout(snap, 30); } } else box.hidden = true;
+    const h = box.hidden ? 0 : box.offsetHeight; if (h !== boxH) { boxH = h; resize(); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   const begin = t => { const res = CUR && CUR.res; if (!res || (CUR.go)) return false; place(CUR); startPlay(res); play.t = t; return true; };   // 끝난 뒤: 그 시점부터 다시
   const jump = t => { const res = play.res; play.t = t; play.evi = res.events.findIndex(x => x.t > t); if (play.evi < 0) play.evi = res.events.length; play.orbDone = !!(res.orbitHit && t >= res.orbitHit.t); };

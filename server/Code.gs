@@ -167,7 +167,7 @@ function shotGPeek_() { var g = +props_().getProperty('SHOT_G'); if (g >= 0) ret
 // ----- 우승 기록 (나중에 'Hall of fame' 목록으로 보여 줄 데이터) -----
 // 'hof' 탭: 경기가 끝날 때마다 한 줄. 회차는 종목(3쿠션/4구)별로 1부터. 개발자모드 시험 방은 안 남김.
 // 탭이 처음 생길 때, 이미 끝나 있던 경기들도 끝난 순서대로 먼저 채워 넣음 (잘못 들어간 줄은 시트에서 지우면 됨)
-var HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 1만원 공제 쿠폰';
+var HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 5천원 공제 쿠폰';   // v2.44 1만원 → 5천원 (이미 hof 탭에 남은 1만원 기록은 그대로)
 function hofDays_(a, b) { var f = function (t) { return Utilities.formatDate(new Date(t), 'Asia/Seoul', 'yyyy-MM-dd'); }, d = function (s) { var x = s.split('-'); return Date.UTC(+x[0], +x[1] - 1, +x[2]); };
   return Math.round((d(f(b)) - d(f(a))) / 864e5) + 1; }   // 시작한 날과 끝난 날을 모두 셈 (같은 날이면 1일)
 function hofRow_(m, no, end) { var w = m.players[m.winner] || {}; return [no, m.id, m.mode, m.name || '', w.name || '', new Date(m.created), new Date(end), hofDays_(m.created, end), HOF_PRIZE, new Date()]; }
@@ -181,7 +181,8 @@ function hofAdd_(m, end) { if (m.dev || m.winner == null) return; var sh = hofSh
   sh.appendRow(hofRow_(m, no, end)); m.hof = no; }
 // 누적 우승 상금: hof 탭의 '우승'·'상품' 칸으로 사람별 합계 (상품 글에서 "1만원"·"5000원" 같은 금액을 읽음. 숫자만 적어도 됨)
 // 상품을 쓰거나 바꾸면 hof 탭의 그 줄 '상품' 칸을 고치면 바로 반영 (예: 0 또는 "사용함")
-function won_(v) { if (typeof v === 'number') return v; var s = String(v || ''), m = s.match(/([\d.]+)\s*만\s*원/); if (m) return Math.round(+m[1] * 10000);
+function won_(v) { if (typeof v === 'number') return v; var s = String(v || ''), m = s.match(/(?:([\d.]+)\s*만)?\s*(?:([\d.]+)\s*천)?\s*원/);   // 1만원 · 5천원 · 1만5천원 · 5000원
+  if (m && (m[1] || m[2])) return Math.round((+m[1] || 0) * 10000 + (+m[2] || 0) * 1000);
   m = s.match(/([\d,]+)\s*원/); return m ? +m[1].replace(/,/g, '') : 0; }
 function prizeAll_() { var sh = ss_().getSheetByName('hof'), out = {}; if (!sh) return { ok: true, prize: out }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, prize: out };
   sh.getRange(2, 5, n, 5).getValues().forEach(function (r) { var w = String(r[0] || '').trim(); if (w) out[w] = (out[w] || 0) + won_(r[4]); });

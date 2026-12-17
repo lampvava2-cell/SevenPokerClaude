@@ -23,8 +23,8 @@ const BACKEND = (window.google && google.script && google.script.run) ? {
 // 샷 고유번호 (v2.16): 서버가 붙인 g (모든 멀티 경기 통틀어 이어짐), 예전 샷·시험 방은 경기 안 순번
 const sno = it => it.g || it.k + 1;
 // 우승 기록 (서버 Code.gs 의 hof 탭과 같은 내용): 회차는 종목별 1부터 · 기간은 시작일·종료일 모두 셈
-const HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 1만원 공제 쿠폰';
-const wonOf = v => { if (typeof v === 'number') return v; const t = String(v || ''); let m = t.match(/([\d.]+)\s*만\s*원/); if (m) return Math.round(+m[1] * 10000); m = t.match(/([\d,]+)\s*원/); return m ? +m[1].replace(/,/g, '') : 0; };   /* 서버 won_ 과 같음 */
+const HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 5천원 공제 쿠폰';   // v2.44 1만원 → 5천원
+const wonOf = v => { if (typeof v === 'number') return v; const t = String(v || ''); let m = t.match(/(?:([\d.]+)\s*만)?\s*(?:([\d.]+)\s*천)?\s*원/); if (m && (m[1] || m[2])) return Math.round((+m[1] || 0) * 10000 + (+m[2] || 0) * 1000); m = t.match(/([\d,]+)\s*원/); return m ? +m[1].replace(/,/g, '') : 0; };   /* 서버 won_ 과 같음 */
 const hofDay = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
 const hofDays = (a, b) => Math.round((hofDay(b) - hofDay(a)) / 864e5) + 1;
 const hofDate = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${z(d.getFullYear() % 100)}년${z(d.getMonth() + 1)}월${z(d.getDate())}일`; };

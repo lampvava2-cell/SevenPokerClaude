@@ -147,6 +147,9 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .cmark{position:absolute;left:calc(11px + (100% - 22px) * var(--p,0));top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:9px;line-height:1;color:#bfe3ff;pointer-events:none;white-space:nowrap}
 .cmark i{display:block;width:2px;height:14px;background:#8fd0ff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 .cmark.lo i{height:24px}
+.refTri{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:6;opacity:.8}   /* v2.50 1회차 참조 삼각형 */
+.refTri[hidden]{display:none}.refTri svg{display:block;width:100%;height:100%;animation:refSpin 2.4s linear infinite;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+@keyframes refSpin{to{transform:rotate(360deg)}}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 /* 초크바르기 버튼·확인창 (연습·멀티 공용) */
 #chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
@@ -702,7 +705,7 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
 function toWorld(e) { const r = cv.getBoundingClientRect(); return new DOMPoint((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr).matrixTransform(M.inverse()); }
 
 /* ---------- drawing ---------- */
-function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0d1116'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
+function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0d1116'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
   const TH = THEMES[themeIdx]; ctx.fillStyle = TH.wood; rr(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 0.04); ctx.fill();
   ctx.fillStyle = teaGlow() ? rainbow() : TH.cushion; ctx.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);   // 다방커피 ON: 쿠션이 무지개로 흐름
   ctx.fillStyle = TH.cloth; ctx.fillRect(0, 0, L, W);
@@ -992,6 +995,21 @@ function drawSpin() { const s = 168, c = s / 2, r = 78; sx.clearRect(0, 0, s, s)
   sx.strokeStyle = 'rgba(20,30,45,.18)'; for (const f of [0.2]) { sx.beginPath(); sx.arc(c, c, r * f, 0, 7); sx.stroke(); }
   sx.setLineDash([5, 5]); sx.strokeStyle = 'rgba(194,54,43,.6)'; sx.beginPath(); sx.arc(c, c, r * params.miscue, 0, 7); sx.stroke(); sx.setLineDash([]);
   sx.fillStyle = '#1d5aa6'; sx.beginPath(); sx.arc(c + st.a * r, c - st.b * r, 9, 0, 7); sx.fill(); sx.strokeStyle = '#fff'; sx.lineWidth = 2; sx.stroke(); }
+// v2.50 2회차 참조 표시: 1회차에 친 당점·강도·조준점(다이 점숫자 줄)을 반투명 회전 삼각형으로 — 컴터 매치·멀티가 window.setRefShot 으로 켜고 끔(턴 끝나면 null)
+let REF = null; const refEl = {};
+function refMk(k, par) { if (!refEl[k]) { if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+    const e = document.createElement('span'); e.className = 'refTri'; e.setAttribute('aria-hidden', 'true'); e.title = '1회차';
+    e.innerHTML = '<svg viewBox="-12 -12 24 24"><polygon points="0,-10 8.66,5 -8.66,5" fill="rgba(255,206,84,.5)" stroke="rgba(255,255,255,.85)" stroke-width="1.6" stroke-linejoin="round"/></svg>'; par.appendChild(e); refEl[k] = e; }
+  return refEl[k]; }
+function refUpd() { if (!REF) { for (const k in refEl) refEl[k].hidden = true; return; }
+  const sp = $('spin'); if (sp) { const e = refMk('spin', sp.parentElement), k = sp.clientWidth / 168; e.style.left = sp.offsetLeft + (84 + REF.a * 78) * k + 'px'; e.style.top = sp.offsetTop + (84 - REF.b * 78) * k + 'px'; e.hidden = false; }
+  const pw = $('pow'); if (pw) { const e = refMk('pow', pw.parentElement), p = Math.pow(Math.max(0, (REF.V - 0.35) / 7.65), 1 / 1.6); e.style.left = pw.offsetLeft + 11 + (pw.offsetWidth - 22) * Math.min(1, p) + 'px'; e.style.top = pw.offsetTop + pw.offsetHeight / 2 + 'px'; e.hidden = false; }
+  if (M && REF.cx != null) { const dx = Math.cos(REF.phi), dy = Math.sin(REF.phi), dm = CUSH + (RAIL - CUSH) / 2;
+    const tx = dx > 0 ? (L + dm - REF.cx) / dx : dx < 0 ? (-dm - REF.cx) / dx : Infinity, ty = dy > 0 ? (W + dm - REF.cy) / dy : dy < 0 ? (-dm - REF.cy) / dy : Infinity, t = Math.min(tx, ty);
+    const x = REF.cx + dx * t, y = REF.cy + dy * t, e = refMk('aim', cv.parentElement);
+    e.style.left = cv.offsetLeft + (M.a * x + M.c * y + M.e) / dpr + 'px'; e.style.top = cv.offsetTop + (M.b * x + M.d * y + M.f) / dpr + 'px'; e.hidden = false; } }
+window.setRefShot = r => { REF = r && isFinite(r.phi) ? { a: +r.a || 0, b: +r.b || 0, V: +r.V || 0, phi: +r.phi, cx: r.cx, cy: r.cy } : null; refUpd(); };
+window.addEventListener('resize', () => setTimeout(refUpd, 60));
 // 당점: 패드를 누른 곳으로 바로 이동하지 않고, 끄는 만큼 천천히 상대 이동(감도 0.5) → 손가락을 떼도 틀어지지 않음
 function setSpin(a, b) { const m = Math.hypot(a, b), lim = 0.9; // 한계(미스큐) 너머까지 움직일 수 있음 if (m > lim) { a *= lim / m; b *= lim / m; }
   st.a = Math.abs(a) < 0.005 ? 0 : a; st.b = Math.abs(b) < 0.005 ? 0 : b; drawSpin(); ui(); if (pTea === 'cassia' && !play) draw(); }   // 결명자차 가이드는 당점도 반영 → 다이를 다시 그려 재계산
@@ -3128,11 +3146,11 @@ async function start(resume) { const id = ++runId; pTea = null; if (!G.cp) { G.c
 // 명대사: 컴터가 득점 실패한 뒤 사람 차례로 넘어갈 때 (섞은 주머니에서 하나씩, 다 쓰면 다시 섞음)
 let quoteBag = [];
 function nextQuote() { if (typeof QUOTES === 'undefined' || !QUOTES.length) return null; if (!quoteBag.length) { quoteBag = QUOTES.map((q, i) => i); for (let i = quoteBag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [quoteBag[i], quoteBag[j]] = [quoteBag[j], quoteBag[i]]; } } return QUOTES[quoteBag.pop()]; }
-function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); if (first) resetAim();
+function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); if (first) resetAim(); if (window.setRefShot) setRefShot(G.chance === 2 ? G.ref : null);   /* v2.50 2회차: 1회차 참조 삼각형 */
   if (afterCpuMiss) { const q = nextQuote(); if (q) { talk(q[0], '', q[1]); showBadge(`내 차례 · 수구 ${CUE_NM[G.cue]}`, 'ok', 1300); return; } }
   showBadge(G.chance === 2 ? '2회차 — 같은 배치 마지막 기회' : first ? `내 차례 · 수구 ${CUE_NM[G.cue]}` : '1회차', G.chance === 2 ? 'c2' : 'ok', 1300);
   if (Math.random() < (first ? 0.9 : 0.55)) setTimeout(() => talk(TALK.say('humanPre', { spice: G.level / 10 })), first ? 900 : 300); }
-async function cpuTurn() { const id = ++runId; busyFlag = false; pTea = null; teaBox.hidden = true; setMode2(); topUI(); showBadge('🖥 컴터 차례', 'cpu', 1300);
+async function cpuTurn() { const id = ++runId; busyFlag = false; if (window.setRefShot) setRefShot(null); pTea = null; teaBox.hidden = true; setMode2(); topUI(); showBadge('🖥 컴터 차례', 'cpu', 1300);
   const t0 = performance.now(), want = CPU.THINK_MS[0] + Math.random() * (CPU.THINK_MS[1] - CPU.THINK_MS[0]);
   setTimeout(() => { if (id === runId) talk(TALK.say('cpuPre')); }, 500);
   $('verdict').textContent = '🖥 컴터 생각 중…'; $('verdict').className = 'chip';
@@ -3146,7 +3164,7 @@ async function cpuTurn() { const id = ++runId; busyFlag = false; pTea = null; te
   await wait(CPU.AIM_MS); if (id !== runId) return;
   setShot(d.shot); cpuShooting = true; G.cpuStyle = d.style; shoot(); cpuShooting = false; }
 // 차례 넘김: 배치는 수구를 바꾸기 '전' 기준으로 읽어야 공 색이 제자리에 남음 (공은 그대로, 수구 역할만 다른 공으로)
-async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; G.chance = 1; G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
+async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; G.chance = 1; G.ref = null; if (window.setRefShot) setRefShot(null); G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
   if (next === 'c') cpuTurn(); else humanTurn(true, true); }
 window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; busyFlag = true; setMode2();
   const j = judge(res), off = res.events.some(e => e.type === 'offtable'), tea = res.shot && res.shot.tea, ok = (j.ok || !!res.orbitHit) && !off, pts = !ok ? 0 : j.ok ? points3(res) : 1,   /* 쿠폰은 기술지원만: 배점 혜택 없음 (둥굴레 궤도 득점은 기본 1점) */ kiss = TALK.kiss(res.events) > 0, by = G.turn;
@@ -3162,15 +3180,15 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   talk(by === 'h' ? TALK.say('humanAfter', { ok, pts, roll, draw: hb <= -0.4 }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;
-  if (ok) { busyFlag = false; G.chance = 1; saveG(); if (by === 'c') return cpuTurn(); return humanTurn(false); }
+  if (ok) { busyFlag = false; G.chance = 1; G.ref = null; saveG(); if (by === 'c') return cpuTurn(); return humanTurn(false); }
   if (by === 'h' && G.chance === 1) {   // 1회차 실패 → 같은 배치로 2회차
-    G.chance = 2; const bf = res.before; if (bf) { const cm = cuePerm(G.cue), lay = [null, null, null]; bf.forEach((b, k) => { lay[cm[k]] = [b.x, b.y]; }); G.lay = lay; }
+    G.chance = 2; const bf = res.before, s1 = res.shot; G.ref = s1 && bf && bf[0] ? { a: s1.a, b: s1.b, V: s1.V, phi: s1.phi, cx: bf[0].x, cy: bf[0].y } : null; if (bf) { const cm = cuePerm(G.cue), lay = [null, null, null]; bf.forEach((b, k) => { lay[cm[k]] = [b.x, b.y]; }); G.lay = lay; }
     saveG(); applyLayout(G.lay, G.cue); resetAim(); busyFlag = false; return humanTurn(false); }
   endTurnTo(by === 'h' ? 'c' : 'h'); };
 
 // ---------- 경기 끝: 요약 ----------
 const endBox = document.createElement('div'); endBox.className = 'vsBox'; endBox.hidden = true; endBox.setAttribute('role', 'dialog'); endBox.setAttribute('aria-modal', 'true'); document.body.appendChild(endBox);
-function finish() { busyFlag = true; setMode2(); const g = G, won = g.winner === 'h', lv = g.level, mins = Math.max(1, Math.round((Date.now() - g.t0) / 60000));
+function finish() { busyFlag = true; setMode2(); if (window.setRefShot) setRefShot(null); const g = G, won = g.winner === 'h', lv = g.level, mins = Math.max(1, Math.round((Date.now() - g.t0) / 60000));
   if (won) { P.wins++; if (lv >= 10) P.free = true; P.level = Math.min(10, lv + 1); } else { P.losses++; P.level = lv; }
   P.cur = null; P.t = Date.now(); saveDB(); pushNow(); talk(won ? TALK.say('cpuAfter', { ok: false }) : TALK.say('cpuAfter', { ok: true, pts: 3 }), 'now');
   const row = (k, h, c) => `<span>${k}</span><b>${h}</b><b>${c}</b>`, pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';

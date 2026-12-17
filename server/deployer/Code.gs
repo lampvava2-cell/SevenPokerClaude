@@ -18,7 +18,7 @@ function doGet() {
 /* 처음 한 번 편집기에서 실행 → 구글 권한 허용 화면이 뜸 */
 function 처음_권한허용() {
   ScriptApp.getOAuthToken();
-  UrlFetchApp.fetch('https://api.github.com/repos/' + OWNER + '/' + REPO, { muteHttpExceptions: true });
+  UrlFetchApp.fetch('https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + DEFAULT_BRANCH + '/' + SRC_PATH, { muteHttpExceptions: true });
   Logger.log('권한 허용 완료. 이제 배포 → 새 배포 → 웹 앱 으로 배포하세요.');
 }
 
@@ -79,18 +79,21 @@ function codeFile_(files) {
 }
 
 /* ---------- GitHub ---------- */
-function gh_(url) {
-  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { Accept: 'application/vnd.github+json' } });
-  if (r.getResponseCode() !== 200) throw new Error('GitHub 읽기 실패 (' + r.getResponseCode() + ')');
-  return r.getContentText();
+function gh_(url) {   // raw.githubusercontent.com 만 사용 (GitHub API 는 구글 서버 IP를 여럿이 같이 써서 금방 403 으로 막힘)
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'Cache-Control': 'no-cache' } });
+  if (r.getResponseCode() === 404) return null;
+  if (r.getResponseCode() !== 200) throw new Error('GitHub 읽기 실패 (' + r.getResponseCode() + ') — 1~2분 뒤 [새로고침]');
+  return r.getContentText('UTF-8');
 }
+function raw_(branch, path) { return gh_('https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + encodeURIComponent(branch) + '/' + path + '?t=' + Date.now()); }
+function hash_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)
+  .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
+/* 최신 서버 코드 + 한 줄 설명(server/deploy_note.txt). 코드 내용의 해시로 "같은 코드인지" 확인 */
 function latest_(branch) {
-  var c = JSON.parse(gh_('https://api.github.com/repos/' + OWNER + '/' + REPO + '/commits?per_page=1&path=' +
-    encodeURIComponent(SRC_PATH) + '&sha=' + encodeURIComponent(branch)))[0];
-  if (!c) throw new Error('GitHub 에서 ' + SRC_PATH + ' 를 못 찾았어요 (브랜치: ' + branch + ')');
-  return { sha: c.sha, msg: String(c.commit.message).split('\n')[0], at: c.commit.committer.date };
+  var src = raw_(branch, SRC_PATH); if (src == null) throw new Error('GitHub 에서 ' + SRC_PATH + ' 를 못 찾았어요 (브랜치: ' + branch + ')');
+  var note = String(raw_(branch, 'server/deploy_note.txt') || '').trim().split('\n')[0] || '서버 코드';
+  return { sha: hash_(src), msg: note.slice(0, 80), at: '', src: src };
 }
-function srcAt_(sha) { return gh_('https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + sha + '/' + SRC_PATH); }
 function check_(src) {
   if (src.length < 3000) throw new Error('받은 코드가 너무 짧아요 (' + src.length + '자) — 배포 중단');
   if (/^\s*</.test(src)) throw new Error('받은 내용이 코드가 아니라 웹페이지예요 — 배포 중단');
@@ -116,7 +119,7 @@ function status() {
   if (!dep) { if (deps.length > 1) { out.need = 'pick'; return out; } dep = deps[0]; props_().setProperty('DEP_ID', dep.id); out.cfg.depId = dep.id; }
   out.dep = dep;
   var cur = codeFile_(api_('get', 'projects/' + c.scriptId + '/content?versionNumber=' + dep.ver).files || []).source || '';
-  var lt = latest_(c.branch), src = srcAt_(lt.sha);
+  var lt = latest_(c.branch), src = lt.src; delete lt.src;
   out.latest = lt; out.diff = diff_(cur, src); out.same = cur.replace(/\r/g, '') === src.replace(/\r/g, '');
   try { check_(src); out.ok = true; } catch (e) { out.ok = false; out.bad = e.message; }
   return out;
@@ -128,7 +131,7 @@ function deploy(sha) {
     var c = cfg_(); if (!c.scriptId || !c.depId) throw new Error('설정을 먼저 마쳐 주세요');
     var lt = latest_(c.branch);
     if (sha && sha !== lt.sha) throw new Error('그 사이 GitHub 코드가 또 바뀌었어요. [새로고침] 후 다시 눌러 주세요');
-    var src = srcAt_(lt.sha); check_(src);
+    var src = lt.src; check_(src);
     var dep = webDeps_(c.scriptId).filter(function (d) { return d.id === c.depId; })[0];
     if (!dep) throw new Error('웹앱 배포를 못 찾았어요. [설정]에서 다시 골라 주세요');
     var files = api_('get', 'projects/' + c.scriptId + '/content').files || [];

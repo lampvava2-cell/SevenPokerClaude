@@ -298,7 +298,7 @@ function respotOff(res) { if (res.hopT !== null && res.hopT !== undefined) showB
 const MISCUE_MSG = ['ㅋㅋ 틱사그리 임돠 행님 ㅋ', '삑사리 낫는데예', '먼데 삑사리 택이가', '삑솨뤼 ㅋㅋ', '삑나따 삑나써', '미스큐 하였습니다 선생님', '미스큐 데쓰네에', '삑사그리??', '뭔데 삑났나', '뭐고 삑이가 아이증말'];
 /* ---------- 범위 구분: 일상 / 최대 / 극단 ---------- */
 // 힘: 큐 속도 m/s, 당점: 중심에서 거리(반지름 비율), 두께: 1=정면
-const ZONES = { speed: [4.5, 6.5], spin: [0.40, 0.52], thin: [1 / 8, 1 / 16] };
+const ZONES = { speed: [5.0, 6.7],   /* v2.48 초록 끝 5.0(=힘 미스큐 시작) · 빨강 시작 6.7(미스큐 약 5%) — 예전 4.5/6.5 */ spin: [0.40, 0.52], thin: [1 / 8, 1 / 16] };
 const ZN = ['일상', '최대', '극단'], ZC = ['z-ok', 'z-max', 'z-ext'];
 function zone(kind, v) { const z = ZONES[kind]; if (kind === 'thin') return v >= z[0] ? 0 : v >= z[1] ? 1 : 2; return v <= z[0] ? 0 : v <= z[1] ? 1 : 2; }
 function tag(el, z) { el.classList.remove(...ZC); el.classList.add(ZC[z]); }

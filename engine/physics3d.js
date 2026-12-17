@@ -64,11 +64,11 @@ const BilliardPhysics = (() => {
 
   // 미스큐 확률 = 당점(중심에서 거리) × 힘(큐 속도) 결합
   //  - 당점만: 0.5R부터 서서히, 한계(0.62R) 약 16%, 0.9R 약 89%
-  //  - 힘만: 큐 4.5m/s 초과부터, 최대 힘(8m/s) 정중앙 약 12%
+  //  - 힘만: 큐 5.0m/s 초과부터(v2.48, 예전 4.5 — P.mzV 로 바꿀 수 있음), 최대 힘(8m/s) 정중앙 약 12%
   //  - 둘 다 극단: 힘이 셀수록 당점 위험 구간이 안쪽으로 넓어지고(최대 0.06R) 당점 확률도 최대 2.2배
   function miscueProb(P, off, V) {
     if (P.noMiscue) return 0;   // 초크바르기: 미스큐 없음
-    const f = Math.min(1, Math.max(0, ((V ?? 0) - 4.5) / 3.5));
+    const v0 = P.mzV ?? 5.0, f = Math.min(1, Math.max(0, ((V ?? 0) - v0) / (8 - v0)));
     const s = P.miscue - 0.12 - 0.06 * f;
     const ps = off <= s ? 0 : Math.min(0.97, 0.95 * Math.pow(Math.min(1, (off - s) / (0.92 - s)), 1.4) * (1 + 1.2 * f));
     const pv = 0.12 * Math.pow(f, 1.5);

@@ -138,7 +138,8 @@ function place(C) { const md = C.md; if (mode !== md) setMode(md);
   const sb = document.querySelector(`#strokeSeg button[data-s="${s.stroke || 'normal'}"]`); if (sb && st.stroke !== (s.stroke || 'normal')) sb.click(); st.stroke = s.stroke || 'normal';
   st.tgtMode = 'auto'; buildPos(); drawSpin(); ui(); draw(); }
 // 기록 그대로 다시 치기: 멀티 게임과 똑같은 계산(초크·다방커피 샷은 미스큐 0 + 바닥에 붙음)
-function simOf(C, shot) { const P = shot.boost || shot.tg ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
+function simOf(C, shot) { const P0 = shot.mz ? params : Object.assign({}, params, { mzV: 4.5 });   /* v2.48 mz 없는 예전 기록은 예전 미스큐 기준(4.5) */
+  const P = shot.boost || shot.tg ? Object.assign({}, P0, { noMiscue: true, glue: true }) : P0;
   const bs = C.cm.map((c, k) => BP.makeBall(A_IDS[C.md][c], C.S.before[c].x, C.S.before[c].y, params));
   const res = BP.simulate(P, bs, shot); res.shot = shot; res.mode = C.md; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res); return res; }
 // 리플레이 전 수구 표시: 수구 둘레에 노란 고리가 3번 깜빡 + '수구 ○○공' 이름표 (멀티 게임 리플레이와 같은 모양)

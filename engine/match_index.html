@@ -876,11 +876,11 @@ const BilliardPhysics = (() => {
 
   // 미스큐 확률 = 당점(중심에서 거리) × 힘(큐 속도) 결합
   //  - 당점만: 0.5R부터 서서히, 한계(0.62R) 약 16%, 0.9R 약 89%
-  //  - 힘만: 큐 4.5m/s 초과부터, 최대 힘(8m/s) 정중앙 약 12%
+  //  - 힘만: 큐 5.0m/s 초과부터(v2.48, 예전 4.5 — P.mzV 로 바꿀 수 있음), 최대 힘(8m/s) 정중앙 약 12%
   //  - 둘 다 극단: 힘이 셀수록 당점 위험 구간이 안쪽으로 넓어지고(최대 0.06R) 당점 확률도 최대 2.2배
   function miscueProb(P, off, V) {
     if (P.noMiscue) return 0;   // 초크바르기: 미스큐 없음
-    const f = Math.min(1, Math.max(0, ((V ?? 0) - 4.5) / 3.5));
+    const v0 = P.mzV ?? 5.0, f = Math.min(1, Math.max(0, ((V ?? 0) - v0) / (8 - v0)));
     const s = P.miscue - 0.12 - 0.06 * f;
     const ps = off <= s ? 0 : Math.min(0.97, 0.95 * Math.pow(Math.min(1, (off - s) / (0.92 - s)), 1.4) * (1 + 1.2 * f));
     const pv = 0.12 * Math.pow(f, 1.5);
@@ -1467,7 +1467,7 @@ function respotOff(res) { if (res.hopT !== null && res.hopT !== undefined) showB
 const MISCUE_MSG = ['ㅋㅋ 틱사그리 임돠 행님 ㅋ', '삑사리 낫는데예', '먼데 삑사리 택이가', '삑솨뤼 ㅋㅋ', '삑나따 삑나써', '미스큐 하였습니다 선생님', '미스큐 데쓰네에', '삑사그리??', '뭔데 삑났나', '뭐고 삑이가 아이증말'];
 /* ---------- 범위 구분: 일상 / 최대 / 극단 ---------- */
 // 힘: 큐 속도 m/s, 당점: 중심에서 거리(반지름 비율), 두께: 1=정면
-const ZONES = { speed: [4.5, 6.5], spin: [0.40, 0.52], thin: [1 / 8, 1 / 16] };
+const ZONES = { speed: [5.0, 6.7],   /* v2.48 초록 끝 5.0(=힘 미스큐 시작) · 빨강 시작 6.7(미스큐 약 5%) — 예전 4.5/6.5 */ spin: [0.40, 0.52], thin: [1 / 8, 1 / 16] };
 const ZN = ['일상', '최대', '극단'], ZC = ['z-ok', 'z-max', 'z-ext'];
 function zone(kind, v) { const z = ZONES[kind]; if (kind === 'thin') return v >= z[0] ? 0 : v >= z[1] ? 1 : 2; return v <= z[0] ? 0 : v <= z[1] ? 1 : 2; }
 function tag(el, z) { el.classList.remove(...ZC); el.classList.add(ZC[z]); }
@@ -2527,6 +2527,7 @@ const curCue = () => (MT && MT.cueAlt ? MT.cue : 0);
 function simItem(it) { if (it.pending) { const cm = cuePerm(it.cue || 0, it.before.length), f = new Float32Array(it.before.length * 8); cm.forEach((c, k) => f.set([it.before[c].x, it.before[c].y, 0, 1, 0, 0, 0, 0], k * 8)); return { frames: [f], events: [], duration: 0, cm }; }
   if (resCache.has(it.id)) return resCache.get(it.id);
   const P = matchParams(MT), cm = cuePerm(it.cue || 0, it.before.length), bs = cm.map((c, k) => BP.makeBall(IDS[MT.mode][c], it.before[c].x, it.before[c].y, P));
+  if (!it.shot.mz) P.mzV = 4.5;   /* v2.48 이전에 친 샷은 예전 미스큐 기준 그대로 재생 */
   const res = BP.simulate(it.shot.boost || it.shot.tg ? Object.assign({}, P, { noMiscue: true, glue: true }) : P, bs, it.shot); res.shot = it.shot; res.mode = MT.mode; res.before = it.before; res.cm = cm; if (it.shot.tea === 'orbit') res.orbitHit = orbitHit(res); resCache.set(it.id, res); return res; }
 
 /* ---------- 썸네일: 당구대 + 공 궤적 + 멈춘 자리 ---------- */
@@ -2855,7 +2856,7 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   else if (sum.kind === 'ok' && bst) sum.tag = `득점 +${fmtPt(sum.pts * 1.5)} (초크 ×1.5${chance === 2 ? ' · 2회차' : ''})`; else if (sum.kind === 'ok' && MT.rules >= 2 && chance === 2) sum.tag += ' (2회차)'; else if (MT.rules >= 2 && chance === 2 && sum.kind !== 'ok') sum.tag += ' (2회차)';
   const by = MT.turn, id = uid('s'), k = MT.shots.length, before = permL(res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) })), tableCue);
   resCache.set(id, Object.assign(res, { before, cm: cuePerm(tableCue, before.length) }));
-  const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll }; if (res.shot.boost) shot.boost = 1; if (res.shot.tea) shot.tea = res.shot.tea; if (res.shot.tg) shot.tg = 1;
+  const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll, mz: 5 };   /* v2.48 mz:5 = 힘 미스큐 5.0m/s부터 (mz 없는 예전 기록은 4.5로 다시 재생) */ if (res.shot.boost) shot.boost = 1; if (res.shot.tea) shot.tea = res.shot.tea; if (res.shot.tg) shot.tg = 1;
   NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, full2: 1, cc: 1, cv: 1, tn: 1, cue: tableCue, before, shot, sum, after: permL(layoutOf(balls), tableCue) }).then(r => { if (r && (r.reason === 'deleted' || r.reason === 'no-match')) matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
   turnChip(); renderTalk(); saveOpts();
   if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 1회차 직전 배치로 되돌려 2회차 (샷 구성도 처음부터 다시)

@@ -1,0 +1,301 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>원터치 배포기 설치</title>
+<style>
+:root{--bg:#f6f2ea;--card:#fffdf8;--ink:#2a2420;--sub:#6e645a;--line:#e4dccf;--gold:#b5812a;--code:#f0ebe1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171d;--card:#1b2129;--ink:#ecf0f4;--sub:#a3adb8;--line:#2d343d;--gold:#e3b25a;--code:#0f1318}}
+:root[data-theme="dark"]{--bg:#12171d;--card:#1b2129;--ink:#ecf0f4;--sub:#a3adb8;--line:#2d343d;--gold:#e3b25a;--code:#0f1318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.65 'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;margin:0 0 4px}.lead{color:var(--sub);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+h2{font-size:17px;margin:0 0 6px;display:flex;gap:8px;align-items:center}.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-size:14px}
+.tag{font-size:12px;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:0 8px;margin-left:auto;font-weight:700}
+p{margin:6px 0}ol,ul{margin:6px 0;padding-left:20px}li{margin:3px 0}code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.92em}
+.key{border-left:4px solid var(--gold);padding:8px 12px;background:rgba(181,129,42,.1);border-radius:8px;margin:8px 0}
+button{font:inherit;font-weight:700;background:var(--gold);color:#fff;border:0;border-radius:10px;padding:11px 14px;width:100%;margin:8px 0 4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:180px;overflow:auto;font-size:12px;line-height:1.45;margin:4px 0}
+.sub{color:var(--sub);font-size:13px}a{color:var(--gold)}
+</style></head><body><main>
+<h1>🚀 원터치 배포기 설치</h1>
+<p class="lead">처음 한 번만 하면 돼요. 그 다음부터 서버 업데이트는 폰에서 버튼 한 번이에요. 데스크탑에서 하면 편해요.</p>
+
+<div class="card key"><b>설치 후 매번 하는 일</b><br>제가 "서버 업데이트 있어요"라고 하면 → 폰 홈 화면의 <b>배포기</b> 열기 → <b>🚀 배포</b> → 끝 (게임 주소는 그대로)</div>
+
+<div class="card"><h2><span class="n">1</span>Apps Script API 켜기</h2>
+<ol><li><a href="https://script.google.com/home/usersettings" target="_blank">script.google.com/home/usersettings</a> 열기</li>
+<li><b>Google Apps Script API</b> → <b>사용</b>으로 켜기</li></ol></div>
+
+<div class="card"><h2><span class="n">2</span>배포기 프로젝트 만들기</h2>
+<ol><li><a href="https://script.google.com/home" target="_blank">script.google.com</a> → <b>새 프로젝트</b></li>
+<li>위쪽 제목을 눌러 이름을 <b>탑 당구장 배포기</b>로 바꾸기</li>
+<li>왼쪽 <b>⚙ 프로젝트 설정</b> → <b>"편집기에서 'appsscript.json' 매니페스트 파일 표시"</b> 체크</li></ol></div>
+
+<div class="card"><h2><span class="n">3</span>코드 붙여넣기</h2>
+<p>왼쪽 <b>&lt;&gt; 편집기</b>로 돌아가서:</p>
+<p><b>① Code.gs</b> — 안에 있던 내용을 전부 지우고 아래 코드로 바꾸기 (<span class="sub">217줄</span>)</p>
+<button data-copy="code">📋 Code.gs 코드 복사</button><pre id="code" tabindex="0">/* =====================================================================
+   탑 당구장 — 원터치 배포기 (게임 서버와 따로 있는 작은 Apps Script)
+   - 폰에서 이 웹앱을 열고 [배포] 한 번 → GitHub의 최신 server/Code.gs 를
+     게임 서버 프로젝트에 그대로 넣고 "새 버전"으로 배포 (게임 주소는 그대로)
+   - 웹앱은 '나만 접근' → 내 구글 계정으로 로그인한 폰에서만 열림
+   - 직전 배포 버전을 기억 → [되돌리기] 로 바로 복구
+   - 필요: script.google.com/home/usersettings 에서 "Google Apps Script API" 켜기 (한 번)
+   ===================================================================== */
+var OWNER = 'lampvava2-cell', REPO = 'SevenPokerClaude', SRC_PATH = 'server/Code.gs';
+var DEFAULT_BRANCH = 'ccr-da1f290a-4ohk91';
+var MUST = [/function\s+doGet\s*\(/, /function\s+api\s*\(/, /GAME_FILE/];   // 게임 서버 코드가 맞는지 확인용
+
+function doGet() {
+  return HtmlService.createHtmlOutput(PAGE_).setTitle('탑 당구장 배포기')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/* 처음 한 번 편집기에서 실행 → 구글 권한 허용 화면이 뜸 */
+function 처음_권한허용() {
+  ScriptApp.getOAuthToken();
+  UrlFetchApp.fetch('https://api.github.com/repos/' + OWNER + '/' + REPO, { muteHttpExceptions: true });
+  Logger.log('권한 허용 완료. 이제 배포 → 새 배포 → 웹 앱 으로 배포하세요.');
+}
+
+/* ---------- 설정 ---------- */
+function props_() { return PropertiesService.getScriptProperties(); }
+function cfg_() {
+  var p = props_();
+  return { scriptId: p.getProperty('SCRIPT_ID') || '', depId: p.getProperty('DEP_ID') || '',
+           branch: p.getProperty('BRANCH') || DEFAULT_BRANCH, prev: p.getProperty('PREV') || '' };
+}
+function saveSetup(o) {
+  var p = props_(), id = String(o.scriptId || '').trim();
+  var m = id.match(/\/projects\/([A-Za-z0-9_-]{20,})/); if (m) id = m[1];   // 편집기 주소를 통째로 붙여도 됨
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) throw new Error('스크립트 ID 모양이 아니에요 (프로젝트 설정 → ID)');
+  if (id !== p.getProperty('SCRIPT_ID')) { p.deleteProperty('DEP_ID'); p.deleteProperty('PREV'); }
+  p.setProperty('SCRIPT_ID', id);
+  if (o.branch) p.setProperty('BRANCH', String(o.branch).trim());
+  if (o.depId) p.setProperty('DEP_ID', String(o.depId));
+  return status();
+}
+
+/* ---------- 구글 Apps Script API ---------- */
+function api_(method, path, body) {
+  var o = { method: method, muteHttpExceptions: true, contentType: 'application/json',
+            headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  if (body) o.payload = JSON.stringify(body);
+  var r = UrlFetchApp.fetch('https://script.googleapis.com/v1/' + path, o), c = r.getResponseCode(), t = r.getContentText(), j = {};
+  try { j = JSON.parse(t || '{}'); } catch (e) {}
+  if (c &gt;= 300) {
+    var m = (j.error &amp;&amp; j.error.message) || String(t).slice(0, 200);
+    if (/not been used|disabled|has not enabled|User has not enabled/i.test(m))
+      throw new Error('Apps Script API 가 꺼져 있어요 → script.google.com/home/usersettings 에서 켜 주세요');
+    if (c === 404) throw new Error('게임 서버 프로젝트를 못 찾았어요. 스크립트 ID를 확인해 주세요');
+    throw new Error('구글 API 오류 ' + c + ': ' + m);
+  }
+  return j;
+}
+function webDeps_(id) {
+  var j = api_('get', 'projects/' + id + '/deployments?pageSize=50');
+  return (j.deployments || []).filter(function (d) {
+    return d.deploymentConfig &amp;&amp; d.deploymentConfig.versionNumber &amp;&amp;
+      (d.entryPoints || []).some(function (e) { return e.entryPointType === 'WEB_APP'; });
+  }).map(function (d) {
+    var w = (d.entryPoints || []).filter(function (e) { return e.entryPointType === 'WEB_APP'; })[0];
+    return { id: d.deploymentId, ver: d.deploymentConfig.versionNumber, desc: d.deploymentConfig.description || '',
+             at: d.updateTime || '', url: (w &amp;&amp; w.webApp &amp;&amp; w.webApp.url) || '' };
+  }).sort(function (a, b) { return a.at &lt; b.at ? 1 : -1; });
+}
+function codeFile_(files) {
+  var js = files.filter(function (f) { return f.type === 'SERVER_JS'; });
+  var f = js.filter(function (f) { return f.name === 'Code' || f.name === 'code'; })[0] || (js.length === 1 ? js[0] : null);
+  if (!f) throw new Error('게임 서버 프로젝트에서 Code.gs 파일을 못 찾았어요');
+  return f;
+}
+
+/* ---------- GitHub ---------- */
+function gh_(url) {
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { Accept: 'application/vnd.github+json' } });
+  if (r.getResponseCode() !== 200) throw new Error('GitHub 읽기 실패 (' + r.getResponseCode() + ')');
+  return r.getContentText();
+}
+function latest_(branch) {
+  var c = JSON.parse(gh_('https://api.github.com/repos/' + OWNER + '/' + REPO + '/commits?per_page=1&amp;path=' +
+    encodeURIComponent(SRC_PATH) + '&amp;sha=' + encodeURIComponent(branch)))[0];
+  if (!c) throw new Error('GitHub 에서 ' + SRC_PATH + ' 를 못 찾았어요 (브랜치: ' + branch + ')');
+  return { sha: c.sha, msg: String(c.commit.message).split('\n')[0], at: c.commit.committer.date };
+}
+function srcAt_(sha) { return gh_('https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + sha + '/' + SRC_PATH); }
+function check_(src) {
+  if (src.length &lt; 3000) throw new Error('받은 코드가 너무 짧아요 (' + src.length + '자) — 배포 중단');
+  if (/^\s*&lt;/.test(src)) throw new Error('받은 내용이 코드가 아니라 웹페이지예요 — 배포 중단');
+  MUST.forEach(function (re) { if (!re.test(src)) throw new Error('게임 서버 코드가 아닌 것 같아요 (' + re + ' 없음) — 배포 중단'); });
+  try { new Function(src); } catch (e) { if (e instanceof SyntaxError) throw new Error('코드 문법 오류: ' + e.message + ' — 배포 중단'); }
+}
+function diff_(a, b) {   // 바뀐 줄 수 (대략)
+  var A = String(a).split('\n'), B = String(b).split('\n'), ca = {}, cb = {}, add = 0, del = 0;
+  A.forEach(function (l) { ca[l] = (ca[l] || 0) + 1; }); B.forEach(function (l) { cb[l] = (cb[l] || 0) + 1; });
+  Object.keys(cb).forEach(function (l) { add += Math.max(0, cb[l] - (ca[l] || 0)); });
+  Object.keys(ca).forEach(function (l) { del += Math.max(0, ca[l] - (cb[l] || 0)); });
+  return { add: add, del: del, lines: B.length };
+}
+
+/* ---------- 화면에서 부르는 함수 ---------- */
+function status() {
+  var c = cfg_(), out = { cfg: c, hist: JSON.parse(props_().getProperty('HIST') || '[]') };
+  if (!c.scriptId) { out.need = 'setup'; return out; }
+  var deps = webDeps_(c.scriptId); out.deps = deps;
+  if (!deps.length) { out.need = 'deploy'; return out; }
+  var dep = deps.filter(function (d) { return d.id === c.depId; })[0];
+  if (!dep) { if (deps.length &gt; 1) { out.need = 'pick'; return out; } dep = deps[0]; props_().setProperty('DEP_ID', dep.id); out.cfg.depId = dep.id; }
+  out.dep = dep;
+  var cur = codeFile_(api_('get', 'projects/' + c.scriptId + '/content?versionNumber=' + dep.ver).files || []).source || '';
+  var lt = latest_(c.branch), src = srcAt_(lt.sha);
+  out.latest = lt; out.diff = diff_(cur, src); out.same = cur.replace(/\r/g, '') === src.replace(/\r/g, '');
+  try { check_(src); out.ok = true; } catch (e) { out.ok = false; out.bad = e.message; }
+  return out;
+}
+
+function deploy(sha) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var c = cfg_(); if (!c.scriptId || !c.depId) throw new Error('설정을 먼저 마쳐 주세요');
+    var lt = latest_(c.branch);
+    if (sha &amp;&amp; sha !== lt.sha) throw new Error('그 사이 GitHub 코드가 또 바뀌었어요. [새로고침] 후 다시 눌러 주세요');
+    var src = srcAt_(lt.sha); check_(src);
+    var dep = webDeps_(c.scriptId).filter(function (d) { return d.id === c.depId; })[0];
+    if (!dep) throw new Error('웹앱 배포를 못 찾았어요. [설정]에서 다시 골라 주세요');
+    var files = api_('get', 'projects/' + c.scriptId + '/content').files || [];
+    codeFile_(files).source = src;                                   // Code.gs 만 교체, 나머지 파일은 그대로
+    api_('put', 'projects/' + c.scriptId + '/content', { files: files });
+    var desc = ('배포기 · ' + lt.msg).slice(0, 90) + ' · ' + lt.sha.slice(0, 7);
+    var v = api_('post', 'projects/' + c.scriptId + '/versions', { description: desc }).versionNumber;
+    setDep_(c.scriptId, c.depId, v, desc);
+    props_().setProperty('PREV', String(dep.ver));
+    log_({ at: new Date().toISOString(), kind: '배포', from: dep.ver, to: v, sha: lt.sha.slice(0, 7), msg: lt.msg });
+    return { ok: true, ver: v, from: dep.ver, msg: lt.msg };
+  } finally { lock.releaseLock(); }
+}
+
+function rollback() {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var c = cfg_(); if (!c.prev) throw new Error('되돌릴 이전 버전 기록이 없어요');
+    var dep = webDeps_(c.scriptId).filter(function (d) { return d.id === c.depId; })[0];
+    if (!dep) throw new Error('웹앱 배포를 못 찾았어요');
+    var to = +c.prev, old = api_('get', 'projects/' + c.scriptId + '/content?versionNumber=' + to).files || [];
+    api_('put', 'projects/' + c.scriptId + '/content', { files: old });   // 편집기 코드도 그 버전으로
+    setDep_(c.scriptId, c.depId, to, '배포기 · 되돌리기 → v' + to);
+    props_().setProperty('PREV', String(dep.ver));                       // 한 번 더 누르면 다시 앞으로
+    log_({ at: new Date().toISOString(), kind: '되돌리기', from: dep.ver, to: to });
+    return { ok: true, ver: to, from: dep.ver };
+  } finally { lock.releaseLock(); }
+}
+
+function setDep_(id, depId, v, desc) {
+  api_('put', 'projects/' + id + '/deployments/' + depId,
+    { deploymentConfig: { scriptId: id, versionNumber: v, manifestFileName: 'appsscript', description: desc } });
+}
+function log_(e) {
+  var h = JSON.parse(props_().getProperty('HIST') || '[]'); h.unshift(e);
+  props_().setProperty('HIST', JSON.stringify(h.slice(0, 10)));
+}
+
+/* ---------- 화면 ---------- */
+var PAGE_ = '&lt;!doctype html&gt;&lt;html lang="ko"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;style&gt;' +
+':root{--bg:#10151b;--card:#18202a;--fg:#e9eef3;--sub:#9aa7b4;--line:#2a3542;--gold:#e3b25a;--ok:#5cc488;--bad:#ef7a6e}' +
+'*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"Noto Sans KR",sans-serif}' +
+'main{max-width:520px;margin:0 auto;padding:18px 16px 40px}h1{font-size:20px;margin:0 0 4px}.sub{color:var(--sub);font-size:13px}' +
+'.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}' +
+'.row{display:flex;justify-content:space-between;gap:10px;margin:4px 0;font-size:14.5px}.row span{color:var(--sub)}.row b{text-align:right;word-break:break-all}' +
+'button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:#222c38;color:var(--fg);padding:12px;width:100%;margin-top:8px}' +
+'button.go{background:var(--gold);color:#1a1206;border-color:var(--gold);font-size:18px;padding:16px}button:disabled{opacity:.45}' +
+'input,select{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0e1318;color:var(--fg);margin:4px 0 8px}' +
+'.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-weight:600}.msg.ok{background:rgba(92,196,136,.15);color:var(--ok)}.msg.bad{background:rgba(239,122,110,.15);color:var(--bad)}.msg.info{background:rgba(227,178,90,.12);color:var(--gold)}' +
+'ul{padding-left:18px;margin:6px 0;font-size:13px;color:var(--sub)}a{color:var(--gold)}[hidden]{display:none!important}' +
+'&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;h1&gt;🚀 탑 당구장 배포기&lt;/h1&gt;&lt;div class="sub"&gt;GitHub 최신 서버 코드 → 게임 서버에 새 버전으로 배포&lt;/div&gt;' +
+'&lt;div id="msg" class="msg info"&gt;확인하는 중…&lt;/div&gt;' +
+'&lt;div id="setup" class="card" hidden&gt;&lt;b&gt;⚙ 설정&lt;/b&gt;' +
+'&lt;div class="sub"&gt;게임 서버 프로젝트 → ⚙ 프로젝트 설정 → &lt;b&gt;스크립트 ID&lt;/b&gt; 복사 (편집기 주소를 통째로 붙여도 돼요)&lt;/div&gt;' +
+'&lt;input id="sid" placeholder="스크립트 ID" autocomplete="off"&gt;&lt;div id="pickBox" hidden&gt;&lt;div class="sub"&gt;게임 웹앱 배포를 골라 주세요&lt;/div&gt;&lt;select id="dep"&gt;&lt;/select&gt;&lt;/div&gt;' +
+'&lt;details&gt;&lt;summary class="sub"&gt;브랜치 (보통 그대로)&lt;/summary&gt;&lt;input id="br"&gt;&lt;/details&gt;' +
+'&lt;button id="saveB"&gt;저장&lt;/button&gt;&lt;/div&gt;' +
+'&lt;div id="stat" class="card" hidden&gt;&lt;b&gt;지금 상태&lt;/b&gt;&lt;div id="rows"&gt;&lt;/div&gt;' +
+'&lt;button id="goB" class="go" disabled&gt;🚀 배포&lt;/button&gt;&lt;button id="reB"&gt;🔄 새로고침&lt;/button&gt;&lt;button id="rbB" hidden&gt;↩ 되돌리기&lt;/button&gt;&lt;/div&gt;' +
+'&lt;div id="histC" class="card" hidden&gt;&lt;b&gt;최근 기록&lt;/b&gt;&lt;ul id="hist"&gt;&lt;/ul&gt;&lt;/div&gt;' +
+'&lt;button id="cfgB" class="sub" style="background:none;border:none;color:var(--sub);font-weight:400"&gt;⚙ 설정 바꾸기&lt;/button&gt;' +
+'&lt;/main&gt;&lt;script&gt;' +
+'var S=null,$=function(i){return document.getElementById(i)};' +
+'function say(t,k){var m=$("msg");m.textContent=t;m.className="msg "+(k||"info");m.hidden=!t}' +
+'function esc(s){return String(s==null?"":s).replace(/[&amp;&lt;&gt;"]/g,function(c){return{"&amp;":"&amp;amp;","&lt;":"&amp;lt;","&gt;":"&amp;gt;","\\"":"&amp;quot;"}[c]})}' +
+'function kst(s){if(!s)return"";var d=new Date(s);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}' +
+'function busy(b){["goB","reB","rbB","saveB"].forEach(function(i){$(i).disabled=b})}' +
+'function run(fn,arg,ok){busy(true);var r=google.script.run.withSuccessHandler(function(x){busy(false);ok(x)}).withFailureHandler(function(e){busy(false);say("❌ "+(e&amp;&amp;e.message||e),"bad");if(S)draw(S,true)});arg===undefined?r[fn]():r[fn](arg)}' +
+'function load(){say("확인하는 중…");run("status",undefined,function(x){draw(x)})}' +
+'function showSetup(x){$("setup").hidden=false;$("sid").value=(x&amp;&amp;x.cfg.scriptId)||"";$("br").value=(x&amp;&amp;x.cfg.branch)||"";' +
+' var d=(x&amp;&amp;x.deps)||[];$("pickBox").hidden=d.length&lt;2;$("dep").innerHTML=d.map(function(p){return"&lt;option value=\\""+p.id+"\\""+(p.id===x.cfg.depId?" selected":"")+"&gt;v"+p.ver+" · "+esc(p.desc||"(설명 없음)")+" · "+kst(p.at)+"&lt;/option&gt;"}).join("")}' +
+'function draw(x,keepMsg){S=x;$("setup").hidden=true;$("stat").hidden=true;' +
+' var h=x.hist||[];$("histC").hidden=!h.length;$("hist").innerHTML=h.map(function(e){return"&lt;li&gt;"+kst(e.at)+" · "+e.kind+" v"+e.from+" → v"+e.to+(e.msg?" · "+esc(e.msg):"")+"&lt;/li&gt;"}).join("");' +
+' if(x.need==="setup"){say("처음이에요. 게임 서버 스크립트 ID를 넣어 주세요");showSetup(x);return}' +
+' if(x.need==="deploy"){say("게임 서버에 웹앱 배포가 없어요. 편집기에서 한 번 배포해 주세요","bad");showSetup(x);return}' +
+' if(x.need==="pick"){say("웹앱 배포가 여러 개예요. 게임에 쓰는 것을 골라 주세요");showSetup(x);return}' +
+' $("stat").hidden=false;var L=x.latest,D=x.diff,d=x.dep;' +
+' $("rows").innerHTML="&lt;div class=row&gt;&lt;span&gt;지금 게임 서버&lt;/span&gt;&lt;b&gt;v"+d.ver+" · "+kst(d.at)+"&lt;/b&gt;&lt;/div&gt;"+' +
+'  "&lt;div class=row&gt;&lt;span&gt;GitHub 최신&lt;/span&gt;&lt;b&gt;"+esc(L.msg)+"&lt;/b&gt;&lt;/div&gt;&lt;div class=row&gt;&lt;span&gt;&lt;/span&gt;&lt;b class=sub&gt;"+kst(L.at)+" · "+L.sha.slice(0,7)+" · "+D.lines+"줄&lt;/b&gt;&lt;/div&gt;"+' +
+'  (x.same?"":"&lt;div class=row&gt;&lt;span&gt;바뀌는 줄&lt;/span&gt;&lt;b&gt;+"+D.add+" / −"+D.del+"&lt;/b&gt;&lt;/div&gt;");' +
+' $("goB").disabled=x.same||!x.ok;$("goB").textContent=x.same?"✅ 이미 최신이에요":"🚀 v"+(d.ver)+" → 새 버전 배포";' +
+' $("rbB").hidden=!x.cfg.prev;$("rbB").textContent="↩ 되돌리기 (v"+x.cfg.prev+" 로)";' +
+' if(!keepMsg){if(!x.ok)say("❌ "+x.bad,"bad");else if(x.same)say("✅ 게임 서버가 이미 최신 코드예요","ok");else say("새 서버 코드가 있어요. [배포]를 누르세요")}}' +
+'$("goB").onclick=function(){if(!S||!confirm("게임 서버에 새 코드를 배포할까요?\\n\\n"+S.latest.msg))return;say("배포하는 중… (10~20초)");' +
+' run("deploy",S.latest.sha,function(r){say("✅ 배포 완료: v"+r.from+" → v"+r.ver+" · 게임 주소는 그대로예요","ok");run("status",undefined,function(x){draw(x,true)})})};' +
+'$("rbB").onclick=function(){if(!S||!confirm("v"+S.cfg.prev+" 로 되돌릴까요?"))return;say("되돌리는 중…");' +
+' run("rollback",undefined,function(r){say("↩ 되돌리기 완료: v"+r.from+" → v"+r.ver,"ok");run("status",undefined,function(x){draw(x,true)})})};' +
+'$("reB").onclick=load;$("cfgB").onclick=function(){showSetup(S)};' +
+'$("saveB").onclick=function(){say("저장하는 중…");run("saveSetup",{scriptId:$("sid").value,branch:$("br").value,depId:$("pickBox").hidden?"":$("dep").value},function(x){draw(x)})};' +
+'load();&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;';
+</pre>
+<p><b>② appsscript.json</b> — 안에 있던 내용을 전부 지우고 아래로 바꾸기</p>
+<button data-copy="man">📋 appsscript.json 복사</button><pre id="man" tabindex="0">{
+  "timeZone": "Asia/Seoul",
+  "runtimeVersion": "V8",
+  "exceptionLogging": "STACKDRIVER",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/script.projects",
+    "https://www.googleapis.com/auth/script.deployments",
+    "https://www.googleapis.com/auth/script.external_request"
+  ],
+  "webapp": { "executeAs": "USER_DEPLOYING", "access": "MYSELF" }
+}
+</pre>
+<p>💾 저장 (Ctrl+S)</p></div>
+
+<div class="card"><h2><span class="n">4</span>권한 허용</h2>
+<ol><li>위쪽 함수 선택 칸에서 <code>처음_권한허용</code> 고르고 <b>▷ 실행</b></li>
+<li><b>권한 검토</b> → 내 계정 선택</li>
+<li>"Google에서 확인하지 않은 앱" 화면이 나오면 → <b>고급</b> → <b>탑 당구장 배포기(으)로 이동</b> → <b>허용</b></li></ol>
+<p class="sub">내가 직접 만든 스크립트라서 나오는 안내예요. 이 배포기는 <b>내 Apps Script 프로젝트 읽기/고치기</b>와 <b>GitHub 코드 읽기</b>만 해요.</p></div>
+
+<div class="card"><h2><span class="n">5</span>웹앱으로 배포</h2>
+<ol><li>오른쪽 위 <b>배포</b> → <b>새 배포</b> → 유형 ⚙ <b>웹 앱</b></li>
+<li>다음 사용자로 실행: <b>나</b> · 액세스 권한: <b>나만</b> (appsscript.json에 이미 정해져 있어요)</li>
+<li><b>배포</b> → 나오는 <b>웹 앱 URL</b> 복사</li></ol>
+<p class="sub">"나만"이라서 내 구글 계정으로 로그인한 폰에서만 열려요. 다른 사람은 주소를 알아도 못 열어요.</p></div>
+
+<div class="card"><h2><span class="n">6</span>폰에 바로가기 만들기</h2>
+<ol><li>폰 크롬에서 웹 앱 URL 열기 (Drive와 같은 구글 계정)</li>
+<li>크롬 메뉴 <b>⋮</b> → <b>홈 화면에 추가</b></li></ol></div>
+
+<div class="card"><h2><span class="n">7</span>게임 서버 연결 (배포기 첫 화면에서 한 번)</h2>
+<ol><li>게임 서버 Apps Script 프로젝트를 열고 <b>⚙ 프로젝트 설정</b> → <b>스크립트 ID</b> 복사<br><span class="sub">편집기 주소창의 주소를 통째로 복사해도 돼요</span></li>
+<li>배포기 첫 화면 입력 칸에 붙여넣고 <b>저장</b></li>
+<li>"지금 상태"가 보이면 설치 끝 🎉</li></ol>
+<p class="sub">웹앱 배포가 여러 개면 게임에 쓰는 것을 고르는 칸이 나와요 (게임 주소와 같은 것).</p></div>
+
+<div class="card"><h2><span class="n">?</span>알아두면 좋은 것</h2>
+<ul><li>배포기는 GitHub의 탑 당구장 저장소에서 <code>server/Code.gs</code> 최신본을 받아요. 배포 전에 크기, 필수 함수, 문법을 검사해서 이상하면 배포를 멈춰요.</li>
+<li>게임 서버의 <b>Code.gs만</b> 바꿔요. 다른 파일과 시트 기록은 그대로예요.</li>
+<li><b>↩ 되돌리기</b>를 누르면 바로 직전 버전으로 돌아가요 (한 번 더 누르면 다시 새 버전).</li>
+<li>"Apps Script API가 꺼져 있어요"가 뜨면 1번을 다시 확인해 주세요 (켠 뒤 몇 분 걸릴 수 있어요).</li>
+<li>예전처럼 편집기에서 직접 붙여넣고 "배포 관리 → 새 버전"을 해도 그대로 돼요.</li></ul></div>
+</main>
+<script>
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const t = document.getElementById(b.dataset.copy).textContent, o = b.textContent;
+  try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  b.textContent = '✅ 복사됐어요'; setTimeout(() => b.textContent = o, 1600); });
+</script></body></html>

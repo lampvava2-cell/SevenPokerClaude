@@ -1,0 +1,74 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>원터치 배포기 설치</title>
+<style>
+:root{--bg:#f6f2ea;--card:#fffdf8;--ink:#2a2420;--sub:#6e645a;--line:#e4dccf;--gold:#b5812a;--code:#f0ebe1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171d;--card:#1b2129;--ink:#ecf0f4;--sub:#a3adb8;--line:#2d343d;--gold:#e3b25a;--code:#0f1318}}
+:root[data-theme="dark"]{--bg:#12171d;--card:#1b2129;--ink:#ecf0f4;--sub:#a3adb8;--line:#2d343d;--gold:#e3b25a;--code:#0f1318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.65 'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;margin:0 0 4px}.lead{color:var(--sub);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+h2{font-size:17px;margin:0 0 6px;display:flex;gap:8px;align-items:center}.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-size:14px}
+.tag{font-size:12px;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:0 8px;margin-left:auto;font-weight:700}
+p{margin:6px 0}ol,ul{margin:6px 0;padding-left:20px}li{margin:3px 0}code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.92em}
+.key{border-left:4px solid var(--gold);padding:8px 12px;background:rgba(181,129,42,.1);border-radius:8px;margin:8px 0}
+button{font:inherit;font-weight:700;background:var(--gold);color:#fff;border:0;border-radius:10px;padding:11px 14px;width:100%;margin:8px 0 4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:180px;overflow:auto;font-size:12px;line-height:1.45;margin:4px 0}
+.sub{color:var(--sub);font-size:13px}a{color:var(--gold)}
+</style></head><body><main>
+<h1>🚀 원터치 배포기 설치</h1>
+<p class="lead">처음 한 번만 하면 돼요. 그 다음부터 서버 업데이트는 폰에서 버튼 한 번이에요. 데스크탑에서 하면 편해요.</p>
+
+<div class="card key"><b>설치 후 매번 하는 일</b><br>제가 "서버 업데이트 있어요"라고 하면 → 폰 홈 화면의 <b>배포기</b> 열기 → <b>🚀 배포</b> → 끝 (게임 주소는 그대로)</div>
+
+<div class="card"><h2><span class="n">1</span>Apps Script API 켜기</h2>
+<ol><li><a href="https://script.google.com/home/usersettings" target="_blank">script.google.com/home/usersettings</a> 열기</li>
+<li><b>Google Apps Script API</b> → <b>사용</b>으로 켜기</li></ol></div>
+
+<div class="card"><h2><span class="n">2</span>배포기 프로젝트 만들기</h2>
+<ol><li><a href="https://script.google.com/home" target="_blank">script.google.com</a> → <b>새 프로젝트</b></li>
+<li>위쪽 제목을 눌러 이름을 <b>탑 당구장 배포기</b>로 바꾸기</li>
+<li>왼쪽 <b>⚙ 프로젝트 설정</b> → <b>"편집기에서 'appsscript.json' 매니페스트 파일 표시"</b> 체크</li></ol></div>
+
+<div class="card"><h2><span class="n">3</span>코드 붙여넣기</h2>
+<p>왼쪽 <b>&lt;&gt; 편집기</b>로 돌아가서:</p>
+<p><b>① Code.gs</b> — 안에 있던 내용을 전부 지우고 아래 코드로 바꾸기 (<span class="sub">@@LINES@@줄</span>)</p>
+<button data-copy="code">📋 Code.gs 코드 복사</button><pre id="code" tabindex="0">@@CODE@@</pre>
+<p><b>② appsscript.json</b> — 안에 있던 내용을 전부 지우고 아래로 바꾸기</p>
+<button data-copy="man">📋 appsscript.json 복사</button><pre id="man" tabindex="0">@@MAN@@</pre>
+<p>💾 저장 (Ctrl+S)</p></div>
+
+<div class="card"><h2><span class="n">4</span>권한 허용</h2>
+<ol><li>위쪽 함수 선택 칸에서 <code>처음_권한허용</code> 고르고 <b>▷ 실행</b></li>
+<li><b>권한 검토</b> → 내 계정 선택</li>
+<li>"Google에서 확인하지 않은 앱" 화면이 나오면 → <b>고급</b> → <b>탑 당구장 배포기(으)로 이동</b> → <b>허용</b></li></ol>
+<p class="sub">내가 직접 만든 스크립트라서 나오는 안내예요. 이 배포기는 <b>내 Apps Script 프로젝트 읽기/고치기</b>와 <b>GitHub 코드 읽기</b>만 해요.</p></div>
+
+<div class="card"><h2><span class="n">5</span>웹앱으로 배포</h2>
+<ol><li>오른쪽 위 <b>배포</b> → <b>새 배포</b> → 유형 ⚙ <b>웹 앱</b></li>
+<li>다음 사용자로 실행: <b>나</b> · 액세스 권한: <b>나만</b> (appsscript.json에 이미 정해져 있어요)</li>
+<li><b>배포</b> → 나오는 <b>웹 앱 URL</b> 복사</li></ol>
+<p class="sub">"나만"이라서 내 구글 계정으로 로그인한 폰에서만 열려요. 다른 사람은 주소를 알아도 못 열어요.</p></div>
+
+<div class="card"><h2><span class="n">6</span>폰에 바로가기 만들기</h2>
+<ol><li>폰 크롬에서 웹 앱 URL 열기 (Drive와 같은 구글 계정)</li>
+<li>크롬 메뉴 <b>⋮</b> → <b>홈 화면에 추가</b></li></ol></div>
+
+<div class="card"><h2><span class="n">7</span>게임 서버 연결 (배포기 첫 화면에서 한 번)</h2>
+<ol><li>게임 서버 Apps Script 프로젝트를 열고 <b>⚙ 프로젝트 설정</b> → <b>스크립트 ID</b> 복사<br><span class="sub">편집기 주소창의 주소를 통째로 복사해도 돼요</span></li>
+<li>배포기 첫 화면 입력 칸에 붙여넣고 <b>저장</b></li>
+<li>"지금 상태"가 보이면 설치 끝 🎉</li></ol>
+<p class="sub">웹앱 배포가 여러 개면 게임에 쓰는 것을 고르는 칸이 나와요 (게임 주소와 같은 것).</p></div>
+
+<div class="card"><h2><span class="n">?</span>알아두면 좋은 것</h2>
+<ul><li>배포기는 GitHub의 탑 당구장 저장소에서 <code>server/Code.gs</code> 최신본을 받아요. 배포 전에 크기, 필수 함수, 문법을 검사해서 이상하면 배포를 멈춰요.</li>
+<li>게임 서버의 <b>Code.gs만</b> 바꿔요. 다른 파일과 시트 기록은 그대로예요.</li>
+<li><b>↩ 되돌리기</b>를 누르면 바로 직전 버전으로 돌아가요 (한 번 더 누르면 다시 새 버전).</li>
+<li>"Apps Script API가 꺼져 있어요"가 뜨면 1번을 다시 확인해 주세요 (켠 뒤 몇 분 걸릴 수 있어요).</li>
+<li>예전처럼 편집기에서 직접 붙여넣고 "배포 관리 → 새 버전"을 해도 그대로 돼요.</li></ul></div>
+</main>
+<script>
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const t = document.getElementById(b.dataset.copy).textContent, o = b.textContent;
+  try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  b.textContent = '✅ 복사됐어요'; setTimeout(() => b.textContent = o, 1600); });
+</script></body></html>

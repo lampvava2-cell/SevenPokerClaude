@@ -423,8 +423,8 @@ function feedShow(id) { const feed = $('feed'), cv = feed.querySelector(`canvas[
 let setupMode = 'three';
 const defaultName = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()} ${setupMode === 'four' ? '4구' : '3쿠션'}`; };
 document.querySelectorAll('#sMode button').forEach(b => b.onclick = () => { setupMode = b.dataset.m; document.querySelectorAll('#sMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-// v2.50 2회차 참조: 내 2회차면 바로 앞 샷(같은 사람의 1회차)의 당점·강도·조준점
-function multiRef() { if (!MT || MT.winner != null || (MT.rules || 1) < 2 || MT.chance !== 2 || MT.turn !== me) return null; const it = MT.shots[MT.shots.length - 1];
+// v2.50 참조: 내 차례가 이어지는 중(2회차 또는 득점 뒤 이어치기)이면 바로 앞 샷(내가 친 샷)의 당점·강도·조준점
+function multiRef() { if (!MT || MT.winner != null || MT.turn !== me) return null; const it = MT.shots[MT.shots.length - 1];
   if (!it || it.by !== MT.turn || !it.shot || !it.before) return null; const c = it.before[it.cue || 0]; return c ? { a: it.shot.a, b: it.shot.b, V: it.shot.V, phi: it.shot.phi, cx: c.x, cy: c.y } : null; }
 function showSetup() { $('sName').placeholder = defaultName(); view = 'setup'; $('setup').hidden = false; $('chat').hidden = true; $('setupCancel').hidden = !MT; }
 $('board').onclick = () => setAbStyle(abStyle === 'txt' ? 'gfx' : 'txt'); $('newMatch').onclick = showSetup; $('loopBtn').onclick = () => setLoop(!loopOn); $('setupCancel').onclick = () => showChat();
@@ -518,6 +518,7 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll, mz: 5 };   /* v2.48 mz:5 = 힘 미스큐 5.0m/s부터 (mz 없는 예전 기록은 4.5로 다시 재생) */ if (res.shot.boost) shot.boost = 1; if (res.shot.tea) shot.tea = res.shot.tea; if (res.shot.tg) shot.tg = 1;
   NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, full2: 1, cc: 1, cv: 1, tn: 1, cue: tableCue, before, shot, sum, after: permL(layoutOf(balls), tableCue) }).then(r => { if (r && (r.reason === 'deleted' || r.reason === 'no-match')) matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
   turnChip(); renderTalk(); saveOpts();
+  if (window.setRefShot) { const c0 = res.before && res.before[0]; setRefShot(MT.winner == null && MT.turn === me && res.shot && c0 ? { a: res.shot.a, b: res.shot.b, V: res.shot.V, phi: res.shot.phi, cx: c0.x, cy: c0.y } : null); }   // v2.51 내 차례가 이어지면(2회차·득점 뒤) 방금 샷을 참조 삼각형으로, 넘어가면 지움
   if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 1회차 직전 배치로 되돌려 2회차 (샷 구성도 처음부터 다시)
     cbHold = true; $('chanceBadge').hidden = true;   // 안내창이 떠 있는 동안은 숨겼다가, 공을 되돌릴 때 '2회차'로 크게 다시 등장
     setTimeout(() => { if (view === 'play' && !play) { $('turnEnd').hidden = true; loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); } cbHold = false; chanceBadge(true); }, 3000);

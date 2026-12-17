@@ -290,7 +290,7 @@ async function start(resume) { const id = ++runId; pTea = null; if (!G.cp) { G.c
 // 명대사: 컴터가 득점 실패한 뒤 사람 차례로 넘어갈 때 (섞은 주머니에서 하나씩, 다 쓰면 다시 섞음)
 let quoteBag = [];
 function nextQuote() { if (typeof QUOTES === 'undefined' || !QUOTES.length) return null; if (!quoteBag.length) { quoteBag = QUOTES.map((q, i) => i); for (let i = quoteBag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [quoteBag[i], quoteBag[j]] = [quoteBag[j], quoteBag[i]]; } } return QUOTES[quoteBag.pop()]; }
-function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); if (first) resetAim(); if (window.setRefShot) setRefShot(G.chance === 2 ? G.ref : null);   /* v2.50 2회차: 1회차 참조 삼각형 */
+function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); if (first) resetAim(); if (window.setRefShot) setRefShot(G.ref || null);   /* v2.50 같은 턴 안의 다음 샷(2회차·득점 뒤 이어치기): 바로 앞 샷 참조 삼각형 */
   if (afterCpuMiss) { const q = nextQuote(); if (q) { talk(q[0], '', q[1]); showBadge(`내 차례 · 수구 ${CUE_NM[G.cue]}`, 'ok', 1300); return; } }
   showBadge(G.chance === 2 ? '2회차 — 같은 배치 마지막 기회' : first ? `내 차례 · 수구 ${CUE_NM[G.cue]}` : '1회차', G.chance === 2 ? 'c2' : 'ok', 1300);
   if (Math.random() < (first ? 0.9 : 0.55)) setTimeout(() => talk(TALK.say('humanPre', { spice: G.level / 10 })), first ? 900 : 300); }
@@ -308,6 +308,8 @@ async function cpuTurn() { const id = ++runId; busyFlag = false; if (window.setR
   await wait(CPU.AIM_MS); if (id !== runId) return;
   setShot(d.shot); cpuShooting = true; G.cpuStyle = d.style; shoot(); cpuShooting = false; }
 // 차례 넘김: 배치는 수구를 바꾸기 '전' 기준으로 읽어야 공 색이 제자리에 남음 (공은 그대로, 수구 역할만 다른 공으로)
+// v2.50 참조 삼각형용: 방금 친 샷의 당점·세기·조준 방향 + 그때 수구 위치
+const refOf = res => { const s1 = res.shot, c = res.before && res.before[0]; return s1 && c ? { a: s1.a, b: s1.b, V: s1.V, phi: s1.phi, cx: c.x, cy: c.y } : null; };
 async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; G.chance = 1; G.ref = null; if (window.setRefShot) setRefShot(null); G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
   if (next === 'c') cpuTurn(); else humanTurn(true, true); }
 window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; busyFlag = true; setMode2();
@@ -324,9 +326,9 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   talk(by === 'h' ? TALK.say('humanAfter', { ok, pts, roll, draw: hb <= -0.4 }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;
-  if (ok) { busyFlag = false; G.chance = 1; G.ref = null; saveG(); if (by === 'c') return cpuTurn(); return humanTurn(false); }
+  if (ok) { busyFlag = false; G.chance = 1; G.ref = by === 'h' ? refOf(res) : null; saveG(); if (by === 'c') return cpuTurn(); return humanTurn(false); }
   if (by === 'h' && G.chance === 1) {   // 1회차 실패 → 같은 배치로 2회차
-    G.chance = 2; const bf = res.before, s1 = res.shot; G.ref = s1 && bf && bf[0] ? { a: s1.a, b: s1.b, V: s1.V, phi: s1.phi, cx: bf[0].x, cy: bf[0].y } : null; if (bf) { const cm = cuePerm(G.cue), lay = [null, null, null]; bf.forEach((b, k) => { lay[cm[k]] = [b.x, b.y]; }); G.lay = lay; }
+    G.chance = 2; const bf = res.before; G.ref = refOf(res); if (bf) { const cm = cuePerm(G.cue), lay = [null, null, null]; bf.forEach((b, k) => { lay[cm[k]] = [b.x, b.y]; }); G.lay = lay; }
     saveG(); applyLayout(G.lay, G.cue); resetAim(); busyFlag = false; return humanTurn(false); }
   endTurnTo(by === 'h' ? 'c' : 'h'); };
 

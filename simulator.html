@@ -1981,7 +1981,7 @@ window.quitSnd = (() => { const BASE = 'https://lampvava2-cell.github.io/SevenPo
   /* ---------- 화면 ---------- */
   const tag = document.createElement('span'); tag.id = 'simTag'; tag.textContent = '🔧 튜닝 시뮬레이터'; tag.setAttribute('aria-label', '당구엔진 튜닝 시뮬레이터 화면');
   const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'simBtn'; btn.className = 'chip';
-  const tb = $('topbar'); tb.insertBefore(tag, tb.firstChild); tag.after(btn);
+  const tb = $('topbar'); tb.insertBefore(btn, tb.firstChild);   // v2.60 고정 간판(🔧 튜닝 시뮬레이터)은 상단에서 뺌 — 안내는 다이 아래 글 첫머리로
   const physChip = document.querySelector('#menu [data-t="phys"]'); if (physChip) physChip.hidden = true;   // 숨은 '물리'(비밀번호) 대신 이 화면의 튜닝판을 씀
   const panel = $('panel'); panel.style.position = 'relative';
   // v1.27: 시뮬레이터는 3쿠션 물리 실험 전용 — 4구·초크바르기 숨김, 우롱차 비활성 (메뉴에 회색으로)
@@ -2002,7 +2002,7 @@ window.quitSnd = (() => { const BASE = 'https://lampvava2-cell.github.io/SevenPo
       new MutationObserver(sync).observe($('drawer'), { attributes: true, attributeFilter: ['hidden'], subtree: true }); sync(); }, 60); }
   // v1.36: 시뮬레이터는 궤적 '꺼짐'이 기본 (버튼으로 켜짐/꺼짐 전환은 그대로)
   { st.pathMode = 'off'; st.path = false; const pb = $('pathBtn'); if (pb) { pb.textContent = '궤적 꺼짐'; pb.setAttribute('aria-pressed', false); } draw(); }
-  { const pr = document.createElement('p'); pr.id = 'simPromo'; pr.innerHTML = '💡 상단 <b>물리튜닝</b> 버튼을 눌러 각자 입맛에 맞게 커스터마이즈 하세요. <b>튜닝값 저장가능</b>'; pr.onclick = () => btn.click(); panel.prepend(pr); }   // v1.33: 조작판 맨 위 칸으로 (예전엔 #app 격자에 끼어 가로보기 배치가 깨졌음)   // v1.26: 다이 아래 안내 홍보 문구 (누르면 튜닝판 열기)
+  { const pr = document.createElement('p'); pr.id = 'simPromo'; pr.innerHTML = '🔧 <b>튜닝 시뮬레이터 입니다.</b><br>💡 상단 <b>물리튜닝</b> 버튼을 눌러 각자 입맛에 맞게 커스터마이즈 하세요. <b>튜닝값 저장가능</b>'; pr.onclick = () => btn.click(); panel.prepend(pr); }   // v1.33: 조작판 맨 위 칸으로 (예전엔 #app 격자에 끼어 가로보기 배치가 깨졌음)   // v1.26: 다이 아래 안내 홍보 문구 (누르면 튜닝판 열기)
   const sh = document.createElement('section'); sh.id = 'simSheet'; sh.hidden = true; sh.setAttribute('aria-label', '물리 튜닝');
   sh.innerHTML = `<div class="sh-h"><div class="sh-t"><b>⚙ 물리 튜닝</b><span id="simCnt"></span></div>
       <div class="sh-b"><button type="button" id="simSaveBtn" class="hot">💾 튜닝버전 저장</button><button type="button" id="simListBtn">📂 목록</button><button type="button" id="simResetAll" title="지금 멀티게임에 적용 중인 물리값으로 되돌리기">↺ 초기화</button></div></div>

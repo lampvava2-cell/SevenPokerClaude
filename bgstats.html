@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>배경 사진 통계</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{--bg:#0d1116;--card:#161c24;--line:#2a323d;--ink:#e9eef4;--muted:#9aa5b1;--bar:#e2b04a;--bar2:#7d8794;--hi:#ffd77a;--low:#6fb6ff;--f-num:"Barlow Condensed",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.55 "IBM Plex Sans KR",sans-serif;padding:14px 16px 40px;max-width:760px;margin:auto}
+a{color:var(--hi)}h1{font-size:19px;margin:4px 0 4px}h2{font-size:15px;margin:0 0 6px}.sub{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}.kpi{background:#0f141a;border-radius:10px;padding:6px 4px;text-align:center}
+.kpi b{display:block;font:700 22px/1.1 var(--f-num);color:var(--ink)}.kpi span{font-size:11px;color:var(--muted)}
+.verdict{font-weight:700;padding:8px 10px;border-radius:10px;background:#1d2630;margin:0 0 8px;font-size:13.5px}.verdict.ok{color:#8fe3a8}.verdict.warn{color:#ffd77a}
+.chart{position:relative;height:170px;margin:4px 0 0}.chart svg{width:100%;height:100%;display:block;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:#000c;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;transform:translate(-50%,-110%);display:none}
+.axis{font:600 10px var(--f-num);fill:var(--muted)}.note{color:var(--muted);font-size:12px;margin:6px 0 0}
+details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:12.5px}table{border-collapse:collapse;width:100%;font:600 12px var(--f-num);margin-top:6px}
+td,th{border-bottom:1px solid var(--line);padding:2px 4px;text-align:center}th{color:var(--muted);font-weight:600}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}button{font:600 13px "IBM Plex Sans KR";background:#222b36;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+.leg{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:2px 0 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style></head><body>
+<a href="./">← 탑 당구장 메인으로</a>
+<h1>🖼 메인 배경 사진 노출 횟수</h1>
+<p class="sub">메인화면을 열 때마다 사진 100장 중 1장이 배경으로 나와요. 사진이 골고루 나오는지 봅니다.</p>
+
+<div class="card"><h2>📱 이 폰의 실제 기록</h2>
+  <p class="note" style="margin:0 0 6px">이 폰에서 메인화면을 열 때 보였던 사진을 폰이 직접 세어 둔 기록이에요 (서버에는 남지 않아요 · 폰마다 따로).</p>
+  <div id="real"></div></div>
+
+<div class="card"><h2>🎲 비교 실험: 메인화면을 300번 연다면</h2>
+  <p class="note" style="margin:0 0 6px">지금 방식(덜 나온 사진 먼저)과, 그냥 주사위처럼 아무거나 고르는 방식을 같은 횟수로 돌려 비교했어요. 누를 때마다 새로 돌려요.</p>
+  <div id="simA"></div><div id="simB"></div>
+  <div class="btns"><button type="button" id="again">🔄 다시 돌리기</button></div></div>
+
+<p class="note">기록 이름: 폰 저장소 tb_bgcnt · 사진 목록: main-bg-01 ~ main-bg-100.jpg</p>
+<script>
+const N = 100, names = Array.from({ length: N }, (_, i) => 'main-bg-' + String(i + 1).padStart(2, '0') + '.jpg');
+function stats(c) { const t = c.reduce((a, b) => a + b, 0), mn = Math.min(...c), mx = Math.max(...c), m = t / c.length, sd = Math.sqrt(c.reduce((a, b) => a + (b - m) ** 2, 0) / c.length); return { t, mn, mx, m, sd, zero: c.filter(x => !x).length }; }
+function chart(el, title, c, color, opts = {}) {
+  const s = stats(c), W = Math.max(280, Math.round(el.clientWidth || 700)), H = 170, pl = 22, pb = 18, pt = 6, top = Math.max(1, s.mx), bw = (W - pl) / N, y = v => pt + (H - pt - pb) * (1 - v / top);
+  const ticks = [...new Set([0, Math.round(top / 2), top])];
+  let g = ticks.map(v => `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#2a323d" stroke-width="1"/><text class="axis" x="${pl - 4}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('');
+  g += c.map((v, i) => { const x = pl + i * bw, h = Math.max(v ? 1.5 : 0, y(0) - y(v)); return `<rect x="${x + 0.6}" y="${y(0) - h}" width="${Math.max(1, bw - 1.2)}" height="${h}" rx="1" fill="${color}"/>`; }).join('');
+  if (s.t) g += `<line x1="${pl}" x2="${W}" y1="${y(s.m)}" y2="${y(s.m)}" stroke="#fff" stroke-opacity=".55" stroke-dasharray="4 3" stroke-width="1"/><text class="axis" x="${W}" y="${y(s.m) - 3}" text-anchor="end" style="fill:#fff">평균 ${s.m.toFixed(1)}</text>`;
+  [1, 25, 50, 75, 100].forEach(n => g += `<text class="axis" x="${pl + (n - 0.5) * bw}" y="${H - 4}" text-anchor="middle">${n}</text>`);
+  const gap = s.mx - s.mn, even = gap <= 1;
+  const verdict = !s.t ? '<div class="verdict warn">아직 기록이 없어요. 메인화면을 몇 번 열고 다시 와 보세요.</div>'
+    : `<div class="verdict ${even ? 'ok' : 'warn'}">${even ? '✅ 골고루 나오고 있어요' : '⚠ 고르지 않아요'} — 가장 적게 나온 사진 ${s.mn}번, 가장 많이 나온 사진 ${s.mx}번 (차이 ${gap})</div>`;
+  el.innerHTML = `${title ? `<h2 style="font-size:13.5px;margin:10px 0 4px">${title}</h2>` : ''}${verdict}
+    <div class="kpis"><div class="kpi"><b>${s.t}</b><span>총 노출</span></div><div class="kpi"><b>${s.mn}</b><span>최소</span></div><div class="kpi"><b>${s.mx}</b><span>최대</span></div><div class="kpi"><b>${s.zero}</b><span>한 번도 안 나옴</span></div></div>
+    <div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${title || '실제 기록'} 사진별 노출 횟수 막대 차트">${g}<rect class="hit" x="${pl}" y="0" width="${W - pl}" height="${H}" fill="transparent"/></svg><div class="tip"></div></div>
+    <p class="note">가로: 사진 번호 1~100 · 세로: 나온 횟수 · 막대를 누르면 숫자가 보여요${opts.last ? ` · 마지막으로 나온 사진: ${opts.last}` : ''}</p>
+    <details><summary>표로 보기</summary><table><tr><th>번호</th><th>횟수</th><th>번호</th><th>횟수</th><th>번호</th><th>횟수</th><th>번호</th><th>횟수</th></tr>${Array.from({ length: 25 }, (_, r) => '<tr>' + [0, 25, 50, 75].map(o => `<td>${r + o + 1}</td><td>${c[r + o]}</td>`).join('') + '</tr>').join('')}</table></details>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), box = el.querySelector('.chart');
+  const at = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, i = Math.floor((px - pl) / bw); if (i < 0 || i >= N) { tip.style.display = 'none'; return; }
+    tip.textContent = `사진 ${i + 1}번 · ${c[i]}회`; tip.style.left = ((pl + (i + 0.5) * bw) / W * r.width) + 'px'; tip.style.top = (y(c[i]) / H * r.height) + 'px'; tip.style.display = 'block'; };
+  svg.addEventListener('pointermove', at); svg.addEventListener('pointerdown', at); box.addEventListener('pointerleave', () => tip.style.display = 'none');
+}
+// 실제 기록
+let raw = {}; try { raw = JSON.parse(localStorage.getItem('tb_bgcnt') || '{}') || {}; } catch (e) {}
+chart(document.getElementById('real'), '', names.map(n => raw[n] || 0), 'var(--bar)', { last: raw._last ? +/(\d+)/.exec(raw._last)[1] + '번' : '' });
+// 비교 실험: 메인화면의 고르는 방식(order)을 그대로 옮김
+function runA(T) { const cnt = {}; for (let k = 0; k < T; k++) { const a = names.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    const L = cnt._last; a.sort((p, q) => ((cnt[p] || 0) + (p === L ? 0.5 : 0)) - ((cnt[q] || 0) + (q === L ? 0.5 : 0))); cnt[a[0]] = (cnt[a[0]] || 0) + 1; cnt._last = a[0]; } return names.map(n => cnt[n] || 0); }
+function runB(T) { const c = Array(N).fill(0); for (let k = 0; k < T; k++) c[Math.floor(Math.random() * N)]++; return c; }
+function sim() { chart(document.getElementById('simA'), '지금 방식 (덜 나온 사진 먼저)', runA(300), 'var(--bar)'); chart(document.getElementById('simB'), '그냥 무작위였다면', runB(300), 'var(--bar2)'); }
+sim(); document.getElementById('again').onclick = sim;
+</script></body></html>

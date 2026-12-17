@@ -31,7 +31,7 @@ pre{background:var(--code);border:1px solid var(--line);border-radius:10px;paddi
 
 <div class="card"><h2><span class="n">3</span>코드 붙여넣기</h2>
 <p>왼쪽 <b>&lt;&gt; 편집기</b>로 돌아가서:</p>
-<p><b>① Code.gs</b> — 안에 있던 내용을 전부 지우고 아래 코드로 바꾸기 (<span class="sub">217줄</span>)</p>
+<p><b>① Code.gs</b> — 안에 있던 내용을 전부 지우고 아래 코드로 바꾸기 (<span class="sub">220줄</span>)</p>
 <button data-copy="code">📋 Code.gs 코드 복사</button><pre id="code" tabindex="0">/* =====================================================================
    탑 당구장 — 원터치 배포기 (게임 서버와 따로 있는 작은 Apps Script)
    - 폰에서 이 웹앱을 열고 [배포] 한 번 → GitHub의 최신 server/Code.gs 를
@@ -83,8 +83,11 @@ function api_(method, path, body) {
   try { j = JSON.parse(t || '{}'); } catch (e) {}
   if (c &gt;= 300) {
     var m = (j.error &amp;&amp; j.error.message) || String(t).slice(0, 200);
-    if (/not been used|disabled|has not enabled|User has not enabled/i.test(m))
-      throw new Error('Apps Script API 가 꺼져 있어요 → script.google.com/home/usersettings 에서 켜 주세요');
+    if (/User has not enabled/i.test(m))
+      throw new Error('[1번] 내 계정의 Apps Script API 스위치가 꺼져 있어요 → script.google.com/home/usersettings 에서 켜 주세요');
+    var pj = m.match(/project (\d+)/);
+    if (/not been used|is disabled/i.test(m))
+      throw new Error('[클라우드 프로젝트] 배포기에 연결된 구글 클라우드 프로젝트' + (pj ? '(' + pj[1] + ')' : '') + '에서 Apps Script API 가 꺼져 있어요 → 안내 파일 "클라우드 프로젝트 연결" 순서대로 해 주세요');
     if (c === 404) throw new Error('게임 서버 프로젝트를 못 찾았어요. 스크립트 ID를 확인해 주세요');
     throw new Error('구글 API 오류 ' + c + ': ' + m);
   }
@@ -289,6 +292,19 @@ var PAGE_ = '&lt;!doctype html&gt;&lt;html lang="ko"&gt;&lt;head&gt;&lt;meta cha
 <li>배포기 첫 화면 입력 칸에 붙여넣고 <b>저장</b></li>
 <li>"지금 상태"가 보이면 설치 끝 🎉</li></ol>
 <p class="sub">웹앱 배포가 여러 개면 게임에 쓰는 것을 고르는 칸이 나와요 (게임 주소와 같은 것).</p></div>
+
+<div class="card" id="gcp"><h2><span class="n">!</span>"Apps Script API 가 꺼져 있어요"가 뜰 때</h2>
+<p><b>① 먼저 확인:</b> <a href="https://script.google.com/home/usersettings" target="_blank">usersettings</a>에서 <b>Google Apps Script API</b>가 <b>사용</b>인지 확인하세요 (폰에서 스위치가 안 보이면 크롬 ⋮ → 데스크톱 사이트). 켠 뒤 몇 분 기다렸다가 배포기를 새로고침하세요.</p>
+<p><b>② 그래도 같으면 → 클라우드 프로젝트 연결 (한 번만, 데스크탑 권장, 10분)</b><br><span class="sub">Apps Script가 기본으로 쓰는 숨은 클라우드 프로젝트에서는 이 API를 켤 수 없어서, 내 클라우드 프로젝트를 하나 만들어 배포기에 연결해야 해요. 무료예요.</span></p>
+<ol>
+<li><a href="https://console.cloud.google.com/projectcreate" target="_blank">console.cloud.google.com/projectcreate</a> → 프로젝트 이름 <b>tb-deployer</b> → <b>만들기</b></li>
+<li>위쪽에서 방금 만든 프로젝트가 선택됐는지 확인 → <a href="https://console.cloud.google.com/apis/library/script.googleapis.com" target="_blank">Apps Script API 페이지</a> → <b>사용</b></li>
+<li>왼쪽 메뉴 <b>API 및 서비스 → OAuth 동의 화면</b> (또는 <b>Google 인증 플랫폼</b>) → <b>시작하기</b><br>앱 이름 <b>탑 당구장 배포기</b> · 이메일은 내 이메일 · 대상 <b>외부</b> → 만들기</li>
+<li><b>대상</b> 메뉴 → 게시 상태 <b>앱 게시</b> (프로덕션으로) → 확인<br><span class="sub">"테스트" 상태로 두면 7일마다 다시 허용해야 할 수 있어요. 나만 쓰는 앱이라 게시해도 다른 사람이 쓸 수 없어요.</span></li>
+<li>맨 위 프로젝트 이름 옆 <b>대시보드(또는 ⚙ 프로젝트 설정)</b>에서 <b>프로젝트 번호</b>(숫자) 복사</li>
+<li>배포기 Apps Script 편집기 → <b>⚙ 프로젝트 설정</b> → <b>Google Cloud Platform(GCP) 프로젝트</b> → <b>프로젝트 변경</b> → 번호 붙여넣기 → <b>프로젝트 설정</b></li>
+<li>배포기 웹 앱 주소를 다시 열기 → 권한 허용 창이 다시 나오면 <b>고급 → 이동 → 허용</b></li></ol>
+<p class="sub">게임 서버 프로젝트는 건드리지 않아요. 배포기 프로젝트에만 연결하면 돼요.</p></div>
 
 <div class="card"><h2><span class="n">?</span>알아두면 좋은 것</h2>
 <ul><li>배포기는 GitHub의 탑 당구장 저장소에서 <code>server/Code.gs</code> 최신본을 받아요. 배포 전에 크기, 필수 함수, 문법을 검사해서 이상하면 배포를 멈춰요.</li>

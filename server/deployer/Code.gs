@@ -49,8 +49,11 @@ function api_(method, path, body) {
   try { j = JSON.parse(t || '{}'); } catch (e) {}
   if (c >= 300) {
     var m = (j.error && j.error.message) || String(t).slice(0, 200);
-    if (/not been used|disabled|has not enabled|User has not enabled/i.test(m))
-      throw new Error('Apps Script API 가 꺼져 있어요 → script.google.com/home/usersettings 에서 켜 주세요');
+    if (/User has not enabled/i.test(m))
+      throw new Error('[1번] 내 계정의 Apps Script API 스위치가 꺼져 있어요 → script.google.com/home/usersettings 에서 켜 주세요');
+    var pj = m.match(/project (\d+)/);
+    if (/not been used|is disabled/i.test(m))
+      throw new Error('[클라우드 프로젝트] 배포기에 연결된 구글 클라우드 프로젝트' + (pj ? '(' + pj[1] + ')' : '') + '에서 Apps Script API 가 꺼져 있어요 → 안내 파일 "클라우드 프로젝트 연결" 순서대로 해 주세요');
     if (c === 404) throw new Error('게임 서버 프로젝트를 못 찾았어요. 스크립트 ID를 확인해 주세요');
     throw new Error('구글 API 오류 ' + c + ': ' + m);
   }

@@ -1,12 +1,10 @@
-<meta charset="utf-8">
 <title>수구 분리 궤적 비교</title>
-<meta name="claude:search" content="당구 3쿠션 플레이어용 시뮬레이션 보고서. 두께 50%로 1적구를 맞힌 뒤 수구가 다이 위에서 어디로 벌어져 가는지를 실제 궤적으로 보여 준다. 힘 슬라이더로 끊어·보통·밀어 세 큐 스타일의 수구 길과 장쿠션에 떨어지는 포인트를 비교하고, 힘별 부채꼴 궤적과 레일 착지점 지도로 차이를 설명한다.">
+<meta name="claude:search" content="당구 3쿠션 플레이어용 시뮬레이션 보고서. 두께 50%로 1적구를 맞힌 뒤 수구가 다이 위에서 어디로 꺾여 가는지를 실제 궤적으로 보여 준다. 힘 슬라이더로 끊어·보통·밀어 세 큐 스타일의 수구 길과 장쿠션 착지 포인트를 비교하고, 약하게·중간·세게 세 장면, 스타일별 힘 변화, 착지 포인트 표로 쉽게 설명한다.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f5f6f2,#0f1311);--card:light-dark(#fff,#171c19);--ink:light-dark(#17201a,#e8eee9);--dim:light-dark(#5a675e,#9aa89f);--line:light-dark(#dde3dd,#2a322d);
- --felt:#0f6a40;--felt2:#0b4f30;--cloth:#13784a;--rail:#4b2c16;--rail2:#5e3a1e;--gold:#f2b632;
- --s1:#3b8ff0;--s2:#ff8a3d;--s3:#22d3a6}
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f2,#0f1311);--card:light-dark(#fff,#171c19);--ink:light-dark(#17201a,#e8eee9);--dim:light-dark(#5a675e,#9aa89f);--line:light-dark(#dde3dd,#2a322d);--hi:light-dark(#fff4d6,#2c2611);
+ --felt:#0f6a40;--felt2:#0b4f30;--gold:#f2b632;--s1:#3b8ff0;--s2:#ff8a3d;--s3:#22d3a6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -29,27 +27,33 @@ input[type=range]{flex:1;min-width:180px;accent-color:var(--gold);height:44px}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h2{font-size:clamp(22px,3.2vw,29px);line-height:1.25;margin:0 0 8px;word-break:keep-all}
 .sub{color:var(--dim);margin:0 0 16px;max-width:70ch;word-break:keep-all}
-.fans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media(max-width:820px){.fans{grid-template-columns:minmax(0,1fr)}}
-.fans figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
-.fans figcaption{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px}.fans figcaption i{width:12px;height:12px;border-radius:50%;background:var(--c)}
-.fans p{margin:8px 0 0;font-size:15px;color:var(--dim);word-break:keep-all}.fans p b{color:var(--ink)}
-.map{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 6px}
-.mrow{display:grid;grid-template-columns:4.2em minmax(0,1fr);align-items:center;gap:10px;margin-bottom:10px}
-.mrow>span{font-weight:700;font-size:14px}
-.strip{position:relative;height:40px;border-radius:6px;background:linear-gradient(var(--rail2),var(--rail))}
-.strip .tick{position:absolute;top:4px;width:6px;height:6px;margin-left:-3px;background:#f4e3c0;transform:rotate(45deg)}
-.strip .mk{position:absolute;top:13px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px #0008}
-.strip .sp{position:absolute;top:19px;height:4px;background:rgba(255,255,255,.55);border-radius:2px}
-.strip .tx{position:absolute;bottom:-1px;font-size:11px;color:#f4e3c0;transform:translateX(-50%);white-space:nowrap}
-.mrow em{font-style:normal;font-size:13px;color:var(--dim);grid-column:2}
-.axis{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;font-size:12px;color:var(--dim);margin-bottom:6px}
-.axis div{position:relative;height:16px}.axis span{position:absolute;transform:translateX(-50%)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:0 0 10px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid #fff}
-.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(max-width:700px){.tips{grid-template-columns:minmax(0,1fr)}}
-.tips div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.tips b{display:block;font-size:16px;margin-bottom:4px}.tips p{margin:0;color:var(--dim);font-size:15px;word-break:keep-all}
+.key{background:var(--hi);border-radius:14px;padding:14px 16px;margin:0 0 18px;word-break:keep-all}
+.key b{display:block;font-size:17px;margin-bottom:2px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.grid3{grid-template-columns:minmax(0,1fr)}}
+figure.card{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+figure.card figcaption{font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+figure.card figcaption i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+figure.card figcaption small{font-weight:600;font-size:14px;color:var(--dim)}
+figure.card p{margin:8px 2px 2px;font-size:15.5px;word-break:keep-all}
+figure.card p.big{font-size:17px}
+figure.card p b{color:var(--ink)}
+.tag{display:inline-block;font-weight:800;padding:1px 9px;border-radius:99px;font-size:14px;background:var(--hi)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;margin:0 0 12px}.legend span{display:inline-flex;align-items:center;gap:6px;font-weight:700}.legend i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--dim);font-weight:700}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:800;text-align:left}
+td.gap{text-align:left}
+.gb{display:inline-block;height:10px;border-radius:5px;background:var(--gold);vertical-align:middle;margin-right:8px}
+tr.peak td{background:var(--hi)}
+.stop{color:var(--dim);font-size:13px}
+.tips{display:grid;gap:10px}
+.tips div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:start}
+.tips span{font-size:24px;line-height:1.2}
+.tips p{margin:0;font-size:16px;word-break:keep-all}.tips p b{display:block;font-size:17px}
 .note{font-size:13px;color:var(--dim)}
 ul.c{padding-left:1.2em;margin:6px 0;font-size:14px;color:var(--dim)}
 #load{color:#d5e8db}
@@ -58,7 +62,7 @@ ul.c{padding-left:1.2em;margin:6px 0;font-size:14px;color:var(--dim)}
 <section class="band hero"><div class="in">
  <h1>세게 칠수록 수구는 바깥으로 벌어진다. 하지만 중간 힘을 넘기면 더 안 벌어진다</h1>
  <p class="lead">두께 50%로 1적구를 맞히고 힘만 바꿔 가며 쳤습니다. 아래 다이에서 힘을 움직여 보세요. 수구가 장쿠션 어디에 떨어지는지, 끊어·보통·밀어가 얼마나 갈라지는지 바로 보입니다.</p>
- <svg class="tbl" id="main" viewBox="-110 -110 2668 1530" role="img" aria-label="당구대 위 수구 궤적"></svg>
+ <svg class="tbl" id="main" viewBox="-110 -110 2668 1640" role="img" aria-label="당구대 위 수구 궤적"></svg>
  <p id="load">궤적 데이터를 불러오는 중…</p>
  <div class="ctl">
   <div class="row"><label for="pow">치는 힘</label><input type="range" id="pow" min="7.5" max="100" step="2.5" value="50"><span class="pw" id="pwv">50%</span></div>
@@ -68,24 +72,34 @@ ul.c{padding-left:1.2em;margin:6px 0;font-size:14px;color:var(--dim)}
 </div></section>
 
 <section class="band"><div class="in">
- <h2>힘을 올리면 수구가 떨어지는 자리가 이렇게 움직입니다</h2>
- <p class="sub">스타일마다 힘 30·40·50·60·80·100% 여섯 번 친 궤적을 겹쳤습니다. 색이 진할수록 센 힘입니다. 약할 때는 수구가 앞으로 감겨 오른쪽 멀리 떨어지고, 힘을 올릴수록 왼쪽(바깥)으로 벌어집니다. 다만 어느 힘을 넘으면 거의 같은 자리에 모입니다.</p>
- <div class="fans" id="fans"></div>
+ <h2>① 약하게 · 중간 · 세게, 세 장면으로 보기</h2>
+ <p class="sub">위 다이를 30%, 50%, 100% 세 군데에서 멈춰 나란히 놓았습니다. 세 선이 얼마나 퍼져 있는지만 보면 됩니다.</p>
+ <div class="key"><b>👀 보는 법</b>세 선이 넓게 퍼져 있을수록 큐 스타일(끊어·보통·밀어)에 따라 수구 길이 크게 달라진다는 뜻입니다. 선이 한 줄로 모이면 어떤 스타일로 쳐도 거의 같은 곳으로 갑니다.</div>
+ <div class="grid3" id="scenes"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="in">
- <h2>장쿠션 착지점 지도: 끊어와 밀어가 가장 크게 갈리는 건 중간 힘</h2>
- <p class="sub">아래쪽 장쿠션을 한 줄로 펼친 그림입니다. 다이아몬드는 왼쪽 구석에서부터 1, 2, 3…포인트입니다. 같은 힘에서 세 스타일이 떨어진 자리와, 끊어·밀어 사이 거리(공 몇 개 너비인지)를 적었습니다.</p>
- <div class="map"><div class="legend" id="lg"></div><div class="axis"><i></i><div id="ax"></div></div><div id="rows"></div></div>
+ <h2>② 같은 스타일로 힘만 바꾸면</h2>
+ <p class="sub">이번에는 스타일 하나로 힘만 30·50·70·100%로 바꿔 쳤습니다. 레일에 적힌 숫자가 그 힘입니다.</p>
+ <div class="key"><b>👀 보는 법</b>약하게 치면 수구가 1적구를 따라 앞(오른쪽)으로 감겨 가고, 힘을 줄수록 옆(왼쪽)으로 더 꺾입니다. 70%쯤부터는 100%까지 쳐도 거의 같은 자리에 떨어집니다.</div>
+ <div class="grid3" id="fans"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+ <h2>③ 한 장으로 정리한 착지 포인트</h2>
+ <p class="sub">수구가 아래 장쿠션에 떨어지는 자리입니다. 숫자는 왼쪽 구석에서부터 센 포인트(다이아몬드)입니다. 노란 막대는 끊어와 밀어가 벌어진 거리입니다.</p>
+ <div class="legend" id="lg"></div>
+ <div class="tw"><table><thead><tr><th>힘</th><th>끊어</th><th>보통</th><th>밀어</th><th style="text-align:left">끊어↔밀어 차이</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <p class="note">색칠된 줄이 차이가 가장 큰 구간입니다. 공 1개 너비 = 6.15cm, 1포인트 = 30.6cm.</p>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="in">
  <h2>치면서 기억할 것</h2>
  <div class="tips">
-  <div><b>약하게 굴릴 때는 힘으로 방향이 안 바뀝니다</b><p>수구가 1적구까지 굴러가서 맞으면, 분리 뒤 금방 앞으로 감겨 들어갑니다. 힘을 조금 더 줘도 떨어지는 자리는 거의 그대로입니다. 이때 수구 방향은 두께와 당점으로 정해야 합니다.</p></div>
-  <div><b>중간 힘에서는 조금만 세게 쳐도 크게 벌어집니다</b><p>힘 40%에서 60%로 올리면 보통 스타일 기준 수구가 약 0.8포인트(공 4개) 바깥으로 떨어집니다. 이 구간에서 힘이 흔들리면 수구 길도 같이 흔들립니다.</p></div>
-  <div><b>세게 치면 접선 방향으로 쭉 갑니다</b><p>힘 80%를 넘기면 수구가 거의 휘지 않고 접선(1적구와 직각) 방향으로 나갑니다. 더 세게 쳐도 더 벌어지지 않고, 장쿠션 같은 자리(약 4.3포인트)에 떨어집니다.</p></div>
-  <div><b>벌리려면 끊어, 모으려면 밀어</b><p>끊어치면 수구가 바깥으로 벌어지고, 밀어치면 앞으로 모여 들어옵니다. 차이는 중간 힘에서 공 9개 너비까지 나고, 아주 세게 치면 공 1~2개로 줄어듭니다.</p></div>
+  <div><span>🐢</span><p><b>약하게 굴릴 땐 힘으로 길을 바꾸지 마세요</b>힘을 조금 더 줘도 수구 길은 거의 그대로입니다. 두께와 당점으로 조절하세요.</p></div>
+  <div><span>⚠️</span><p><b>중간 힘은 힘 조절이 곧 방향입니다</b>40%와 60%만 달라도 수구가 1포인트 가까이(공 4~5개) 다른 곳에 떨어집니다. 힘이 일정해야 길이 일정합니다.</p></div>
+  <div><span>🚀</span><p><b>세게 치면 더 세게 쳐도 똑같습니다</b>80%를 넘기면 수구가 1적구와 직각 방향(접선)으로 쭉 나가고, 장쿠션 4.3포인트 근처에 모입니다.</p></div>
+  <div><span>🎯</span><p><b>더 벌리고 싶으면 끊어, 모으고 싶으면 밀어</b>끊어치면 수구가 옆으로 더 꺾이고, 밀어치면 1적구 쪽으로 따라갑니다. 효과는 중간 힘에서 가장 크고(공 9개), 세게 치면 공 1~2개로 줄어듭니다.</p></div>
  </div>
 </div></section>
 
@@ -94,58 +108,69 @@ ul.c{padding-left:1.2em;margin:6px 0;font-size:14px;color:var(--dim)}
  <ul class="c">
   <li>탑 당구장 게임과 같은 3쿠션 물리엔진 · 0.0001초 간격 계산 · 미스큐 없음</li>
   <li>다이 내경 244.8×122.4cm · 수구는 왼쪽 단쿠션 근처(가로 0.65포인트, 세로 3.1포인트)에서 오른쪽으로 침</li>
-  <li>1적구는 수구 앞 55cm(공 약 9개) · 두께 50% · 당점 정중앙 · 큐 기울기 5° · 방해 공은 오른쪽 위 구석</li>
+  <li>1적구는 수구 앞 55cm(공 약 9개) · 두께 50% · 당점 정중앙 · 큐 기울기 5° · 빨간 공은 오른쪽 위 구석</li>
   <li>힘 7.5~100%를 2.5% 간격으로 · 끊어·보통·밀어 각각 38번 · 궤적은 첫 쿠션에 닿을 때까지</li>
  </ul>
- <p class="note">게임 엔진 시뮬레이션입니다. 실제 다이에서는 천 상태·공 마모·초크에 따라 착지점이 조금 달라질 수 있습니다. 공 1개 너비 = 6.15cm, 1포인트 = 30.6cm.</p>
+ <p class="note">게임 엔진 시뮬레이션입니다. 실제 다이에서는 천 상태·공 마모·초크에 따라 착지점이 조금 달라질 수 있습니다.</p>
 </div></section>
 
 <script>
 {
 const S = [['snap', '끊어', '#3b8ff0'], ['normal', '보통', '#ff8a3d'], ['push', '밀어', '#22d3a6']], on = { snap: true, normal: true, push: true };
 const $ = id => document.getElementById(id); let D = null;
-const PT = 306;   // 1포인트 mm
-const pt = x => x / PT, ballN = mm => Math.round(mm / 61.5);
-const fmtP = x => pt(x).toFixed(1) + 'P';
-function frame(svg, opt) { const { L, W } = D, r = 110, s = [];
-  s.push(`<rect x="${-r}" y="${-r}" width="${L + 2 * r}" height="${W + 2 * r}" rx="40" fill="#4b2c16"/><rect x="-14" y="-14" width="${L + 28}" height="${W + 28}" rx="6" fill="#0d5a37"/><rect x="0" y="0" width="${L}" height="${W}" fill="#13784a"/>`);
-  for (let i = 1; i < 8; i++) { const x = i * PT; s.push(`<path d="M${x} ${-r / 2 - 14}l10 14-10 14-10-14z M${x} ${W + r / 2 - 14}l10 14-10 14-10-14z" fill="#f4e3c0"/>`); if (opt && opt.num) s.push(`<text x="${x}" y="${W + r + 60}" text-anchor="middle" font-size="46" fill="${opt.numCol || '#cfe0d4'}">${i}</text>`); }
-  for (let i = 1; i < 4; i++) { const y = i * PT; s.push(`<path d="M${-r / 2} ${y - 14}l10 14-10 14-10-14z M${L + r / 2} ${y - 14}l10 14-10 14-10-14z" fill="#f4e3c0"/>`); }
-  return s.join(''); }
+const PT = 306, pt = x => x / PT, ballN = mm => Math.max(1, Math.round(mm / 61.5)), fmtP = x => pt(x).toFixed(1) + 'P';
 const sy = y => D.W - y, poly = p => p.map(q => q[0] + ',' + sy(q[1])).join(' ');
 const row = (s, p) => D.rows.find(r => r.s === s && Math.abs(r.p - p) < .01);
+function frame(o) { const { L, W } = D, r = 110, s = [];
+  s.push(`<rect x="${-r}" y="${-r}" width="${L + 2 * r}" height="${W + 2 * r}" rx="40" fill="#4b2c16"/><rect x="-14" y="-14" width="${L + 28}" height="${W + 28}" rx="6" fill="#0d5a37"/><rect x="0" y="0" width="${L}" height="${W}" fill="#13784a"/>`);
+  for (let i = 1; i < 8; i++) { const x = i * PT; s.push(`<path d="M${x} ${-r / 2 - 14}l10 14-10 14-10-14z M${x} ${W + r / 2 - 14}l10 14-10 14-10-14z" fill="#f4e3c0"/><text x="${x}" y="${W + r + 66}" text-anchor="middle" font-size="${o.nf || 50}" font-weight="700" fill="${o.nc || '#cfe0d4'}">${i}</text>`); }
+  for (let i = 1; i < 4; i++) { const y = i * PT; s.push(`<path d="M${-r / 2} ${y - 14}l10 14-10 14-10-14z M${L + r / 2} ${y - 14}l10 14-10 14-10-14z" fill="#f4e3c0"/>`); }
+  if (o.dir) s.push(`<text x="0" y="${W + r + 170}" font-size="66" font-weight="700" fill="${o.nc || '#cfe0d4'}">◀ 옆으로 더 꺾임</text><text x="${L}" y="${W + r + 170}" text-anchor="end" font-size="66" font-weight="700" fill="${o.nc || '#cfe0d4'}">앞으로 따라감 ▶</text>`);
+  return s.join(''); }
 function balls() { const R = D.R, [cx, cy] = D.cue, [ox, oy] = D.objB;
   return `<circle cx="${ox}" cy="${sy(oy)}" r="${R}" fill="#f2c94c" stroke="#0b3d24" stroke-width="3"/><circle cx="${cx}" cy="${sy(cy)}" r="${R}" fill="#fbfbf6" stroke="#0b3d24" stroke-width="3"/><circle cx="2380" cy="${sy(1170)}" r="${R}" fill="#d9362b" stroke="#0b3d24" stroke-width="3"/>`; }
+/* 선들 + 착지 라벨 (라벨 겹치면 옆으로 밀고 지시선) */
+function lines(items, fs, sw) { let h = '', labs = [];
+  items.forEach(it => { const r = it.r; if (!r) return; h += `<polyline points="${poly(r.path)}" fill="none" stroke="${it.c}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (r.land != null) { labs.push([r.land, it.t, it.c]); h += `<circle cx="${r.land}" cy="${D.W}" r="${sw * 1.7}" fill="${it.c}" stroke="#fff" stroke-width="6"/>`; }
+    else if (r.stop) h += `<circle cx="${r.stop[0]}" cy="${sy(r.stop[1])}" r="22" fill="none" stroke="${it.c}" stroke-width="8"/><text x="${r.stop[0] + 36}" y="${sy(r.stop[1]) + 16}" font-size="${fs * .8}" font-weight="700" fill="#fff" stroke="#0b4f30" stroke-width="8" paint-order="stroke">${it.t.split(' ')[0]} 멈춤</text>`; });
+  labs.sort((a, b) => a[0] - b[0]); const gap = fs * 5.6; let pos = labs.map(l => l[0]);
+  for (let k = 0; k < 40; k++) for (let i = 1; i < pos.length; i++) if (pos[i] - pos[i - 1] < gap) { const m = (pos[i] + pos[i - 1]) / 2; pos[i - 1] = m - gap / 2; pos[i] = m + gap / 2; }
+  pos = pos.map(x => Math.min(D.L - gap / 2, Math.max(gap / 2, x)));
+  for (let i = pos.length - 2; i >= 0; i--) pos[i] = Math.min(pos[i], pos[i + 1] - gap);
+  for (let i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1] + gap);
+  const ly = D.W - fs * 1.9;
+  labs.forEach(([x, t, c], i) => { const tx = pos[i]; if (Math.abs(tx - x) > 8) h += `<path d="M${tx} ${ly + 14}L${x} ${D.W - sw * 1.7}" stroke="#fff" stroke-width="4" opacity=".8"/>`;
+    h += `<text x="${tx}" y="${ly}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff" stroke="#0b4f30" stroke-width="10" paint-order="stroke">${t}</text>`; });
+  return h; }
+function gapOf(p) { const a = row('snap', p), b = row('push', p); return a && b && a.land != null && b.land != null ? Math.abs(b.land - a.land) : null; }
 function main() { const p = +$('pow').value; $('pwv').textContent = p + '%';
-  let h = frame($('main'), { num: true }); const lands = [];
-  const ob = row('normal', p); if (ob) h += `<polyline points="${poly(ob.obj)}" fill="none" stroke="#f2c94c" stroke-width="10" stroke-dasharray="26 18" opacity=".7"/>`;
-  S.forEach(([k, n, c]) => { const r = row(k, p); if (!r || !on[k]) return; h += `<polyline points="${poly(r.path)}" fill="none" stroke="${c}" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>`;
-    if (r.land != null) { lands.push([r.land, n, c]); h += `<circle cx="${r.land}" cy="${D.W}" r="26" fill="${c}" stroke="#fff" stroke-width="6"/>`; } else if (r.stop) h += `<circle cx="${r.stop[0]}" cy="${sy(r.stop[1])}" r="20" fill="none" stroke="${c}" stroke-width="8"/><text x="${r.stop[0] + 34}" y="${sy(r.stop[1]) + 14}" font-size="44" fill="#fff">${n} 멈춤</text>`; });
-  lands.sort((a, b) => a[0] - b[0]); let lx = -1e9;
-  lands.forEach(([x, n, c]) => { const tx = Math.max(x, lx + 400); lx = tx; h += `<text x="${tx}" y="${D.W - 50}" text-anchor="middle" font-size="64" font-weight="800" fill="#fff" stroke="#0b4f30" stroke-width="10" paint-order="stroke">${n} ${fmtP(x)}</text>`; });
-  h += balls(); $('main').innerHTML = h;
-  const a = row('snap', p), b = row('push', p), nm = row('normal', p);
-  if (a && b && a.land != null && b.land != null) { const d = Math.abs(b.land - a.land);
-    $('say').innerHTML = `힘 ${p}%: 끊어와 밀어가 장쿠션에 떨어지는 자리는 <b>${(d / PT).toFixed(1)}포인트(공 ${ballN(d)}개)</b> 차이입니다.` + (nm && nm.land != null ? ` 보통은 ${fmtP(nm.land)}에 떨어집니다.` : ''); }
-  else $('say').innerHTML = `힘 ${p}%: 너무 약해서 일부 스타일은 수구가 장쿠션까지 못 가고 멈춥니다.`; }
-function fans() { const P6 = [30, 40, 50, 60, 80, 100];
-  $('fans').innerHTML = S.map(([k, n, c]) => { const ls = P6.map(p => row(k, p)).filter(r => r && r.land != null), a = ls[0], z = ls[ls.length - 1], m = row(k, 60), q = row(k, 80);
-    const t1 = a && m ? Math.abs(a.land - m.land) : 0, t2 = m && z ? Math.abs(m.land - z.land) : 0;
-    return `<figure style="--c:${c}"><figcaption><i></i>${n}</figcaption><svg class="tbl" id="f_${k}" viewBox="-110 -110 2668 1530" role="img" aria-label="${n} 힘별 궤적"></svg>
-      <p>30→60%: 수구가 <b>${(t1 / PT).toFixed(1)}포인트(공 ${ballN(t1)}개)</b> 바깥으로. 60→100%: <b>${(t2 / PT).toFixed(1)}포인트(공 ${ballN(t2)}개)</b>${t2 < 70 ? '로 거의 그대로' : ''}.</p></figure>`; }).join('');
-  S.forEach(([k, n, c]) => { let h = frame(null, { num: true, numCol: 'var(--dim)' });
-    P6.forEach((p, i) => { const r = row(k, p); if (!r) return; const col = `color-mix(in oklab, ${c} ${30 + i * 14}%, #ffffff)`; h += `<polyline points="${poly(r.path)}" fill="none" stroke="${col}" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>`;
-      if (r.land != null && (p === 30 || p === 100)) h += `<text x="${r.land}" y="${D.W - 40}" text-anchor="middle" font-size="56" font-weight="800" fill="#fff" stroke="#0b4f30" stroke-width="10" paint-order="stroke">${p}%</text>`; });
-    h += balls(); $('f_' + k).innerHTML = h; }); }
-function map() { const lo = 3.3, hi = 8, X = x => ((pt(x) - lo) / (hi - lo) * 100).toFixed(2) + '%';
+  let h = frame({ dir: true }); const ob = row('normal', p);
+  if (ob) h += `<polyline points="${poly(ob.obj)}" fill="none" stroke="#f2c94c" stroke-width="10" stroke-dasharray="26 18" opacity=".7"/>`;
+  h += lines(S.filter(s => on[s[0]]).map(([k, n, c]) => { const r = row(k, p); return { r, c, t: r && r.land != null ? `${n} ${fmtP(r.land)}` : n }; }), 60, 16);
+  $('main').innerHTML = h + balls();
+  const d = gapOf(p), nm = row('normal', p);
+  $('say').innerHTML = d != null ? `힘 ${p}%: 끊어와 밀어가 장쿠션에 떨어지는 자리는 <b>${(d / PT).toFixed(1)}포인트(공 ${ballN(d)}개)</b> 차이입니다.` + (nm && nm.land != null ? ` 보통은 ${fmtP(nm.land)}에 떨어집니다.` : '')
+    : `힘 ${p}%: 너무 약해서 일부 스타일은 수구가 장쿠션까지 못 가고 멈춥니다.`; }
+function scenes() { const SC = [[30, '약하게', '🐢'], [50, '중간', '⚠️'], [100, '세게', '🚀']];
+  $('scenes').innerHTML = SC.map(([p, n, e], i) => { const d = gapOf(p);
+    const msg = i === 0 ? '셋 다 오른쪽 멀리(6~7.5P). 스타일 차이는 있지만 수구가 앞으로 감겨 갑니다.' : i === 1 ? '세 선이 가장 넓게 갈라집니다. 끊어는 4P, 밀어는 5.8P. <b>스타일 선택이 가장 중요한 힘</b>입니다.' : '세 선이 거의 한 줄. 어떤 스타일로 쳐도 4.2~4.5P 근처로 갑니다.';
+    return `<figure class="card"><figcaption>${e} ${n} <small>힘 ${p}%</small></figcaption><svg class="tbl" id="sc${i}" viewBox="-110 -110 2668 1560" role="img" aria-label="힘 ${p}% 세 스타일 궤적"></svg>
+     <p class="big">끊어↔밀어 <span class="tag">공 ${ballN(d)}개</span> 차이</p><p>${msg}</p></figure>`; }).join('');
+  SC.forEach(([p], i) => { $('sc' + i).innerHTML = frame({ nf: 70, nc: 'var(--dim)' }) + lines(S.map(([k, n, c]) => { const r = row(k, p); return { r, c, t: fmtP(r.land) }; }), 84, 18) + balls(); }); }
+function fans() { const P4 = [30, 50, 70, 100];
+  $('fans').innerHTML = S.map(([k, n, c]) => { const v = P4.map(p => fmtP(row(k, p).land));
+    return `<figure class="card" style="--c:${c}"><figcaption><i></i>${n}</figcaption><svg class="tbl" id="f_${k}" viewBox="-110 -110 2668 1560" role="img" aria-label="${n} 힘별 궤적"></svg>
+      <p>30% <b>${v[0]}</b> → 50% <b>${v[1]}</b> → 70% <b>${v[2]}</b> → 100% <b>${v[3]}</b></p></figure>`; }).join('');
+  S.forEach(([k, n, c]) => { $('f_' + k).innerHTML = frame({ nf: 70, nc: 'var(--dim)' }) + lines(P4.map((p, i) => ({ r: row(k, p), c: `color-mix(in oklab, ${c} ${40 + i * 20}%, #ffffff)`, t: p + '%' })), 84, 16) + balls(); }); }
+function table() { const PS = [20, 30, 40, 50, 60, 70, 80, 90, 100], gs = PS.map(gapOf), mx = Math.max(...gs.filter(g => g != null));
   $('lg').innerHTML = S.map(([k, n, c]) => `<span style="--c:${c}"><i></i>${n}</span>`).join('');
-  $('ax').innerHTML = [4, 5, 6, 7].map(i => `<span style="left:${X(i * PT)}">${i}P</span>`).join('');
-  $('rows').innerHTML = [30, 40, 50, 60, 70, 80, 100].map(p => { const rs = S.map(([k, n, c]) => [row(k, p), n, c]).filter(x => x[0] && x[0].land != null), xs = rs.map(x => x[0].land), mn = Math.min(...xs), mx = Math.max(...xs), a = row('snap', p), b = row('push', p);
-    const d = a && b && a.land != null && b.land != null ? Math.abs(b.land - a.land) : null;
-    return `<div class="mrow"><span>힘 ${p}%</span><div class="strip">${[4, 5, 6, 7].map(i => `<i class="tick" style="left:${X(i * PT)}"></i>`).join('')}<i class="sp" style="left:${X(mn)};width:calc(${X(mx)} - ${X(mn)})"></i>${rs.map(([r, n, c]) => `<i class="mk" style="left:${X(r.land)};--c:${c}" title="${n} ${fmtP(r.land)}"></i>`).join('')}</div>${d != null ? `<em>끊어↔밀어 공 ${ballN(d)}개 너비 (${(d / PT).toFixed(1)}포인트)</em>` : ''}</div>`; }).join(''); }
+  $('tb').innerHTML = PS.map((p, i) => { const g = gs[i];
+    const cell = k => { const r = row(k, p); return r.land != null ? fmtP(r.land) : '<span class="stop">멈춤</span>'; };
+    return `<tr class="${g != null && g >= mx * .85 ? 'peak' : ''}"><td>${p}%</td><td>${cell('snap')}</td><td>${cell('normal')}</td><td>${cell('push')}</td><td class="gap">${g != null ? `<i class="gb" style="width:${(g / mx * 56).toFixed(0)}px"></i>공 ${ballN(g)}개` : '<span class="stop">둘이 멈춤</span>'}</td></tr>`; }).join(''); }
 $('chips').innerHTML = S.map(([k, n, c]) => `<button type="button" id="c_${k}" aria-pressed="true" style="--c:${c}"><i></i>${n}</button>`).join('');
 $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.id.slice(2); on[k] = !on[k]; b.setAttribute('aria-pressed', on[k]); if (D) main(); };
 $('pow').oninput = () => { if (D) main(); };
-fetch(location.protocol==='file:'?'분리각_궤적.json':'paths.json').catch(()=>fetch('분리각_궤적.json')).then(r => r.json()).then(j => { D = j; $('load').remove(); main(); fans(); map(); }).catch(() => { $('load').textContent = '궤적 데이터를 불러오지 못했어요. 새로고침해 주세요.'; });
+fetch('paths.json').then(r => r.json()).then(j => { D = j; $('load').remove(); main(); scenes(); fans(); table(); }).catch(() => { $('load').textContent = '궤적 데이터를 불러오지 못했어요. 새로고침해 주세요.'; });
 }
 </script>

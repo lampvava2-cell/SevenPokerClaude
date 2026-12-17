@@ -706,7 +706,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   const TH = THEMES[themeIdx]; ctx.fillStyle = TH.wood; rr(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 0.04); ctx.fill();
   ctx.fillStyle = teaGlow() ? rainbow() : TH.cushion; ctx.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);   // 다방커피 ON: 쿠션이 무지개로 흐름
   ctx.fillStyle = TH.cloth; ctx.fillRect(0, 0, L, W);
-  if (TH.edge) { const lw = TH.edgeW * dpr / Math.hypot(M.a, M.b); ctx.strokeStyle = TH.edge; ctx.lineWidth = lw; ctx.strokeRect(-lw / 2, -lw / 2, L + lw, W + lw); }   // 쿠션 코(공이 닿는 안쪽 경계)에 밝고 가는 선 — 짙은 다이에서도 쿠션 위치가 보이게
+  if (TH.edge) { const lw = TH.edgeW / Math.hypot(M.a, M.b);   /* edgeW = 실제 화면 픽셀 수 (1 = 머리카락 한 줄) */ ctx.strokeStyle = TH.edge; ctx.lineWidth = lw; ctx.strokeRect(-lw / 2, -lw / 2, L + lw, W + lw); }   // 쿠션 코(공이 닿는 안쪽 경계)에 밝고 가는 선 — 짙은 다이에서도 쿠션 위치가 보이게
   // grid lines at diamonds (faint) helps reading paths
   ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 0.003; ctx.beginPath();
   for (let i = 1; i < 8; i++) { ctx.moveTo(i * DL, 0); ctx.lineTo(i * DL, W); } for (let j = 1; j < 4; j++) { ctx.moveTo(0, j * DW); ctx.lineTo(L, j * DW); } ctx.stroke();
@@ -2974,16 +2974,16 @@ document.body.classList.add('vs');
 // ---------- 스테이지(=컴터 단계)마다 다이색 + 나무틀 오른쪽 위 "STAGE 04" 마크 ----------
 // 연습 화면의 THEMES 뒤에 붙여 쓰고(저장된 연습 다이색 설정은 건드리지 않음), 단계가 바뀌면 그 색으로
 const STAGE_TH = [
-  { cloth: '#3a8c46', cushion: '#2e7438', edge: 'rgba(255,255,255,.38)', edgeW: 0.6, wood: '#6a4a2c', diamond: '#f4ecd8' }, // 1 새싹 그린
-  { cloth: '#1f62b4', cushion: '#17508f', edge: 'rgba(255,255,255,.38)', edgeW: 0.6, wood: '#4e321d', diamond: '#efe6d2' }, // 2 대회 블루
-  { cloth: '#16807b', cushion: '#106561', edge: 'rgba(255,255,255,.38)', edgeW: 0.6, wood: '#4a3322', diamond: '#f0e6cf' }, // 3 틸
-  { cloth: '#5f6f2a', cushion: '#4c5a21', edge: 'rgba(255,255,255,.42)', edgeW: 0.6, wood: '#3e2b1a', diamond: '#efe7c8' }, // 4 올리브 카키
-  { cloth: '#3f5b72', cushion: '#4f6d86', edge: 'rgba(225,238,250,.6)', edgeW: 0.7, wood: '#2c2420', diamond: '#d8e0e8' }, // 5 스틸 블루그레이
-  { cloth: '#5b3a8c', cushion: '#6a4a9e', edge: 'rgba(240,228,255,.55)', edgeW: 0.7, wood: '#3b2a1f', diamond: '#eadfc2' }, // 6 로열 퍼플
-  { cloth: '#1d3a6b', cushion: '#2f528c', edge: 'rgba(214,230,255,.7)', edgeW: 0.75, wood: '#2f2219', diamond: '#d9c9a3' }, // 7 딥 네이비
-  { cloth: '#7e1f2e', cushion: '#963242', edge: 'rgba(255,224,214,.62)', edgeW: 0.75, wood: '#2a1a12', diamond: '#e8d9b8' }, // 8 버건디 와인
-  { cloth: '#363c43', cushion: '#525b65', edge: 'rgba(235,242,248,.72)', edgeW: 0.75, wood: '#1d1d20', diamond: '#cfd6dd' }, // 9 차콜
-  { cloth: '#15181c', cushion: '#30353c', edge: 'rgba(240,206,120,.85)', edgeW: 0.75, wood: '#5a3d22', diamond: '#e8c46a' }, // 10 블랙 & 골드
+  { cloth: '#3a8c46', cushion: '#2e7438', edge: 'rgba(255,255,255,.38)', edgeW: 1, wood: '#6a4a2c', diamond: '#f4ecd8' }, // 1 새싹 그린
+  { cloth: '#1f62b4', cushion: '#17508f', edge: 'rgba(255,255,255,.38)', edgeW: 1, wood: '#4e321d', diamond: '#efe6d2' }, // 2 대회 블루
+  { cloth: '#16807b', cushion: '#106561', edge: 'rgba(255,255,255,.38)', edgeW: 1, wood: '#4a3322', diamond: '#f0e6cf' }, // 3 틸
+  { cloth: '#5f6f2a', cushion: '#4c5a21', edge: 'rgba(255,255,255,.42)', edgeW: 1, wood: '#3e2b1a', diamond: '#efe7c8' }, // 4 올리브 카키
+  { cloth: '#3f5b72', cushion: '#45627a', edge: 'rgba(225,238,250,.6)', edgeW: 1, wood: '#2c2420', diamond: '#d8e0e8' }, // 5 스틸 블루그레이
+  { cloth: '#5b3a8c', cushion: '#614093', edge: 'rgba(240,228,255,.55)', edgeW: 1, wood: '#3b2a1f', diamond: '#eadfc2' }, // 6 로열 퍼플
+  { cloth: '#1d3a6b', cushion: '#244476', edge: 'rgba(214,230,255,.7)', edgeW: 1, wood: '#2f2219', diamond: '#d9c9a3' }, // 7 딥 네이비
+  { cloth: '#7e1f2e', cushion: '#872535', edge: 'rgba(255,224,214,.62)', edgeW: 1, wood: '#2a1a12', diamond: '#e8d9b8' }, // 8 버건디 와인
+  { cloth: '#363c43', cushion: '#3f464e', edge: 'rgba(235,242,248,.72)', edgeW: 1, wood: '#1d1d20', diamond: '#cfd6dd' }, // 9 차콜
+  { cloth: '#15181c', cushion: '#1f2328', edge: 'rgba(240,206,120,.85)', edgeW: 1, wood: '#5a3d22', diamond: '#e8c46a' }, // 10 블랙 & 골드
 ];
 const STAGE0 = THEMES.length; THEMES.push(...STAGE_TH);
 let stageNo = 1;

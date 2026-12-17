@@ -53,6 +53,7 @@ var PIN_HASH = { '2': '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e
 
 function doGet(e) {
   var p = (e &amp;&amp; e.parameter) || {};
+  gFix_();   // v2.69 샷 고유번호 한 번 정리 (+예전 순번 개수)
   // 메인 페이지·알림용 작은 요청들 (cb가 있으면 &lt;script&gt;로 받는 방식 — 다른 사이트에서도 막히지 않음)
   var r = null, okWho = p.who === '0' || p.who === '1' || (p.who === '2' &amp;&amp; p.k === PIN_HASH['2']);
   if (p.op === 'list') r = { ok: true, ver: 2, matches: listMatches_() };
@@ -197,6 +198,23 @@ function deleteMatch_(mid, who) {
 }
 function saveMatch_(f) { listSheet_().getRange(f.row, 1, 1, 2).setValues([[f.m.id, JSON.stringify(f.m)]]); var c = cache_(); c.put('L_' + f.m.id, String(f.m.last), 21600); c.remove('LIST'); }
 
+// ----- v2.69 샷 고유번호 정리 (한 번만): v2.16 에서 카운터가 0부터 시작해 예전 순번 #1~#137 과 겹쳤음
+//   → 고유번호(g)가 있는 모든 샷·경기 기록(gFirst/gLast/lastShot)·카운터(SHOT_G)에 '고유번호 없는 예전 샷 개수'를 더해 #138 부터 이어지게
+function gFix_() { var P = props_(); if (P.getProperty('GFIX1')) return; var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
+  try { if (P.getProperty('GFIX1')) return;
+    var ss = ss_(), sh = listSheet_(), n = sh.getLastRow() - 1, rows = n &gt; 0 ? sh.getRange(2, 1, n, 2).getValues() : [], old = 0, todo = [];
+    for (var i = 0; i &lt; rows.length; i++) { if (!rows[i][0]) continue; var m = JSON.parse(rows[i][1]); if (m.dev) continue;
+      var es = ss.getSheetByName('m_' + m.id); if (!es) continue; var L = es.getLastRow() - 1; if (L &lt;= 0) continue;
+      var ev = es.getRange(2, 3, L, 2).getValues(), fix = [];
+      for (var j = 0; j &lt; ev.length; j++) if (ev[j][0] === 'shot') { var d = JSON.parse(ev[j][1]); if (d.g == null) { if (!m.hidden) old++; } else fix.push([j, d]); }
+      todo.push({ row: i + 2, m: m, es: es, ev: ev, fix: fix }); }
+    if (old &gt; 0) { todo.forEach(function (t) {
+        if (t.fix.length) { t.fix.forEach(function (x) { x[1].g += old; t.es.getRange(x[0] + 2, 4, 1, 1).setValues([[JSON.stringify(x[1])]]); }); }
+        var m = t.m, ch = false; if (m.gFirst) { m.gFirst += old; ch = true; } if (m.gLast) { m.gLast += old; ch = true; if (m.lastShot &amp;&amp; m.lastShot.no === m.gLast - old) m.lastShot.no = m.gLast; }
+        if (ch) sh.getRange(t.row, 2, 1, 1).setValues([[JSON.stringify(m)]]); });
+      var g = +P.getProperty('SHOT_G'); if (g &gt;= 0) P.setProperty('SHOT_G', String(g + old)); }
+    P.setProperty('GFIX1', String(old)); cache_().remove('LIST');
+  } finally { lock.releaseLock(); } }
 // ----- 샷 고유번호 (v2.16): 어느 멀티 경기에서 치든 직전 샷 다음 번호 (경기 안에서는 7, 9, 24 처럼 띄엄띄엄일 수 있음)
 // 처음 쓸 때는 지금까지 경기들의 가장 큰 샷 수 다음부터 (예전 샷들은 경기 안 순번 #1, #2 … 그대로). 개발자모드 시험 방은 경기 안 순번
 function shotG_() { var P = props_(), g = +P.getProperty('SHOT_G');
@@ -253,6 +271,7 @@ function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) r
 
 // ----- 화면(게임)에서 부르는 단 하나의 입구 -----
 function api(req) {
+  gFix_();
   if (req.op === 'list') return { matches: listMatches_() };
   if (req.op === 'sync') return sync_(req);
   if (req.op === 'post') return post_(req);

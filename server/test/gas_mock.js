@@ -12,7 +12,7 @@ function makeGAS(gameHtml) {
         deleteSheet(sh) { const i = list.indexOf(sh); if (i >= 0) list.splice(i, 1); }, insertSheet(n) { if (list.some(x => x.name === n)) throw new Error('dup sheet'); const sh = mkSheet(n); list.push(sh); return sh; } }; return sheets[id]; },
     openById(id) { if (!sheets[id]) throw new Error('no'); return sheets[id]; } };
   const ContentService = { createTextOutput: t => { const o = { text: t, setMimeType() { return o; } }; return o; }, MimeType: { JSON: 'json' } };
-  const P = {}; const PropertiesService = { getScriptProperties: () => ({ getProperty: k => P[k] ?? null, getProperties: () => Object.assign({}, P), setProperties(o) { Object.assign(P, o); }, setProperty(k, v) { P[k] = v; } }) };
+  const P = {}; const PropertiesService = { getScriptProperties: () => ({ getProperty: k => P[k] ?? null, getProperties: () => Object.assign({}, P), setProperties(o) { Object.assign(P, o); }, setProperty(k, v) { P[k] = v; }, deleteProperty(k) { delete P[k]; } }) };
   const C = {}; const CacheService = { getScriptCache: () => ({ get: k => C[k] ?? null, put(k, v) { C[k] = v; }, remove(k) { delete C[k]; }, getAll: ks => Object.fromEntries(ks.filter(k => k in C).map(k => [k, C[k]])) }) };
   const LockService = { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) };
   const DriveApp = { getFilesByName: () => { let done = !gameHtml; return { hasNext: () => !done, next() { done = true; return { getLastUpdated: () => new Date(), getBlob: () => ({ getDataAsString: () => gameHtml }) }; } }; } };

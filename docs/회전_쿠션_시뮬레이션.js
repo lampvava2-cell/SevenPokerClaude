@@ -1,0 +1,21 @@
+const B = require('/home/user/SevenPokerClaude/engine/physics3d.js'), P0 = Object.assign({}, B.DEFAULTS, { noMiscue: true }), R = P0.R, L = P0.L, W = P0.W, DL = L / 8;
+const cs = p => 0.35 + 7.65 * Math.pow(p, 1.6);
+const CX = 0.5, CY = 0.3, AX = 0.9, AY = W - R, phi = Math.atan2(AY - CY, AX - CX);
+const mm = v => Math.round(v * 1000);
+const out = { L: mm(L), W: mm(W), R: mm(R), cue: [mm(CX), mm(CY)], aim: [mm(AX), mm(W)], others: [[80, 80], [80, 1140]], rows: [] };
+for (let ai = -4; ai <= 4; ai++) for (let pct = 20; pct <= 100; pct += 5) { const a = ai / 10;
+  const r = B.simulate(P0, [B.makeBall('w', CX, CY, P0), B.makeBall('y', 0.08, 0.08, P0), B.makeBall('r', 0.08, 1.14, P0)], { phi, V: cs(pct / 100), a, b: 0, elev: 5 * Math.PI / 180, stroke: 'normal', roll: .5 });
+  const f = r.frames, hz = r.params.recordHz, cu = r.events.filter(x => x.type === 'cushion' && x.i === 0);
+  const k = e => Math.min(f.length - 1, Math.round(e.t * hz));
+  const kEnd = cu[1] ? k(cu[1]) : f.length - 1, path = [];
+  for (let j = 0; j <= kEnd; j += 3) path.push([mm(f[j][0]), mm(f[j][1])]);
+  path.push([mm(f[kEnd][0]), mm(f[kEnd][1])]);
+  const c1 = cu[0] ? [mm(f[k(cu[0])][0]), mm(f[k(cu[0])][1])] : null;
+  const c2 = cu[1] ? { side: cu[1].side, x: mm(f[kEnd][0]), y: mm(f[kEnd][1]) } : null;
+  if (r.events.some(x => x.type === 'ball')) console.error('ballhit', a, pct);
+  out.rows.push({ a: ai * 10, p: pct, path, c1, c2 });
+}
+require('fs').writeFileSync('spin.json', JSON.stringify(out));
+const g = (a, p) => out.rows.find(r => r.a === a && r.p === p);
+for (const a of [-40, -20, 0, 20, 40]) console.log(a, [30, 50, 70, 100].map(p => { const r = g(a, p); return p + ':' + (r.c2 ? (r.c2.side + '@' + (r.c2.x / 306).toFixed(2)) : 'stop') + ' c1 ' + (r.c1[0] / 306).toFixed(2); }).join(' | '));
+console.log(require('fs').statSync('spin.json').size);

@@ -1,0 +1,182 @@
+<title>회전과 힘, 쿠션 길 비교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f2,#0f1311);--card:light-dark(#fff,#171c19);--ink:light-dark(#17201a,#e8eee9);--dim:light-dark(#5a675e,#9aa89f);--line:light-dark(#dde3dd,#2a322d);--hi:light-dark(#fff4d6,#2c2611);--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1080px;margin:0 auto}
+.hero{background:linear-gradient(#0f6a40,#0b4f30);color:#f1f7f2}
+h1{font-size:clamp(27px,4.6vw,42px);line-height:1.15;margin:0 0 10px;font-weight:800;word-break:keep-all}
+.lead{font-size:17px;margin:0 0 18px;color:#d5e8db;max-width:64ch;word-break:keep-all}
+.tbl{display:block;width:100%;height:auto}
+.ctl{display:grid;gap:6px;margin-top:14px;background:rgba(0,0,0,.18);border-radius:14px;padding:12px 14px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row label{font-weight:700;white-space:nowrap;min-width:3.6em}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--gold);height:44px}
+.pw{font-weight:800;font-size:20px;min-width:4.2em;text-align:right}
+.say{font-size:16px;color:#fff;word-break:keep-all;margin:4px 0 0}.say b{color:var(--gold)}
+.ghost{font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:99px;border:2px solid #ffffff66;background:transparent;color:#fff;cursor:pointer}
+.ghost[aria-pressed=true]{background:#ffffff26;border-color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h2{font-size:clamp(22px,3.2vw,29px);line-height:1.25;margin:0 0 8px;word-break:keep-all}
+.sub{color:var(--dim);margin:0 0 16px;max-width:70ch;word-break:keep-all}
+.key{background:var(--hi);border-radius:14px;padding:14px 16px;margin:0 0 18px;word-break:keep-all}
+.key b{display:block;font-size:17px;margin-bottom:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+figure.card{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+figure.card figcaption{font-weight:800;font-size:18px;margin-bottom:6px}
+figure.card figcaption small{font-weight:600;font-size:14px;color:var(--dim);margin-left:6px}
+figure.card p{margin:8px 2px 2px;font-size:15.5px;word-break:keep-all}
+.tag{display:inline-block;font-weight:800;padding:1px 9px;border-radius:99px;font-size:14px;background:var(--hi)}
+.scale{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.scale i{flex:1}
+.scl{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);font-weight:700}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--dim);font-weight:700}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:800}
+td.c0{background:var(--hi);font-weight:800}
+.stop{color:var(--dim);font-size:13px}
+.tips{display:grid;gap:10px}
+.tips div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:start}
+.tips span{font-size:24px;line-height:1.2}
+.tips p{margin:0;font-size:16px;word-break:keep-all}.tips p b{display:block;font-size:17px}
+.note{font-size:13px;color:var(--dim)}
+.fact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.fact div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.fact b{display:block;font-size:22px}.fact span{font-size:13px;color:var(--dim)}
+ul.c{padding-left:1.2em;margin:6px 0;font-size:14px;color:var(--dim)}
+a{color:inherit}
+</style>
+
+<section class="band hero"><div class="in">
+ <h1>회전은 수구를 길게, 센 힘은 짧게 만든다</h1>
+ <p class="lead">수구를 위 장쿠션에 똑같이 겨냥하고, 회전(좌우 당점)과 힘만 바꿔 쳤습니다. 쿠션을 맞고 내려온 수구가 아래 장쿠션 어디에 떨어지는지 직접 움직여 보세요.</p>
+ <svg class="tbl" id="main" viewBox="-110 -110 2668 1640" role="img" aria-label="당구대 위 수구 궤적"></svg>
+ <div class="ctl">
+  <div class="row"><label for="spin">회전</label><input type="range" id="spin" min="-40" max="40" step="10" value="20"><span class="pw" id="spv"></span></div>
+  <div class="row"><label for="pow">치는 힘</label><input type="range" id="pow" min="25" max="100" step="5" value="50"><span class="pw" id="pwv"></span></div>
+  <div class="row"><button type="button" class="ghost" id="cmp" aria-pressed="true">무회전 길 같이 보기</button></div>
+  <p class="say" id="say"></p>
+ </div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>① 회전만 바꾸면: 당점 20마다 1포인트 넘게</h2>
+ <p class="sub">힘 50%로 고정하고 회전만 좌40부터 우40까지 바꿨습니다. 이 그림에서 수구는 오른쪽으로 나아가므로 오른쪽 회전이 '순회전', 왼쪽 회전이 '역회전'입니다.</p>
+ <div class="key"><b>👀 보는 법</b>위 장쿠션 맞는 자리는 다섯 번 모두 같습니다. 쿠션을 맞은 다음부터 회전이 길을 벌립니다. 진행 방향 쪽 회전(순회전)을 줄수록 수구가 오른쪽으로 길게 빠지고, 반대 회전(역회전)을 줄수록 짧게 꺾여 내려옵니다.</div>
+ <figure class="card"><svg class="tbl" id="fanSpin" viewBox="-110 -110 2668 1560" role="img" aria-label="회전별 궤적"></svg>
+  <div class="scale" id="scale"></div><div class="scl"><span>◀ 역회전(좌40) · 짧아짐</span><span>순회전(우40) · 길어짐 ▶</span></div>
+  <p id="fanSpinTxt"></p></figure>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+ <h2>② 힘만 바꾸면: 세게 칠수록 짧아진다</h2>
+ <p class="sub">회전은 그대로 두고 힘만 30·50·70·100%로 바꿨습니다. 왼쪽은 무회전, 오른쪽은 순회전 우40입니다. 레일에 적힌 숫자가 그 힘입니다.</p>
+ <div class="key"><b>👀 보는 법</b>세게 치면 수구가 쿠션을 깊이 누르고 나와 각이 서고(짧아지고), 회전도 덜 먹습니다. 회전을 많이 줄수록 힘에 따른 차이가 커집니다.</div>
+ <div class="grid2" id="fanPow"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+ <h2>③ 겨냥점은 회전을 줘도 그대로</h2>
+ <p class="sub">좌우 당점을 주면 수구가 겨냥 반대쪽으로 살짝 밀려 나가거나(스쿼트), 천 위에서 휘기도 합니다. 이 게임에서는 그 양이 아주 작습니다.</p>
+ <div class="fact" id="fact"></div>
+ <p class="note">수구에서 위 장쿠션까지 약 95cm 거리에서, 위 장쿠션에 처음 맞는 자리를 쟀습니다. 겨냥은 회전과 상관없이 같은 곳에 하면 됩니다.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+ <h2>④ 한 장으로 정리: 아래 장쿠션 착지 포인트</h2>
+ <p class="sub">왼쪽 구석에서부터 센 포인트(다이아몬드)입니다. 가운데 색칠한 칸이 무회전입니다.</p>
+ <div class="tw"><table><thead><tr><th>힘</th><th>좌40</th><th>좌20</th><th>무회전</th><th>우20</th><th>우40</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <p class="note">1포인트 = 30.6cm, 공 1개 너비 = 6.15cm. 힘 20% 이하는 두 번째 쿠션까지 못 가고 멈춥니다.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+ <h2>치면서 기억할 것</h2>
+ <div class="tips">
+  <div><span>🎯</span><p><b>당점 20 = 1포인트 넘게</b>힘 50% 기준, 회전을 20 더 줄 때마다 수구가 두 번째 쿠션에서 1~2포인트(공 5~9개) 더 길게 빠집니다. 순회전을 많이 줄수록 더 크게 늘어납니다. 길이 모자라면 당점부터 손보세요.</p></div>
+  <div><span>💪</span><p><b>세게 치면 짧아진다</b>회전이 같아도 세게 칠수록 쿠션에서 각이 섭니다. 무회전으로도 약하게(30%)와 세게(70% 이상)는 0.7~0.8포인트(공 4개) 차이 납니다.</p></div>
+  <div><span>🌀</span><p><b>회전은 중간 힘에서 가장 잘 먹는다</b>우40은 힘 50% 근처에서 가장 길게 빠지고, 세게 치면 1.4포인트나 짧아집니다. 회전으로 길게 보내려면 너무 세게 치지 마세요.</p></div>
+  <div><span>📐</span><p><b>겨냥은 회전과 따로 생각</b>회전을 줘도 첫 쿠션 맞는 자리는 1cm 안팎으로만 변합니다. 겨냥점은 그대로 두고 회전과 힘으로 길이를 맞추세요.</p></div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+ <h2 style="font-size:20px">실험 조건</h2>
+ <ul class="c">
+  <li>탑 당구장 게임과 같은 3쿠션 물리엔진 · 0.0001초 간격 계산 · 미스큐 없음</li>
+  <li>수구: 왼쪽 아래(가로 1.6포인트, 세로 1포인트) · 겨냥: 위 장쿠션 2.9포인트 · 다른 공은 길에 걸리지 않게 구석에 둠</li>
+  <li>보통 스트로크 · 당점 높이 정중앙 · 큐 기울기 5° · 회전 좌40~우40(10 간격) × 힘 20~100%(5% 간격), 153번</li>
+  <li>회전 숫자는 게임 당점판 표시와 같습니다(우40 = 오른쪽으로 공 반지름의 40%). 궤적은 두 번째 쿠션에 닿을 때까지</li>
+ </ul>
+ <p class="note">게임 엔진 시뮬레이션입니다. 실제 다이에서는 천·쿠션 상태에 따라 착지점이 조금 달라질 수 있습니다.</p>
+</div></section>
+
+<script>
+{
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const PT = 306, fmtP = x => (x / PT).toFixed(1) + 'P', ballN = mm => Math.max(1, Math.round(mm / 61.5));
+const sy = y => D.W - y, poly = p => p.map(q => q[0] + ',' + sy(q[1])).join(' ');
+const row = (a, p) => D.rows.find(r => r.a === a && r.p === p);
+const spinName = a => a === 0 ? '무회전' : (a > 0 ? '우' : '좌') + Math.abs(a);
+/* 역회전(좌)=파랑 → 무회전=회색 → 순회전(우)=주황 */
+const spinCol = a => a === 0 ? '#e8e8e8' : a > 0 ? `color-mix(in oklab, #ff8a3d ${35 + a / 40 * 65}%, #ffffff)` : `color-mix(in oklab, #3b8ff0 ${35 - a / 40 * 65}%, #ffffff)`;
+const landTxt = r => !r.c2 ? '멈춤' : r.c2.side === 2 ? fmtP(r.c2.x) : r.c2.side === 1 ? '오른쪽 단쿠션' : '쿠션';
+function frame(o) { const { L, W } = D, r = 110, s = [];
+  s.push(`<rect x="${-r}" y="${-r}" width="${L + 2 * r}" height="${W + 2 * r}" rx="40" fill="#4b2c16"/><rect x="-14" y="-14" width="${L + 28}" height="${W + 28}" rx="6" fill="#0d5a37"/><rect x="0" y="0" width="${L}" height="${W}" fill="#13784a"/>`);
+  for (let i = 1; i < 8; i++) { const x = i * PT; s.push(`<path d="M${x} ${-r / 2 - 14}l10 14-10 14-10-14z M${x} ${W + r / 2 - 14}l10 14-10 14-10-14z" fill="#f4e3c0"/><text x="${x}" y="${W + r + 66}" text-anchor="middle" font-size="${o.nf || 50}" font-weight="700" fill="${o.nc || '#cfe0d4'}">${i}</text>`); }
+  for (let i = 1; i < 4; i++) { const y = i * PT; s.push(`<path d="M${-r / 2} ${y - 14}l10 14-10 14-10-14z M${L + r / 2} ${y - 14}l10 14-10 14-10-14z" fill="#f4e3c0"/>`); }
+  if (o.dir) s.push(`<text x="0" y="${W + r + 170}" font-size="66" font-weight="700" fill="#cfe0d4">◀ 짧아짐</text><text x="${L}" y="${W + r + 170}" text-anchor="end" font-size="66" font-weight="700" fill="#cfe0d4">길어짐 ▶</text>`);
+  return s.join(''); }
+function balls() { const R = D.R, [cx, cy] = D.cue;
+  return D.others.map(([x, y], i) => `<circle cx="${x}" cy="${sy(y)}" r="${R}" fill="${i ? '#d9362b' : '#f2c94c'}" stroke="#0b3d24" stroke-width="3" opacity=".75"/>`).join('') + `<circle cx="${cx}" cy="${sy(cy)}" r="${R}" fill="#fbfbf6" stroke="#0b3d24" stroke-width="3"/>`
+    + `<path d="M${D.aim[0] - 26} ${-56}l26 34 26-34z" fill="#f2b632"/>`; }
+function lines(items, fs, sw) { let h = '', labs = [];
+  items.forEach(it => { const r = it.r; if (!r) return; h += `<polyline points="${poly(r.path)}" fill="none" stroke="${it.c}" stroke-width="${it.w || sw}" stroke-linejoin="round" stroke-linecap="round" ${it.dash ? 'stroke-dasharray="30 22" opacity=".75"' : ''}/>`;
+    const e = r.path[r.path.length - 1];
+    if (r.c2 && r.c2.side === 2) { if (it.t) labs.push([r.c2.x, it.t]); h += `<circle cx="${r.c2.x}" cy="${D.W}" r="${sw * 1.7}" fill="${it.c}" stroke="#fff" stroke-width="6"/>`; }
+    else if (!r.c2) h += `<circle cx="${e[0]}" cy="${sy(e[1])}" r="22" fill="none" stroke="${it.c}" stroke-width="8"/>`; });
+  labs.sort((a, b) => a[0] - b[0]); const gap = fs * 5.4; let pos = labs.map(l => l[0]);
+  for (let k = 0; k < 40; k++) for (let i = 1; i < pos.length; i++) if (pos[i] - pos[i - 1] < gap) { const m = (pos[i] + pos[i - 1]) / 2; pos[i - 1] = m - gap / 2; pos[i] = m + gap / 2; }
+  pos = pos.map(x => Math.min(D.L - gap / 2, Math.max(gap / 2, x)));
+  for (let i = pos.length - 2; i >= 0; i--) pos[i] = Math.min(pos[i], pos[i + 1] - gap);
+  for (let i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1] + gap);
+  const ly = D.W - fs * 1.9;
+  labs.forEach(([x, t], i) => { const tx = pos[i]; if (Math.abs(tx - x) > 8) h += `<path d="M${tx} ${ly + 14}L${x} ${D.W - sw * 1.7}" stroke="#fff" stroke-width="4" opacity=".8"/>`;
+    h += `<text x="${tx}" y="${ly}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff" stroke="#0b4f30" stroke-width="10" paint-order="stroke">${t}</text>`; });
+  return h; }
+let cmp = true;
+function main() { const a = +$('spin').value, p = +$('pow').value; $('spv').textContent = spinName(a); $('pwv').textContent = p + '%';
+  const r = row(a, p), z = row(0, p), it = [];
+  if (cmp && a !== 0) it.push({ r: z, c: '#e8e8e8', dash: 1, w: 10, t: '무회전 ' + landTxt(z) });
+  it.push({ r, c: a === 0 ? '#ffffff' : a > 0 ? '#ff8a3d' : '#3b8ff0', t: spinName(a) + ' ' + landTxt(r) });
+  $('main').innerHTML = frame({ dir: true }) + lines(it, 60, 16) + balls();
+  if (!r.c2) { $('say').innerHTML = `힘 ${p}%: 너무 약해서 두 번째 쿠션까지 못 갑니다.`; return; }
+  if (a === 0) { $('say').innerHTML = `힘 ${p}% · 무회전: 아래 장쿠션 <b>${landTxt(r)}</b>에 떨어집니다. 회전을 움직여 보세요.`; return; }
+  const d = r.c2.x - z.c2.x; $('say').innerHTML = `힘 ${p}% · ${spinName(a)}: 무회전보다 <b>${(Math.abs(d) / PT).toFixed(1)}포인트(공 ${ballN(Math.abs(d))}개) ${d > 0 ? '길게' : '짧게'}</b> 빠집니다.`; }
+function fanSpin() { const A = [-40, -20, 0, 20, 40];
+  $('fanSpin').innerHTML = frame({ nf: 70, nc: 'var(--dim)' }) + lines(A.map(a => ({ r: row(a, 50), c: spinCol(a), t: spinName(a) })), 72, 16) + balls();
+  $('scale').innerHTML = A.map(a => `<i style="background:${spinCol(a)}"></i>`).join('');
+  const v = A.map(a => row(a, 50).c2.x);
+  $('fanSpinTxt').innerHTML = A.map((a, i) => `${spinName(a)} <b>${fmtP(v[i])}</b>`).join(' · ') + `<br>좌40과 우40은 <span class="tag">${((v[4] - v[0]) / PT).toFixed(1)}포인트</span> 차이. 같은 겨냥으로 다이 절반 넘게 달라집니다.`; }
+function fanPow() { const P4 = [30, 50, 70, 100], C = [[0, '무회전', '#9aa0a6'], [40, '순회전 우40', '#ff8a3d']];
+  $('fanPow').innerHTML = C.map(([a, n], i) => { const v = P4.map(p => row(a, p).c2.x), mx = Math.max(...v), mn = Math.min(...v);
+    const msg = a === 0 ? `약하게(30%) <b>${fmtP(v[0])}</b> → 세게(100%) <b>${fmtP(v[3])}</b>. 세게 칠수록 <b>${((v[0] - mn) / PT).toFixed(1)}포인트</b> 정도 짧아집니다.`
+      : `50%에서 가장 길게(<b>${fmtP(v[1])}</b>) 빠지고, 100%로 치면 <b>${fmtP(v[3])}</b>. 세게 치면 회전이 덜 먹어 <b>${((v[1] - v[3]) / PT).toFixed(1)}포인트</b> 짧아집니다.`;
+    return `<figure class="card"><figcaption>${n}<small>힘 30·50·70·100%</small></figcaption><svg class="tbl" id="fp${i}" viewBox="-110 -110 2668 1560" role="img" aria-label="${n} 힘별 궤적"></svg><p>${msg}</p></figure>`; }).join('');
+  C.forEach(([a, n, c], i) => { $('fp' + i).innerHTML = frame({ nf: 70, nc: 'var(--dim)' }) + lines(P4.map((p, k) => ({ r: row(a, p), c: `color-mix(in oklab, ${c} ${30 + k * 20}%, #ffffff)`, t: p + '%' })), 80, 16) + balls(); }); }
+function fact() { const A = [-40, 0, 40], v = A.map(a => row(a, 50).c1[0]), ref = v[1];
+  $('fact').innerHTML = A.map((a, i) => `<div><span>${spinName(a)}</span><b>${i === 1 ? '기준' : ((v[i] - ref) / 10 > 0 ? '+' : '') + ((v[i] - ref) / 10).toFixed(1) + 'cm'}</b><span>첫 쿠션 위치</span></div>`).join(''); }
+function table() { const A = [-40, -20, 0, 20, 40];
+  $('tb').innerHTML = [30, 40, 50, 60, 70, 80, 90, 100].map(p => `<tr><td>${p}%</td>${A.map(a => { const r = row(a, p); return `<td class="${a === 0 ? 'c0' : ''}">${r.c2 ? landTxt(r) : '<span class="stop">멈춤</span>'}</td>`; }).join('')}</tr>`).join(''); }
+$('spin').oninput = $('pow').oninput = main;
+$('cmp').onclick = e => { cmp = !cmp; e.currentTarget.setAttribute('aria-pressed', cmp); main(); };
+main(); fanSpin(); fanPow(); fact(); table();
+}
+</script>

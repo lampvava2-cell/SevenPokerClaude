@@ -216,6 +216,13 @@ function hofSheet_(skip) { var ss = ss_(), sh = ss.getSheetByName('hof'); if (sh
 function hofAdd_(m, end) { if (m.dev || m.winner == null) return; var sh = hofSheet_(m.id), n = sh.getLastRow() - 1, rows = n &gt; 0 ? sh.getRange(2, 1, n, 3).getValues() : [], no = 1;
   for (var i = 0; i &lt; rows.length; i++) { if (rows[i][1] === m.id) return; if (rows[i][2] === m.mode) no++; }
   sh.appendRow(hofRow_(m, no, end)); m.hof = no; }
+// 누적 우승 상금: hof 탭의 '우승'·'상품' 칸으로 사람별 합계 (상품 글에서 "1만원"·"5000원" 같은 금액을 읽음. 숫자만 적어도 됨)
+// 상품을 쓰거나 바꾸면 hof 탭의 그 줄 '상품' 칸을 고치면 바로 반영 (예: 0 또는 "사용함")
+function won_(v) { if (typeof v === 'number') return v; var s = String(v || ''), m = s.match(/([\d.]+)\s*만\s*원/); if (m) return Math.round(+m[1] * 10000);
+  m = s.match(/([\d,]+)\s*원/); return m ? +m[1].replace(/,/g, '') : 0; }
+function prizeAll_() { var sh = ss_().getSheetByName('hof'), out = {}; if (!sh) return { ok: true, prize: out }; var n = sh.getLastRow() - 1; if (n &lt;= 0) return { ok: true, prize: out };
+  sh.getRange(2, 5, n, 5).getValues().forEach(function (r) { var w = String(r[0] || '').trim(); if (w) out[w] = (out[w] || 0) + won_(r[4]); });
+  return { ok: true, prize: out }; }
 function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) return { ok: true, hof: null }; var n = sh.getLastRow() - 1; if (n &lt;= 0) return { ok: true, hof: null };
   var rows = sh.getRange(2, 1, n, 9).getValues();
   for (var i = 0; i &lt; rows.length; i++) if (rows[i][1] === mid) { var r = rows[i], t = function (v) { return v instanceof Date ? v.getTime() : +v || 0; };
@@ -228,6 +235,7 @@ function api(req) {
   if (req.op === 'sync') return sync_(req);
   if (req.op === 'post') return post_(req);
   if (req.op === 'hof') return hofGet_(req.mid);
+  if (req.op === 'prize') return prizeAll_();
   return { ok: false, reason: 'op' };
 }
 

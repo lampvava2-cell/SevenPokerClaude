@@ -209,20 +209,16 @@ function drawChalks() { const h = CHALK_S / 2; for (const c of chalks) { ctx.sav
     ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0.0005, r, 0, 7); ctx.fill();                                                          // 큐로 문질러 파인 자리
     ctx.strokeStyle = 'rgba(15,45,100,.45)'; ctx.lineWidth = 0.0008; ctx.stroke(); ctx.restore(); } }
 function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.7, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.7, y); ctx.closePath(); ctx.fill(); }
-/* 물리엔진 리비전 표시: 화면 기준 왼쪽 위 나무틀(구석 ~ 첫 다이아몬드 사이)에 금빛 작은 글씨 */
+/* 물리엔진 리비전 표시: 화면 기준 왼쪽 위 나무틀(구석 ~ 첫 다이아몬드 사이)에 명조체 '물리엔진 제N판' */
+try { document.fonts && document.fonts.load('800 42px "Nanum Myeongjo"', '물리엔진 제판').then(() => { if (M) draw(); }); } catch (e) {}   // 글꼴이 늦게 오면 다시 그림
 function engraveRev(TH) { const rev = BP.PHYS_REV; if (!rev) return; const dm = CUSH + (RAIL - CUSH) / 2; let x, y;
   if (!rot) { x = DL / 2; y = W + dm; }   // 가로: 위쪽 긴 레일 왼쪽 끝
   else { x = L + dm; const a = new DOMPoint(x, DW / 2).matrixTransform(M), b = new DOMPoint(x, W - DW / 2).matrixTransform(M); y = a.x < b.x ? DW / 2 : W - DW / 2; }   // 세로: 위쪽 짧은 레일 중 화면 왼쪽
   ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.scale(0.001, 0.001);   // 아주 작은 px 글꼴은 글자 폭이 뭉개져서 크게 쓰고 축소
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  const f1 = '600 40px "IBM Plex Sans KR",sans-serif', f2 = 'italic 700 50px "Barlow Condensed","IBM Plex Sans KR",sans-serif', a = '물리 ', b = 'Rev.' + rev;
-  ctx.font = f1; const w1 = ctx.measureText(a).width; ctx.font = f2; const w2 = ctx.measureText(b).width, x0 = -(w1 + w2) / 2;
-  const g = ctx.createLinearGradient(0, -22, 0, 22); g.addColorStop(0, '#fff1c4'); g.addColorStop(0.55, '#e9bf62'); g.addColorStop(1, '#b8862e');   // 금박
-  ctx.shadowColor = 'rgba(0,0,0,.75)'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
-  ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,2,.7)';
-  ctx.font = f1; ctx.strokeText(a, x0, 2); ctx.font = f2; ctx.strokeText(b, x0 + w1, 0);
-  ctx.fillStyle = 'rgba(255,236,190,.82)'; ctx.font = f1; ctx.fillText(a, x0, 2);
-  ctx.fillStyle = g; ctx.font = f2; ctx.fillText(b, x0 + w1, 0);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 42px "Nanum Myeongjo","IBM Plex Sans KR",serif';
+  const t = '물리엔진 제' + rev + '판', w = ctx.measureText(t).width, k = Math.min(1, 235 / w); ctx.scale(k, k);   // 구석~첫 다이아몬드 사이에 맞춤
+  ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,2,.7)'; ctx.strokeText(t, 0, 2);
+  ctx.fillStyle = 'rgba(255,236,200,.88)'; ctx.fillText(t, 0, 2);   // 명조 · 은은한 크림색
   ctx.restore(); }
 function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {

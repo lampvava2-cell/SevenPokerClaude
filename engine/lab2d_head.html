@@ -149,6 +149,20 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .refTri{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:6;opacity:.8}   /* v2.50 1회차 참조 삼각형 */
 .refTri[hidden]{display:none}.refTri svg{display:block;width:100%;height:100%;animation:refSpin 2.4s linear infinite;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 @keyframes refSpin{to{transform:rotate(360deg)}}
+/* v2.53 깻잎 이벤트 화면 */
+#kkae{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,16,8,.72);opacity:0;transition:opacity .35s}
+#kkae.on{opacity:1}#kkae.out{opacity:0}
+#kkae .kk{position:relative;display:flex;flex-direction:column;width:min(420px,100%);min-height:min(540px,86vh);border-radius:20px;overflow:hidden;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.6);transform:scale(.9);transition:transform .4s cubic-bezier(.2,1.4,.4,1);
+  background:radial-gradient(circle at 50% 0,#3f8f3a,#15401a 70%),#15401a;border:2px solid #9fd86b}
+#kkae.on .kk{transform:scale(1)}
+#kkae .kkImg{position:absolute;inset:0}#kkae .kkImg img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}
+#kkae.hasImg .kkImg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.5) 50%,rgba(0,0,0,0) 72%,rgba(0,0,0,.35))}
+#kkae:not(.hasImg) .kkImg{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%2386c35a' opacity='.22'%3E%3Cpath d='M20 70C5 50 15 20 40 15c-2 25-8 40-20 55z'/%3E%3Cpath d='M80 30c15 20 5 50-20 55 2-25 8-40 20-55z'/%3E%3C/g%3E%3C/svg%3E") center/70% repeat}
+#kkae .kkTx{position:relative;padding:26px 22px 14px;text-align:center}
+#kkae .kkTop{font-weight:800;font-size:17px;letter-spacing:.5px;color:#d6f5b5}
+#kkae .kkMm{font-size:54px;font-weight:900;line-height:1.1;margin:6px 0 10px;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.5)}#kkae .kkMm small{font-size:22px;margin-left:4px;color:#d6f5b5}
+#kkae p{margin:0;font-size:16px;line-height:1.6;word-break:keep-all;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#kkae .kkFt{position:relative;margin:auto 16px 16px;padding:10px;border-radius:12px;background:rgba(255,255,255,.14);border:1px dashed #d6f5b5;font-weight:800;font-size:16px;text-align:center;color:#fff3b0}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 /* 초크바르기 버튼·확인창 (연습·멀티 공용) */
 #chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }

@@ -311,6 +311,7 @@ const BilliardPhysics = (() => {
     const frames = [], recEvery = Math.max(1, Math.round(1 / (P.recordHz * P.dt)));
     const rec = t => { const f = new Float32Array(B.length * 8); B.forEach((b, k) => { f.set([b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.off ? 2 : b.air ? 1 : 0], k * 8); }); frames.push(f); };
     rec(0);
+    const near = B.map(() => ({ g: Infinity, t: 0 }));   // v2.53 수구와 각 공의 가장 가까웠던 틈(표면 사이, m)과 그 시각 — 깻잎 이벤트용
     let t = 0, step = 0;
     const maxSteps = Math.round(P.maxTime / P.dt);
     while (step < maxSteps) {
@@ -326,7 +327,7 @@ const BilliardPhysics = (() => {
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
         const A = B[i], C = B[j];
         if ((A.still && C.still) || A.off || C.off) continue;
-        const dx = C.x - A.x, dy = C.y - A.y; if (dx*dx + dy*dy < 4 * P.R * P.R) ballBall(P, A, C, ev, t, i, j);
+        const dx = C.x - A.x, dy = C.y - A.y; if (i === cueIndex || j === cueIndex) { const dz = C.z - A.z, g = Math.sqrt(dx*dx + dy*dy + dz*dz) - 2 * P.R, o = i === cueIndex ? j : i; if (g < near[o].g) { near[o].g = g; near[o].t = t; } } if (dx*dx + dy*dy < 4 * P.R * P.R) ballBall(P, A, C, ev, t, i, j);
       }
       B.forEach((b, i) => {
         if (b.still) return;
@@ -346,7 +347,7 @@ const BilliardPhysics = (() => {
       if (P.stopFn && P.stopFn(t, ev)) break;   // 미리보기(결명자차 가이드)용: 필요한 만큼만 굴리고 멈춤
     }
     rec(t);
-    return { frames, events: ev, balls: B, duration: t, strike: info, params: P };
+    return { frames, events: ev, balls: B, duration: t, strike: info, params: P, near };
   }
 
   return { DEFAULTS, makeBall, simulate, strike, miscueProb, _int: { cloth, ballBall, cushion, land } };

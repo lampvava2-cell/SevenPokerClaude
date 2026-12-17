@@ -64,6 +64,7 @@ function doGet(e) {
   if (p.op === 'rules') r = (p.who === '2' &amp;&amp; p.k === PIN_HASH['2'] &amp;&amp; p.m) ? post_({ type: 'rules', d: { id: 'r' + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: 'who' };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
   if (p.op === 'prize') r = prizeAll_();   // v2.43 메인 화면 이름 버튼의 누적우승상금
   if (p.op === 'hofAll') r = hofAll_();   // v2.49 아카이브: 우승 기록 전체 (트로피·쿠폰)
+  if (p.op === 'cpnAdd') r = okWho ? cpnAdd_(p) : { ok: false, reason: 'who' };   // v2.53 깻잎 위로 쿠폰 (컴터 1대1)
   if (p.op === 'tunes') r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
   if (p.op === 'tuneSave') r = tuneSave_(p);
   if (p.op === 'tuneDel') r = tuneDel_(p.id);
@@ -227,10 +228,23 @@ function prizeAll_() { var sh = ss_().getSheetByName('hof'), out = {}; if (!sh) 
   sh.getRange(2, 5, n, 5).getValues().forEach(function (r) { var w = String(r[0] || '').trim(); if (w) out[w] = (out[w] || 0) + won_(r[4]); });
   return { ok: true, prize: out }; }
 // v2.49 아카이브: hof 탭 전체 (회차·종목·경기 이름·우승·시작·종료·기간·상품, 상품 금액은 won 으로)
-function hofAll_() { var sh = ss_().getSheetByName('hof'); if (!sh) return { ok: true, hof: [] }; var n = sh.getLastRow() - 1; if (n &lt;= 0) return { ok: true, hof: [] };
+// v2.53 위로 쿠폰: 'coupons' 탭에 한 줄씩 (같은 id는 한 번만). 상태 칸을 '사용함'으로 고치면 아카이브에서 사용 완료 도장
+var CPN_NAME = { kkae: '청년회 모임에서 깻잎 무제한 드세요, 쿠폰' };
+function cpnSheet_() { var ss = ss_(), sh = ss.getSheetByName('coupons'); if (!sh) { sh = ss.insertSheet('coupons'); sh.appendRow(['ID', '발행', '받은 사람', '쿠폰', '사유', '어디서', '차이(mm)', '상태']); } return sh; }
+function cpnAdd_(p) { var who = +p.who, kind = String(p.kind || ''), id = String(p.id || '').slice(0, 80), gap = Math.round((+p.gap || 0) * 1000) / 1000;
+  if (!(who &gt;= 0 &amp;&amp; who &lt;= 2) || !CPN_NAME[kind] || !id || !(gap &gt;= 0 &amp;&amp; gap &lt;= 0.3)) return { ok: false, reason: 'bad' };
+  var lk = LockService.getScriptLock(); lk.waitLock(10000);
+  try { var sh = cpnSheet_(), n = sh.getLastRow() - 1, ids = n &gt; 0 ? sh.getRange(2, 1, n, 1).getValues() : [];
+    for (var i = 0; i &lt; ids.length; i++) if (String(ids[i][0]) === id) return { ok: true, dup: true };
+    sh.appendRow([id, new Date(), ['이디렉', '박도령', '김피디'][who], CPN_NAME[kind], '2적구와 ' + gap.toFixed(3) + 'mm 차이로 득점실패', String(p.where || '').slice(0, 80), gap, '']); return { ok: true }; }
+  finally { lk.releaseLock(); } }
+function cpnAll_() { var sh = ss_().getSheetByName('coupons'); if (!sh) return []; var n = sh.getLastRow() - 1; if (n &lt;= 0) return [];
+  return sh.getRange(2, 1, n, 8).getValues().filter(function (r) { return String(r[2] || '').trim(); }).map(function (r) {
+    return { id: String(r[0]), t: r[1] instanceof Date ? r[1].getTime() : +r[1] || 0, winner: String(r[2]).trim(), name: String(r[3] || ''), why: String(r[4] || ''), where: String(r[5] || ''), gap: +r[6] || 0, used: /사용/.test(String(r[7] || '')) }; }); }
+function hofAll_() { var sh = ss_().getSheetByName('hof'); if (!sh) return { ok: true, hof: [], cpn: cpnAll_() }; var n = sh.getLastRow() - 1; if (n &lt;= 0) return { ok: true, hof: [], cpn: cpnAll_() };
   var t = function (v) { return v instanceof Date ? v.getTime() : +v || 0; };
   return { ok: true, hof: sh.getRange(2, 1, n, 9).getValues().filter(function (r) { return String(r[4] || '').trim(); }).map(function (r) {
-    return { no: +r[0], mid: String(r[1] || ''), mode: r[2], name: String(r[3] || ''), winner: String(r[4]).trim(), start: t(r[5]), end: t(r[6]), days: +r[7] || 0, prize: String(r[8] || ''), won: won_(r[8]) }; }) }; }
+    return { no: +r[0], mid: String(r[1] || ''), mode: r[2], name: String(r[3] || ''), winner: String(r[4]).trim(), start: t(r[5]), end: t(r[6]), days: +r[7] || 0, prize: String(r[8] || ''), won: won_(r[8]) }; }), cpn: cpnAll_() }; }
 function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) return { ok: true, hof: null }; var n = sh.getLastRow() - 1; if (n &lt;= 0) return { ok: true, hof: null };
   var rows = sh.getRange(2, 1, n, 9).getValues();
   for (var i = 0; i &lt; rows.length; i++) if (rows[i][1] === mid) { var r = rows[i], t = function (v) { return v instanceof Date ? v.getTime() : +v || 0; };
@@ -244,6 +258,7 @@ function api(req) {
   if (req.op === 'post') return post_(req);
   if (req.op === 'hof') return hofGet_(req.mid);
   if (req.op === 'prize') return prizeAll_();
+  if (req.op === 'cpnAdd') return cpnAdd_(req);   // v2.53 깻잎 위로 쿠폰 (멀티)
   return { ok: false, reason: 'op' };
 }
 

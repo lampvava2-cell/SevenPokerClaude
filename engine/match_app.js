@@ -35,6 +35,7 @@ function srvHandle(S, req, save) {
     const now = Date.now(), P = x.pres = x.pres || {}; if (req.pres && req.pres.who >= 0) { P[req.pres.who] = { s: req.pres.s, t: now }; save(); }
     return { mid: req.mid, last: x.m.last, events: x.rows.filter(r => r.seq > (req.since || 0)), pres: { now, who: P } }; }
   if (req.op === 'hof') return { ok: true, hof: (S.hof || []).find(h => h.mid === req.mid) || null };
+  if (req.op === 'cpnAdd') { S.cpn = S.cpn || []; if (!S.cpn.some(c => c.id === req.id)) { S.cpn.push(req); save(); } return { ok: true }; }
   if (req.op === 'prize') { const out = {}; (S.hof || []).forEach(h => { if (h.winner) out[h.winner] = (out[h.winner] || 0) + wonOf(h.prize); }); return { ok: true, prize: out }; }
   if (req.op === 'post') { const d = req.d, type = req.type; let x;
     if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1, cz: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (isOrder(d.order)) { x.m.order = d.order; x.m.turn = d.order[0]; } if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
@@ -519,6 +520,8 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, full2: 1, cc: 1, cv: 1, tn: 1, cue: tableCue, before, shot, sum, after: permL(layoutOf(balls), tableCue) }).then(r => { if (r && (r.reason === 'deleted' || r.reason === 'no-match')) matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
   turnChip(); renderTalk(); saveOpts();
   if (window.setRefShot) { const c0 = res.before && res.before[0]; setRefShot(MT.winner == null && MT.turn === me && MT.chance === 2 && sum.kind !== 'ok' && res.shot && c0 ? { a: res.shot.a, b: res.shot.b, V: res.shot.V, phi: res.shot.phi, cx: c0.x, cy: c0.y } : null); }   // v2.52 실패 뒤 같은 배치로 2회차를 칠 때만 방금(1회차) 샷을 참조 삼각형으로 — 득점(배치 바뀜)·턴 넘어감이면 지움
+  { const km = sum.kind !== 'ok' && window.kkaeGap ? kkaeGap(res) : null;   // v2.53 깻잎 한 장(0.3mm) 차이로 실패 → 이벤트 화면 + 위로 쿠폰(서버 coupons 탭 → 아카이브)
+    if (km != null) { BACKEND.call({ op: 'cpnAdd', who: me, kind: 'kkae', id: 'm_' + MT.id + '_' + MT.shots.length, gap: km, where: '멀티 ' + (MT.name || '') }).catch(() => {}); setTimeout(() => kkaeShow(km), 900); } }
   if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 1회차 직전 배치로 되돌려 2회차 (샷 구성도 처음부터 다시)
     cbHold = true; $('chanceBadge').hidden = true;   // 안내창이 떠 있는 동안은 숨겼다가, 공을 되돌릴 때 '2회차'로 크게 다시 등장
     setTimeout(() => { if (view === 'play' && !play) { $('turnEnd').hidden = true; loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); } cbHold = false; chanceBadge(true); }, 3000);

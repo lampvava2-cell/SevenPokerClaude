@@ -39,6 +39,13 @@ function pushNow() { clearTimeout(pushT); pushT = 0; if (!P || who == null) retu
   /* v1.96: 요약이 아니라 전체 기록(진행 중 경기 배치까지)을 서버에 — 다른 기기에서도 이어서 */
   jsonp(Object.assign({ op: 'vsPut', who: i, s: JSON.stringify(Object.assign({}, P, { full: 1 })) }, i === 2 ? { k: PIN_HASH } : {}))
     .then(r => { if (r && r.older && typeof showBadge === 'function') showBadge('다른 기기에 더 최근 기록이 있어요 — 메인메뉴로 나갔다 다시 들어오면 그 기록으로 이어져요', 'bad', 4000); }).catch(() => {}); }
+// v2.53 위로 쿠폰: 서버 coupons 탭에 저장(아카이브에서 보임). 못 보내면 이 폰에 모아 뒀다가 다음에 다시 보냄
+const CPN_Q = 'vs_cpn_q';
+function cpnSend() { let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} if (!q.length) return;
+  q.forEach(c => jsonp(Object.assign({ op: 'cpnAdd' }, c, c.who === 2 ? { k: PIN_HASH } : {})).then(r => { if (r && r.ok) { let q2 = []; try { q2 = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} try { localStorage.setItem(CPN_Q, JSON.stringify(q2.filter(x => x.id !== c.id))); } catch (e) {} } }).catch(() => {})); }
+function cpnIssue(mm) { if (who == null) return; const i = ME.indexOf(who), c = { who: i, kind: 'kkae', id: 'v' + i + '_' + Date.now().toString(36), gap: mm, where: `컴터 1대1 ${G.level}단계 · ${P.matchNo}경기` };
+  let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} q.push(c); try { localStorage.setItem(CPN_Q, JSON.stringify(q)); } catch (e) {} cpnSend(); }
+setTimeout(cpnSend, 4000);
 function pushSoon() { if (!pushT) pushT = setTimeout(pushNow, 3000); }
 /* 서버 기록 받아서 이 폰 기록보다 최근이면 바꿔 끼움 (이 폰 저장은 서버가 안 될 때 쓰는 예비) */
 function mergeSrv(r) { if (!r || !r.ok) return; if (r.st) SRV = r.st; const F = r.full || {};
@@ -324,6 +331,8 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   if (bonus) setTimeout(() => showBadge(`🍵 ${G.sc.h}점 돌파 보너스 — 결명자차 +${bonus} (지금 ${G.cp.cassia}개)`, 'ok', 3200), 1200);
   const hb = res.shot && res.shot.b != null ? res.shot.b : st.b, roll = by === 'h' && ok && j.ok && (() => { try { return /우라마시|오마시/.test(classify3(res)[0] || ''); } catch (e) { return false; } })();
   talk(by === 'h' ? TALK.say('humanAfter', { ok, pts, roll, draw: hb <= -0.4 }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
+  const km = by === 'h' && !ok && window.kkaeGap ? kkaeGap(res) : null;   // v2.53 깻잎 한 장(0.3mm) 차이로 실패 → 이벤트 화면 + 위로 쿠폰
+  if (km != null) { cpnIssue(km); await wait(900); await kkaeShow(km); if (id !== runId) return; }
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;
   if (ok) { busyFlag = false; G.chance = 1; G.ref = null; saveG();   /* 득점하면 배치가 바뀌므로 참조 없음 */ if (by === 'c') return cpuTurn(); return humanTurn(false); }

@@ -790,6 +790,23 @@ function stepPlay(dt) { const p = play, res = p.res; p.t += dt * p.speed;
   if (p.t >= res.duration) { rollSound(0); play = null; balls = res.balls.map(b => Object.assign({}, b, { q: b.q.slice(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, still: true, air: false, z: R })); respotOff(res); $('live').hidden = true; showResult(res); if (window.onShotEnd) window.onShotEnd(res); buildPos(); ui(); draw(); } }
 
 /* ---------- result ---------- */
+/* v2.53 깻잎 이벤트: 3쿠션에서 수구가 1적구만 맞히고, 쿠션 3개를 채운 뒤 2적구를 0.3mm 이하 틈으로 비켜 가서 실패한 샷 → 틈(mm) 돌려줌
+   틈 = 물리엔진이 0.0001초마다 잰 수구·2적구 표면 사이 최소 거리(공이 떠 있으면 높이까지 포함) */
+const KKAE_MM = 0.3;
+function kkaeGap(res) { if (!res || !res.near || (res.mode && res.mode !== 'three')) return null; const j = judge(res); if (j.ok || j.hit.length !== 1) return null;
+  if (res.events.some(e => e.type === 'offtable' && e.i === 0)) return null;
+  const o = [1, 2].find(k => !j.hit.includes(k)), n = res.near[o]; if (!n || !(n.g > 0) || n.g * 1000 > KKAE_MM) return null;
+  const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0 && e.t <= n.t).length; return cush >= 3 ? +(n.g * 1000).toFixed(3) : null; }
+// 깻잎 이벤트 화면: 배경 그림은 gh-pages 의 bg/kkaennip-event.jpg (없으면 기본 그림) · 누르거나 7초 지나면 닫힘
+const KKAE_IMG = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/kkaennip-event.jpg';
+function kkaeShow(mm) { return new Promise(done => { const o = document.createElement('div'); o.id = 'kkae'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '깻잎 위로 쿠폰 이벤트');
+  o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">🌿 깻잎 한 장 차이 🌿</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
+    <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다. 위로 쿠폰 드립니다</p></div><div class="kkFt">🎟 위로 쿠폰 발행되었습니다</div></div>`;
+  const im = o.querySelector('img'); im.onload = () => { im.hidden = false; o.classList.add('hasImg'); }; im.src = KKAE_IMG + '?v=' + Math.floor(Date.now() / 600000);
+  let t = 0; const close = () => { if (!o.parentNode) return; clearTimeout(t); o.classList.add('out'); setTimeout(() => { o.remove(); done(); }, 350); };
+  o.addEventListener('click', close); t = setTimeout(close, 7000); document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('on'));
+  try { if (navigator.vibrate) navigator.vibrate([60, 60, 120]); } catch (e) {} }); }
+window.kkaeGap = kkaeGap; window.kkaeShow = kkaeShow;
 function judge(res) { let cush = 0, hit = [], first = null, at2 = null;
   for (const e of res.events) { if (e.type === 'cushion' && e.i === 0) { if (!first) first = 'rail'; if (hit.length < 2) cush++; }
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!hit.includes(o)) { hit.push(o); if (hit.length === 2) at2 = cush; } } }

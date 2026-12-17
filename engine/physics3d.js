@@ -350,6 +350,9 @@ const BilliardPhysics = (() => {
     return { frames, events: ev, balls: B, duration: t, strike: info, params: P, near };
   }
 
-  return { DEFAULTS, makeBall, simulate, strike, miscueProb, _int: { cloth, ballBall, cushion, land } };
+  /* 물리엔진 리비전: 공 움직임(마찰·쿠션·충돌·큐 타격 계산)이 바뀔 때만 +1. 화면·메뉴·게임 규칙 변경과는 무관 (메인화면 버전 TB_VER 과 별개).
+     Rev.7 = 2026-12 기준 (쿠션 반발·회전 전달·미스큐·결명자 글루 반영 상태) */
+  const PHYS_REV = 7;
+  return { PHYS_REV, DEFAULTS, makeBall, simulate, strike, miscueProb, _int: { cloth, ballBall, cushion, land } };
 })();
 if (typeof module !== 'undefined') module.exports = BilliardPhysics;

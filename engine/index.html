@@ -628,7 +628,10 @@ const BilliardPhysics = (() => {
     return { frames, events: ev, balls: B, duration: t, strike: info, params: P, near };
   }
 
-  return { DEFAULTS, makeBall, simulate, strike, miscueProb, _int: { cloth, ballBall, cushion, land } };
+  /* 물리엔진 리비전: 공 움직임(마찰·쿠션·충돌·큐 타격 계산)이 바뀔 때만 +1. 화면·메뉴·게임 규칙 변경과는 무관 (메인화면 버전 TB_VER 과 별개).
+     Rev.7 = 2026-12 기준 (쿠션 반발·회전 전달·미스큐·결명자 글루 반영 상태) */
+  const PHYS_REV = 7;
+  return { PHYS_REV, DEFAULTS, makeBall, simulate, strike, miscueProb, _int: { cloth, ballBall, cushion, land } };
 })();
 if (typeof module !== 'undefined') module.exports = BilliardPhysics;
 // 실제 당구장 녹음(제작자 제공)에서 잘라낸 소리
@@ -730,7 +733,7 @@ function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0
   for (let i = 1; i < 8; i++) { ctx.moveTo(i * DL, 0); ctx.lineTo(i * DL, W); } for (let j = 1; j < 4; j++) { ctx.moveTo(0, j * DW); ctx.lineTo(L, j * DW); } ctx.stroke();
   const dm = CUSH + (RAIL - CUSH) / 2; ctx.fillStyle = TH.diamond;
   for (let i = 0; i <= 8; i++) { diamond(i * DL, -dm); diamond(i * DL, W + dm); } for (let j = 0; j <= 4; j++) { diamond(-dm, j * DW); diamond(L + dm, j * DW); }
-  drawChalks();
+  engraveRev(TH); drawChalks();
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
   drawSkids(); drawDust(); if (window.feltText) window.feltText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
@@ -845,6 +848,17 @@ function drawChalks() { const h = CHALK_S / 2; for (const c of chalks) { ctx.sav
     ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0.0005, r, 0, 7); ctx.fill();                                                          // 큐로 문질러 파인 자리
     ctx.strokeStyle = 'rgba(15,45,100,.45)'; ctx.lineWidth = 0.0008; ctx.stroke(); ctx.restore(); } }
 function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.7, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.7, y); ctx.closePath(); ctx.fill(); }
+/* 물리엔진 리비전 각인: 화면 기준 왼쪽 위 나무틀(구석 ~ 첫 다이아몬드 사이)에 파인 글씨 */
+function engraveRev(TH) { const rev = BP.PHYS_REV; if (!rev) return; const dm = CUSH + (RAIL - CUSH) / 2; let x, y;
+  if (!rot) { x = DL / 2; y = W + dm; }   // 가로: 위쪽 긴 레일 왼쪽 끝
+  else { x = L + dm; const a = new DOMPoint(x, DW / 2).matrixTransform(M), b = new DOMPoint(x, W - DW / 2).matrixTransform(M); y = a.x < b.x ? DW / 2 : W - DW / 2; }   // 세로: 위쪽 짧은 레일 중 화면 왼쪽
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.scale(0.001, 0.001);   // 아주 작은 px 글꼴은 글자 폭이 뭉개져서 30px 로 쓰고 축소
+  ctx.font = '700 46px "IBM Plex Sans KR","Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const t = '물리 Rev.' + rev, o = 2.2;
+  ctx.fillStyle = 'rgba(255,226,170,.30)'; ctx.fillText(t, o, o);        // 아래 오른쪽 밝은 턱 (파인 홈 가장자리에 빛)
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(t, -o * 0.7, -o * 0.7);  // 위 왼쪽 그늘
+  ctx.fillStyle = 'rgba(28,16,6,.78)'; ctx.fillText(t, 0, 0);            // 홈 바닥
+  ctx.restore(); }
 function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
   n = Math.min(n, res.frames.length - 1);
@@ -1578,7 +1592,7 @@ function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = n
   else if (teaGlow() && now - blinkT > 40 && !drag) { blinkT = now; draw(); } // 다방커피: 무지개 쿠션 흐름 (둥글레차 궤도 점도 같이 빙글빙글)
   else if (last && last.events.some(e => e.type === 'offtable') && now - blinkT > 80 && !drag) { blinkT = now; draw(); } // 장외 화살표 깜빡임
   requestAnimationFrame(frame); }
-buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); $('ver').textContent = APP_VERSION;
+buildSliders(); buildPos(); drawSpin(); powTrack(); ui(); { const v = $('ver'); if (v) v.remove(); }   /* v2.64: v4.9 칩 제거 (물리 리비전은 다이 나무틀에 각인) */
 /* 개발용: 방금 친 샷을 그대로 재현할 수 있는 데이터(JSON)를 복사 → 대화창에 붙여넣으면 엔진에서 똑같이 다시 쳐서 분석 */
 function shotData(res) { const r = (v, d = 4) => +(+v).toFixed(d), P = res.params, diff = {};
   Object.keys(D).forEach(k => { if (typeof D[k] === 'number' && D[k] !== P[k]) diff[k] = P[k]; }); diff.R = P.R; diff.m = P.m;

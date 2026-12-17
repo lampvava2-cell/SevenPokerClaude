@@ -33,6 +33,7 @@ function saveSetup(o) {
   var p = props_(), id = String(o.scriptId || '').trim();
   var m = id.match(/\/projects\/([A-Za-z0-9_-]{20,})/); if (m) id = m[1];   // 편집기 주소를 통째로 붙여도 됨
   if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) throw new Error('스크립트 ID 모양이 아니에요 (프로젝트 설정 → ID)');
+  if (id === ScriptApp.getScriptId()) throw new Error('이건 배포기 자신의 ID예요. 게임 서버 프로젝트의 스크립트 ID를 넣어 주세요');
   if (id !== p.getProperty('SCRIPT_ID')) { p.deleteProperty('DEP_ID'); p.deleteProperty('PREV'); }
   p.setProperty('SCRIPT_ID', id);
   if (o.branch) p.setProperty('BRANCH', String(o.branch).trim());
@@ -108,6 +109,7 @@ function diff_(a, b) {   // 바뀐 줄 수 (대략)
 function status() {
   var c = cfg_(), out = { cfg: c, hist: JSON.parse(props_().getProperty('HIST') || '[]') };
   if (!c.scriptId) { out.need = 'setup'; return out; }
+  if (c.scriptId === ScriptApp.getScriptId()) { out.need = 'setup'; out.self = true; return out; }
   var deps = webDeps_(c.scriptId); out.deps = deps;
   if (!deps.length) { out.need = 'deploy'; return out; }
   var dep = deps.filter(function (d) { return d.id === c.depId; })[0];
@@ -200,7 +202,7 @@ var PAGE_ = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>'
 ' var d=(x&&x.deps)||[];$("pickBox").hidden=d.length<2;$("dep").innerHTML=d.map(function(p){return"<option value=\\""+p.id+"\\""+(p.id===x.cfg.depId?" selected":"")+">v"+p.ver+" · "+esc(p.desc||"(설명 없음)")+" · "+kst(p.at)+"</option>"}).join("")}' +
 'function draw(x,keepMsg){S=x;$("setup").hidden=true;$("stat").hidden=true;' +
 ' var h=x.hist||[];$("histC").hidden=!h.length;$("hist").innerHTML=h.map(function(e){return"<li>"+kst(e.at)+" · "+e.kind+" v"+e.from+" → v"+e.to+(e.msg?" · "+esc(e.msg):"")+"</li>"}).join("");' +
-' if(x.need==="setup"){say("처음이에요. 게임 서버 스크립트 ID를 넣어 주세요");showSetup(x);return}' +
+' if(x.need==="setup"){say(x.self?"❌ 지금 들어간 ID는 배포기 자신의 ID예요. 게임 서버 프로젝트의 스크립트 ID로 바꿔 주세요":"처음이에요. 게임 서버 스크립트 ID를 넣어 주세요",x.self?"bad":"");showSetup(x);return}' +
 ' if(x.need==="deploy"){say("게임 서버에 웹앱 배포가 없어요. 편집기에서 한 번 배포해 주세요","bad");showSetup(x);return}' +
 ' if(x.need==="pick"){say("웹앱 배포가 여러 개예요. 게임에 쓰는 것을 골라 주세요");showSetup(x);return}' +
 ' $("stat").hidden=false;var L=x.latest,D=x.diff,d=x.dep;' +

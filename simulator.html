@@ -150,6 +150,20 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .refTri{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:6;opacity:.8}   /* v2.50 1회차 참조 삼각형 */
 .refTri[hidden]{display:none}.refTri svg{display:block;width:100%;height:100%;animation:refSpin 2.4s linear infinite;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 @keyframes refSpin{to{transform:rotate(360deg)}}
+/* v2.53 깻잎 이벤트 화면 */
+#kkae{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,16,8,.72);opacity:0;transition:opacity .35s}
+#kkae.on{opacity:1}#kkae.out{opacity:0}
+#kkae .kk{position:relative;display:flex;flex-direction:column;width:min(420px,100%);min-height:min(540px,86vh);border-radius:20px;overflow:hidden;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.6);transform:scale(.9);transition:transform .4s cubic-bezier(.2,1.4,.4,1);
+  background:radial-gradient(circle at 50% 0,#3f8f3a,#15401a 70%),#15401a;border:2px solid #9fd86b}
+#kkae.on .kk{transform:scale(1)}
+#kkae .kkImg{position:absolute;inset:0}#kkae .kkImg img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}
+#kkae.hasImg .kkImg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.5) 50%,rgba(0,0,0,0) 72%,rgba(0,0,0,.35))}
+#kkae:not(.hasImg) .kkImg{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%2386c35a' opacity='.22'%3E%3Cpath d='M20 70C5 50 15 20 40 15c-2 25-8 40-20 55z'/%3E%3Cpath d='M80 30c15 20 5 50-20 55 2-25 8-40 20-55z'/%3E%3C/g%3E%3C/svg%3E") center/70% repeat}
+#kkae .kkTx{position:relative;padding:26px 22px 14px;text-align:center}
+#kkae .kkTop{font-weight:800;font-size:17px;letter-spacing:.5px;color:#d6f5b5}
+#kkae .kkMm{font-size:54px;font-weight:900;line-height:1.1;margin:6px 0 10px;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.5)}#kkae .kkMm small{font-size:22px;margin-left:4px;color:#d6f5b5}
+#kkae p{margin:0;font-size:16px;line-height:1.6;word-break:keep-all;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#kkae .kkFt{position:relative;margin:auto 16px 16px;padding:10px;border-radius:12px;background:rgba(255,255,255,.14);border:1px dashed #d6f5b5;font-weight:800;font-size:16px;text-align:center;color:#fff3b0}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 /* 초크바르기 버튼·확인창 (연습·멀티 공용) */
 #chalkBtn { background: linear-gradient(135deg, #2a66bd, #4d8fe0); color: #fff; border-color: #8fc0ff; font-weight: 700; }
@@ -575,6 +589,7 @@ const BilliardPhysics = (() => {
     const frames = [], recEvery = Math.max(1, Math.round(1 / (P.recordHz * P.dt)));
     const rec = t => { const f = new Float32Array(B.length * 8); B.forEach((b, k) => { f.set([b.x, b.y, b.z, b.q[0], b.q[1], b.q[2], b.q[3], b.off ? 2 : b.air ? 1 : 0], k * 8); }); frames.push(f); };
     rec(0);
+    const near = B.map(() => ({ g: Infinity, t: 0 }));   // v2.53 수구와 각 공의 가장 가까웠던 틈(표면 사이, m)과 그 시각 — 깻잎 이벤트용
     let t = 0, step = 0;
     const maxSteps = Math.round(P.maxTime / P.dt);
     while (step < maxSteps) {
@@ -590,7 +605,7 @@ const BilliardPhysics = (() => {
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
         const A = B[i], C = B[j];
         if ((A.still && C.still) || A.off || C.off) continue;
-        const dx = C.x - A.x, dy = C.y - A.y; if (dx*dx + dy*dy < 4 * P.R * P.R) ballBall(P, A, C, ev, t, i, j);
+        const dx = C.x - A.x, dy = C.y - A.y; if (i === cueIndex || j === cueIndex) { const dz = C.z - A.z, g = Math.sqrt(dx*dx + dy*dy + dz*dz) - 2 * P.R, o = i === cueIndex ? j : i; if (g < near[o].g) { near[o].g = g; near[o].t = t; } } if (dx*dx + dy*dy < 4 * P.R * P.R) ballBall(P, A, C, ev, t, i, j);
       }
       B.forEach((b, i) => {
         if (b.still) return;
@@ -610,7 +625,7 @@ const BilliardPhysics = (() => {
       if (P.stopFn && P.stopFn(t, ev)) break;   // 미리보기(결명자차 가이드)용: 필요한 만큼만 굴리고 멈춤
     }
     rec(t);
-    return { frames, events: ev, balls: B, duration: t, strike: info, params: P };
+    return { frames, events: ev, balls: B, duration: t, strike: info, params: P, near };
   }
 
   return { DEFAULTS, makeBall, simulate, strike, miscueProb, _int: { cloth, ballBall, cushion, land } };
@@ -1411,6 +1426,23 @@ function stepPlay(dt) { const p = play, res = p.res; p.t += dt * p.speed;
   if (p.t >= res.duration) { rollSound(0); play = null; balls = res.balls.map(b => Object.assign({}, b, { q: b.q.slice(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, still: true, air: false, z: R })); respotOff(res); $('live').hidden = true; showResult(res); if (window.onShotEnd) window.onShotEnd(res); buildPos(); ui(); draw(); } }
 
 /* ---------- result ---------- */
+/* v2.53 깻잎 이벤트: 3쿠션에서 수구가 1적구만 맞히고, 쿠션 3개를 채운 뒤 2적구를 0.3mm 이하 틈으로 비켜 가서 실패한 샷 → 틈(mm) 돌려줌
+   틈 = 물리엔진이 0.0001초마다 잰 수구·2적구 표면 사이 최소 거리(공이 떠 있으면 높이까지 포함) */
+const KKAE_MM = 0.3;
+function kkaeGap(res) { if (!res || !res.near || (res.mode && res.mode !== 'three')) return null; const j = judge(res); if (j.ok || j.hit.length !== 1) return null;
+  if (res.events.some(e => e.type === 'offtable' && e.i === 0)) return null;
+  const o = [1, 2].find(k => !j.hit.includes(k)), n = res.near[o]; if (!n || !(n.g > 0) || n.g * 1000 > KKAE_MM) return null;
+  const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0 && e.t <= n.t).length; return cush >= 3 ? +(n.g * 1000).toFixed(3) : null; }
+// 깻잎 이벤트 화면: 배경 그림은 gh-pages 의 bg/kkaennip-event.jpg (없으면 기본 그림) · 누르거나 7초 지나면 닫힘
+const KKAE_IMG = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/kkaennip-event.jpg';
+function kkaeShow(mm) { return new Promise(done => { const o = document.createElement('div'); o.id = 'kkae'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '깻잎 위로 쿠폰 이벤트');
+  o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">🌿 깻잎 한 장 차이 🌿</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
+    <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다. 위로 쿠폰 드립니다</p></div><div class="kkFt">🎟 위로 쿠폰 발행되었습니다</div></div>`;
+  const im = o.querySelector('img'); im.onload = () => { im.hidden = false; o.classList.add('hasImg'); }; im.src = KKAE_IMG + '?v=' + Math.floor(Date.now() / 600000);
+  let t = 0; const close = () => { if (!o.parentNode) return; clearTimeout(t); o.classList.add('out'); setTimeout(() => { o.remove(); done(); }, 350); };
+  o.addEventListener('click', close); t = setTimeout(close, 7000); document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('on'));
+  try { if (navigator.vibrate) navigator.vibrate([60, 60, 120]); } catch (e) {} }); }
+window.kkaeGap = kkaeGap; window.kkaeShow = kkaeShow;
 function judge(res) { let cush = 0, hit = [], first = null, at2 = null;
   for (const e of res.events) { if (e.type === 'cushion' && e.i === 0) { if (!first) first = 'rail'; if (hit.length < 2) cush++; }
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!hit.includes(o)) { hit.push(o); if (hit.length === 2) at2 = cush; } } }

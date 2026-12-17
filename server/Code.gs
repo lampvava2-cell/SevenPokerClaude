@@ -25,6 +25,7 @@ function doGet(e) {
   if (p.op === 'delete') r = (p.who === '2' && p.k === PIN_HASH['2']) ? deleteMatch_(p.m, 2) : { ok: false, reason: 'who' };   // 삭제는 3김피디(비밀번호 확인)만
   if (p.op === 'rules') r = (p.who === '2' && p.k === PIN_HASH['2'] && p.m) ? post_({ type: 'rules', d: { id: 'r' + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: 'who' };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
   if (p.op === 'prize') r = prizeAll_();   // v2.43 메인 화면 이름 버튼의 누적우승상금
+  if (p.op === 'hofAll') r = hofAll_();   // v2.49 아카이브: 우승 기록 전체 (트로피·쿠폰)
   if (p.op === 'tunes') r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
   if (p.op === 'tuneSave') r = tuneSave_(p);
   if (p.op === 'tuneDel') r = tuneDel_(p.id);
@@ -187,6 +188,11 @@ function won_(v) { if (typeof v === 'number') return v; var s = String(v || ''),
 function prizeAll_() { var sh = ss_().getSheetByName('hof'), out = {}; if (!sh) return { ok: true, prize: out }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, prize: out };
   sh.getRange(2, 5, n, 5).getValues().forEach(function (r) { var w = String(r[0] || '').trim(); if (w) out[w] = (out[w] || 0) + won_(r[4]); });
   return { ok: true, prize: out }; }
+// v2.49 아카이브: hof 탭 전체 (회차·종목·경기 이름·우승·시작·종료·기간·상품, 상품 금액은 won 으로)
+function hofAll_() { var sh = ss_().getSheetByName('hof'); if (!sh) return { ok: true, hof: [] }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, hof: [] };
+  var t = function (v) { return v instanceof Date ? v.getTime() : +v || 0; };
+  return { ok: true, hof: sh.getRange(2, 1, n, 9).getValues().filter(function (r) { return String(r[4] || '').trim(); }).map(function (r) {
+    return { no: +r[0], mid: String(r[1] || ''), mode: r[2], name: String(r[3] || ''), winner: String(r[4]).trim(), start: t(r[5]), end: t(r[6]), days: +r[7] || 0, prize: String(r[8] || ''), won: won_(r[8]) }; }) }; }
 function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) return { ok: true, hof: null }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, hof: null };
   var rows = sh.getRange(2, 1, n, 9).getValues();
   for (var i = 0; i < rows.length; i++) if (rows[i][1] === mid) { var r = rows[i], t = function (v) { return v instanceof Date ? v.getTime() : +v || 0; };

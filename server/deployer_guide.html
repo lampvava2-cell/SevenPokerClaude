@@ -273,9 +273,11 @@ var PAGE_ = '&lt;!doctype html&gt;&lt;html lang="ko"&gt;&lt;head&gt;&lt;meta cha
 <p class="sub">내가 직접 만든 스크립트라서 나오는 안내예요. 이 배포기는 <b>내 Apps Script 프로젝트 읽기/고치기</b>와 <b>GitHub 코드 읽기</b>만 해요.</p></div>
 
 <div class="card"><h2><span class="n">5</span>웹앱으로 배포</h2>
+<p class="key">⚠ 배포 전에 꼭 <b>💾 저장</b>부터! 저장 안 하고 배포하면 빈 코드가 배포돼서 "doGet을 찾을 수 없습니다"가 떠요.</p>
 <ol><li>오른쪽 위 <b>배포</b> → <b>새 배포</b> → 유형 ⚙ <b>웹 앱</b></li>
 <li>다음 사용자로 실행: <b>나</b> · 액세스 권한: <b>나만</b> (appsscript.json에 이미 정해져 있어요)</li>
 <li><b>배포</b> → 나오는 <b>웹 앱 URL</b> 복사</li></ol>
+<p class="sub">"doGet을 찾을 수 없습니다"가 떴다면: 편집기에서 Code.gs 맨 위가 <code>/* ===… 탑 당구장 — 원터치 배포기</code>로 시작하는지 확인 → 💾 저장 → <b>배포 → 배포 관리 → ✏ 수정 → 버전: 새 버전 → 배포</b>. 주소는 그대로예요.</p>
 <p class="sub">"나만"이라서 내 구글 계정으로 로그인한 폰에서만 열려요. 다른 사람은 주소를 알아도 못 열어요.</p></div>
 
 <div class="card"><h2><span class="n">6</span>폰에 바로가기 만들기</h2>

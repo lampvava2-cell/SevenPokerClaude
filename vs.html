@@ -721,7 +721,7 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
   // 아래쪽 접속 표시(mWatch)도 다이를 10% 넘게 줄이지 않는 선에서 비움.
   const cr = cv.getBoundingClientRect(), tbEl = document.getElementById('topbar'), tbB = tbEl && tbEl.offsetParent ? tbEl.getBoundingClientRect().bottom - cr.top : 0;
   const top = Math.max(44, Math.ceil(tbB) + 6), tw = (rot ? W : L) + 2 * RAIL, th = (rot ? L : W) + 2 * RAIL, fit = bt => Math.min((w - 16) / tw, (h - top - bt) / th);
-  const mw = document.getElementById('mWatch'); let bot = 30;
+  const mw = document.getElementById('mWatch'); let bot = window.ANA_MODE ? 76 : 30;   // v2.70 샷 분석기: 아래에 리플레이 시간 막대 자리
   if (mw && !mw.hidden && mw.offsetHeight) { const need = Math.ceil(cr.bottom - mw.getBoundingClientRect().top) + 4; if (need > bot && fit(need) >= fit(30) * 0.9) bot = need; mw.classList.toggle('dim', need > bot); /* 공간이 모자라 다이와 겹치면 반투명 */ }
   scale = fit(bot);
   const ox = (w - tw * scale) / 2, oy = top + (h - top - bot - th * scale) / 2;

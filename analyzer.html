@@ -721,7 +721,7 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
   // 아래쪽 접속 표시(mWatch)도 다이를 10% 넘게 줄이지 않는 선에서 비움.
   const cr = cv.getBoundingClientRect(), tbEl = document.getElementById('topbar'), tbB = tbEl && tbEl.offsetParent ? tbEl.getBoundingClientRect().bottom - cr.top : 0;
   const top = Math.max(44, Math.ceil(tbB) + 6), tw = (rot ? W : L) + 2 * RAIL, th = (rot ? L : W) + 2 * RAIL, fit = bt => Math.min((w - 16) / tw, (h - top - bt) / th);
-  const mw = document.getElementById('mWatch'); let bot = 30;
+  const mw = document.getElementById('mWatch'); let bot = window.ANA_MODE ? 76 : 30;   // v2.70 샷 분석기: 아래에 리플레이 시간 막대 자리
   if (mw && !mw.hidden && mw.offsetHeight) { const need = Math.ceil(cr.bottom - mw.getBoundingClientRect().top) + 4; if (need > bot && fit(need) >= fit(30) * 0.9) bot = need; mw.classList.toggle('dim', need > bot); /* 공간이 모자라 다이와 겹치면 반투명 */ }
   scale = fit(bot);
   const ox = (w - tw * scale) / 2, oy = top + (h - top - bot - th * scale) / 2;
@@ -2128,5 +2128,33 @@ async function sens(C) { const el = $('anSens'); if (!el || !C) return; if (C.se
 // 위쪽 짧은 알림
 const badge = document.createElement('div'); badge.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:90;padding:8px 14px;border-radius:12px;background:rgba(16,21,28,.92);border:1px solid var(--brass);color:var(--brass);font-weight:800;font-size:14px;max-width:90vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s'; document.body.appendChild(badge);
 let bT = 0; function showBadge(t) { badge.textContent = t; badge.style.opacity = 1; clearTimeout(bT); bT = setTimeout(() => badge.style.opacity = 0, 3200); }
+/* v2.70 리플레이 시간축: 다이 아래쪽에 시간 막대 + '분:초.백분의1초' 표시. 막대 위 눈금 = 수구가 공(금색)·쿠션(흰색)에 닿은 때.
+   막대를 누르거나 끌면 그 시점으로 이동 (재생이 끝난 뒤에 누르면 그 시점부터 다시 재생) */
+(() => { const css = document.createElement('style');
+  css.textContent = `#anTime{position:absolute;left:8px;right:8px;bottom:34px;z-index:7;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;background:rgba(10,14,19,.82);border:1px solid #3a4654;border-radius:12px;padding:6px 10px;touch-action:none;user-select:none}
+#anTime[hidden]{display:none}#anTime .tt{font:700 15px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:#ffd77a;white-space:nowrap}#anTime .tt small{color:#9aa6b2;font-size:12px;font-weight:600}
+#anTime .tr{position:relative;height:22px;cursor:pointer}#anTime .tb{position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:#2c3642}
+#anTime .tf{position:absolute;left:0;top:9px;height:4px;border-radius:2px;background:#e2b04a;width:0}#anTime .tk{position:absolute;top:5px;width:2px;height:12px;margin-left:-1px;border-radius:1px;opacity:.9}
+#anTime .th{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#ffd77a;box-shadow:0 0 0 3px rgba(255,215,122,.25);left:0}`;
+  document.head.appendChild(css);
+  const box = document.createElement('div'); box.id = 'anTime'; box.hidden = true;
+  box.innerHTML = '<span class="tt"></span><div class="tr" role="slider" aria-label="리플레이 시간" tabindex="0"><div class="tb"></div><div class="tks"></div><div class="tf"></div><div class="th"></div></div>';
+  document.getElementById('view').appendChild(box);
+  const tt = box.querySelector('.tt'), tr = box.querySelector('.tr'), tf = box.querySelector('.tf'), th = box.querySelector('.th'), tks = box.querySelector('.tks');
+  const fmt = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
+  let cur = null, lastT = -1;
+  const ticks = res => { tks.innerHTML = (res.events || []).filter(e => (e.type === 'ball' || e.type === 'cushion') && (e.i === 0 || e.j === 0)).map(e => `<i class="tk" style="left:${(e.t / res.duration * 100).toFixed(2)}%;background:${e.type === 'ball' ? '#ffb43a' : '#e9eef4'}"></i>`).join(''); };
+  const show = (res, t) => { if (res !== cur) { cur = res; ticks(res); lastT = -1; } if (Math.abs(t - lastT) < 0.004) return; lastT = t; const u = Math.min(1, t / res.duration) * 100;
+    tf.style.width = u + '%'; th.style.left = u + '%'; tt.innerHTML = fmt(t) + ' <small>/ ' + fmt(res.duration) + '</small>'; tr.setAttribute('aria-valuetext', fmt(t)); };
+  const loop = () => { const res = play ? play.res : (CUR && CUR.res) || null;
+    if (res && res.duration > 0) { box.hidden = false; show(res, play ? Math.min(play.t, res.duration) : res.duration); } else box.hidden = true;
+    requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  const seek = e => { const res = play ? play.res : (CUR && CUR.res); if (!res) return; const r = tr.getBoundingClientRect(), u = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)), t = u * res.duration;
+    if (!play) { if (CUR && CUR.go) return; place(CUR); startPlay(res); }
+    play.t = t; play.evi = res.events.findIndex(x => x.t > t); if (play.evi < 0) play.evi = res.events.length; play.orbDone = !!(res.orbitHit && t >= res.orbitHit.t); };
+  let drag = false; tr.addEventListener('pointerdown', e => { drag = true; tr.setPointerCapture(e.pointerId); seek(e); });
+  tr.addEventListener('pointermove', e => { if (drag) seek(e); }); tr.addEventListener('pointerup', () => { drag = false; }); tr.addEventListener('pointercancel', () => { drag = false; });
 })();
+})();   /* 샷 분석기 전체 끝 */
 </script></body></html>

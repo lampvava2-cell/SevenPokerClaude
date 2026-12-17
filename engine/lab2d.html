@@ -1836,4 +1836,17 @@ window.quitSnd = (() => { const BASE = 'https://lampvava2-cell.github.io/SevenPo
     if (a && st.sound !== false) { try { a.currentTime = 0; } catch (e) {} const p = a.play(); if (p && p.catch) p.catch(() => {}); on = true; }
     if (then) then(on ? window.tbHandOf(a) : '');   // v1.65: 바로 이동하면서 '#tbh=…'(소리 이어 듣기 정보)를 넘겨줌 → 다음 화면이 끝까지 재생   // v1.64: 화면 전환이 먼저 — 소리를 틀자마자 바로 이동 (예전엔 소리가 끝날 때까지 최대 2초 기다림)
     if (a) setTimeout(prep, 50); }; })();
+/* v2.62 공 배치 간소화 (혼자 연습하기·시뮬레이터 공통, v2.61 시뮬레이터에서 옮김): 배치 창 없이 상단 [📍 공 배치] → 공을 끌어 원하는 곳에(칸 맞춤 없이) → [✅ 배치 완료] 누르면 바로 샷 모드
+   컴터 대전·샷 분석기·멀티에는 배치 기능이 없으므로 그대로 둠 */
+setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) return;
+  const pb = document.querySelector('#menu [data-t="place"]'); if (!pb) return;
+  pb.id = 'placeBtn'; pb.title = '공을 끌어서 원하는 곳에 놓기';
+  const sb = $('simBtn'), tb = $('topbar'); if (sb) sb.after(pb); else tb.insertBefore(pb, tb.firstChild);   // 시뮬레이터는 물리튜닝 옆, 혼자 연습하기는 맨 앞
+  if (st.snap) { st.snap = false; const sn = $('pSnap'); if (sn) sn.setAttribute('aria-pressed', false); }
+  const hint = document.createElement('div'); hint.id = 'placeHint'; hint.hidden = true; hint.textContent = '👆 공을 끌어서 원하는 곳에 놓으세요'; $('view').appendChild(hint);
+  const sync = () => { const on = !!st.edit; pb.textContent = on ? '✅ 배치 완료' : '📍 공 배치'; pb.setAttribute('aria-pressed', on); hint.hidden = !on; };
+  pb.onclick = () => { if (play) return; closeDrawer(); const mb = $('moreBox'); if (mb && !mb.hidden) $('moreBtn').click(); setEdit(!st.edit); };
+  const se = setEdit; setEdit = on => { se(on); sync(); };
+  const css = document.createElement('style'); css.textContent = '#placeBtn{font-weight:800;border-color:#7fe0a8;color:#c8ffe0}#placeBtn[aria-pressed="true"]{background:#2f9e63;color:#fff;border-color:#bff5d6}#placeHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;pointer-events:none;padding:8px 14px;border-radius:999px;font-weight:800;font-size:14px;color:#eafff3;background:rgba(10,40,25,.78);border:1px solid #7fe0a8;white-space:nowrap}#placeHint[hidden]{display:none}';
+  document.head.appendChild(css); sync(); }, 60);
 </script>

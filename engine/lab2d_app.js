@@ -88,7 +88,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   const TH = THEMES[themeIdx]; ctx.fillStyle = TH.wood; rr(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 0.04); ctx.fill();
   ctx.fillStyle = teaGlow() ? rainbow() : TH.cushion; ctx.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);   // 다방커피 ON: 쿠션이 무지개로 흐름
   ctx.fillStyle = TH.cloth; ctx.fillRect(0, 0, L, W);
-  if (TH.edge) { const lw = TH.edgeW * dpr / Math.hypot(M.a, M.b); ctx.strokeStyle = TH.edge; ctx.lineWidth = lw; ctx.strokeRect(-lw / 2, -lw / 2, L + lw, W + lw); }   // 쿠션 코(공이 닿는 안쪽 경계)에 밝고 가는 선 — 짙은 다이에서도 쿠션 위치가 보이게
+  if (TH.edge) { const lw = TH.edgeW / Math.hypot(M.a, M.b);   /* edgeW = 실제 화면 픽셀 수 (1 = 머리카락 한 줄) */ ctx.strokeStyle = TH.edge; ctx.lineWidth = lw; ctx.strokeRect(-lw / 2, -lw / 2, L + lw, W + lw); }   // 쿠션 코(공이 닿는 안쪽 경계)에 밝고 가는 선 — 짙은 다이에서도 쿠션 위치가 보이게
   // grid lines at diamonds (faint) helps reading paths
   ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 0.003; ctx.beginPath();
   for (let i = 1; i < 8; i++) { ctx.moveTo(i * DL, 0); ctx.lineTo(i * DL, W); } for (let j = 1; j < 4; j++) { ctx.moveTo(0, j * DW); ctx.lineTo(L, j * DW); } ctx.stroke();

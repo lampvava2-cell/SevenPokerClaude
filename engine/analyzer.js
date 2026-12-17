@@ -249,32 +249,64 @@ async function sens(C) { const el = $('anSens'); if (!el || !C) return; if (C.se
 // 위쪽 짧은 알림
 const badge = document.createElement('div'); badge.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:90;padding:8px 14px;border-radius:12px;background:rgba(16,21,28,.92);border:1px solid var(--brass);color:var(--brass);font-weight:800;font-size:14px;max-width:90vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s'; document.body.appendChild(badge);
 let bT = 0; function showBadge(t) { badge.textContent = t; badge.style.opacity = 1; clearTimeout(bT); bT = setTimeout(() => badge.style.opacity = 0, 3200); }
-/* v2.70 리플레이 시간축: 다이 아래쪽에 시간 막대 + '분:초.백분의1초' 표시. 막대 위 눈금 = 수구가 공(금색)·쿠션(흰색)에 닿은 때.
-   막대를 누르거나 끌면 그 시점으로 이동 (재생이 끝난 뒤에 누르면 그 시점부터 다시 재생) */
+/* v2.70 리플레이 시간축 (+ v2.72 ▶/⏸ · 3D 리플레이): 다이 아래쪽에 시간 막대 + '분:초.백분의1초' 표시. 막대 위 눈금 = 수구가 공(금색)·쿠션(흰색)에 닿은 때.
+   ⏸ 로 멈춘 뒤 손잡이를 끌어 원하는 순간으로 (재생 중에 끌면 잠깐 멈췄다가 손을 떼면 이어서). 재생이 끝난 뒤 막대를 누르면 그 시점부터 다시.
+   아래 줄: [3D 시작] [3D 끝] = 누른 순간의 막대 시간을 읽음 (순서가 뒤집히면 안내) → [🎬 3D] = 그 구간을 3D 로 (engine/replay3d.js) */
 (() => { const css = document.createElement('style');
-  css.textContent = `#anTime{position:absolute;left:8px;right:8px;bottom:34px;z-index:7;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;background:rgba(10,14,19,.82);border:1px solid #3a4654;border-radius:12px;padding:6px 10px;touch-action:none;user-select:none}
-#anTime[hidden]{display:none}#anTime .tt{font:700 15px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:#ffd77a;white-space:nowrap}#anTime .tt small{color:#9aa6b2;font-size:12px;font-weight:600}
-#anTime .tr{position:relative;height:22px;cursor:pointer}#anTime .tb{position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:#2c3642}
-#anTime .tf{position:absolute;left:0;top:9px;height:4px;border-radius:2px;background:#e2b04a;width:0}#anTime .tk{position:absolute;top:5px;width:2px;height:12px;margin-left:-1px;border-radius:1px;opacity:.9}
-#anTime .th{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#ffd77a;box-shadow:0 0 0 3px rgba(255,215,122,.25);left:0}`;
+  css.textContent = `#anTime{position:absolute;left:8px;right:8px;bottom:34px;z-index:7;display:grid;gap:6px;background:rgba(10,14,19,.86);border:1px solid #3a4654;border-radius:12px;padding:6px 8px;user-select:none}
+#anTime[hidden]{display:none}#anTime .r1{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:center}
+#anTime .pp{width:32px;height:32px;border-radius:50%;border:0;background:#e2b04a;color:#1b1203;font-size:14px;padding:0;display:grid;place-items:center}
+#anTime .tt{font:700 15px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:#ffd77a;white-space:nowrap}#anTime .tt small{color:#9aa6b2;font-size:12px;font-weight:600}
+#anTime .tr{position:relative;height:30px;cursor:pointer;touch-action:none}#anTime .tb{position:absolute;left:0;right:0;top:13px;height:4px;border-radius:2px;background:#2c3642}
+#anTime .tf{position:absolute;left:0;top:13px;height:4px;border-radius:2px;background:#e2b04a;width:0}#anTime .tk{position:absolute;top:9px;width:2px;height:12px;margin-left:-1px;border-radius:1px;opacity:.9}
+#anTime .sg{position:absolute;top:9px;height:12px;border-radius:3px;background:rgba(111,182,255,.28);border:1px solid rgba(111,182,255,.75);display:none}
+#anTime .th{position:absolute;top:5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#ffd77a;box-shadow:0 0 0 4px rgba(255,215,122,.25);left:0}
+#anTime .r2{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px}#anTime .r2 button{font:700 12.5px "IBM Plex Sans KR",sans-serif;border-radius:9px;border:1px solid #3d5570;background:#1b2430;color:#e9eef4;padding:5px 2px;line-height:1.15}
+#anTime .r2 button small{display:block;font:700 13px "Barlow Condensed",sans-serif;color:#9aa6b2;font-variant-numeric:tabular-nums}#anTime .r2 button.set small{color:#9fd0ff}
+#anTime .r2 .go{background:linear-gradient(#ffd77a,#e2b04a);color:#1b1203;border:0;font-size:13.5px}
+#anMsg{position:absolute;left:8px;right:8px;z-index:8;font-size:12.5px;line-height:1.4;padding:6px 10px;border-radius:10px;background:#1d2630f2;border:1px solid #3a4654;pointer-events:none;transition:opacity .3s}#anMsg.bad{color:#ff9d8f;border-color:#a8473b}#anMsg.ok{color:#8fe3a8}`;
   document.head.appendChild(css);
   const box = document.createElement('div'); box.id = 'anTime'; box.hidden = true;
-  box.innerHTML = '<span class="tt"></span><div class="tr" role="slider" aria-label="리플레이 시간" tabindex="0"><div class="tb"></div><div class="tks"></div><div class="tf"></div><div class="th"></div></div>';
-  document.getElementById('view').appendChild(box);
-  const tt = box.querySelector('.tt'), tr = box.querySelector('.tr'), tf = box.querySelector('.tf'), th = box.querySelector('.th'), tks = box.querySelector('.tks');
+  box.innerHTML = '<div class="r1"><button type="button" class="pp" aria-label="재생">▶</button><span class="tt"></span><div class="tr" role="slider" aria-label="리플레이 시간" tabindex="0"><div class="tb"></div><div class="sg"></div><div class="tks"></div><div class="tf"></div><div class="th"></div></div></div>'
+    + '<div class="r2"><button type="button" class="s3">3D 시작<small>--:--</small></button><button type="button" class="e3">3D 끝<small>--:--</small></button><button type="button" class="go">🎬 3D 리플레이</button></div>';
+  const view = document.getElementById('view'); view.appendChild(box);
+  const msgEl = document.createElement('div'); msgEl.id = 'anMsg'; msgEl.hidden = true; msgEl.setAttribute('role', 'status'); view.appendChild(msgEl);
+  const q = s => box.querySelector(s), tt = q('.tt'), tr = q('.tr'), tf = q('.tf'), th = q('.th'), tks = q('.tks'), sg = q('.sg'), pb = q('.pp');
   const fmt = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
-  let cur = null, lastT = -1;
+  let cur = null, lastT = -1, seg = { s: null, e: null }, msgT = 0;
+  const say = (t, k) => { msgEl.textContent = t; msgEl.className = k || ''; msgEl.hidden = false; msgEl.style.bottom = (box.offsetHeight + 40) + 'px'; clearTimeout(msgT); msgT = setTimeout(() => { msgEl.hidden = true; }, k === 'bad' ? 5000 : 3000); };
+  const resOf = () => play ? play.res : (CUR && CUR.res) || null, nowT = () => { const r = resOf(); return play ? Math.min(play.t, r.duration) : r ? r.duration : 0; };
+  const paused = () => !!(play && play.speed === 0);
   const ticks = res => { tks.innerHTML = (res.events || []).filter(e => (e.type === 'ball' || e.type === 'cushion') && (e.i === 0 || e.j === 0)).map(e => `<i class="tk" style="left:${(e.t / res.duration * 100).toFixed(2)}%;background:${e.type === 'ball' ? '#ffb43a' : '#e9eef4'}"></i>`).join(''); };
-  const show = (res, t) => { if (res !== cur) { cur = res; ticks(res); lastT = -1; } if (Math.abs(t - lastT) < 0.004) return; lastT = t; const u = Math.min(1, t / res.duration) * 100;
+  const paintSeg = () => { const r = resOf(); q('.s3 small').textContent = seg.s == null ? '--:--' : fmt(seg.s); q('.e3 small').textContent = seg.e == null ? '--:--' : fmt(seg.e);
+    q('.s3').classList.toggle('set', seg.s != null); q('.e3').classList.toggle('set', seg.e != null);
+    if (r && (seg.s != null || seg.e != null)) { const a = seg.s ?? seg.e, b = seg.e ?? seg.s; sg.style.display = 'block'; sg.style.left = (a / r.duration * 100) + '%'; sg.style.width = Math.max(0.6, (b - a) / r.duration * 100) + '%'; } else sg.style.display = 'none'; };
+  const show = (res, t) => { if (res !== cur) { cur = res; ticks(res); lastT = -1; seg = { s: null, e: null }; paintSeg(); } const on = !!play && !paused(); if (pb.dataset.on !== String(on)) { pb.dataset.on = on; pb.textContent = on ? '⏸' : '▶'; pb.setAttribute('aria-label', on ? '정지' : '재생'); }
+    if (Math.abs(t - lastT) < 0.004) return; lastT = t; const u = Math.min(1, t / res.duration) * 100;
     tf.style.width = u + '%'; th.style.left = u + '%'; tt.innerHTML = fmt(t) + ' <small>/ ' + fmt(res.duration) + '</small>'; tr.setAttribute('aria-valuetext', fmt(t)); };
-  const loop = () => { const res = play ? play.res : (CUR && CUR.res) || null;
-    if (res && res.duration > 0) { box.hidden = false; show(res, play ? Math.min(play.t, res.duration) : res.duration); } else box.hidden = true;
-    requestAnimationFrame(loop); };
+  const loop = () => { const res = resOf(); if (res && res.duration > 0) { box.hidden = false; show(res, nowT()); } else box.hidden = true; requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
-  const seek = e => { const res = play ? play.res : (CUR && CUR.res); if (!res) return; const r = tr.getBoundingClientRect(), u = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)), t = u * res.duration;
-    if (!play) { if (CUR && CUR.go) return; place(CUR); startPlay(res); }
-    play.t = t; play.evi = res.events.findIndex(x => x.t > t); if (play.evi < 0) play.evi = res.events.length; play.orbDone = !!(res.orbitHit && t >= res.orbitHit.t); };
-  let drag = false; tr.addEventListener('pointerdown', e => { drag = true; tr.setPointerCapture(e.pointerId); seek(e); });
-  tr.addEventListener('pointermove', e => { if (drag) seek(e); }); tr.addEventListener('pointerup', () => { drag = false; }); tr.addEventListener('pointercancel', () => { drag = false; });
+  const begin = t => { const res = CUR && CUR.res; if (!res || (CUR.go)) return false; place(CUR); startPlay(res); play.t = t; return true; };   // 끝난 뒤: 그 시점부터 다시
+  const jump = t => { const res = play.res; play.t = t; play.evi = res.events.findIndex(x => x.t > t); if (play.evi < 0) play.evi = res.events.length; play.orbDone = !!(res.orbitHit && t >= res.orbitHit.t); };
+  const seek = (e, keepPause) => { const res = resOf(); if (!res) return; const r = tr.getBoundingClientRect(), u = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)), t = u * res.duration;
+    if (!play && !begin(t)) return; if (keepPause) play.speed = 0; jump(t); };
+  pb.onclick = () => { if (!play) { const r = CUR && CUR.res; if (!r) return; begin(0); return; } if (paused()) play.speed = st.rspeed || 1; else play.speed = 0; };
+  let drag = false, wasRun = false; tr.addEventListener('pointerdown', e => { drag = true; tr.setPointerCapture(e.pointerId); wasRun = !!play && !paused(); seek(e, true); });
+  tr.addEventListener('pointermove', e => { if (drag) seek(e, true); });
+  const up = () => { if (!drag) return; drag = false; if (play && wasRun) play.speed = st.rspeed || 1; }; tr.addEventListener('pointerup', up); tr.addEventListener('pointercancel', up);
+  const gap = (a, b) => b - a < 0.05;
+  q('.s3').onclick = () => { if (!resOf()) return; const t = nowT();
+    if (seg.e != null && t >= seg.e) return say(`⚠ 3D 시작(${fmt(t)})이 3D 끝(${fmt(seg.e)})보다 뒤예요. 시작은 끝보다 앞 시점에서 눌러 주세요.`, 'bad');
+    if (seg.e != null && gap(t, seg.e)) return say('⚠ 시작과 끝이 너무 가까워요. 0.05초 이상 떨어뜨려 주세요.', 'bad');
+    seg.s = t; paintSeg(); say(seg.e == null ? `✅ 3D 시작 ${fmt(t)} — 끝 시점으로 옮겨서 3D 끝을 눌러 주세요` : `✅ 3D 구간 ${fmt(seg.s)} ~ ${fmt(seg.e)} (${(seg.e - seg.s).toFixed(2)}초)`, 'ok'); };
+  q('.e3').onclick = () => { if (!resOf()) return; const t = nowT();
+    if (seg.s != null && t <= seg.s) return say(`⚠ 3D 끝(${fmt(t)})이 3D 시작(${fmt(seg.s)})보다 앞이에요. 끝은 시작보다 뒤 시점에서 눌러 주세요.`, 'bad');
+    if (seg.s != null && gap(seg.s, t)) return say('⚠ 시작과 끝이 너무 가까워요. 0.05초 이상 떨어뜨려 주세요.', 'bad');
+    seg.e = t; paintSeg(); say(seg.s == null ? `✅ 3D 끝 ${fmt(t)} — 시작 시점으로 옮겨서 3D 시작을 눌러 주세요` : `✅ 3D 구간 ${fmt(seg.s)} ~ ${fmt(seg.e)} (${(seg.e - seg.s).toFixed(2)}초)`, 'ok'); };
+  q('.go').onclick = () => { const res = resOf(); if (!res) return; if (seg.s == null || seg.e == null) return say('⚠ 3D 시작과 3D 끝을 먼저 정해 주세요. (⏸ 멈추고 손잡이를 끌어 원하는 순간에서 누르면 돼요)', 'bad');
+    if (play && !paused()) play.speed = 0;   // 2D 리플레이는 멈춰 둠
+    const TH = THEMES[themeIdx]; q('.go').disabled = true; say('🎥 3D 화면 준비 중…', 'ok');
+    Replay3D.open({ frames: res.frames, hz: params.recordHz, duration: res.duration, events: res.events, colors: COLORS, names: NAMES, theme: { cloth: TH.cloth, cushion: TH.cushion, wood: TH.wood, diamond: TH.diamond }, L, W, R, RAIL, CUSH, s: seg.s, e: seg.e, title: CUR ? '#' + CUR.n : '' })
+      .then(() => { msgEl.hidden = true; }).catch(() => say('⚠ 3D 그림 도구를 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', 'bad')).finally(() => { q('.go').disabled = false; }); };
 })();
 })();   /* 샷 분석기 전체 끝 */

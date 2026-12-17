@@ -108,6 +108,9 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .who a.hasAv::before { display: none; }
 .who a .wAv { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: none; background: #f6f1e6; border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); margin: -6px 0; }
 .who a small { margin-left: auto; font-weight: 500; opacity: .9; font-size: .8rem; }
+.who a .wNm { display: grid; gap: 1px; line-height: 1.2; }
+.who a .wPrz { font-style: normal; font-size: .74rem; font-weight: 700; color: rgba(255, 255, 255, .72); }   /* v2.43 누적우승상금 */
+.who a .wPrz.on { color: #ffe79a; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
 .who a.mine { box-shadow: inset 0 0 0 2px #ffd36b, 0 6px 14px rgba(0, 0, 0, .22); }
 .p0 { background: linear-gradient(135deg, #3b8cf0, #1a4e9c); } .p1 { background: linear-gradient(135deg, #39b061, #17622f); } .p2 { background: linear-gradient(135deg, #9466db, #4c2b86); }
 .pin { display: grid; gap: 8px; }
@@ -304,9 +307,9 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
     <div class="item" id="multi"><button type="button" aria-expanded="false" aria-controls="whoList"><span class="ico" aria-hidden="true"><img src="icons/m-multi.png" alt=""></span><span class="no">2</span><span><span class="t">멀티플레이</span><span class="d">내 이름 → 진행 중인 경기로 입장</span></span><span class="arr">›</span></button>
       <div class="who" id="whoList" hidden>
         <p id="whoQ">나는…</p>
-        <a class="p0 hasAv" data-i="0" href="#"><img class="wAv" src="icons/av0.jpg" alt="" width="46" height="46">1이디렉 <small>파랑 다이</small></a>
-        <a class="p1 hasAv" data-i="1" href="#"><img class="wAv" src="icons/av1.jpg" alt="" width="46" height="46">2박도령 <small>초록 다이</small></a>
-        <a class="p2 hasAv" data-i="2" href="#"><img class="wAv" src="icons/av2.jpg" alt="" width="46" height="46">3김피디 <small>보라 다이</small></a>
+        <a class="p0 hasAv" data-i="0" href="#"><img class="wAv" src="icons/av0.jpg" alt="" width="46" height="46"><span class="wNm">1이디렉<em class="wPrz" hidden></em></span> <small>파랑 다이</small></a>
+        <a class="p1 hasAv" data-i="1" href="#"><img class="wAv" src="icons/av1.jpg" alt="" width="46" height="46"><span class="wNm">2박도령<em class="wPrz" hidden></em></span> <small>초록 다이</small></a>
+        <a class="p2 hasAv" data-i="2" href="#"><img class="wAv" src="icons/av2.jpg" alt="" width="46" height="46"><span class="wNm">3김피디<em class="wPrz" hidden></em></span> <small>보라 다이</small></a>
         <form class="pin" id="pinBox" hidden autocomplete="off"><label for="pinIn">3김피디 본인 확인 — 비밀번호 4자리</label>
           <div class="pinrow"><input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-describedby="pinErr"><button type="submit">확인</button></div>
           <p class="err" id="pinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
@@ -423,6 +426,12 @@ function jsonp(params) { return new Promise((ok, no) => { const cb = '__j' + Dat
   const end = e => { if (done) return; done = true; clearTimeout(t); delete window[cb]; sc.remove(); e ? no(e) : 0; };
   window[cb] = r => { end(); ok(r); }; sc.onerror = () => end(new Error('load')); const t = setTimeout(() => end(new Error('timeout')), 12000);
   sc.src = MULTI_URL + '?' + new URLSearchParams(Object.assign({}, params, { cb, t: Date.now() })); document.head.appendChild(sc); }); }
+// v2.43 누적우승상금: 이름 고르는 버튼에만 표시 (서버 hof 탭 합계 · 지난번 값을 폰에 저장해 두고 바로 보여 줌)
+const PRZ_KEY = 'tb_prize_v1', fmtWon = n => !n ? '0원' : n % 10000 === 0 ? `${n / 10000}만원` : n > 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, '')}만원` : `${n.toLocaleString()}원`;
+function przShow(P) { if (!P) return; document.querySelectorAll('.who a[data-i]').forEach(a => { const e = a.querySelector('.wPrz'), v = P[NAMES[+a.dataset.i].slice(1)] || 0; if (!e) return;
+  e.textContent = `누적우승상금${fmtWon(v)}`; e.classList.toggle('on', v > 0); e.hidden = false; }); }
+try { przShow(JSON.parse(store.get(PRZ_KEY) || 'null')); } catch (e) {}
+jsonp({ op: 'prize' }).then(r => { if (r && r.prize) { store.set(PRZ_KEY, JSON.stringify(r.prize)); przShow(r.prize); } }).catch(() => {});
 // ---- '내 차례' 폰 알림 (웹 푸시): 이 폰의 알림 주소를 서버에 '이 사람 것'으로 등록 ----
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const swReady = canPush ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready) : null;

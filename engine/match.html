@@ -294,7 +294,6 @@ body.locked #shotRow button { opacity: .3; }
 .abt u { color: #7d7d7d; } .abt b.w { color: #f2efe6; } .abt b.r { color: #e0322a; }
 .abt b.h { transform: translateX(1px); filter: brightness(1.35); }
 .board { cursor: pointer; }
-.abn .prz { font-style: normal; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; margin-left: 2px; } .abn .prz.on { color: #ffd75a; }
 .board.abGlow { animation: abGlow 1s ease-out; border-radius: 10px; }
 /* v2.40 대기실 점수 연출: 시작 번쩍(금색 2번) → 옮기는 줄 강조 → 끝 번쩍(초록) + 점수 숫자 톡 */
 .board.abHi { animation: abHi 1.5s ease-out; border-radius: 10px; }
@@ -2368,11 +2367,6 @@ const sno = it => it.g || it.k + 1;
 // 우승 기록 (서버 Code.gs 의 hof 탭과 같은 내용): 회차는 종목별 1부터 · 기간은 시작일·종료일 모두 셈
 const HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 1만원 공제 쿠폰';
 const wonOf = v => { if (typeof v === 'number') return v; const t = String(v || ''); let m = t.match(/([\d.]+)\s*만\s*원/); if (m) return Math.round(+m[1] * 10000); m = t.match(/([\d,]+)\s*원/); return m ? +m[1].replace(/,/g, '') : 0; };   /* 서버 won_ 과 같음 */
-const fmtWon = n => !n ? '0원' : n % 10000 === 0 ? `${n / 10000}만원` : n > 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, '')}만원` : `${n.toLocaleString()}원`;
-// v2.42 누적 우승 상금: 경기에 들어올 때(와 경기가 끝났을 때) 서버 hof 탭 합계를 받아 점수판 이름 옆에 표시
-let PRZ = null, przKey = '';
-function przLoad() { if (!MT || !MT.id) return; const k = MT.id + '|' + (MT.winner == null ? '' : MT.winner); if (k === przKey) return; przKey = k;
-  BACKEND.call({ op: 'prize' }).then(r => { if (r && r.prize) { PRZ = r.prize; const bd = $('board'); if (bd) { bd.dataset.sig = ''; renderBoard(); } } }).catch(() => {}); }
 const hofDay = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
 const hofDays = (a, b) => Math.round((hofDay(b) - hofDay(a)) / 864e5) + 1;
 const hofDate = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${z(d.getFullYear() % 100)}년${z(d.getMonth() + 1)}월${z(d.getDate())}일`; };
@@ -2680,8 +2674,8 @@ function abtMove(row, anim, k, done) { k = k || 1; const want = row._want, tg = 
 // 점수판 방식: 'gfx' = [주판알구현그래픽 ver1], 'txt' = [주판알구현텍스트 ver1]. 점수판을 누르면 바뀜(기기별 기억)
 let abStyle = (() => { try { return localStorage.getItem('shotchat_abstyle') || 'txt'; } catch (e) { return 'txt'; } })();
 function setAbStyle(v) { abStyle = v; try { localStorage.setItem('shotchat_abstyle', v); } catch (e) {} $('board').dataset.sig = ''; renderBoard(); }
-function renderBoard() { przLoad(); const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me + '|' + abStyle + '|' + orderOf(MT).join('') + '|' + JSON.stringify(PRZ);
-  if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = orderOf(MT).map(i => [MT.players[i], i]).map(([p, i]) => `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b>${PRZ ? `<em class="prz${PRZ[p.name] ? ' on' : ''}">누적우승상금${fmtWon(PRZ[p.name] || 0)}</em>` : ''}<small class="pres"></small><small class="chk"></small></div>
+function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me + '|' + abStyle + '|' + orderOf(MT).join('');
+  if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = orderOf(MT).map(i => [MT.players[i], i]).map(([p, i]) => `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small><small class="chk"></small></div>
     ${abStyle === 'txt' ? '<div class="abt"></div>' : `<div class="abf"><div class="abrod"></div><div class="abin">${Array.from({ length: ABN }, (_, j) => ['t', 'b'].map(h => `<i class="bd ${h} ${Math.floor(j / 5) % 2 ? 'r' : 'w'}" style="width:${ABW}%;left:${abHalf(p.target, 0, j, h === 't').toFixed(3)}%"></i>`).join('')).join('')}</div></div>`}
     <div class="abs"><span></span><small> / ${p.target}</small></div></div>`).join(''); }
   MT.players.forEach((p, i) => { const row = bd.querySelector(`.abr[data-i="${i}"]`), pr = presOf(i);   // 위에서부터 샷 순서대로 놓인 줄 중 이 사람 줄 row.hidden = MT.solo != null && i !== MT.solo;

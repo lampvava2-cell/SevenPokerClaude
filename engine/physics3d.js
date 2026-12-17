@@ -350,9 +350,17 @@ const BilliardPhysics = (() => {
     return { frames, events: ev, balls: B, duration: t, strike: info, params: P, near };
   }
 
-  /* 물리엔진 리비전: 공 움직임(마찰·쿠션·충돌·큐 타격 계산)이 바뀔 때만 +1. 화면·메뉴·게임 규칙 변경과는 무관 (메인화면 버전 TB_VER 과 별개).
-     Rev.7 = 2026-12 기준 (쿠션 반발·회전 전달·미스큐·결명자 글루 반영 상태) */
-  const PHYS_REV = 7;
+  /* 물리엔진 리비전: 공 움직임(마찰·쿠션·충돌·큐 타격·미스큐 계산)이 바뀔 때만 +1. 화면·메뉴·게임 규칙 변경과는 무관 (메인화면 버전 TB_VER 과 별개).
+     Rev.1 11-27 3D 강체 공 · 한국 중대(2448x1224) · 쿠션 40mm
+     Rev.2 11-27 밀어/보통/끊어 스트로크 (큐 유효질량 · 팁 반발)
+     Rev.3 11-28 스워브·스쿼트 낮춤, 확률 미스큐, 끌기 효율 0.9
+     Rev.4 11-30 쿠션 속도 의존 · 역회전 강화 · 공 튐/점프/장외, 미스큐=당점+힘
+     Rev.5 11-30 천 씌운 쿠션: 역회전 쿠션 그립이 속도·입사각에 따라 달라짐
+     Rev.6 11-30 쿠션 스핀 감소 완화 (역회전 0.3 / 그 외 0.65), 정면 역회전 꺾임 수정
+     Rev.7 11-30 밀어/보통/끊어 직진성 차이 (1적구·첫 쿠션 후 꺾임각)
+     Rev.8 12-03 초크(결명자) 글루: 미스큐 없음 · 점프 없음
+     Rev.9 12-17 힘 미스큐 시작 5.0 m/s (강도바 경계 5.0 / 6.7) */
+  const PHYS_REV = 9;
   return { PHYS_REV, DEFAULTS, makeBall, simulate, strike, miscueProb, _int: { cloth, ballBall, cushion, land } };
 })();
 if (typeof module !== 'undefined') module.exports = BilliardPhysics;

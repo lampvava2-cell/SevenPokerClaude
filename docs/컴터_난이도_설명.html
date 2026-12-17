@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>컴터 난이도 설명</title>
+<style>
+:root{--bg:#f6f2ea;--card:#fffdf8;--ink:#2a2420;--sub:#6e645a;--line:#e4dccf;--gold:#b5812a;--gold2:#e9c27a;--green:#2f7a4a;--red:#c0463b;--blue:#2f6fc0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181d;--card:#1c2128;--ink:#ecf0f4;--sub:#a3adb8;--line:#2d343d;--gold:#e3b25a;--gold2:#7a5a22;--green:#5cc488;--red:#ef7a6e;--blue:#7fb0ff}}
+:root[data-theme="dark"]{--bg:#14181d;--card:#1c2128;--ink:#ecf0f4;--sub:#a3adb8;--line:#2d343d;--gold:#e3b25a;--gold2:#7a5a22;--green:#5cc488;--red:#ef7a6e;--blue:#7fb0ff}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans KR','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;line-height:1.6}
+main{max-width:720px;margin:0 auto;padding:22px 16px 40px}
+header{text-align:center;margin-bottom:18px}
+header .tag{display:inline-block;font-size:12px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+h1{font-size:24px;margin:0 0 6px;letter-spacing:-.02em}
+header p{margin:0;color:var(--sub);font-size:14.5px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:14px 0}
+h2{font-size:17.5px;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+h2 .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-size:14px}
+p{margin:6px 0}small,.sub{color:var(--sub)}
+.key{background:linear-gradient(180deg,rgba(233,194,122,.18),transparent);border-left:4px solid var(--gold);padding:10px 12px;border-radius:8px;margin:8px 0;font-weight:600}
+ol.flow{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+ol.flow li{display:flex;gap:10px;align-items:flex-start;background:rgba(127,127,127,.06);border-radius:10px;padding:9px 10px}
+ol.flow b.s{flex:none;font-size:12px;background:var(--ink);color:var(--card);border-radius:6px;padding:1px 7px;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:700}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.st{border:1px solid var(--line);border-radius:12px;padding:10px}
+.st b{font-size:15px}.st .e{float:right;font-size:12px;color:var(--sub)}
+.st p{font-size:13px;color:var(--sub);margin:4px 0 0}
+.lv{display:grid;gap:6px;margin-top:6px}
+.lvr{display:grid;grid-template-columns:44px 1fr 46px;gap:8px;align-items:center;font-size:13px}
+.lvr .bar{height:18px;border-radius:5px;overflow:hidden;display:flex;background:rgba(127,127,127,.12)}
+.lvr .bar i{display:block;height:100%}
+.lvr .pct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--sub);margin:8px 0 2px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.c0{--c:#c9c1b4}.c1{--c:#9fb3c8}.c2{--c:#e29a5c}.c3{--c:#b98ad6}.c4{--c:#5aa875}.c5{--c:#d4a73a}
+ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+.faq b{display:block;margin-top:10px}
+footer{text-align:center;color:var(--sub);font-size:12px;margin-top:18px}
+@media (max-width:420px){h1{font-size:21px}table{font-size:13px}}
+</style></head><body><main>
+<header><span class="tag">🎱 탑 당구장 · 컴터와 1대1 매치</span>
+<h1>컴터 실력 1~10단계는 어떻게 만들어졌나요?</h1>
+<p>컴터가 공을 고르고, 실수하고, 점점 잘 치게 되는 원리를 정리했어요</p></header>
+
+<section><h2><span class="n">1</span>한 줄 요약</h2>
+<p class="key">컴터는 외부 AI가 아니라, 폰 안에서 매 샷마다 계산하는 정해진 알고리즘이에요. 샷마다 6가지 "치는 성향" 중 하나를 확률로 뽑아서 그 성향대로 쳐요. 단계가 높을수록 잘 치는 성향이 더 자주 뽑혀요.</p>
+<p class="sub">같은 단계 안에서도 어떤 샷은 고수처럼, 어떤 샷은 초보처럼 나와서 사람 상대처럼 들쭉날쭉한 느낌이 나요.</p></section>
+
+<section><h2><span class="n">2</span>단계는 어떻게 오르나요?</h2>
+<ul>
+<li>누구나 <b>1단계</b>부터 시작해요. 20점을 먼저 내면 이겨요 (사람·컴터 같음).</li>
+<li><b>이기면</b> 다음 경기는 한 단계 위로 올라가요 (최고 10단계).</li>
+<li><b>지면</b> 같은 단계에 머물러요. 내려가지는 않아요.</li>
+<li><b>10단계에서 이기면</b> 그 뒤로는 1~10단계 중 아무거나 골라서 할 수 있어요.</li>
+<li>단계와 전적은 사람마다 따로 저장돼요.</li>
+</ul></section>
+
+<section><h2><span class="n">3</span>컴터의 6가지 "치는 성향"</h2>
+<p class="sub">성향마다 생각하는 양, 판단 실수 확률, 손 떨림(실행 오차)이 달라요. 실력 차이는 주로 <b>각도 오차</b>에서 나요.</p>
+<div class="styles">
+<div class="st"><b>왕초보</b><span class="e">각도 오차 1.2°</span><p>생각을 대충 하고 두께·힘이 들쭉날쭉해요. 30%는 판단 실수</p></div>
+<div class="st"><b>소심형</b><span class="e">0.7°</span><p>늘 약하게 쳐서 쿠션이 모자라요</p></div>
+<div class="st"><b>힘자랑형</b><span class="e">0.8°</span><p>무조건 세게! 공은 많이 도는데 부정확해요</p></div>
+<div class="st"><b>회전 마니아</b><span class="e">0.6°</span><p>당점을 과하게 줘요. 가끔 멋진 샷, 자주 엉뚱한 샷</p></div>
+<div class="st"><b>정석형</b><span class="e">0.2°</span><p>쉬운 1점짜리 위주로 쳐서 실수가 적어요</p></div>
+<div class="st"><b>동네 고수</b><span class="e">0.1°</span><p>조금 빗나가도 들어가는 튼튼한 샷을 골라 정확하게 쳐요</p></div>
+</div></section>
+
+<section><h2><span class="n">4</span>단계별로 성향이 섞이는 비율</h2>
+<p class="sub">막대 하나가 그 단계에서 성향이 뽑히는 비율(%)이에요. 오른쪽 숫자는 예상되는 <b>한 샷 득점률</b>이에요.</p>
+<div class="legend"><span class="c0">왕초보</span><span class="c1">소심형</span><span class="c2">힘자랑형</span><span class="c3">회전 마니아</span><span class="c4">정석형</span><span class="c5">동네 고수</span></div>
+<div class="lv" id="lv"></div></section>
+
+<section><h2><span class="n">5</span>컴터가 한 샷을 치는 과정</h2>
+<ol class="flow">
+<li><b class="s">1</b><span><b>이번엔 뭘 노릴까?</b> 샷 종류를 정해요. 적구 먼저 40% · 쿠션 먼저(2·3점) 35% · 밀어치기 15% · 끌어치기 10%.</span></li>
+<li><b class="s">2</b><span><b>후보 훑기:</b> 적구 선택·두께·당점·힘을 조합한 후보들을 머릿속(빠른 시뮬레이션)으로 쳐 봐요.</span></li>
+<li><b class="s">3</b><span><b>다듬기:</b> 아깝게 빗나간 샷을 두께 ±0.15~0.6°, 힘 ±5~10%씩 바꿔 다시 쳐 봐요. 사람이 "조금만 더 얇게" 하는 것과 같아요.</span></li>
+<li><b class="s">4</b><span><b>튼튼함 검사:</b> 정석형·동네 고수만 해요. 찾은 득점 샷을 일부러 살짝 틀리게 4번씩 더 쳐서, 조금 빗나가도 들어가는 샷을 골라요.</span></li>
+<li><b class="s">5</b><span><b>고르기:</b> 성향에 맞는 득점 샷을 골라요. 없으면 가장 아까운 샷을 쳐요. 판단 실수가 나오면 아무 샷이나 쳐요.</span></li>
+<li><b class="s">6</b><span><b>실제로 치기:</b> 성향별 손 떨림(각도·힘·당점 오차)을 섞어 진짜로 쳐요. 그래서 노린 대로 안 들어갈 때도 있어요.</span></li>
+</ol>
+<table><tr><th>성향</th><th class="num">머릿속으로 쳐 보는 횟수 (최대)</th></tr>
+<tr><td>왕초보</td><td class="num">40번</td></tr><tr><td>소심형 · 힘자랑형</td><td class="num">100번</td></tr><tr><td>회전 마니아</td><td class="num">130번</td></tr><tr><td>정석형</td><td class="num">196번</td></tr><tr><td>동네 고수</td><td class="num">276번</td></tr></table>
+<p class="sub">화면의 "생각하는 시간" 4~6초는 연출이에요. 실제 계산은 그보다 훨씬 빨리 끝나요.</p></section>
+
+<section><h2><span class="n">6</span>단계별로 같이 달라지는 것</h2>
+<ul>
+<li><b>다이 색깔:</b> 단계마다 바뀌어요 (1단계 새싹 그린 → 10단계 블랙&amp;골드).</li>
+<li><b>다방커피 쿠폰</b> (내가 받음): 7단계 둥굴레 1 · 8단계 둥굴레 1, 결명자 1 · 9단계 각 2 · 10단계 각 3.</li>
+<li><b>9·10단계 보너스:</b> 내 점수가 4·8·12·16점을 넘을 때마다 결명자차 +1.</li>
+<li><b>컴터 멘트:</b> 단계가 높을수록 도발이 세져요.</li>
+<li><b>컴터는 샷 기회가 1번뿐:</b> 실패하면 바로 내 차례예요.</li>
+</ul></section>
+
+<section class="faq"><h2><span class="n">?</span>자주 나올 질문</h2>
+<b>Q. 컴터가 일부러 져 주나요?</b><p>아니요. 점수나 승패를 보고 실력을 바꾸지 않아요. 단계별 비율과 손 떨림만으로 정해져요.</p>
+<b>Q. 10단계면 거의 다 넣나요?</b><p>한 샷 득점률이 약 50%예요. 두 번 중 한 번꼴로 들어가는, "잘 치는 동네 고수" 수준으로 맞췄어요.</p>
+<b>Q. 같은 단계인데 어떤 판은 쉽고 어떤 판은 어려워요.</b><p>샷마다 성향을 확률로 뽑기 때문이에요. 운 좋게 고수 성향이 연달아 나오면 어렵게 느껴져요.</p>
+<b>Q. 물리 계산은 사람 샷과 같나요?</b><p>네. 컴터의 실제 샷도 사람이 치는 샷과 똑같은 정밀 물리 계산으로 굴러가요.</p></section>
+
+<footer>탑 당구장 · 컴터와 1대1 매치 난이도 설명 · 2026년 12월</footer>
+</main>
+<script>
+const LV = [[50,25,15,10,0,0,5],[38,24,20,15,3,0,7],[30,22,20,18,8,2,10],[22,18,18,18,16,8,16],[15,14,16,17,22,16,22],[10,10,14,15,26,25,28],[6,7,10,12,28,37,34],[3,4,7,9,27,50,40],[1,2,4,7,24,62,46],[0,0,0,5,20,75,50]];
+const COL = ['#c9c1b4','#9fb3c8','#e29a5c','#b98ad6','#5aa875','#d4a73a'], NM = ['왕초보','소심형','힘자랑형','회전 마니아','정석형','동네 고수'];
+document.getElementById('lv').innerHTML = LV.map((r, i) => `<div class="lvr"><b>${i + 1}단계</b><span class="bar">${r.slice(0, 6).map((w, k) => w ? `<i style="width:${w}%;background:${COL[k]}" title="${NM[k]} ${w}%"></i>` : '').join('')}</span><span class="pct">≈${r[6]}%</span></div>`).join('');
+</script></body></html>

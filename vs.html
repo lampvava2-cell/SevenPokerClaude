@@ -2933,6 +2933,7 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 #vsTea.on{border-color:#7fe0a8;color:#c8ffe0;box-shadow:0 0 10px rgba(127,224,168,.45)}
 #vsTea{border-color:#e0a84a;color:#ffd68a;background:rgba(120,72,20,.45);font-weight:700}
 #vsTea[hidden]{display:none}
+#vsMute{white-space:nowrap;font-weight:700}#vsMute.off{opacity:.6;text-decoration:line-through}
 #vsTea.has{animation:teaNeon 2.4s ease-in-out infinite;border-color:#ffc94a}
 @keyframes teaNeon{0%,100%{box-shadow:0 0 0 1px rgba(255,201,74,.55),0 0 6px rgba(255,190,60,.35);text-shadow:0 0 3px rgba(255,214,120,.5)}
 45%{box-shadow:0 0 0 3.5px rgba(255,214,90,.95),0 0 18px rgba(255,190,60,.85),0 0 30px rgba(255,170,40,.4);text-shadow:0 0 8px rgba(255,226,140,.95),0 0 14px rgba(255,180,60,.7);color:#fff3c4}
@@ -3014,7 +3015,8 @@ function stageMark() { if (!M) return; const RA = 0.125, CU = 0.045, dm = CU + (
 // ---------- 다이 바닥 멘트: 기존 안내 글씨처럼 천에 새긴 반투명 글자, 페이드인 → 유지 → 페이드아웃 ----------
 let talkQ = [], talkCur = null, talkRAF = 0;
 let callN = 0, callAt = 11 + Math.floor(Math.random() * 9);   /* 호칭 넣는 간격: 평균 15문장에 한 번 (11~19번째 사이에서 무작위) */
-function talk(text, kind, src) { if (!text) return; if (!src && who && TALK.callName && ++callN >= callAt) { callN = 0; callAt = 11 + Math.floor(Math.random() * 9); text = TALK.callName(String(text), who); } if (kind === 'now') talkQ = []; talkQ.push({ text: String(text), src: src || '' }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
+let talkOff = false; try { talkOff = localStorage.getItem('vs_talk_off') === '1'; } catch (e) {}   /* 다이 바닥 멘트 끄기 (사람마다 이 폰에 저장) */
+function talk(text, kind, src) { if (!text || talkOff) return; if (!src && who && TALK.callName && ++callN >= callAt) { callN = 0; callAt = 11 + Math.floor(Math.random() * 9); text = TALK.callName(String(text), who); } if (kind === 'now') talkQ = []; talkQ.push({ text: String(text), src: src || '' }); if (talkQ.length > 2) talkQ.splice(0, talkQ.length - 2); if (!talkCur) nextTalk(); }
 function nextTalk() { talkCur = talkQ.shift() || null; if (!talkCur) return; const n = talkCur.text.length; talkCur.t0 = performance.now(); talkCur.hold = talkCur.src ? Math.min(6500, 2600 + n * 80) : Math.min(4200, 1600 + n * 70); /* 명대사는 조금 더 오래 */ if (!talkRAF) talkRAF = requestAnimationFrame(talkTick); }
 function talkTick() { talkRAF = 0; if (!talkCur) return; const t = performance.now() - talkCur.t0, end = 450 + talkCur.hold + 700;
   if (!play) draw(); if (t >= end) { talkCur = null; nextTalk(); if (!talkCur && !play) draw(); return; } talkRAF = requestAnimationFrame(talkTick); }
@@ -3035,9 +3037,9 @@ window.feltText = () => { stageMark(); if (!talkCur || !M) return; const t = per
 
 // ---------- 위쪽 표시 (상단 메뉴 옆): 컴터 단계 · 점수 · 경기/샷 번호 ----------
 const chip = (id, tag) => { const e = document.createElement(tag || 'span'); e.id = id; e.className = 'chip'; return e; };
-const cLv = chip('vsLv', 'button'), cSc = chip('vsScore'), cNo = chip('vsNo'), cTea = chip('vsTea', 'button'); cLv.type = 'button'; cTea.type = 'button'; cTea.hidden = true;
+const cLv = chip('vsLv', 'button'), cSc = chip('vsScore'), cNo = chip('vsNo'), cTea = chip('vsTea', 'button'), cMute = chip('vsMute', 'button'); cMute.type = 'button'; cLv.type = 'button'; cTea.type = 'button'; cTea.hidden = true;
 const badge = document.createElement('div'); badge.id = 'vsBadge'; badge.setAttribute('aria-live', 'polite');
-setTimeout(() => { const tb = $('topbar'), v = $('ver'); if (v && v.parentNode === tb) v.after(cLv, cSc, cNo, cTea); else tb.prepend(cLv, cSc, cNo, cTea); tb.appendChild(turnBar); $('view').appendChild(badge);
+setTimeout(() => { const tb = $('topbar'), v = $('ver'); if (v && v.parentNode === tb) v.after(cLv, cSc, cNo, cMute, cTea); else tb.prepend(cLv, cSc, cNo, cMute, cTea); tb.appendChild(turnBar); $('view').appendChild(badge);
   chalks = []; pBoost = false; pTea = null; try { pChalkUI(); teaUI(); } catch (e) {} draw(); }, 0);
 let badgeT = 0; function showBadge(text, cls, ms) { badge.textContent = text; badge.className = 'on ' + (cls || ''); clearTimeout(badgeT); badgeT = setTimeout(() => badge.classList.remove('on'), ms || 1400); }
 // 누구 차례인지: 위쪽 메뉴 맨 아래 한 줄(=다이 바로 위)에 늘 표시. 사람=금색, 컴터=파랑
@@ -3054,6 +3056,10 @@ function teaChip() { const on = typeof pTea !== 'undefined' && pTea && G && G.tu
   cTea.hidden = !G || G.winner || (!teaLeft() && !on); if (cTea.hidden) return;
   cTea.classList.toggle('on', !!on); cTea.classList.toggle('has', !on && teaLeft() > 0);   /* 쿠폰이 남아 있으면 늘 반짝 (네온) */ cTea.textContent = on ? `${TEA_IC[pTea]} ${TEA_NM[pTea]} ON · 이번 샷` : `☕ 결명자 ${G.cp.cassia} · 둥굴레 ${G.cp.orbit}`; }
 const teaBox = document.createElement('div'); teaBox.className = 'vsBox'; teaBox.hidden = true; teaBox.setAttribute('role', 'dialog'); teaBox.setAttribute('aria-modal', 'true'); document.body.appendChild(teaBox);
+function muteUI() { cMute.textContent = talkOff ? '🔇 멘트' : '💬 멘트'; cMute.classList.toggle('off', talkOff); cMute.title = talkOff ? '다이 바닥 멘트 꺼짐 · 누르면 켜기' : '다이 바닥 멘트 켜짐 · 누르면 끄기'; cMute.setAttribute('aria-pressed', String(!talkOff)); }
+muteUI();
+cMute.onclick = () => { talkOff = !talkOff; try { localStorage.setItem('vs_talk_off', talkOff ? '1' : '0'); } catch (e) {} muteUI();
+  if (talkOff) { talkQ = []; talkCur = null; if (!play) draw(); } showBadge(talkOff ? '🔇 다이 멘트 끔' : '💬 다이 멘트 켬', '', 1200); };
 cTea.onclick = () => { if (!G || G.winner) return; if (G.turn !== 'h' || play || busyFlag) { showBadge('내 차례에 쓸 수 있어요', '', 1400); return; }
   const face = k => (typeof TEA_FACE !== 'undefined' && TEA_FACE[k]) ? `<img class="tFace" src="${TEA_FACE[k]}" alt="">` : `<span class="tFace">${TEA_IC[k]}</span>`;
   teaBox.innerHTML = `<div class="box"><h2>☕ 다방커피 쿠폰</h2><p class="sub">컴터 ${G.level}단계 특별 지급 · 내 차례 언제든 사용 · 한 샷에 하나만</p>

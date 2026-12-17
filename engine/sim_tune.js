@@ -151,13 +151,16 @@
     if (pTea === 'ginseng' || pTea === 'orbit') pTea = 'cassia'; teaUI(); draw(); }
   // v2.58 추가옵션 모음에서 '기록'도 없앰
   // v2.57 상단 메뉴 정리: 초크바르기 없앰(결명자차에 같은 효과가 들어 있음) · '배치'를 추가옵션 모음에서 꺼내 상단에 따로
-  { const cs = document.createElement('style'); cs.textContent = '#chalkBtn,#chalkAsk,#menu [data-t="info"]{display:none!important}#placeBtn{font-weight:800;border-color:#7fe0a8;color:#c8ffe0}#placeBtn[aria-pressed="true"]{background:rgba(127,224,168,.18)}'; document.head.appendChild(cs);
+  { const cs = document.createElement('style'); cs.textContent = '#chalkBtn,#chalkAsk,#menu [data-t="info"]{display:none!important}#placeBtn{font-weight:800;border-color:#7fe0a8;color:#c8ffe0}#placeBtn[aria-pressed="true"]{background:#2f9e63;color:#fff;border-color:#bff5d6}#placeHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;pointer-events:none;padding:8px 14px;border-radius:999px;font-weight:800;font-size:14px;color:#eafff3;background:rgba(10,40,25,.78);border:1px solid #7fe0a8;white-space:nowrap}#placeHint[hidden]{display:none}'; document.head.appendChild(cs);
+    // v2.61 공 배치 간소화: 창 없이 바로 '공 끌어 옮기기' 모드 → [✅ 배치 완료] 누르면 곧장 샷 모드
     setTimeout(() => { const pb = document.querySelector('#menu [data-t="place"]'); if (!pb) return;
-      pb.id = 'placeBtn'; pb.textContent = '📍 공 배치'; pb.title = '공을 원하는 곳에 놓기 · 초구·랜덤 배치';
-      btn.after(pb);   // 물리튜닝 버튼 바로 옆
-      const sync = () => pb.setAttribute('aria-pressed', !$('drawer').hidden && !$('t-place').hidden);
-      pb.onclick = () => { if (pb.getAttribute('aria-pressed') === 'true') closeDrawer(); else { openDrawer('place'); const mb = $('moreBox'); if (mb && !mb.hidden) $('moreBtn').click(); } sync(); };
-      new MutationObserver(sync).observe($('drawer'), { attributes: true, attributeFilter: ['hidden'], subtree: true }); sync(); }, 60); }
+      pb.id = 'placeBtn'; pb.title = '공을 끌어서 원하는 곳에 놓기'; btn.after(pb);
+      if (st.snap) { st.snap = false; const sn = $('pSnap'); if (sn) sn.setAttribute('aria-pressed', false); }   // 칸 맞춤 없이 놓은 자리 그대로
+      const hint = document.createElement('div'); hint.id = 'placeHint'; hint.hidden = true; hint.textContent = '👆 공을 끌어서 원하는 곳에 놓으세요'; $('view').appendChild(hint);
+      const sync = () => { const on = !!st.edit; pb.textContent = on ? '✅ 배치 완료' : '📍 공 배치'; pb.setAttribute('aria-pressed', on); hint.hidden = !on; };
+      pb.onclick = () => { if (play) return; closeDrawer(); const mb = $('moreBox'); if (mb && !mb.hidden) $('moreBtn').click(); setEdit(!st.edit); sync(); };
+      const se = setEdit; window.setEdit = setEdit = on => { se(on); sync(); };   // 다른 곳에서 꺼져도 버튼 글자 맞춤
+      sync(); }, 60); }
   // v1.36: 시뮬레이터는 궤적 '꺼짐'이 기본 (버튼으로 켜짐/꺼짐 전환은 그대로)
   { st.pathMode = 'off'; st.path = false; const pb = $('pathBtn'); if (pb) { pb.textContent = '궤적 꺼짐'; pb.setAttribute('aria-pressed', false); } draw(); }
   { const pr = document.createElement('p'); pr.id = 'simPromo'; pr.innerHTML = '🔧 <b>튜닝 시뮬레이터 입니다.</b><br>💡 상단 <b>물리튜닝</b> 버튼을 눌러 각자 입맛에 맞게 커스터마이즈 하세요. <b>튜닝값 저장가능</b>'; pr.onclick = () => btn.click(); panel.prepend(pr); }   // v1.33: 조작판 맨 위 칸으로 (예전엔 #app 격자에 끼어 가로보기 배치가 깨졌음)   // v1.26: 다이 아래 안내 홍보 문구 (누르면 튜닝판 열기)

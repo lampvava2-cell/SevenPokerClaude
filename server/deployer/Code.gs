@@ -34,10 +34,10 @@ function saveSetup(o) {
   var m = id.match(/\/projects\/([A-Za-z0-9_-]{20,})/); if (m) id = m[1];   // 편집기 주소를 통째로 붙여도 됨
   if (!/^[A-Za-z0-9_-]{20,}$/.test(id)) throw new Error('스크립트 ID 모양이 아니에요 (프로젝트 설정 → ID)');
   if (id === ScriptApp.getScriptId()) throw new Error('이건 배포기 자신의 ID예요. 게임 서버 프로젝트의 스크립트 ID를 넣어 주세요');
-  if (id !== p.getProperty('SCRIPT_ID')) { p.deleteProperty('DEP_ID'); p.deleteProperty('PREV'); }
+  var changed = id !== p.getProperty('SCRIPT_ID'); if (changed) { p.deleteProperty('DEP_ID'); p.deleteProperty('PREV'); }   // 프로젝트를 바꾸면 예전 배포 선택은 버림
   p.setProperty('SCRIPT_ID', id);
   if (o.branch) p.setProperty('BRANCH', String(o.branch).trim());
-  if (o.depId) p.setProperty('DEP_ID', String(o.depId));
+  if (o.depId && !changed) p.setProperty('DEP_ID', String(o.depId));
   return status();
 }
 

@@ -280,13 +280,26 @@ function abClick(dt) { dt = dt || 0; if (!st.sound) return; const C = audioInit(
   burst(t0, 0.007, 0.22, 'bandpass', 3200 * j, 1.4, 0.12); tone(t0, 2100 * j, 0.018, 0.13, 0.12); tone(t0, 950 * j, 0.03, 0.08, 0.15); }
 // v2.12 내 턴이 끝나 대기실로 자동으로 나올 때: 점수판 번쩍 → 이번 턴 점수를 천천히 알로 옮김 → 다시 번쩍 (그 전엔 알을 안 움직임)
 let abSeq = 0;
-function abGlow() { const bd = $('board'); if (!bd) return; bd.classList.remove('abGlow'); void bd.offsetWidth; bd.classList.add('abGlow'); }
-function abStage() { abSeq = 1; const tk = abStage.tk = {}; setTimeout(() => { if (abStage.tk === tk && abSeq) { abSeq = 0; abFlush(); } }, 25000);   /* 혹시 멈춰도 25초 뒤엔 풀림 */
+function abGlow(cls) { const bd = $('board'); if (!bd) return; cls = cls || 'abGlow'; ['abGlow', 'abHi', 'abOk'].forEach(c => bd.classList.remove(c)); void bd.offsetWidth; bd.classList.add(cls); }
+/* v2.40 시작·끝 알림 소리 (짧게): 시작 = 띵-띵 두 번, 끝 = 올라가는 세 음 */
+function abChime(up) { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume(); const t = C.currentTime;
+  (up ? [[0, 880], [0.11, 1175], [0.22, 1568]] : [[0, 1320], [0.5, 1320]]).forEach(([d, f]) => { tone(t + d, f, 0.22, 0.09, 0.2); tone(t + d, f * 2, 0.12, 0.03, 0.15); }); }
+// v2.40 내 턴이 끝나 대기실로 나올 때: 점수판으로 스크롤 → 금색 번쩍 2번(+소리) → 줄마다 강조하고 알을 천천히 왼→오 이동 → 끝나면 초록 번쩍 + 점수 숫자 톡(+소리)
+const AB_SLOW = 3.2;   // 알 이동 속도 배율 (클수록 느림, 예전 1.8)
+const abK = r => { const d = Math.abs((r._want || 0) - (r._hold || 0)); return d <= 3 ? AB_SLOW : Math.max(1.8, AB_SLOW * 3 / d); };   /* 점수가 많이 나면 조금 빠르게 (너무 길어지지 않게) */
+function abStage() { abSeq = 1; const tk = abStage.tk = {}; setTimeout(() => { if (abStage.tk === tk && abSeq) { abSeq = 0; abFlush(); } }, 40000);   /* 혹시 멈춰도 40초 뒤엔 풀림 */
   setTimeout(() => { const bd = $('board'); if (!bd || !bd.offsetParent || view !== 'chat') { abSeq = 0; abFlush(); return; }
-  abGlow(); setTimeout(() => { const rows = [...bd.children].filter(r => r._want != null && r._shown !== r._want); rows.forEach(r => { r._hold = r._shown; });
-    if (!rows.length) { abSeq = 0; return; }
-    const step = n => { if (n >= rows.length) { setTimeout(() => { abGlow(); abSeq = 0; }, 350); return; } const r = rows[n]; (abStyle === 'txt' ? abtMove : abMove)(r, true, 1.8, () => { const sp = r.querySelector('.abs span'); r._hold = null; if (sp) sp.textContent = fmtPt(r._want); setTimeout(() => step(n + 1), 300); }); };
-    step(0); }, 1100); }, 450); }
+  const rows = [...bd.children].filter(r => r._want != null && r._shown !== r._want); if (!rows.length) { abSeq = 0; return; }
+  rows.forEach(r => { r._hold = r._shown; });
+  { const rc = bd.getBoundingClientRect(); if (rc.top < 0 || rc.bottom > innerHeight) bd.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  abGlow('abHi'); abChime(false); vib([30, 120, 30]);
+  setTimeout(() => {
+    const step = n => { if (n >= rows.length) { setTimeout(() => { abGlow('abOk'); abChime(true); vib(40); abSeq = 0; }, 300); return; } const r = rows[n]; r.classList.add('abMv');
+      setTimeout(() => (abStyle === 'txt' ? abtMove : abMove)(r, true, abK(r), () => { const sp = r.querySelector('.abs span'); r._hold = null;
+        if (sp) { sp.textContent = fmtPt(r._want); sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop'); }
+        setTimeout(() => { r.classList.remove('abMv'); step(n + 1); }, 650); }), 350); };
+    step(0); }, 1600); }, 450); }
+function vib(p) { try { if (st.sound && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 function abFlush() { if (abSeq) return; const bd = $('board'); if (!bd || !bd.offsetParent) return; [...bd.children].forEach(r => { if (r._want != null && r._shown !== r._want) (abStyle === 'txt' ? abtMove : abMove)(r, true); }); }
 // 점수판: 당구장 벽 주판식 — 한 사람당 한 줄, 알은 늘 30개(왼쪽부터 흰5·빨5 반복).
 // 시작: 목표치만큼 알이 왼쪽에 몰리고 나머지는 오른쪽. 득점하면 그만큼 오른쪽으로 이동. ½점은 알을 위아래로 2등분해 위쪽 반만 이동.

@@ -297,6 +297,26 @@ body.locked #shotRow button { opacity: .3; }
 .abt b.h { transform: translateX(1px); filter: brightness(1.35); }
 .board { cursor: pointer; }
 .board.abGlow { animation: abGlow 1s ease-out; border-radius: 10px; }
+/* v2.40 대기실 점수 연출: 시작 번쩍(금색 2번) → 옮기는 줄 강조 → 끝 번쩍(초록) + 점수 숫자 톡 */
+.board.abHi { animation: abHi 1.5s ease-out; border-radius: 10px; }
+@keyframes abHi { 0%,100% { box-shadow: 0 0 0 0 rgba(255,215,90,0); background: transparent; }
+  12% { box-shadow: 0 0 0 4px #ffe27a, 0 0 34px 12px rgba(255,215,90,.9); background: rgba(255,215,90,.3); }
+  32% { box-shadow: 0 0 0 2px #ffd75a, 0 0 10px 2px rgba(255,215,90,.3); background: rgba(255,215,90,.06); }
+  52% { box-shadow: 0 0 0 4px #ffe27a, 0 0 34px 12px rgba(255,215,90,.9); background: rgba(255,215,90,.3); }
+  80% { box-shadow: 0 0 0 2px #ffd75a, 0 0 12px 3px rgba(255,215,90,.35); background: rgba(255,215,90,.08); } }
+.board.abOk { animation: abOk 1.1s ease-out; border-radius: 10px; }
+@keyframes abOk { 0%,100% { box-shadow: 0 0 0 0 rgba(110,230,150,0); background: transparent; }
+  18% { box-shadow: 0 0 0 4px #7ef0a6, 0 0 30px 10px rgba(110,230,150,.8); background: rgba(110,230,150,.22); } }
+.board.abHi, .board.abOk { position: relative; }
+.board.abHi::after, .board.abOk::after { content: ''; position: absolute; inset: 0; border-radius: 10px; pointer-events: none; z-index: 3; mix-blend-mode: screen; }
+.board.abHi::after { animation: abHiF 1.5s ease-out forwards; }
+@keyframes abHiF { 0%,32%,100% { background: rgba(255,215,90,0); box-shadow: inset 0 0 0 0 rgba(255,226,122,0); } 12%,52% { background: rgba(255,215,90,.38); box-shadow: inset 0 0 18px 4px rgba(255,236,160,.9); } 80% { background: rgba(255,215,90,.08); } }
+.board.abOk::after { animation: abOkF 1.1s ease-out forwards; }
+@keyframes abOkF { 0%,100% { background: rgba(110,230,150,0); } 18% { background: rgba(110,230,150,.32); box-shadow: inset 0 0 18px 4px rgba(160,255,190,.85); } }
+.abr.abMv { position: relative; border-radius: 8px; box-shadow: 0 0 0 2px #ffd75a, 0 0 16px 4px rgba(255,215,90,.55); background: rgba(255,215,90,.12); transition: box-shadow .25s, background .25s; }
+.abs span.pop { display: inline-block; animation: abPop .9s cubic-bezier(.2,1.6,.4,1); color: #ffe27a; }
+@keyframes abPop { 0% { transform: scale(1); } 30% { transform: scale(1.9); text-shadow: 0 0 10px rgba(255,215,90,.9); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .abs span.pop { animation-duration: .3s; } }
 @keyframes abGlow { 0% { box-shadow: 0 0 0 0 rgba(255, 215, 90, 0); background: transparent; } 18% { box-shadow: 0 0 0 3px #ffd75a, 0 0 22px 6px rgba(255, 215, 90, .75); background: rgba(255, 215, 90, .14); } 45% { box-shadow: 0 0 0 2px #ffd75a, 0 0 12px 3px rgba(255, 215, 90, .45); } 100% { box-shadow: 0 0 0 0 rgba(255, 215, 90, 0); background: transparent; } }
 .abs { text-align: right; white-space: nowrap; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
 .abs span { font-size: 15px; } .abs small { color: var(--muted); font-size: 9.5px; }
@@ -1237,6 +1257,7 @@ function draw(pos) { if (!M) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0,
   const TH = THEMES[themeIdx]; ctx.fillStyle = TH.wood; rr(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 0.04); ctx.fill();
   ctx.fillStyle = teaGlow() ? rainbow() : TH.cushion; ctx.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);   // 다방커피 ON: 쿠션이 무지개로 흐름
   ctx.fillStyle = TH.cloth; ctx.fillRect(0, 0, L, W);
+  if (TH.edge) { const lw = TH.edgeW / Math.hypot(M.a, M.b);   /* edgeW = 실제 화면 픽셀 수 (1 = 머리카락 한 줄) */ ctx.strokeStyle = TH.edge; ctx.lineWidth = lw; ctx.strokeRect(-lw / 2, -lw / 2, L + lw, W + lw); }   // 쿠션 코(공이 닿는 안쪽 경계)에 밝고 가는 선 — 짙은 다이에서도 쿠션 위치가 보이게
   // grid lines at diamonds (faint) helps reading paths
   ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 0.003; ctx.beginPath();
   for (let i = 1; i < 8; i++) { ctx.moveTo(i * DL, 0); ctx.lineTo(i * DL, W); } for (let j = 1; j < 4; j++) { ctx.moveTo(0, j * DW); ctx.lineTo(L, j * DW); } ctx.stroke();
@@ -2603,13 +2624,26 @@ function abClick(dt) { dt = dt || 0; if (!st.sound) return; const C = audioInit(
   burst(t0, 0.007, 0.22, 'bandpass', 3200 * j, 1.4, 0.12); tone(t0, 2100 * j, 0.018, 0.13, 0.12); tone(t0, 950 * j, 0.03, 0.08, 0.15); }
 // v2.12 내 턴이 끝나 대기실로 자동으로 나올 때: 점수판 번쩍 → 이번 턴 점수를 천천히 알로 옮김 → 다시 번쩍 (그 전엔 알을 안 움직임)
 let abSeq = 0;
-function abGlow() { const bd = $('board'); if (!bd) return; bd.classList.remove('abGlow'); void bd.offsetWidth; bd.classList.add('abGlow'); }
-function abStage() { abSeq = 1; const tk = abStage.tk = {}; setTimeout(() => { if (abStage.tk === tk && abSeq) { abSeq = 0; abFlush(); } }, 25000);   /* 혹시 멈춰도 25초 뒤엔 풀림 */
+function abGlow(cls) { const bd = $('board'); if (!bd) return; cls = cls || 'abGlow'; ['abGlow', 'abHi', 'abOk'].forEach(c => bd.classList.remove(c)); void bd.offsetWidth; bd.classList.add(cls); }
+/* v2.40 시작·끝 알림 소리 (짧게): 시작 = 띵-띵 두 번, 끝 = 올라가는 세 음 */
+function abChime(up) { if (!st.sound) return; const C = audioInit(); if (!C) return; if (C.state === 'suspended') C.resume(); const t = C.currentTime;
+  (up ? [[0, 880], [0.11, 1175], [0.22, 1568]] : [[0, 1320], [0.5, 1320]]).forEach(([d, f]) => { tone(t + d, f, 0.22, 0.09, 0.2); tone(t + d, f * 2, 0.12, 0.03, 0.15); }); }
+// v2.40 내 턴이 끝나 대기실로 나올 때: 점수판으로 스크롤 → 금색 번쩍 2번(+소리) → 줄마다 강조하고 알을 천천히 왼→오 이동 → 끝나면 초록 번쩍 + 점수 숫자 톡(+소리)
+const AB_SLOW = 3.2;   // 알 이동 속도 배율 (클수록 느림, 예전 1.8)
+const abK = r => { const d = Math.abs((r._want || 0) - (r._hold || 0)); return d <= 3 ? AB_SLOW : Math.max(1.8, AB_SLOW * 3 / d); };   /* 점수가 많이 나면 조금 빠르게 (너무 길어지지 않게) */
+function abStage() { abSeq = 1; const tk = abStage.tk = {}; setTimeout(() => { if (abStage.tk === tk && abSeq) { abSeq = 0; abFlush(); } }, 40000);   /* 혹시 멈춰도 40초 뒤엔 풀림 */
   setTimeout(() => { const bd = $('board'); if (!bd || !bd.offsetParent || view !== 'chat') { abSeq = 0; abFlush(); return; }
-  abGlow(); setTimeout(() => { const rows = [...bd.children].filter(r => r._want != null && r._shown !== r._want); rows.forEach(r => { r._hold = r._shown; });
-    if (!rows.length) { abSeq = 0; return; }
-    const step = n => { if (n >= rows.length) { setTimeout(() => { abGlow(); abSeq = 0; }, 350); return; } const r = rows[n]; (abStyle === 'txt' ? abtMove : abMove)(r, true, 1.8, () => { const sp = r.querySelector('.abs span'); r._hold = null; if (sp) sp.textContent = fmtPt(r._want); setTimeout(() => step(n + 1), 300); }); };
-    step(0); }, 1100); }, 450); }
+  const rows = [...bd.children].filter(r => r._want != null && r._shown !== r._want); if (!rows.length) { abSeq = 0; return; }
+  rows.forEach(r => { r._hold = r._shown; });
+  { const rc = bd.getBoundingClientRect(); if (rc.top < 0 || rc.bottom > innerHeight) bd.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  abGlow('abHi'); abChime(false); vib([30, 120, 30]);
+  setTimeout(() => {
+    const step = n => { if (n >= rows.length) { setTimeout(() => { abGlow('abOk'); abChime(true); vib(40); abSeq = 0; }, 300); return; } const r = rows[n]; r.classList.add('abMv');
+      setTimeout(() => (abStyle === 'txt' ? abtMove : abMove)(r, true, abK(r), () => { const sp = r.querySelector('.abs span'); r._hold = null;
+        if (sp) { sp.textContent = fmtPt(r._want); sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop'); }
+        setTimeout(() => { r.classList.remove('abMv'); step(n + 1); }, 650); }), 350); };
+    step(0); }, 1600); }, 450); }
+function vib(p) { try { if (st.sound && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 function abFlush() { if (abSeq) return; const bd = $('board'); if (!bd || !bd.offsetParent) return; [...bd.children].forEach(r => { if (r._want != null && r._shown !== r._want) (abStyle === 'txt' ? abtMove : abMove)(r, true); }); }
 // 점수판: 당구장 벽 주판식 — 한 사람당 한 줄, 알은 늘 30개(왼쪽부터 흰5·빨5 반복).
 // 시작: 목표치만큼 알이 왼쪽에 몰리고 나머지는 오른쪽. 득점하면 그만큼 오른쪽으로 이동. ½점은 알을 위아래로 2등분해 위쪽 반만 이동.

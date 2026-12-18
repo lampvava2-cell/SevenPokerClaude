@@ -282,7 +282,7 @@ function chalkShot_(m, d) { chalkInit_(m); var by = d.by, ok = d.sum && d.sum.ki
   if (ok && tp2) { if (!bonOk) nobon = true; else if (tk !== 'ginseng' || base >= 2) { if (!m.teaBon) m.teaBon = [0, 0, 0]; m.teaBon[by] = 1; } }
   if (ok && tk && tk !== 'ginseng' && !nobon) pts = m.tea.p2 ? (tk === 'orbit' ? 5 : m.tea.p3 && tk === 'cassia' ? 4 : pts * 2) : pts * 3;   // v1.66(p3): 결명자차 일괄 4점   // v1.46(p2): 결명자차 ×2 · 둥글레차 일괄 5점 / p2 없는 예전 주문은 ×3
   if (tk && !(d.g2 && tk === 'ginseng' && !ok && (m.rules || 1) >= 2 && (m.chance || 1) === 1)) m.tea = null;   // 다방커피 효과는 1샷만 — v1.11(g2): 인삼즙은 1회차 실패면 2회차까지 유지
-  m.scores[by] = Math.max(0, m.scores[by] + pts);
+  m.scores[by] = m.fin4 ? m.scores[by] + pts : Math.max(0, m.scores[by] + pts);   // v2.88 새 4구: 0점에서 감점이면 −1 (채울 알이 목표+1개)
   // 인삼즙: 2·3점짜리 샷(기본 점수 2 이상)으로 득점하면 나 +6, 나머지 두 사람 −3씩 (0점 아래로는 안 감, 나는 그래도 6점)
   if (ok && tk === 'ginseng' && !nobon && ((d.sum && d.sum.pts) || 0) >= 2) { m.scores[by] += 6; for (var gi = 0; gi < 3; gi++) if (gi !== by) m.scores[gi] = Math.max(0, m.scores[gi] - 3); }
   if (ok && m.boost === by) { var c; if (d.cc) { if (!m.bc) m.bc = [0, 0, 0]; c = ++m.bc[by]; } else c = m.bh = (m.bh || 0) + 1; if (c % 2 === 0) m.cups[by]++; }   // 초크 턴 득점 2번마다 이용권 1장 — cc(v0.85~)는 그 사람 초크 턴 득점을 턴 넘어서 누적, 예전 기록은 턴마다

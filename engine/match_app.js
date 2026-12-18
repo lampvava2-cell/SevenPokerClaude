@@ -75,7 +75,7 @@ const teaBonOk = (m, by) => !(m.teaBon && m.teaBon[by]);
 function chalkShot(m, d) { chalkInit(m); const by = d.by, pts = chalkGain(m, d), ok = d.sum && d.sum.kind === 'ok', out = { pts, cup: false, gain: 0 };
   const tp2 = m.tea && m.tea.by === by && m.tea.p2, bonOk = teaBonOk(m, by), base = (d.sum && d.sum.pts) || 0;
   if (ok && tp2) { if (!bonOk) out.nobon = true; else if (m.tea.kind !== 'ginseng' || base >= 2) { if (!m.teaBon) m.teaBon = [0, 0, 0]; m.teaBon[by] = 1; out.bon = true; } }
-  m.scores[by] = Math.max(0, m.scores[by] + pts); if (m.tea && m.tea.by === by) { out.tea = m.tea.kind; if (d.g2 && out.tea === 'ginseng' && !ok && (m.rules || 1) >= 2 && (m.chance || 1) === 1) out.keep = true; else m.tea = null; }   // 다방커피 효과는 1샷만 — v1.11(g2): 우롱차는 1회차 실패면 2회차까지 유지
+  m.scores[by] = m.fin4 ? m.scores[by] + pts : Math.max(0, m.scores[by] + pts); /* v2.88 새 4구: 0점에서 감점이면 −1 (채울 알이 목표+1개) */ if (m.tea && m.tea.by === by) { out.tea = m.tea.kind; if (d.g2 && out.tea === 'ginseng' && !ok && (m.rules || 1) >= 2 && (m.chance || 1) === 1) out.keep = true; else m.tea = null; }   // 다방커피 효과는 1샷만 — v1.11(g2): 우롱차는 1회차 실패면 2회차까지 유지
   // 우롱차: 2·3점짜리 샷(기본 점수 2 이상)으로 득점하면 나 +6, 나머지 두 사람 −3씩 (0점 아래로는 안 감)
   if (ok && out.tea === 'ginseng' && !out.nobon) { if (((d.sum && d.sum.pts) || 0) >= 2) { out.steal = []; m.scores[by] += 6; for (let i = 0; i < 3; i++) if (i !== by) { const was = m.scores[i]; m.scores[i] = Math.max(0, was - 3); out.steal.push([i, was, m.scores[i]]); } } else out.weak = true; }
   if (ok && m.boost === by) { let c; if (d.cc) { if (!m.bc) m.bc = [0, 0, 0]; c = ++m.bc[by]; } else c = m.bh = (m.bh || 0) + 1; out.n = c; if (c % 2 === 0) { m.cups[by]++; out.cup = true; } else out.half = true; }
@@ -254,6 +254,10 @@ function animateThumb(cvs, it) { const t0 = performance.now(), dur = 1400;
 function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable');
   if (MT.mode === 'four') { const fl = MT.fin4 && MT.fl ? MT.fl[MT.turn] : 0; if (fl) return judgeFin(res, fl);   // 마무리 3쿠션 중
     const j = judge4(res);
+    if (MT.fin4) {   /* v2.88 새 4구 기본 규칙: 빨강 둘(상대 공 안 닿음) +1 · 상대 공 닿음 −1 · 빨강 하나도 못 맞힘 −1 · 경기 첫 샷(초구)의 감점은 '초구미스' = 감점 없이 한 번 더 */
+      const opp = `${tableCue ? '흰' : '노란'} 공(상대 수구) 맞힘`, pen = j.foul ? opp : !off && j.n === 0 && !res.orbitHit ? '빨강 못 맞힘' : null;
+      if (pen && MT.shots.length === 0) return { kind: 'no', pts: 0, tag: '초구미스', name: pen + ' · 감점 없이 한 번 더' };
+      if (pen) return { kind: 'foul', pts: -1, tag: '감점 −1', name: pen }; }
     if (j.foul) return { kind: 'foul', pts: -1, tag: '파울 −1', name: `${tableCue ? '흰' : '노란'} 공(상대 수구) 맞힘` };
     if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
     if (j.ok) { const n = classify4(res); return { kind: 'ok', pts: 1, tag: '득점 +1', name: n[0] }; }
@@ -319,12 +323,12 @@ function abFlush() { if (abSeq) return; const bd = $('board'); if (!bd || !bd.of
 // 점수판: 당구장 벽 주판식 — 한 사람당 한 줄, 알은 늘 30개(왼쪽부터 흰5·빨5 반복).
 // 시작: 목표치만큼 알이 왼쪽에 몰리고 나머지는 오른쪽. 득점하면 그만큼 오른쪽으로 이동. ½점은 알을 위아래로 2등분해 위쪽 반만 이동.
 const ABN = 30, ABW = 100 / (ABN / 0.72);
-function abHalf(tg, s, j, top) { const t = Math.min(ABN, tg), sc = Math.max(0, Math.min(t, s)), k = Math.floor(sc + 1e-9), half = sc - k > 1e-9,
+function abHalf(tg, s, j, top) { const t = Math.min(ABN, tg + Math.max(0, -s)), sc = Math.max(0, Math.min(t, s)), k = Math.floor(sc + 1e-9), half = sc - k > 1e-9,
     R = ABN - t + k + (top && half ? 1 : 0); return j >= ABN - R ? 100 - (ABN - j) * ABW : j * ABW; }
 // ===== [주판알구현텍스트 ver1] — 글자(●◓◒─)만으로 그리는 가벼운 점수판. 이동은 한 칸씩 글자 위치만 바꿈 =====
 // 칸: 왼쪽 무리 + 빈 막대(─) + 오른쪽 무리 = 30알 + 빈칸 ABT_GAP. ½점: 위쪽 반(◓)은 오른쪽, 아래쪽 반(◒)은 왼쪽에 남음.
 const ABT_GAP = 10, ABT_N = ABN + ABT_GAP;
-function abtCell(tg, s, j, top) { const t = Math.min(ABN, tg), sc = Math.max(0, Math.min(t, s)), k = Math.floor(sc + 1e-9), half = sc - k > 1e-9,
+function abtCell(tg, s, j, top) { const t = Math.min(ABN, tg + Math.max(0, -s)), sc = Math.max(0, Math.min(t, s)), k = Math.floor(sc + 1e-9), half = sc - k > 1e-9,
     R = ABN - t + k + (top && half ? 1 : 0); return j >= ABN - R ? ABT_N - (ABN - j) : j; }
 function abtDraw(row) { const T = row._pt, B = row._pb, cells = Array(ABT_N).fill(null), hit = row._hitFrom ?? 1e9;
   for (let j = 0; j < ABN; j++) { const col = Math.floor(j / 5) % 2 ? 'r' : 'w';
@@ -597,6 +601,7 @@ function rvCountdown(go) { rvCdStop(); const t0 = performance.now(), D = 2000;
   const tick = () => { const left = D - (performance.now() - t0); if (left <= 0) { rvCdStop(); go(); return; } if (!play) draw(); };
   tick(); rvCdT = setInterval(tick, 50); }
 /* v2.86 4구 마무리 3쿠션: 남은 횟수 → 판정(fin4Left, lab2d showResult)·치는 화면 다이 바닥 글씨(finText) */
+window.fourVerdict = res => { if (!MT || !MT.fin4 || MT.mode !== 'four') return null; if (view === 'play') return scoreShot(res); if (view === 'rv' && rvItem) return rvItem.sum || null; return null; };   /* v2.88 치는 화면 판정칩도 멀티 4구 규칙대로 */
 window.fin4Left = () => { if (!MT || !MT.fin4) return 0; if (view === 'play') return (MT.winner == null && MT.fl && MT.fl[MT.turn]) || 0; if (view === 'rv' && rvItem) return rvItem.fl || 0; return 0; };
 window.finText = () => { if (view !== 'play' || !M) return; const left = window.fin4Left(); if (!left) return;
   const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx, across = vert ? fx : fy;

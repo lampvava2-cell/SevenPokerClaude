@@ -66,12 +66,12 @@ function couponSvg(h) { const amt = h.won > 0 ? fmtWon(h.won) : (h.used ? '' : '
   <text x="117" y="32" text-anchor="middle" font-size="16">🎟</text><text x="117" y="52" text-anchor="middle" font-size="7" font-weight="700" fill="#d14b3c">탑 당구장</text>
   ${h.used ? '<g transform="rotate(-14 70 36)"><rect x="34" y="24" width="72" height="24" rx="4" fill="none" stroke="#c0392b" stroke-width="3"/><text x="70" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b">사용 완료</text></g>' : ''}</svg>`; }
 
-// v2.53 깻잎 위로 쿠폰 (2적구를 0.3mm 이하 차이로 비켜 간 실패 샷)
+// v2.53 깻잎쿠폰 (2적구를 0.3mm 이하 차이로 비켜 간 실패 샷) · v2.94 이름 '깻잎쿠폰'·혜택1·2
 function kkSvg(c) { return `<svg viewBox="0 0 140 70" aria-hidden="true"><path d="M6 4h128a2 2 0 0 1 2 2v20a9 9 0 0 0 0 18v20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V44a9 9 0 0 0 0-18V6a2 2 0 0 1 2-2z" fill="#f3fbe8" stroke="#3f8f3a" stroke-width="2"/>
   <path d="M98 8v54" stroke="#3f8f3a" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="10" y="10" width="84" height="12" rx="2" fill="#3f8f3a"/>
-  <text x="52" y="19" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">청년회 모임 깻잎 쿠폰</text>
+  <text x="52" y="19" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">깻잎쿠폰</text>
   <text x="52" y="41" text-anchor="middle" font-size="15" font-weight="900" fill="#2c6b28">깻잎 무제한</text><text x="52" y="52" text-anchor="middle" font-size="7.5" font-weight="700" fill="#2c6b28">드세요!</text>
-  <text x="52" y="62" text-anchor="middle" font-size="6.5" fill="#6b7f5c">${c.gap ? c.gap.toFixed(2) + 'mm 차이 위로' : '위로 쿠폰'}</text>
+  <text x="52" y="62" text-anchor="middle" font-size="6.5" fill="#6b7f5c">${c.gap ? c.gap.toFixed(2) + 'mm 차이' : '깻잎쿠폰'}</text>
   <path d="M117 20c-9 6-9 17 0 24 9-7 9-18 0-24z" fill="#5aa83f"/><path d="M117 21v24" stroke="#2c6b28" stroke-width="1"/><text x="117" y="56" text-anchor="middle" font-size="7" font-weight="700" fill="#3f8f3a">탑 당구장</text>
   ${c.used ? '<g transform="rotate(-14 70 36)"><rect x="34" y="24" width="72" height="24" rx="4" fill="none" stroke="#c0392b" stroke-width="3"/><text x="70" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b">사용 완료</text></g>' : ''}</svg>`; }
 
@@ -100,7 +100,7 @@ function draw(B, o) { const d = document.createElement('div'), r = o.r; d.classN
   if (o.el === 'av') { const pr = (HOF || SEED).filter(h => h.winner === o.p.name), tr = pr.length, won = pr.reduce((s, h) => s + (h.won || 0), 0);
     d.innerHTML = `<img src="${o.p.img}" alt="${o.pi + 1}${o.p.name}" draggable="false"><span class="tag" style="background:${COL[o.pi]}">${o.pi + 1}${o.p.name}<small>${tr ? '🏆' + tr + (won ? ' · ' + fmtWon(won) : '') : ''}${(n => n ? ' 🌿' + n : '')(CPN.filter(c => c.winner === o.p.name).length)}</small></span>`; d.dataset.info = JSON.stringify({ av: o.pi }); }
   else { d.innerHTML = o.el === 'tr' ? trophySvg(o.it.h) : o.el === 'kk' ? kkSvg(o.it.h) : couponSvg(o.it.h); if (o.it.h.used) d.classList.add('used'); d.dataset.info = JSON.stringify({ k: o.el, h: o.it.h, pi: o.pi }); d.setAttribute('role', 'button');
-    d.setAttribute('aria-label', o.el === 'tr' ? `${P[o.pi].name} 멀티 ${MODE[o.it.h.mode] || ''} ${o.it.h.no}회 우승 트로피` : o.el === 'kk' ? `${P[o.pi].name} 깻잎 무제한 위로 쿠폰` : `${P[o.pi].name} 공제 쿠폰 ${fmtWon(o.it.h.won)}`); }
+    d.setAttribute('aria-label', o.el === 'tr' ? `${P[o.pi].name} 멀티 ${MODE[o.it.h.mode] || ''} ${o.it.h.no}회 우승 트로피` : o.el === 'kk' ? `${P[o.pi].name} 깻잎쿠폰` : `${P[o.pi].name} 공제 쿠폰 ${fmtWon(o.it.h.won)}`); }
   d.style.zIndex = Z++; place(d); B.appendChild(d); drag(d); }
 const place = d => { d.style.transform = `translate(${d.dataset.x}px,${d.dataset.y}px) rotate(${d.dataset.rot}deg)`; };
 
@@ -116,8 +116,8 @@ function info(o) { const D = [];
     $('shT').textContent = `${o.av + 1}${p.name}`; $('shS').textContent = pr.length ? '지금까지 모은 것들' : '아직 기록이 없어요';
     const kk = CPN.filter(c => c.winner === p.name).length; if (kk) $('shS').textContent = '지금까지 모은 것들';
     D.push(['우승', pr.length + '회'], ['누적 상금', fmtWon(pr.reduce((s, h) => s + (h.won || 0), 0))], ['깻잎 쿠폰', kk + '장']); pr.forEach(h => D.push([`${MODE[h.mode] || ''} ${h.no}회`, (h.name || '멀티 경기') + (h.end ? ' · ' + dt(h.end) : '')])); }
-  else if (o.k === 'kk') { const c = o.h; $('shT').textContent = '🌿 깻잎 무제한 위로 쿠폰'; $('shS').textContent = `${o.pi + 1}${P[o.pi].name}`;
-    D.push(['쿠폰', c.name || '청년회 모임에서 깻잎 무제한 드세요, 쿠폰'], ['받은 날', dt(c.t)], ['사유', c.why || '-'], ['어디서', c.where || '-']); if (c.used) D.push(['상태', '사용 완료']); }
+  else if (o.k === 'kk') { const c = o.h; $('shT').textContent = '🌿 깻잎쿠폰'; $('shS').textContent = `${o.pi + 1}${P[o.pi].name}`;
+    D.push(['쿠폰', '깻잎쿠폰'], ['혜택1', '청년회 모임 가거든 깻잎 무제한 드세요'], ['혜택2', '깻잎쿠폰 10장은 모임비용 5천원 공제 효력 (9장은 효력 없어요)'], ['받은 날', dt(c.t)], ['사유', c.why || '-'], ['어디서', c.where || '-']); if (c.used) D.push(['상태', '사용 완료']); }
   else { const h = o.h; $('shT').textContent = o.k === 'tr' ? `🏆 멀티 ${MODE[h.mode] || ''} ${h.no}회 우승` : `🎟 공제 쿠폰 ${h.won > 0 ? fmtWon(h.won) : ''}`; $('shS').textContent = `${o.pi + 1}${P[o.pi].name}` + (h.seed ? ' · (서버 연결 전 임시 기록)' : '');
     D.push(['경기 이름', h.name || '-'], ['종목', MODE[h.mode] || h.mode || '-'], ['기간', h.start ? `${dt(h.start)} ~ ${dt(h.end)}${h.days ? ` (${h.days}일)` : ''}` : '-'], ['상품', h.prize || '-']); if (h.used) D.push(['상태', '사용 완료']); }
   $('shD').innerHTML = D.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join(''); $('sheet').hidden = false; try { if (!(history.state && history.state.sh)) history.pushState({ sh: 1 }, ''); } catch (e) {} }

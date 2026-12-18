@@ -812,14 +812,14 @@ function kkaeGap(res) { if (!res || !res.near) return null; const md = res.mode 
   if (md !== 'three') return null; const j = judge(res); if (j.ok || j.hit.length !== 1) return null;
   const o = [1, 2].find(k => !j.hit.includes(k)), n = res.near[o]; if (!n || !(n.g > 0) || n.g * 1000 > KKAE_MM) return null;
   const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0 && e.t <= n.t).length; return cush >= 3 ? +(n.g * 1000).toFixed(3) : null; }
-// 깻잎 이벤트 화면: 배경 그림은 gh-pages 의 bg/kkaennip-event.jpg (없으면 기본 그림) · 누르거나 7초 지나면 닫힘
+// 깻잎 이벤트 화면: 배경 그림은 gh-pages 의 bg/kkaennip-event.jpg (없으면 기본 그림) · v2.94 저절로 안 닫힘 → [닫기] 버튼(또는 폰 뒤로가기)으로만 닫힘
 const KKAE_IMG = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/kkaennip-event.jpg';
-function kkaeShow(mm, foot, noWin) { return new Promise(done => { const o = document.createElement('div'); o.id = 'kkae'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '깻잎 위로 쿠폰 이벤트');
+function kkaeShow(mm, foot, noWin) { return new Promise(done => { const o = document.createElement('div'); o.id = 'kkae'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '깻잎쿠폰 이벤트');
   o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">🌿 깻잎 한 장 차이 🌿</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
-    <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다. 위로 쿠폰 드립니다</p></div><div class="kkFt">${noWin ? '' : '<b class="kkWin">깻잎쿠폰 획득하셨슴미다!!</b><span class="kkRt">청년회 모임에서 깻잎 마음껏 먹을권리</span><span class="kkBn">🎁 깻잎쿠폰 10장 모으면 5천원 혜택</span>'}${foot ? '<small class="kkNote">' + foot + '</small>' : ''}</div></div>`;   /* v2.79 하단 큰 글씨 당첨 문구 */
+    <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다. 깻잎쿠폰 드립니다</p></div><div class="kkFt">${noWin ? '' : '<b class="kkWin">깻잎쿠폰 획득하셨슴미다!!</b><span class="kkRt"><i>혜택1</i>청년회 모임 가거든 깻잎 무제한 드세요</span><span class="kkRt"><i>혜택2</i>깻잎쿠폰 10장은 모임비용 5천원 공제 효력 <em>(9장은 효력 없어요)</em></span>'}${foot ? '<small class="kkNote">' + foot + '</small>' : ''}<button type="button" class="kkX">닫기</button></div></div>`;   /* v2.79 하단 큰 글씨 당첨 문구 · v2.94 혜택1·2 문구 + 닫기 버튼 */
   const im = o.querySelector('img'); im.onload = () => { im.hidden = false; o.classList.add('hasImg'); if (im.naturalWidth > im.naturalHeight * 1.2) { o.classList.add('wide'); const ib = o.querySelector('.kkImg'); if (ib) ib.style.bottom = ''; } };   /* v2.80 가로로 긴 그림은 카드 위쪽에 통째로 (얼굴 안 잘리게) */ im.src = KKAE_IMG + '?v=' + Math.floor(Date.now() / 600000);
   let t = 0; const close = () => { if (!o.parentNode) return; clearTimeout(t); o.classList.add('out'); setTimeout(() => { o.remove(); done(); }, 350); };
-  o.addEventListener('click', close); t = setTimeout(close, 7000); document.body.appendChild(o); { const ft = o.querySelector('.kkFt'), ib = o.querySelector('.kkImg'); if (ft && ib) ib.style.bottom = (ft.offsetHeight + 22) + 'px'; }   /* v2.79 배경 그림(공 두 개)이 하단 문구에 가리지 않게 그 위에서 끝나게 */ requestAnimationFrame(() => o.classList.add('on'));
+  o._close = close; o.querySelector('.kkX').addEventListener('click', close); document.body.appendChild(o); { const ft = o.querySelector('.kkFt'), ib = o.querySelector('.kkImg'); if (ft && ib) ib.style.bottom = (ft.offsetHeight + 22) + 'px'; }   /* v2.79 배경 그림(공 두 개)이 하단 문구에 가리지 않게 그 위에서 끝나게 */ requestAnimationFrame(() => o.classList.add('on'));
   try { if (navigator.vibrate) navigator.vibrate([60, 60, 120]); } catch (e) {} }); }
 window.kkaeGap = kkaeGap; window.kkaeShow = kkaeShow;
 /* v2.85 폰 '뒤로가기' 공통 규칙 (연습·컴터1대1·시뮬레이터·샷 분석기·멀티 공용)
@@ -829,7 +829,7 @@ window.tbBackHooks = window.tbBackHooks || [];
 function tbVis(el) { if (!el || el.hidden) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0; }
 function tbBackClose() {
   try { if (window.Replay3D && Replay3D.isOpen()) { Replay3D.close(); return true; } } catch (e) {}
-  const kk = document.getElementById('kkae'); if (kk && !kk.classList.contains('out')) { kk.click(); return true; }
+  const kk = document.getElementById('kkae'); if (kk && !kk.classList.contains('out')) { if (kk._close) kk._close(); else kk.click(); return true; }
   for (const h of window.tbBackHooks) { try { if (h()) return true; } catch (e) {} }
   const zOf = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const z = parseInt(getComputedStyle(n).zIndex, 10); if (!isNaN(z)) return z; } return 0; };
   const cand = [...document.querySelectorAll('[role=dialog], .vsBox, .simOv')].filter(el => !['quitAsk', 'leaveBox', 'whoBox', 'kkae', 'r3d'].includes(el.id) && !el.dataset.base && tbVis(el));

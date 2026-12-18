@@ -751,7 +751,7 @@ function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0
   engraveRev(TH); drawChalks();
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
-  drawSkids(); drawDust(); if (window.feltText) window.feltText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
+  drawSkids(); drawDust(); if (window.feltText) window.feltText(); if (window.finText) window.finText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
   const gsOff = !play && pTea === 'ginseng';   // v1.66 우롱차: 치기 전엔 예상 경로·지난 궤적 숨김 (치는 동안 궤적은 보임) · 기본 가이드라인은 그대로(v1.67)
   { const el = $('pathBtn'); if (el) el.classList.toggle('gsOff', pTea === 'ginseng'); }
   /* v2.47 궤적은 공이 굴러가는 동안만 — 샷이 끝나고 다음 샷 준비 상태가 되면 지움 (이전 샷 겹쳐 보기도 없앰) */
@@ -1592,8 +1592,23 @@ function railPoint(res, e) { const f = res.frames[Math.min(res.frames.length - 1
 function judge4(res) { const hit = new Set(); let foul = false;
   for (const e of res.events) if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (o === 1) foul = true; else hit.add(o); }
   return { ok: !foul && hit.size === 2, foul, n: hit.size }; }
+/* v2.86 4구 마무리 3쿠션 (멀티 4구): 목표 점수를 다 채운 뒤 3쿠션 방식으로 3회 득점해야 경기 끝.
+   1·2회차는 1·2·3점짜리 무엇이든 1회로 인정, 마지막 3회차는 2·3점짜리만 인정(1점짜리는 득점 아님).
+   3쿠션 = 빨강 두 개를 맞히되 두 번째 빨강 전에 수구가 쿠션 3번 이상 · 노란 공(상대 수구) 맞히면 파울 · 점수짜리는 points3 (1·2·3점) */
+function judgeFin(res, left) { const off = res.events.find(e => e.type === 'offtable'); let cush = 0, at2 = null, foul = false; const hit = new Set();
+  for (const e of res.events) { if (e.type === 'cushion' && e.i === 0 && hit.size < 2) cush++;
+    if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (o === 1) foul = true; else if (!hit.has(o)) { hit.add(o); if (hit.size === 2) at2 = cush; } } }
+  const p = points3(res), three = hit.size === 2 && at2 >= 3, nth = 4 - left;
+  if (foul) return { kind: 'foul', pts: 0, tag: '파울', name: '노란 공 맞힘 (마무리 중 · 점수 그대로)' };
+  if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
+  if (three && (left > 1 || p >= 2)) return { kind: 'ok', pts: 0, fin: 1, p3: p, tag: left <= 1 ? '마무리 완료!' : `마무리 ${nth}회차 성공`, name: `${p}점짜리 3쿠션` };
+  if (three) return { kind: 'no', pts: 0, tag: '불인정', name: '1점짜리 — 마지막은 2·3점짜리만 인정' };
+  return { kind: 'no', pts: 0, tag: '실패', name: hit.size === 2 ? `쿠션 ${at2}번 (3쿠션 아님)` : hit.size === 1 ? '빨강 하나만' : '빨강 못 맞힘' }; }
+window.judgeFin = judgeFin;
 function showResult(res) { const off = res.events.find(e => e.type === 'offtable');
   if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
+  const fl = res.mode === 'four' && window.fin4Left ? window.fin4Left(res) : 0;   // 멀티 4구 마무리 3쿠션 중이면 그 판정으로
+  if (fl) { const f = judgeFin(res, fl), v = $('verdict'); v.textContent = f.tag + ' · ' + f.name; v.className = 'chip ' + (f.kind === 'ok' ? 'good' : 'bad'); if (f.kind === 'ok') { showShotName(res, [f.tag, f.name]); flashTable(); } return showDetail(res); }
   if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
     v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad');
     if (j.ok) { const n = classify4(res), tea = res.shot && res.shot.tea, bx = !window.IS_MATCH && res.shot && res.shot.boost, tp = teaPts(tea, 1, bx), ex = bx || tea; v.textContent = '득점 · ' + n[0] + (ex ? ` · +${tp.pts}점 (${[bx && tea !== 'orbit' ? '초크 ×1.5' : '', tp.why].filter(Boolean).join(' · ')})` : ''); showShotName(res, ex ? [`+${tp.pts}점`, ...n] : n); flashTable(); }

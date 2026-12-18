@@ -1609,6 +1609,8 @@ function showResult(res) { const off = res.events.find(e => e.type === 'offtable
   if (off) { const v = $('verdict'); v.textContent = '파울 · ' + MODES[res.mode || 'three'].full[off.i] + ' 장외'; v.className = 'chip bad'; return showDetail(res); }
   const fl = res.mode === 'four' && window.fin4Left ? window.fin4Left(res) : 0;   // 멀티 4구 마무리 3쿠션 중이면 그 판정으로
   if (fl) { const f = judgeFin(res, fl), v = $('verdict'); v.textContent = f.tag + ' · ' + f.name; v.className = 'chip ' + (f.kind === 'ok' ? 'good' : 'bad'); if (f.kind === 'ok') { showShotName(res, [f.tag, f.name]); flashTable(); } return showDetail(res); }
+  const fv = res.mode === 'four' && window.fourVerdict ? window.fourVerdict(res) : null;   // v2.88 멀티 새 4구: 감점·초구미스 표시
+  if (fv && fv.kind !== 'ok') { const v = $('verdict'); v.textContent = fv.tag + ' · ' + fv.name; v.className = 'chip bad'; return showDetail(res); }
   if (res.mode === 'four') { const j = judge4(res), v = $('verdict');
     v.textContent = j.foul ? '파울 · 노란 공 맞힘' : j.ok ? '득점 · 빨강 두 개' : j.n === 1 ? '실패 · 빨강 하나만' : '실패 · 빨강 못 맞힘'; v.className = 'chip ' + (j.ok ? 'good' : 'bad');
     if (j.ok) { const n = classify4(res), tea = res.shot && res.shot.tea, bx = !window.IS_MATCH && res.shot && res.shot.boost, tp = teaPts(tea, 1, bx), ex = bx || tea; v.textContent = '득점 · ' + n[0] + (ex ? ` · +${tp.pts}점 (${[bx && tea !== 'orbit' ? '초크 ×1.5' : '', tp.why].filter(Boolean).join(' · ')})` : ''); showShotName(res, ex ? [`+${tp.pts}점`, ...n] : n); flashTable(); }

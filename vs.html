@@ -3062,6 +3062,20 @@ function cpnSend() { let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q
 function cpnIssue(mm) { if (who == null) return; const i = ME.indexOf(who), c = { who: i, kind: 'kkae', id: 'v' + i + '_' + Date.now().toString(36), gap: mm, where: `컴터 1대1 ${G.level}단계 · ${P.matchNo}경기` };
   let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} q.push(c); try { localStorage.setItem(CPN_Q, JSON.stringify(q)); } catch (e) {} cpnSend(); }
 setTimeout(cpnSend, 4000);
+/* v2.91 사람 샷 기록: 컴터 샷 스타일 개선용 자료로 서버 vs_shots 탭에 한 샷씩 쌓음 (화면에는 안 쓰임). 못 보내면 이 폰에 모아 뒀다가 다음에 다시 보냄 */
+const SHOT_Q = 'vs_shot_q', r4 = v => Math.round(v * 1e4) / 1e4;
+function shotSend() { let q = []; try { q = JSON.parse(localStorage.getItem(SHOT_Q) || '[]'); } catch (e) {} if (!q.length) return;
+  q.slice(0, 20).forEach(c => jsonp(Object.assign({ op: 'vsShot', who: c.who, d: JSON.stringify(c) }, c.who === 2 ? { k: PIN_HASH } : {})).then(r => { if (r && (r.ok || r.reason === 'bad')) { let q2 = []; try { q2 = JSON.parse(localStorage.getItem(SHOT_Q) || '[]'); } catch (e) {} try { localStorage.setItem(SHOT_Q, JSON.stringify(q2.filter(x => x.id !== c.id))); } catch (e) {} } }).catch(() => {})); }
+function shotLog(res, j, ok, pts, off, kiss) { try { if (who == null || !res || !res.shot) return; const i = ME.indexOf(who), s1 = res.shot;
+    let name = ''; if (ok && j.ok) { try { name = (classify3(res) || [])[0] || ''; } catch (e) {} }
+    let pre = 0; for (const e of res.events) { if (e.type === 'cushion' && e.i === 0) pre++; if (e.type === 'ball' && (e.i === 0 || e.j === 0)) break; }
+    const c = { id: 'h' + i + '_' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), who: i, t: Date.now(), lv: G.level, mn: P.matchNo, sn: P.shotNo, ch: G.chance, sc: [G.sc.h, G.sc.c],
+      before: (res.before || []).map(b => [r4(b.x), r4(b.y)]),   /* 0=수구 1=컴터 공 2=빨강 */
+      shot: { phi: r4(s1.phi), V: r4(s1.V), a: r4(s1.a), b: r4(s1.b), elev: r4(s1.elev || 0), stroke: s1.stroke || '', roll: s1.roll != null ? r4(s1.roll) : null, tea: s1.tea || '' },
+      res: { ok: ok ? 1 : 0, pts, name, off: off ? 1 : 0, kiss: kiss ? 1 : 0, first: j.first || '', hit: j.hit || [], cush: j.cush, at2: j.at2, pre, orbit: res.orbitHit ? 1 : 0 },
+      after: balls.map(b => [r4(b.x), r4(b.y)]) };
+    let q = []; try { q = JSON.parse(localStorage.getItem(SHOT_Q) || '[]'); } catch (e) {} q.push(c); if (q.length > 300) q = q.slice(-300); try { localStorage.setItem(SHOT_Q, JSON.stringify(q)); } catch (e) {} shotSend(); } catch (e) {} }
+setTimeout(shotSend, 5000);
 function pushSoon() { if (!pushT) pushT = setTimeout(pushNow, 3000); }
 /* 서버 기록 받아서 이 폰 기록보다 최근이면 바꿔 끼움 (이 폰 저장은 서버가 안 될 때 쓰는 예비) */
 function mergeSrv(r) { if (!r || !r.ok) return; if (r.st) SRV = r.st; const F = r.full || {};
@@ -3343,7 +3357,7 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   if (ok) { G.sc[by] += pts; G.ok[by]++; G.run += pts; G.best[by] = Math.max(G.best[by], G.run); if (pts > 1) G.big[by]++; }
   /* 9·10단계 보너스: 내 점수가 4·8·12·16점을 넘어설 때마다 결명자차 1개 (3점에 두 칸 넘어도 칸마다) */
   let bonus = 0; if (by === 'h' && ok && G.level >= 9 && G.cp) { for (const m of BONUS_AT) if (sc0 < m && G.sc.h >= m && G.sc.h < TARGET) bonus++; if (bonus) { G.cp.cassia += bonus; G.bonusCp = (G.bonusCp || 0) + bonus; } }
-  G.lay = layoutNow(); topUI(); saveG();
+  G.lay = layoutNow(); topUI(); saveG(); if (by === 'h') shotLog(res, j, ok, pts, off, kiss);
   if (bonus) setTimeout(() => showBadge(`🍵 ${G.sc.h}점 돌파 보너스 — 결명자차 +${bonus} (지금 ${G.cp.cassia}개)`, 'ok', 3200), 1200);
   const hb = res.shot && res.shot.b != null ? res.shot.b : st.b, roll = by === 'h' && ok && j.ok && (() => { try { return /우라마시|오마시/.test(classify3(res)[0] || ''); } catch (e) { return false; } })();
   talk(by === 'h' ? TALK.say('humanAfter', { ok, pts, roll, draw: hb <= -0.4 }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');

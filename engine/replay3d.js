@@ -7,7 +7,7 @@
 window.Replay3D = (() => {
   const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
   const SPEEDS = [[1, '1배'], [0.5, '½배'], [0.25, '¼배'], [0.1, '⅒배']], SIDES = ['왼쪽 짧은 쿠션', '오른쪽 짧은 쿠션', '아래 긴 쿠션', '위 긴 쿠션'];
-  const CAMS = [['behind', '🎯 큐 뒤'], ['follow', '🏃 따라가기'], ['low', '👀 옆 낮게'], ['top', '⬇ 위에서'], ['wide', '🏟 비스듬히 전체']];
+  const CAMS = [['behind', '🎯 큐 뒤'], ['follow', '🏃 따라가기'], ['low', '👀 옆 낮게'], ['top', '⬇ 위에서'], ['wide', '🏟 비스듬히 전체'], ['fly', '🚀 장외']];
   const fmt = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
   let V = null, D = null, loading = null;
   const load = () => loading || (loading = new Promise((ok, no) => { if (window.THREE) return ok(); const s = document.createElement('script'); s.src = THREE_URL; s.onload = () => ok(); s.onerror = () => { loading = null; no(new Error('three')); }; document.head.appendChild(s); }));
@@ -42,6 +42,26 @@ window.Replay3D = (() => {
   function ballTex(c0, dot) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = c0; g.fillRect(0, 0, 256, 128);
     g.fillStyle = dot; [[32, 64], [96, 64], [160, 64], [224, 64], [64, 26], [192, 26], [64, 102], [192, 102], [128, 8], [128, 120]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, y < 20 || y > 108 ? 30 : 9, 9, 0, 0, 7); g.fill(); });
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+  /* v2.82 장외 공: 물리엔진은 공이 쿠션선을 넘는 순간 계산을 멈춤 → 3D 화면에서만 그 순간 속도로 포물선을 이어 그림
+     (레일 윗면·옆면에 부딪히면 튕기고, 당구장 바닥(다이 윗면 -0.75m)에 떨어져 몇 번 튀다 굴러 멈춤). 판정·물리엔진과는 무관. */
+  const FLOOR = -0.75, ROOM = 1.5;   // 바닥 높이(다이 천 기준) · 레일 바깥에서 벽까지 거리(m)
+  function flights() { const { L, W, R, RAIL, CUSH } = D, hz = D.hz, F = D.frames, rt = 0.05, zf = FLOOR + R, dt = 1 / 240;
+    return (D.events || []).filter(e => e.type === 'offtable' && e.x !== undefined).map(e => { const k = e.i, o = k * 8;
+      const i1 = Math.max(0, Math.min(F.length - 1, Math.floor(e.t * hz) - 1)), i0 = Math.max(0, i1 - 3);
+      let x = e.x, y = e.y, z = e.z, vx = e.dx || 0, vy = e.dy || 0, vz = i1 > i0 ? (F[i1][o + 2] - F[i0][o + 2]) * hz / (i1 - i0) : 0, ang = 0, rest = false, floorT = null;
+      const sp = Math.hypot(vx, vy) || 1, ax = [-vy / sp, vx / sp], pts = [];
+      for (let n = 0; n < 240 * 5 && !rest; n++) { pts.push(x, y, z, ang);
+        vz -= 9.81 * dt; x += vx * dt; y += vy * dt; z += vz * dt;
+        const cx = Math.max(-RAIL, Math.min(L + RAIL, x)), cy = Math.max(-RAIL, Math.min(W + RAIL, y)), over = cx === x && cy === y, inPlay = x > -CUSH && x < L + CUSH && y > -CUSH && y < W + CUSH;
+        const top = inPlay ? R : rt + R;   // 다이 안쪽이면 천, 바깥 테두리면 나무 레일 윗면
+        if (over && z < top && z > top - 2 * R && vz < 0) { z = top; vz = -vz * 0.45; vx *= 0.85; vy *= 0.85; }
+        else if (!over && z < rt) { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy); if (d < R && d > 0) { const nx = dx / d, ny = dy / d, vn = vx * nx + vy * ny; x = cx + nx * R; y = cy + ny * R; if (vn < 0) { vx -= 1.5 * vn * nx; vy -= 1.5 * vn * ny; } } }
+        if (z < zf) { z = zf; if (vz < -0.3) { if (floorT === null) floorT = n * dt; vz = -vz * 0.5; vx *= 0.8; vy *= 0.8; }
+          else { vz = 0; const s0 = Math.hypot(vx, vy), s1 = Math.max(0, s0 - 1.6 * dt); if (s0 > 0) { vx *= s1 / s0; vy *= s1 / s0; } if (s1 < 0.01) rest = true; } }
+        const wx = RAIL + ROOM - R; if (x < -wx) { x = -wx; vx = Math.abs(vx) * 0.5; } if (x > L + wx) { x = L + wx; vx = -Math.abs(vx) * 0.5; } if (y < -wx) { y = -wx; vy = Math.abs(vy) * 0.5; } if (y > W + wx) { y = W + wx; vy = -Math.abs(vy) * 0.5; }   // 당구장 벽
+        ang += Math.hypot(vx, vy) * dt / R; }
+      return { k, t0: e.t, pts, n: pts.length / 4, T: pts.length / 4 * dt, floorT, ax, q0: e.q || [1, 0, 0, 0] }; }); }
+  function flyAt(f, t) { if (!f || t < f.t0) return null; const i = Math.min(f.n - 1, Math.floor((t - f.t0) * 240)) * 4; return { x: f.pts[i], y: f.pts[i + 1], z: f.pts[i + 2], a: f.pts[i + 3] }; }
   function init() { V = { el: dom(), loop: true, spd: 0.25 }; const c = q$('canvas'), r = V.r = new THREE.WebGLRenderer({ canvas: c, antialias: true });
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     V.cam = new THREE.PerspectiveCamera(45, 1, 0.01, 40);
@@ -66,7 +86,7 @@ window.Replay3D = (() => {
   function scene() {   // 공 색·다이 색이 샷마다 달라질 수 있어 열 때마다 새로 만듦
     if (V.sc) V.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });   // 지난번 장면 정리
     const { L, W, R, RAIL, CUSH, theme } = D, sc = V.sc = new THREE.Scene(); sc.background = new THREE.Color(0x06080b); sc.fog = new THREE.Fog(0x06080b, 6, 14);
-    sc.add(new THREE.HemisphereLight(0xfff4e0, 0x1a1410, 0.45));
+    sc.add(new THREE.HemisphereLight(0xfff4e0, 0x1a1410, 0.45)); { const rm = new THREE.PointLight(0xffe2b8, 0.55, 9); rm.position.set(L / 2, 1.9, -W / 2); sc.add(rm); }   // 방 전체 은은한 조명(바닥·벽)
     const lamp = new THREE.DirectionalLight(0xffffff, 0.9); lamp.position.set(L / 2 - 0.4, 2.6, -W / 2 + 0.5); lamp.target.position.set(L / 2, 0, -W / 2); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 1024);
     Object.assign(lamp.shadow.camera, { left: -1.8, right: 1.8, top: 1.1, bottom: -1.1, near: 0.5, far: 5 }); lamp.shadow.bias = -0.0005; sc.add(lamp, lamp.target);
     const fill = new THREE.PointLight(0xffe6c0, 0.35, 8); fill.position.set(L / 2 + 0.8, 1.6, -W / 2 - 0.6); sc.add(fill);
@@ -79,7 +99,8 @@ window.Replay3D = (() => {
     const rw = RAIL - CUSH, rt = 0.05, rh = 0.16; box(L + 2 * RAIL, rw, rh, L / 2, -CUSH - rw / 2, rt - rh / 2, wood, true); box(L + 2 * RAIL, rw, rh, L / 2, W + CUSH + rw / 2, rt - rh / 2, wood, true);
     box(rw, W + 2 * CUSH, rh, -CUSH - rw / 2, W / 2, rt - rh / 2, wood, true); box(rw, W + 2 * CUSH, rh, L + CUSH + rw / 2, W / 2, rt - rh / 2, wood, true);
     box(L + 2 * RAIL - 0.04, W + 2 * RAIL - 0.04, 0.55, L / 2, W / 2, -0.11 - 0.275, dark);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), std(0x15100c, 1)); fl.position.set(L / 2, W / 2, -0.75); fl.receiveShadow = true; G.add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), std(0x4e3a28, .9)); fl.position.set(L / 2, W / 2, FLOOR);
+    { const wm = std(0x4a3c30, .95), wd = RAIL + ROOM, wh = 2.4, lx = L + 2 * wd, ly = W + 2 * wd; box(lx, 0.04, wh, L / 2, -wd - 0.02, FLOOR + wh / 2, wm); box(lx, 0.04, wh, L / 2, W + wd + 0.02, FLOOR + wh / 2, wm); box(0.04, ly, wh, -wd - 0.02, W / 2, FLOOR + wh / 2, wm); box(0.04, ly, wh, L + wd + 0.02, W / 2, FLOOR + wh / 2, wm); }   /* 당구장 벽 */ fl.receiveShadow = true; G.add(fl);
     const dmat = new THREE.MeshStandardMaterial({ color: theme.diamond, roughness: .3, metalness: .4 }), dg = new THREE.CylinderGeometry(0.008, 0.008, 0.002, 16), dm = CUSH + rw / 2;
     const dia = (x, y) => { const o = new THREE.Mesh(dg, dmat); o.rotation.x = Math.PI / 2; o.position.set(x, y, rt + 0.001); G.add(o); };
     for (let i = 0; i <= 8; i++) { dia(i * L / 8, -dm); dia(i * L / 8, W + dm); } for (let j = 0; j <= 4; j++) { dia(-dm, j * W / 4); dia(L + dm, j * W / 4); }
@@ -90,28 +111,38 @@ window.Replay3D = (() => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
       G.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: D.colors[k][0], transparent: true, opacity: .22 }))); const done = new THREE.Line(g.clone(), new THREE.LineBasicMaterial({ color: D.colors[k][0], transparent: true, opacity: .9 })); done.userData.n = b - a + 1; G.add(done); V.trails.push(done); }
     V.rings = V.evs.filter(e => e.t >= V.s && e.t <= V.e).map(e => { const p = posAt(e.t)[0], m = new THREE.Mesh(new THREE.RingGeometry(R * 1.2, R * 1.55, 40), new THREE.MeshBasicMaterial({ color: e.type === 'ball' ? 0xffb43a : 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
-      m.position.set(p.x, p.y, 0.002); G.add(m); return { m, e }; }); }
-  function setCam(k, snap) { V.camKey = k; V.el.querySelectorAll('.cams [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); V.follow = k === 'follow'; V.track = k === 'follow' || k === 'low' || k === 'behind';
+      m.position.set(p.x, p.y, 0.002); G.add(m); return { m, e }; });
+    V.ftr = V.fl.map(f => { const g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < f.n; i++) p.push(f.pts[i * 4], f.pts[i * 4 + 1], f.pts[i * 4 + 2]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: D.colors[f.k][0], transparent: true, opacity: .85 })); G.add(ln); return ln; }); }
+  function setCam(k, snap) { V.camKey = k; V.el.querySelectorAll('.cams [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); V.follow = k === 'follow'; V.track = k === 'follow' || k === 'low' || k === 'behind'; if (k === 'fly' && !V.fly) k = 'wide';
     const { L, W, R } = D, p = posAt(V.t)[0], [dx, dy] = cueDir(V.t), back = Math.atan2(-dx, dy), side = back + Math.PI / 2, portrait = innerHeight > innerWidth;
     const G = { tgt: W3(p.x, p.y, R), r: 0.85, az: back, el: 0.32 };
     if (k === 'follow') Object.assign(G, { r: 0.6, el: 0.38 });
     if (k === 'low') { const c = W3(L / 2, W / 2, 0), s1 = [Math.sin(side), Math.cos(side)], toC = [c.x - G.tgt.x, c.z - G.tgt.z]; Object.assign(G, { r: 0.7, az: s1[0] * toC[0] + s1[1] * toC[1] > 0 ? side : side + Math.PI, el: 0.07 }); }
     if (k === 'top') Object.assign(G, { tgt: W3(L / 2, W / 2, 0), r: portrait ? 4.6 : 2.9, az: portrait ? Math.PI / 2 : 0, el: 1.55 });
     if (k === 'wide') Object.assign(G, { tgt: W3(L / 2, W / 2, 0), r: portrait ? 3.4 : 2.3, az: 0.5, el: 0.62 });
+    if (k === 'fly' && V.fly) { const f = V.fly, i = Math.min(f.n - 1, Math.round((f.floorT ?? f.T) * 240)) * 4, ex = f.pts[0], ey = f.pts[1], lx = f.pts[i], ly = f.pts[i + 1];   // 공이 나간 자리 뒤·위(다이 쪽)에서 날아가는 쪽을 내려다봄
+      let dx = lx - ex, dy = ly - ey, d = Math.hypot(dx, dy); if (d < 0.05) { dx = f.ax[1]; dy = -f.ax[0]; d = 1e-9 + Math.hypot(dx, dy); }
+      let top = f.pts[2]; for (let j = 2; j < i; j += 4) top = Math.max(top, f.pts[j]); const span = Math.hypot(lx - ex, ly - ey);   // 가장 높이 뜬 높이까지 화면에 들어오게
+      Object.assign(G, { tgt: W3(ex + dx * 0.6, ey + dy * 0.6, (top + FLOOR) / 2), r: 1.0 + span * 0.9 + (top - FLOOR) * 1.1, az: Math.atan2(-dx / d, dy / d), el: 0.95 }); }
     V.goal = G; if (snap) { V.o = { tgt: G.tgt.clone(), r: G.r, az: G.az, el: G.el }; V.goal = null; } }
   const lerpAng = (a, b, u) => { const d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * u; };
   function loop(now) { requestAnimationFrame(loop); if (!V.on) return; const dt = Math.min(0.05, (now - V.lt) / 1000); V.lt = now; const { L, W, R } = D;
     if (V.play) { V.t += dt * V.spd; if (V.t >= V.e) { if (V.loop) V.t = V.s; else { V.t = V.e; V.play = false; pp(); } } }
     const ps = posAt(V.t), q = new THREE.Quaternion(), qb = new THREE.Quaternion();
     ps.forEach((b, k) => { const m = V.balls[k]; if (!m) return; m.visible = !b.off; m.position.set(b.x, b.y, b.z); q.set(b.qa[1], b.qa[2], b.qa[3], b.qa[0]); qb.set(b.qb[1], b.qb[2], b.qb[3], b.qb[0]); m.quaternion.copy(q.slerp(qb, b.u)); });
+    const qr = new THREE.Quaternion(), axv = new THREE.Vector3(); let fly0 = null;
+    V.fl.forEach((f, j) => { const m = V.balls[f.k], fp = flyAt(f, V.t); V.ftr[j].geometry.setDrawRange(0, fp ? Math.min(f.n, Math.floor((V.t - f.t0) * 240) + 1) : 0); if (!m || !fp) return;
+      m.visible = true; m.position.set(fp.x, fp.y, fp.z); axv.set(f.ax[0], f.ax[1], 0); qr.setFromAxisAngle(axv, fp.a); q.set(f.q0[1], f.q0[2], f.q0[3], f.q0[0]); m.quaternion.copy(qr.multiply(q)); if (f.k === 0) fly0 = fp; });
     const n = Math.max(1, Math.round((V.t - V.s) * D.hz) + 1); V.trails.forEach(o => o.geometry.setDrawRange(0, Math.min(n, o.userData.n)));
     let txt = ''; V.rings.forEach(({ m, e }) => { const age = V.t - e.t, on = age >= 0 && age < 0.35; m.material.opacity = on ? 0.9 * (1 - age / 0.35) : 0; m.scale.setScalar(on ? 1 + age * 1.6 : 1);
       if (on && age < 0.25) txt = e.type === 'ball' ? `💥 ${D.names[e.i === 0 ? e.j : e.i] || '공'} 맞음` : `🧱 ${SIDES[e.side] || '쿠션'}`; });
+    V.fl.forEach(f => { const a = V.t - f.t0; if (a >= 0 && a < 0.6) txt = `🚀 ${D.names[f.k] || '공'} 장외!`; if (f.floorT !== null && a >= f.floorT && a < f.floorT + 0.6) txt = `💥 ${D.names[f.k] || '공'} 바닥에 떨어짐`; });
     const et = q$('.ev'); if (txt && et.textContent !== txt) et.textContent = txt; et.style.opacity = txt ? 1 : 0;
-    if (V.track) { const p = ps[0]; if (V.goal) V.goal.tgt = W3(p.x, p.y, R); else V.o.tgt.lerp(W3(p.x, p.y, R), 0.15); if (V.follow && !V.goal) { const [dx, dy] = cueDir(V.t); V.o.az = lerpAng(V.o.az, Math.atan2(-dx, dy), 0.04); } }
+    if (V.track) { const p = fly0 || ps[0]; if (V.goal) V.goal.tgt = W3(p.x, p.y, fly0 ? p.z : R); else V.o.tgt.lerp(W3(p.x, p.y, fly0 ? p.z : R), 0.15); if (V.follow && !V.goal) { const [dx, dy] = cueDir(V.t); V.o.az = lerpAng(V.o.az, Math.atan2(-dx, dy), 0.04); } }
     if (V.goal) { const g = V.goal, u = 0.12; V.o.tgt.lerp(g.tgt, u); V.o.r += (g.r - V.o.r) * u; V.o.az = lerpAng(V.o.az, g.az, u); V.o.el += (g.el - V.o.el) * u; if (Math.abs(g.r - V.o.r) < 0.002 && Math.abs(g.el - V.o.el) < 0.002) V.goal = null; }
     const o = V.o, cam = V.cam; cam.position.set(o.tgt.x + o.r * Math.cos(o.el) * Math.sin(o.az), o.tgt.y + o.r * Math.sin(o.el), o.tgt.z + o.r * Math.cos(o.el) * Math.cos(o.az));
-    if (cam.position.y < 0.14) { cam.position.x = Math.max(0.04, Math.min(L - 0.04, cam.position.x)); cam.position.z = Math.max(-W + 0.04, Math.min(-0.04, cam.position.z)); cam.position.y = Math.max(R * 1.2, cam.position.y); }   // 낮은 카메라는 다이 안쪽에서
+    if (cam.position.y < 0.14 && o.tgt.y > -0.02) { cam.position.x = Math.max(0.04, Math.min(L - 0.04, cam.position.x)); cam.position.z = Math.max(-W + 0.04, Math.min(-0.04, cam.position.z)); cam.position.y = Math.max(R * 1.2, cam.position.y); }   // 낮은 카메라는 다이 안쪽에서
     cam.lookAt(o.tgt);
     const u = Math.max(0, Math.min(1, (V.t - V.s) / (V.e - V.s))) * 100; q$('.tf').style.width = u + '%'; q$('.th').style.left = u + '%';
     q$('.tt').innerHTML = fmt(V.t) + ' <small>/ ' + fmt(V.e) + ' · ' + (SPEEDS.find(s => s[0] === V.spd) || [0, ''])[1] + '</small>';
@@ -119,9 +150,11 @@ window.Replay3D = (() => {
   function close() { if (!V) return; V.on = false; V.el.classList.remove('on'); if (V.onClose) V.onClose(); }
   async function open(data) { await load(); D = data; if (!V) init();
     V.s = data.s; V.e = data.e; V.t = data.s; V.play = true; V.on = true; V.onClose = data.onClose; V.lt = performance.now();
+    V.fl = flights(); V.fl.forEach(f => { if (data.e >= f.t0 - 0.03 && data.s <= f.t0 + f.T) V.e = Math.max(V.e, f.t0 + f.T + 0.4); });   // 장외 장면이 끝까지 보이게 구간 연장
     V.evs = (data.events || []).filter(e => (e.type === 'ball' || e.type === 'cushion') && (e.i === 0 || e.j === 0));
-    q$('.ttl').textContent = (data.title ? data.title + ' · ' : '🎥 ') + fmt(V.s) + ' ~ ' + fmt(V.e);
-    q$('.tks').innerHTML = V.evs.filter(e => e.t >= V.s && e.t <= V.e).map(e => `<i class="tk" style="left:${((e.t - V.s) / (V.e - V.s) * 100).toFixed(2)}%;background:${e.type === 'ball' ? '#ffb43a' : '#e9eef4'}"></i>`).join('');
-    scene(); V.el.classList.add('on'); size(); setCam(V.camKey || 'behind', true); pp(); spd(); }
+    V.fly = V.fl.filter(f => f.t0 >= V.s - f.T && f.t0 <= V.e).sort((a, b) => a.k - b.k)[0] || null; const fc = q$('.cams [data-k="fly"]'); if (fc) fc.hidden = !V.fly;
+    q$('.ttl').textContent = (data.title ? data.title + ' · ' : '🎥 ') + fmt(V.s) + ' ~ ' + fmt(V.e) + (V.e > data.e + 1e-3 ? ' (장외 비행 포함)' : '');
+    q$('.tks').innerHTML = V.evs.filter(e => e.t >= V.s && e.t <= V.e).map(e => `<i class="tk" style="left:${((e.t - V.s) / (V.e - V.s) * 100).toFixed(2)}%;background:${e.type === 'ball' ? '#ffb43a' : '#e9eef4'}"></i>`).join('') + V.fl.filter(f => f.t0 >= V.s && f.t0 <= V.e).map(f => `<i class="tk" style="left:${((f.t0 - V.s) / (V.e - V.s) * 100).toFixed(2)}%;background:#ff5a4a"></i>`).join('');
+    scene(); V.el.classList.add('on'); size(); setCam(V.fly ? 'fly' : V.camKey && V.camKey !== 'fly' ? V.camKey : 'behind', true);   /* 장외가 들어 있으면 장외 카메라로 시작 */ pp(); spd(); }
   return { open, close, fmt, isOpen: () => !!(V && V.on) };
 })();

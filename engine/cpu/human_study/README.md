@@ -4,3 +4,4 @@
 3. `node analyze.js <작업폴더> <단계들> <출력.json> [조각번호 조각수]` — 사람 샷 재생 + 같은 배치 컴터 decideMix (4코어면 조각으로 나눠 병렬)
 4. `python3 stats.py` (작업폴더에서) → summary.json
 결과 보고서: docs/cpu_style_report.html
+5. 성향별 득점률 실측: `node bench.js <cpu.js> rookie,timid <조각> <조각수> ['{"rookie":{"err":{...}}}']` (작업폴더에 복사해서 실행)

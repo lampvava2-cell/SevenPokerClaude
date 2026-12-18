@@ -1,5 +1,5 @@
 <title>사람 샷과 컴터 샷</title>
-<meta name="claude:search" content="3쿠션 당구 게임에서 사람이 친 샷 189개와 같은 배치에서 컴퓨터 상대가 고른 샷을 비교한 분석 보고서. 득점 샷 종류, 힘, 위아래 당점, 경로 지표를 막대와 표로 보여 줍니다. 컴퓨터 샷 스타일 개선을 위한 1단계 자료.">
+<meta name="claude:search" content="3쿠션 당구 게임에서 사람이 친 샷 189개와 같은 배치에서 컴퓨터 상대가 고른 샷을 비교한 분석 보고서. 득점 샷 종류, 힘, 위아래 당점, 경로 지표를 막대와 표로 보여 줍니다. 컴퓨터 샷 스타일 개선 1단계 분석과 2단계 적용 결과(전후 비교 표)를 담았습니다.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -91,8 +91,13 @@ footer{color:var(--mute);font-size:13px}
 <p class="note">근본없는 샷 = 게임 화면에 '근본없는 샷인듯 · 어쩌다 득점'으로 뜨는 득점(키스, 1적구 재접촉, 쿠션 6번 이상 헤맴, 족보 밖 순서). 컴터 3단계는 득점이 14개뿐이라 비율이 크게 흔들려요.</p>
 </div></section>
 
+<section class="band" style="padding-top:0"><div class="in">
+<h2>2단계 결과: 컴터가 사람처럼 치게 바꿨어요 (v2.93)</h2><p class="sub">같은 189개 배치를 새 두뇌로 다시 쳐 본 결과. 단계별 득점률은 예전과 ±0.4%p 안으로 맞췄어요 (성향별 189배치×2회 실측).</p>
+<div class="scroll"><table class="stack"><thead><tr><th>지표</th><th>사람</th><th>예전 컴터 10단계</th><th>새 컴터 10단계</th></tr></thead><tbody><tr><td>10단계 한 샷 득점률</td><td class="hm">20.1%</td><td>51.9%</td><td>50.8%</td></tr><tr><td>득점 중 대회전</td><td class="hm">32%</td><td>10%</td><td>30%</td></tr><tr><td>득점 중 근본없는 샷</td><td class="hm">13.2%</td><td>10.2%</td><td>2.1%</td></tr><tr><td>힘 70% 이상 샷</td><td class="hm">57%</td><td>0%</td><td>54%</td></tr><tr><td>힘 가운데값</td><td class="hm">74%</td><td>62%</td><td>71%</td></tr><tr><td>아래 당점(끌기) 샷</td><td class="hm">3.7%</td><td>12.7%</td><td>10.6%</td></tr><tr><td>1적구 두께 가운데값</td><td class="hm">0.24</td><td>0.32</td><td>0.26</td></tr><tr><td>득점까지 수구 이동 거리</td><td class="hm">5.13m</td><td>4.09m</td><td>4.61m</td></tr></tbody></table></div>
+<p class="note">새 두뇌: 근본없는 길 큰 감점 · 대회전/빈쿠션 가산 · 걸어치기 감점 · 힘은 사람 습관(74%) 가까이, 최대 약 80% · 끌어치기 후보 줄이고 '살짝 위' 당점과 밀어치기 늘림 · 2적구에 겨우 닿는 샷 감점. 하수 성향(왕초보·소심형·회전 마니아)은 조준 오차를 조금 키워 득점률을 예전과 같게 맞춤.</p>
+</div></section>
 <section class="band" style="background:var(--panel)"><div class="in">
-<h2>2단계에서 바꿀 것 (제안)</h2><p class="sub">컴터 두뇌(cpu.js)만 손대고 물리엔진은 그대로예요. 바꾼 뒤 단계별 득점률은 지금과 같게 다시 맞춥니다.</p>
+<h2>2단계에서 바꾼 것</h2><p class="sub">컴터 두뇌(cpu.js)만 바꿨고 물리엔진은 그대로예요 (물리 리비전 변화 없음).</p>
 <div class="plan">
 <div><h3>① 힘 범위 넓히기</h3><p>후보 힘을 사람처럼 게임 힘 막대 55~85% 중심으로. 약하게 굴려 겨우 닿는 샷은 감점.</p></div>
 <div><h3>② 근본없는 길은 거의 안 고르기</h3><p>키스·1적구 재접촉·쿠션 헤맴으로 들어가는 후보는 큰 감점. 다른 득점 길이 없을 때만 가끔.</p></div>

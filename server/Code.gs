@@ -29,6 +29,7 @@ function doGet(e) {
   if (p.op === 'prize') r = prizeAll_();   // v2.43 메인 화면 이름 버튼의 누적우승상금
   if (p.op === 'hofAll') r = hofAll_();   // v2.49 아카이브: 우승 기록 전체 (트로피·쿠폰)
   if (p.op === 'cpnAdd') r = okWho ? cpnAdd_(p) : { ok: false, reason: 'who' };   // v2.53 깻잎 위로 쿠폰 (컴터 1대1)
+  if (p.op === 'vsShot') r = okWho ? vsShot_(p) : { ok: false, reason: 'who' };   // v2.91 컴터 1대1: 사람이 친 샷 기록 (컴터 샷 스타일 개선용 자료)
   if (p.op === 'tunes') r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
   if (p.op === 'tuneSave') r = tuneSave_(p);
   if (p.op === 'tuneDel') r = tuneDel_(p.id);
@@ -222,6 +223,17 @@ function prizeAll_() { var sh = ss_().getSheetByName('hof'), out = {}; if (!sh) 
 // v2.49 아카이브: hof 탭 전체 (회차·종목·경기 이름·우승·시작·종료·기간·상품, 상품 금액은 won 으로)
 // v2.53 위로 쿠폰: 'coupons' 탭에 한 줄씩 (같은 id는 한 번만). 상태 칸을 '사용함'으로 고치면 아카이브에서 사용 완료 도장
 var CPN_NAME = { kkae: '청년회 모임에서 깻잎 무제한 드세요, 쿠폰' };
+// v2.91 컴터 1대1 사람 샷 기록 — 'vs_shots' 탭에 한 줄씩 (게임 화면에는 안 쓰임, 나중에 컴터 샷 스타일 개선 자료). 마지막 칸 '기록'에 배치·샷 설정·결과 전체 JSON
+function vsShotSheet_() { var ss = ss_(), sh = ss.getSheetByName('vs_shots'); if (!sh) { sh = ss.insertSheet('vs_shots'); sh.appendRow(['ID', '시각', '사람', '단계', '경기', '샷번호', '회차', '성공', '점수', '샷이름', '세기V', '당점a', '당점b', '기울기', '스트로크', '기록(JSON)']); } return sh; }
+function vsShot_(p) { var raw = String(p.d || ''); if (raw.length > 6000) return { ok: false, reason: 'bad' }; var d; try { d = JSON.parse(raw); } catch (e) { return { ok: false, reason: 'bad' }; }
+  var who = +p.who, id = String((d && d.id) || '').slice(0, 60); if (!d || !id || !d.shot || +d.who !== who) return { ok: false, reason: 'bad' };
+  var lk = LockService.getScriptLock(); lk.waitLock(10000);
+  try { var sh = vsShotSheet_(), n = sh.getLastRow() - 1, k = Math.min(n, 500), ids = k > 0 ? sh.getRange(n - k + 2, 1, k, 1).getValues() : [];
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) return { ok: true, dup: true };
+    var s1 = d.shot, rs = d.res || {};
+    sh.appendRow([id, new Date(+d.t || Date.now()), ['이디렉', '박도령', '김피디'][who], +d.lv || '', +d.mn || '', +d.sn || '', +d.ch || '', rs.ok ? 'O' : 'X', +rs.pts || 0, String(rs.name || '').slice(0, 40), +s1.V || 0, +s1.a || 0, +s1.b || 0, Math.round((+s1.elev || 0) * 1800 / Math.PI) / 10, String(s1.stroke || '').slice(0, 20), raw]);
+    return { ok: true }; }
+  finally { lk.releaseLock(); } }
 function cpnSheet_() { var ss = ss_(), sh = ss.getSheetByName('coupons'); if (!sh) { sh = ss.insertSheet('coupons'); sh.appendRow(['ID', '발행', '받은 사람', '쿠폰', '사유', '어디서', '차이(mm)', '상태']); } return sh; }
 function cpnAdd_(p) { var who = +p.who, kind = String(p.kind || ''), id = String(p.id || '').slice(0, 80), gap = Math.round((+p.gap || 0) * 1000) / 1000;
   if (!(who >= 0 && who <= 2) || !CPN_NAME[kind] || !id || !(gap >= 0 && gap <= 0.3)) return { ok: false, reason: 'bad' };

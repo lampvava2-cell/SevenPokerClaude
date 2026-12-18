@@ -814,12 +814,12 @@ function kkaeGap(res) { if (!res || !res.near) return null; const md = res.mode 
   const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0 && e.t <= n.t).length; return cush >= 3 ? +(n.g * 1000).toFixed(3) : null; }
 // 깻잎 이벤트 화면: 배경 그림은 gh-pages 의 bg/kkaennip-event.jpg (없으면 기본 그림) · 누르거나 7초 지나면 닫힘
 const KKAE_IMG = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/kkaennip-event.jpg';
-function kkaeShow(mm, foot) { return new Promise(done => { const o = document.createElement('div'); o.id = 'kkae'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '깻잎 위로 쿠폰 이벤트');
+function kkaeShow(mm, foot, noWin) { return new Promise(done => { const o = document.createElement('div'); o.id = 'kkae'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '깻잎 위로 쿠폰 이벤트');
   o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">🌿 깻잎 한 장 차이 🌿</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
-    <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다. 위로 쿠폰 드립니다</p></div><div class="kkFt">${foot || '🎟 위로 쿠폰 발행되었습니다'}</div></div>`;
+    <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다. 위로 쿠폰 드립니다</p></div><div class="kkFt">${noWin ? '' : '<b class="kkWin">깻잎쿠폰 획득하셨슴미다!!</b><span class="kkRt">청년회 모임에서 깻잎 마음껏 먹을권리</span>'}${foot ? '<small class="kkNote">' + foot + '</small>' : ''}</div></div>`;   /* v2.79 하단 큰 글씨 당첨 문구 */
   const im = o.querySelector('img'); im.onload = () => { im.hidden = false; o.classList.add('hasImg'); }; im.src = KKAE_IMG + '?v=' + Math.floor(Date.now() / 600000);
   let t = 0; const close = () => { if (!o.parentNode) return; clearTimeout(t); o.classList.add('out'); setTimeout(() => { o.remove(); done(); }, 350); };
-  o.addEventListener('click', close); t = setTimeout(close, 7000); document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('on'));
+  o.addEventListener('click', close); t = setTimeout(close, 7000); document.body.appendChild(o); { const ft = o.querySelector('.kkFt'), ib = o.querySelector('.kkImg'); if (ft && ib) ib.style.bottom = (ft.offsetHeight + 22) + 'px'; }   /* v2.79 배경 그림(공 두 개)이 하단 문구에 가리지 않게 그 위에서 끝나게 */ requestAnimationFrame(() => o.classList.add('on'));
   try { if (navigator.vibrate) navigator.vibrate([60, 60, 120]); } catch (e) {} }); }
 window.kkaeGap = kkaeGap; window.kkaeShow = kkaeShow;
 function judge(res) { let cush = 0, hit = [], first = null, at2 = null;
@@ -1255,7 +1255,7 @@ setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) ret
   const done = () => { try { return JSON.parse(localStorage.getItem(DONE) || '[]'); } catch (e) { return []; } };
   window.onShotEnd = async res => { if (!res || !res.byShoot || res.kkDone || !window.kkaeGap) return; res.kkDone = true; const km = kkaeGap(res); if (km == null) return;
     const w = known() ?? await ask(), id = 'L' + w + '_' + layKey(res), d = done();
-    if (d.includes(id)) { setTimeout(() => kkaeShow(km, '🙅 이 배치에서는 이미 쿠폰을 받았어요 (같은 배치는 1장만)'), 600); return; }
+    if (d.includes(id)) { setTimeout(() => kkaeShow(km, '🙅 이 배치에서는 이미 쿠폰을 받았어요 (같은 배치는 1장만)', true), 600); return; }
     try { localStorage.setItem(DONE, JSON.stringify(d.concat(id).slice(-500))); } catch (e) {}
     const q = getQ(); q.push({ who: w, kind: 'kkae', id, gap: km, where: WHERE + (mode === 'four' ? ' · 4구' : ' · 3쿠션') }); setQ(q); send();
     setTimeout(() => kkaeShow(km), 600); };

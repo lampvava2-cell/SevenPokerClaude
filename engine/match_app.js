@@ -383,7 +383,7 @@ function itemNode(it) { const d = document.createElement('div');
   d.innerHTML = who + `<div class="shot pc p${it.by}${it.pending ? " pend" : ""}"><div class="top"><button type="button" class="thumb" aria-label="${esc(pn(it.by))}의 샷 ${esc(s.tag)} — 한 번 누르면 여기서 리플레이, 두 번 누르면 당구대 화면"><canvas></canvas></button>
     <div class="res"><span class="sbig">#${no}</span><span class="pname p${it.by}">${esc(pn(it.by))}</span>${noItems() ? '' : `<span class="tchalk" title="${esc(pn(it.by))} 지금 보유 초크" aria-label="${esc(pn(it.by))} 보유 초크 ${(MT.chalks || [])[it.by] || 0}개">🧊 초크${(MT.chalks || [])[it.by] || 0}</span><span class="tcup${(MT.cups || [])[it.by] ? ' on' : ''}${(MT.teaBon || [])[it.by] ? ' used' : ''}" title="${esc(pn(it.by))} 지금 보유 다방커피 이용권" aria-label="${esc(pn(it.by))} 보유 다방커피 이용권 ${(MT.cups || [])[it.by] || 0}장">☕ 다방커피${(MT.cups || [])[it.by] || 0}</span>`}<span class="tagx ${s.kind}">${esc(s.tag)}</span>${MT.rules >= 2 && it.chance && !it.pending ? `<span class="chtag c${it.chance}">${it.chance}회차${it.chance === 2 ? ' (같은 배치 재도전)' : ''}</span>` : ''}${MT.cueAlt ? `<span class="cuetag c${it.cue || 0}">수구 ${CUE_NM[MT.mode][it.cue || 0]}</span>` : ''}<span class="nm">${esc(s.name)}</span>${it.pending ? '' : shotHow(it.shot)}</div></div>
     ${cms.length ? `<div class="cm">${shown.map(c => `<div data-cid="${esc(c.id)}"${cmNew(c) ? ' class="nw"' : ''}><b>${esc(pn(c.by))}</b> ${esc(c.text)}</div>`).join('')}</div>` : ''}
-    <form class="rep" autocomplete="off" lang="ko"${MT.winner != null ? ' hidden' : ''}><input lang="ko" autocapitalize="off" autocorrect="off" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
+    <form class="rep" autocomplete="off" lang="ko"${MT.winner != null ? ' hidden' : ''}><input lang="ko" data-for="${it.id}" maxlength="120" placeholder="${it.pending ? '치는 중인 샷에 한마디' : '이 샷에 한마디'}" aria-label="이 샷에 댓글"><button type="submit">남기기</button></form></div>`;
   // 한 번 터치 = 썸네일 안에서 리플레이, 두 번 터치 = 당구대 화면으로 들어가 리플레이·댓글
   if (!it.pending) { const tb = d.querySelector('.thumb'); let tm = 0; tb.onclick = () => { if (tm) { clearTimeout(tm); tm = 0; openShot(it); return; }
       tm = setTimeout(() => { tm = 0; replayThumb(tb.querySelector('canvas'), it); }, 280); }; tb.ondblclick = e => e.preventDefault(); }
@@ -397,7 +397,13 @@ const thumbObs = new IntersectionObserver(es => es.forEach(e => { if (!e.isInter
   else if (cv.dataset.auto) { markSeen(it.id); replayThumb(cv, it); }
   else if (cv.dataset.anim) animateThumb(cv, it); else drawThumb(cv, it); }), { root: null, rootMargin: '0px', threshold: 0.6 });
 let shownCount = 0, keepFor = null, autoFrom = null; // 남기기 버튼으로 보낸 샷 칸에 커서 유지
-function renderFeed(animateNew) { const feed = $('feed'), atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80, top0 = feed.scrollTop;
+/* v2.90 한글 입력 보호: 한마디 칸에 글자를 조합/입력 중이면 대기실을 통째로 다시 그리지 않고 미뤘다가, 칸을 벗어나거나 보낼 때 한 번에 갱신 (칸이 새로 바뀌면 한글 조합이 끊기고 커서가 튐) */
+let feedComposing = false, feedDirty = 0;
+function feedTyping() { const ae = document.activeElement; return !!(ae && ae.matches && ae.matches('#feed .rep input') && (feedComposing || ae.value)); }
+function feedFlush() { if (feedDirty && !feedTyping() && view === 'chat') { const an = feedDirty === 2; feedDirty = 0; const f = $('feed'), y = f.scrollTop; renderFeed(an); if (!an) f.scrollTop = Math.max(f.scrollTop, y); } }
+{ const f = document.getElementById('feed'); if (f) { f.addEventListener('compositionstart', () => { feedComposing = true; }); f.addEventListener('compositionend', () => { feedComposing = false; });
+  f.addEventListener('focusout', () => { feedComposing = false; setTimeout(feedFlush, 0); }); f.addEventListener('input', e => { if (!e.target.value && !feedComposing) setTimeout(feedFlush, 0); }); } }
+function renderFeed(animateNew) { if (!keepFor && feedTyping()) { feedDirty = animateNew || feedDirty === 2 ? 2 : 1; return; } feedDirty = 0; const feed = $('feed'), atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80, top0 = feed.scrollTop;
   // 다시 그려도 쓰던 글·커서를 잃지 않게: 입력 중인 칸과 임시 글 보관
   const ae = document.activeElement, focusFor = keepFor || (ae && ae.dataset && ae.dataset.for), drafts = {};
   feed.querySelectorAll('.rep input').forEach(x => { if (x.value) drafts[x.dataset.for] = x.value; });

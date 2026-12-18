@@ -163,7 +163,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
       if (cr.gain) m.items.push({ id: d.id + 'g', kind: 'sys', t: d.t, text: `🧊 ${nm(by)} 이번 턴 ${fmtPt(m.tp)}점 → 초크 +${cr.gain} (보유 ${m.chalks[by]}개)` });
       const fl0 = m.fl ? m.fl[by] : null, won = fin4Step(m, by, d.sum);
       if (!won && m.fin4 && m.fl) { const f = m.fl[by];   // 4구 마무리 3쿠션 안내
-        if (fl0 == null && f != null) m.items.push({ id: d.id + 'f', kind: 'sys', t: d.t, text: `🎯 ${nm(by)} 목표 ${m.players[by].target}점 달성! 이제 마무리 3쿠션 3회 — 1·2회차는 1·2·3점짜리 무엇이든, 마지막 3회차는 2·3점짜리만 인정` });
+        if (fl0 == null && f != null) m.items.push({ id: d.id + 'f', kind: 'sys', t: d.t, text: `🎯 ${nm(by)} 목표 ${m.players[by].target}점 달성! 이제 마무리 3쿠션 3회 (빨강 둘만 · 상대 공에 닿으면 불인정) — 1·2회차는 1·2·3점짜리 무엇이든, 마지막 3회차는 2·3점짜리만 인정` });
         else if (fl0 != null && f < fl0) m.items.push({ id: d.id + 'f', kind: 'sys', t: d.t, text: `🎯 ${nm(by)} 마무리 ${4 - fl0}회차 성공 (${d.sum.p3}점짜리) — 남은 ${f}회${f === 1 ? ' · 마지막은 2·3점짜리만 인정' : ''}` }); }
       if (won) { m.winner = by; tsEnd(m, by, d.id, d.t); m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: m.fin4 ? `🏆 ${nm(by)} 마무리 3쿠션까지 완료 — 승리! 경기 끝` : `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
       else if (d.sum.kind === 'ok') { if (m.rules >= 2 && m.chance === 2) { m.chance = 1; m.items.push({ id: d.id + 'c1', kind: 'sys', t: d.t, text: `${nm(by)} 2회차 득점 → 다음 샷은 다시 1회차 (실패해도 같은 배치로 한 번 더)` }); } }   // 득점 실패할 때마다 같은 배치로 한 번 더 — 득점하면 기회가 새로 1회차부터

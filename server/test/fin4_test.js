@@ -22,5 +22,5 @@ seq.forEach(([by, sum], k) => { const r = S(k, by, sum); const m = g.api({ op: '
   console.log('judgeFin', JSON.stringify(await p.evaluate(() => { const ev = (...a) => ({ events: a.map(([type, i, j, t]) => ({ type, i, j, side: 0, t: t || 0 })) });
     const c = ['cushion', 0], r2 = ['ball', 0, 2], r3 = ['ball', 0, 3], y = ['ball', 0, 1];
     return { one_left3: judgeFin(ev(r2, c, c, c, r3), 3).tag, one_left1: judgeFin(ev(r2, c, c, c, r3), 1).tag, two_left1: judgeFin(ev(c, r2, c, c, r3), 1).tag, three_left1: judgeFin(ev(c, c, c, r2, r3), 1).tag,
-      notThree: judgeFin(ev(r2, c, r3), 2).name, yellow: judgeFin(ev(c, c, c, y, r2, r3), 2).kind, plain4: judgeFin(ev(r2, r3), 3).name }; })));
+      notThree: judgeFin(ev(r2, c, r3), 2).name, yellow: judgeFin(ev(c, c, c, y, r2, r3), 2).name, yellowAfter: judgeFin(ev(r2, c, c, c, r3, y), 2).tag + '/' + judgeFin(ev(r2, c, c, c, r3, y), 2).kind, plain4: judgeFin(ev(r2, r3), 3).name }; })));
   console.log('errors', errs); await b.close(); })();

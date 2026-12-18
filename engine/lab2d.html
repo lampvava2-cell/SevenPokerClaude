@@ -1592,12 +1592,12 @@ function judge4(res) { const hit = new Set(); let foul = false;
   return { ok: !foul && hit.size === 2, foul, n: hit.size }; }
 /* v2.86 4구 마무리 3쿠션 (멀티 4구): 목표 점수를 다 채운 뒤 3쿠션 방식으로 3회 득점해야 경기 끝.
    1·2회차는 1·2·3점짜리 무엇이든 1회로 인정, 마지막 3회차는 2·3점짜리만 인정(1점짜리는 득점 아님).
-   3쿠션 = 빨강 두 개를 맞히되 두 번째 빨강 전에 수구가 쿠션 3번 이상 · 노란 공(상대 수구) 맞히면 파울 · 점수짜리는 points3 (1·2·3점) */
+   3쿠션 = 빨강 두 개를 맞히되 두 번째 빨강 전에 수구가 쿠션 3번 이상 · 수구가 상대 공(흰·주황)에 한 번이라도 닿으면 불인정(v2.87) · 점수짜리는 points3 (1·2·3점) */
 function judgeFin(res, left) { const off = res.events.find(e => e.type === 'offtable'); let cush = 0, at2 = null, foul = false; const hit = new Set();
   for (const e of res.events) { if (e.type === 'cushion' && e.i === 0 && hit.size < 2) cush++;
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (o === 1) foul = true; else if (!hit.has(o)) { hit.add(o); if (hit.size === 2) at2 = cush; } } }
   const p = points3(res), three = hit.size === 2 && at2 >= 3, nth = 4 - left;
-  if (foul) return { kind: 'foul', pts: 0, tag: '파울', name: '노란 공 맞힘 (마무리 중 · 점수 그대로)' };
+  if (foul) return { kind: 'foul', pts: 0, tag: '불인정', name: three ? '3쿠션은 성공했지만 수구가 상대 공에 닿음 (점수 그대로)' : '수구가 상대 공에 닿음 (점수 그대로)' };   // v2.87 상대 공(흰·주황)에 닿으면 3쿠션 성공이어도 불인정
   if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
   if (three && (left > 1 || p >= 2)) return { kind: 'ok', pts: 0, fin: 1, p3: p, tag: left <= 1 ? '마무리 완료!' : `마무리 ${nth}회차 성공`, name: `${p}점짜리 3쿠션` };
   if (three) return { kind: 'no', pts: 0, tag: '불인정', name: '1점짜리 — 마지막은 2·3점짜리만 인정' };

@@ -70,9 +70,18 @@ window.Replay3D = (() => {
     return out; }
   const W3 = (x, y, z) => new THREE.Vector3(x, z, -y);   // 물리 좌표(x 긴 쪽, y 짧은 쪽, z 위) → 3D 화면 좌표
   function cueDir(t) { const a = posAt(t)[0], b = posAt(Math.min(D.duration, t + 0.06))[0]; let dx = b.x - a.x, dy = b.y - a.y; if (Math.hypot(dx, dy) < 1e-4) { const c = posAt(Math.max(0, t - 0.06))[0]; dx = a.x - c.x; dy = a.y - c.y; } const n = Math.hypot(dx, dy) || 1; return [dx / n, dy / n]; }
-  function ballTex(c0, dot) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = c0; g.fillRect(0, 0, 256, 128);
-    g.fillStyle = dot; [[32, 64], [96, 64], [160, 64], [224, 64], [64, 26], [192, 26], [64, 102], [192, 102], [128, 8], [128, 120]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, y < 20 || y > 108 ? 30 : 9, 9, 0, 0, 7); g.fill(); });
-    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+  /* v2.84 3D 공 무늬: 실제 당구공처럼 작고 동그란 점 6개만(위·아래·앞·뒤·좌·우). 공 표면 기준으로 그려서 극 쪽에서도 타원으로 퍼지지 않음.
+     (2D 화면의 점 표시는 lab2d 쪽이라 그대로) */
+  function ballTex(c0, dot) { const w = 512, h = 256, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = c0; g.fillRect(0, 0, w, h);
+    g.fillStyle = dot; g.fillRect(0, 0, 1, 1); const dc = g.getImageData(0, 0, 1, 1).data; g.fillStyle = c0; g.fillRect(0, 0, 1, 1);
+    const img = g.getImageData(0, 0, w, h), px = img.data, rad = 0.085, soft = 0.012, cr = Math.cos(rad + soft), A = dc[3] / 255;
+    const C = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    for (let j = 0; j < h; j++) { const th = (j + 0.5) / h * Math.PI, st = Math.sin(th), ct = Math.cos(th);
+      for (let i = 0; i < w; i++) { const ph = (i + 0.5) / w * 2 * Math.PI, x = -Math.cos(ph) * st, y = ct, z = Math.sin(ph) * st; let best = -1;
+        for (const d of C) { const dd = x * d[0] + y * d[1] + z * d[2]; if (dd > best) best = dd; }
+        if (best < cr) continue; const ang = Math.acos(Math.min(1, best)), k = A * Math.max(0, Math.min(1, (rad + soft - ang) / (2 * soft))), o = (j * w + i) * 4;
+        px[o] += (dc[0] - px[o]) * k; px[o + 1] += (dc[1] - px[o + 1]) * k; px[o + 2] += (dc[2] - px[o + 2]) * k; } }
+    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
   /* v2.82 장외 공: 물리엔진은 공이 쿠션선을 넘는 순간 계산을 멈춤 → 3D 화면에서만 그 순간 속도로 포물선을 이어 그림
      (레일 윗면·옆면에 부딪히면 튕기고, 당구장 바닥(다이 윗면 -0.75m)에 떨어져 몇 번 튀다 굴러 멈춤). 판정·물리엔진과는 무관. */
   const FLOOR = -0.75, ROOM = 1.5;   // 바닥 높이(다이 천 기준) · 레일 바깥에서 벽까지 거리(m)

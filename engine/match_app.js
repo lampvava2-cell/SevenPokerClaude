@@ -38,7 +38,7 @@ function srvHandle(S, req, save) {
   if (req.op === 'cpnAdd') { S.cpn = S.cpn || []; if (!S.cpn.some(c => c.id === req.id)) { S.cpn.push(req); save(); } return { ok: true }; }
   if (req.op === 'prize') { const out = {}; (S.hof || []).forEach(h => { if (h.winner) out[h.winner] = (out[h.winner] || 0) + wonOf(h.prize); }); return { ok: true, prize: out }; }
   if (req.op === 'post') { const d = req.d, type = req.type; let x;
-    if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1, cz: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (isOrder(d.order)) { x.m.order = d.order; x.m.turn = d.order[0]; } if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
+    if (type === 'match') { x = S.matches[d.id] = { m: { id: d.id, name: d.name || '', mode: d.mode, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, winner: null, shots: 0, lastT: d.t, last: 0, rules: d.rules || 1, chance: 1, cz: 1 }, rows: [] }; if (d.dev) x.m.dev = 1; if (d.fin4) x.m.fin4 = 1; if (isOrder(d.order)) { x.m.order = d.order; x.m.turn = d.order[0]; } if (d.solo != null) { x.m.solo = d.solo; x.m.turn = d.solo; } }
     else { x = S.matches[d.mid]; if (!x) return { ok: false, reason: 'no-match' }; }
     if (x.rows.some(r => r.d.id === d.id) && type !== 'match') return { ok: true, dup: true };
     if (type !== 'match' && type !== 'shot' && x.m.winner != null) return { ok: false, reason: 'over' };
@@ -48,12 +48,18 @@ function srvHandle(S, req, save) {
     if (type === 'shot') { const m = x.m; if (d.k !== m.shots || m.winner != null) return { ok: false, reason: 'stale' };
       if (!m.dev) { if (!(S.g >= 0)) S.g = Math.max(0, ...Object.values(S.matches).filter(y => !y.m.dev).map(y => y.m.gLast || y.m.shots || 0)); d.g = ++S.g; m.gLast = d.g; if (!m.gFirst) m.gFirst = d.g; }
       chalkShot(m, d); m.shots++;
-      if (m.scores[d.by] >= m.players[d.by].target) { m.winner = d.by; if (!m.dev) { S.hof = S.hof || []; if (!S.hof.some(h => h.mid === m.id)) S.hof.push({ no: S.hof.filter(h => h.mode === m.mode).length + 1, mid: m.id, mode: m.mode, name: m.name, winner: (m.players[d.by] || {}).name || '', start: m.created, end: d.t, days: hofDays(m.created, d.t), prize: HOF_PRIZE }); } }
+      if (fin4Step(m, d.by, d.sum)) { m.winner = d.by; if (!m.dev) { S.hof = S.hof || []; if (!S.hof.some(h => h.mid === m.id)) S.hof.push({ no: S.hof.filter(h => h.mode === m.mode).length + 1, mid: m.id, mode: m.mode, name: m.name, winner: (m.players[d.by] || {}).name || '', start: m.created, end: d.t, days: hofDays(m.created, d.t), prize: HOF_PRIZE }); } }
       else if (d.sum.kind !== 'ok') { if ((m.rules || 1) >= 2 && (m.chance || 1) === 1) m.chance = 2; else { m.chance = 1; m.turn = nextTurn(m); chalkTurnEnd(m); } } else m.chance = 1; }   // 득점하면 다음 샷은 다시 1회차
     const seq = ++x.m.last; x.rows.push({ seq, type, d }); x.m.lastT = d.t; save(); return { ok: true, seq }; }
   return { ok: false, reason: 'op' }; }
 // ---- 초크바르기 규칙 (서버 Code.gs 와 똑같이): 모두 초크 1개로 시작(예전 경기는 업데이트 시점부터 1개씩)
 // 한 턴에 3점 낼 때마다 초크 +1. 1회차일 때만 사용 가능 → 그 턴 동안 득점 ×1.5(2회차 득점도 ×1.5) + 초크 턴 득점 누적 2번마다 다방커피 이용권 1장. 2회차까지 실패하면 효과 끝
+/* v2.86 4구 마무리 3쿠션 (서버 Code.gs fin4Step_ 와 똑같이): 새로 만든 4구 경기(fin4)만.
+   목표 점수에 닿으면 m.fl[by] = 3 (남은 마무리 횟수) → 마무리 득점(sum.fin)마다 −1 → 0 이 되면 승리. 3쿠션·예전 4구 경기는 목표 점수 = 승리 */
+function fin4Step(m, by, sum) { if (!(m.mode === 'four' && m.fin4)) return m.scores[by] >= m.players[by].target;
+  m.fl = m.fl || [null, null, null];
+  if (m.fl[by] != null) { if (sum && sum.fin && m.fl[by] > 0) m.fl[by]--; return m.fl[by] <= 0; }
+  if (m.scores[by] >= m.players[by].target) m.fl[by] = 3; return false; }
 function chalkInit(m) { if (!m.chalks) m.chalks = [1, 1, 1]; if (!m.cups) m.cups = [0, 0, 0]; if (m.boost === undefined) m.boost = null; m.tp = m.tp || 0; m.ta = m.ta || 0; }
 // 다음 차례: 혼자 치는 방(개발자모드)은 턴이 끝나도 같은 사람, 보통은 1→2→3 순서
 // 샷 순서: 경기 만들 때 무작위로 정한 m.order (예: [1,2,0] = 2박도령→3김피디→1이디렉), 경기 끝까지 그대로. 예전 경기는 1→2→3
@@ -132,7 +138,7 @@ function tsEnd(m, by, id, t) { const z = m.ts; if (!z || z.by !== by) return; m.
   m.items.push({ id: id + 'ts', kind: 'sys', tsum: true, t, text: `📋 ${by + 1}${m.players[by].name}님의 ${no}번째 턴 완료. 이번 턴의 총득점 ${fmtPt(pts)}점. 이번 턴의 총 샷 횟수 ${z.n}회. 초크 ${z.chalk}회 사용. 다방커피 ${z.tea}회 사용.` }); }
 function fold(evs) { let m = null, cms = {}, seen = new Set();
   for (const e of evs) { const d = e.d; if (!d || seen.has(d.id)) continue; seen.add(d.id);
-    if (e.type === 'match') { m = { id: d.id, name: d.name || '', mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [], rules: d.rules || 1, chance: 1, cueAlt: !!d.cueAlt, cue: 0 }; if (d.dev) m.dev = 1; if (isOrder(d.order) && d.solo == null) { m.order = d.order; m.turn = d.order[0];  } if (d.solo != null) { m.solo = d.solo; m.turn = d.solo; } chalkInit(m); cms = {};
+    if (e.type === 'match') { m = { id: d.id, name: d.name || '', mode: d.mode, engine: d.engine, created: d.t, players: d.players, scores: [0, 0, 0], turn: 0, inning: 1, winner: null, items: [], shots: [], rules: d.rules || 1, chance: 1, cueAlt: !!d.cueAlt, cue: 0 }; if (d.dev) m.dev = 1; if (d.fin4) m.fin4 = 1; if (isOrder(d.order) && d.solo == null) { m.order = d.order; m.turn = d.order[0];  } if (d.solo != null) { m.solo = d.solo; m.turn = d.solo; } chalkInit(m); cms = {};
       m.layout = startLayout(m); m.items.push({ id: d.id + 's', kind: 'sys', t: d.t, text: `${m.name ? '「' + m.name + '」 ' : ''}${m.mode === 'four' ? '4구' : '3쿠션'} 경기 시작 · ${orderOf(m).map(i => `${i + 1}${m.players[i].name}(${m.players[i].target}점)`).join(' → ')} · 첫 차례 ${m.turn + 1}${m.players[m.turn].name}${m.cueAlt ? ` (수구 흰 공) · 수구 2개를 차례마다 번갈아 사용` : ''}` }); if (isOrder(m.order)) m.items.push({ id: d.id + 'o', kind: 'sys', t: d.t, text: `🎲 이번 경기 샷 순서 (무작위로 정함): ${d.order.map(i => `${i + 1}${d.players[i].name}`).join(' → ')} · 경기 끝날 때까지 그대로` }); continue; }
     if (!m || d.mid !== m.id) continue;
     if (m.winner != null) continue;   // v2.17 경기가 끝난 대기실은 우승 카드가 마지막 — 그 뒤 기록(한마디 등)은 받지 않음
@@ -145,7 +151,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;
       const it = { id: d.id, kind: 'shot', by, t: d.t, k: d.k, g: d.g, inning: m.inning, cue: m.cueAlt ? m.cue : 0, boost: m.boost === by, before: d.before, shot: d.shot, sum: d.sum, comments: (cms[d.k] = cms[d.k] || []) };
       // 규칙 2(한 턴에 기회 2번): 1회차 득점 = 점수 그대로, 2회차 득점 = 점수 ÷ 2. 1회차 실패면 같은 사람이 2회차, 2회차 실패면 턴 끝
-      it.chance = m.chance; m.items.push(it); m.shots.push(it); if (m.ts && m.ts.by === by) m.ts.n++; const cr = chalkShot(m, d); it.gain = cr.pts; it.tea = cr.tea || null; m.layout = d.after;
+      it.chance = m.chance; it.fl = m.fin4 && m.fl ? m.fl[by] : null; m.items.push(it); m.shots.push(it); if (m.ts && m.ts.by === by) m.ts.n++; const cr = chalkShot(m, d); it.gain = cr.pts; it.tea = cr.tea || null; m.layout = d.after;
       const nm = i => `${i + 1}${m.players[i].name}`;
       if (cr.steal) m.items.push({ id: d.id + 'j', kind: 'sys', cup: true, by, t: d.t, text: `🥤 ${nm(by)} 우롱차 효과! ${d.sum.pts}점짜리 득점 → 상대 2명에게서 3점씩 빼앗아 +6점 (${cr.steal.map(([i, a, b]) => `${nm(i)} ${fmtPt(a)}→${fmtPt(b)}`).join(', ')})` });
       if (cr.keep) m.items.push({ id: d.id + 'k', kind: 'sys', t: d.t, text: `🥤 ${nm(by)} 우롱차 1회차 실패 — 효과는 2회차까지 그대로! 2회차에 2·3점짜리로 득점하면 +6` });
@@ -155,7 +161,11 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
       if (cr.half) m.items.push({ id: d.id + 'h', kind: 'sys', t: d.t, text: `☕ ${nm(by)} 초크 득점 ${d.cc ? '누적 ' : ''}${cr.n}번 — ${d.cc ? '초크 턴에서' : ''} 한 번 더 득점하면 다방커피 이용권!` });
       if (cr.cup) m.items.push({ id: d.id + 'q', kind: 'sys', cup: true, by, t: d.t, text: `☕ ${nm(by)} 초크 득점 ${d.cc ? '누적 ' : ''}${cr.n}번 → 다방커피 이용권 1장 획득! (보유 ${m.cups[by]}장)` });
       if (cr.gain) m.items.push({ id: d.id + 'g', kind: 'sys', t: d.t, text: `🧊 ${nm(by)} 이번 턴 ${fmtPt(m.tp)}점 → 초크 +${cr.gain} (보유 ${m.chalks[by]}개)` });
-      if (m.scores[by] >= m.players[by].target) { m.winner = by; tsEnd(m, by, d.id, d.t); m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
+      const fl0 = m.fl ? m.fl[by] : null, won = fin4Step(m, by, d.sum);
+      if (!won && m.fin4 && m.fl) { const f = m.fl[by];   // 4구 마무리 3쿠션 안내
+        if (fl0 == null && f != null) m.items.push({ id: d.id + 'f', kind: 'sys', t: d.t, text: `🎯 ${nm(by)} 목표 ${m.players[by].target}점 달성! 이제 마무리 3쿠션 3회 — 1·2회차는 1·2·3점짜리 무엇이든, 마지막 3회차는 2·3점짜리만 인정` });
+        else if (fl0 != null && f < fl0) m.items.push({ id: d.id + 'f', kind: 'sys', t: d.t, text: `🎯 ${nm(by)} 마무리 ${4 - fl0}회차 성공 (${d.sum.p3}점짜리) — 남은 ${f}회${f === 1 ? ' · 마지막은 2·3점짜리만 인정' : ''}` }); }
+      if (won) { m.winner = by; tsEnd(m, by, d.id, d.t); m.items.push({ id: d.id + 'w', kind: 'sys', win: true, t: d.t, text: m.fin4 ? `🏆 ${nm(by)} 마무리 3쿠션까지 완료 — 승리! 경기 끝` : `🏆 ${nm(by)} 목표 ${m.players[by].target}점 달성 — 승리! 경기 끝` }); }
       else if (d.sum.kind === 'ok') { if (m.rules >= 2 && m.chance === 2) { m.chance = 1; m.items.push({ id: d.id + 'c1', kind: 'sys', t: d.t, text: `${nm(by)} 2회차 득점 → 다음 샷은 다시 1회차 (실패해도 같은 배치로 한 번 더)` }); } }   // 득점 실패할 때마다 같은 배치로 한 번 더 — 득점하면 기회가 새로 1회차부터
       else if (d.sum.kind !== 'ok') {
         if (m.rules >= 2 && m.chance === 1) { m.chance = 2; m.layout = d.before;   // 2회차 = 1회차 직전 배치로 되돌려 같은 공략 한 번 더
@@ -242,7 +252,8 @@ function animateThumb(cvs, it) { const t0 = performance.now(), dur = 1400;
 
 /* ---------- 규칙: 한 샷의 결과 → 점수·턴 ---------- */
 function scoreShot(res) { const off = res.events.find(e => e.type === 'offtable');
-  if (MT.mode === 'four') { const j = judge4(res);
+  if (MT.mode === 'four') { const fl = MT.fin4 && MT.fl ? MT.fl[MT.turn] : 0; if (fl) return judgeFin(res, fl);   // 마무리 3쿠션 중
+    const j = judge4(res);
     if (j.foul) return { kind: 'foul', pts: -1, tag: '파울 −1', name: `${tableCue ? '흰' : '노란'} 공(상대 수구) 맞힘` };
     if (off) return { kind: 'no', pts: 0, tag: '실패', name: '장외' };
     if (j.ok) { const n = classify4(res); return { kind: 'ok', pts: 1, tag: '득점 +1', name: n[0] }; }
@@ -342,7 +353,7 @@ function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.targ
     row.classList.toggle('turn', i === MT.turn && MT.winner == null); row.classList.toggle('won', MT.winner === i);
     row.querySelector('.abs span').textContent = fmtPt(abSeq && row._hold != null ? row._hold : abSeq && row._shown != null ? row._shown : MT.scores[i]);   /* 대기실 연출 중엔 알이 다 옮겨진 뒤 숫자 바뀜 */ { const cu = (MT.cups || [])[i] || 0; row.querySelector('.chk').innerHTML = noItems() ? '' : `<span title="보유 초크">🧊초크${(MT.chalks || [])[i] || 0}</span> <span class="cupb${cu ? ' on' : ''}${(MT.teaBon || [])[i] ? ' used' : ''}" title="다방커피 이용권${(MT.teaBon || [])[i] ? ' (점수 혜택은 이미 받음 — 특수기능만)' : ''}">☕다방커피${cu}</span>`; }
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
-    ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
+    ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (MT.fin4 && MT.fl && MT.fl[i] != null && MT.winner == null ? `🎯 마무리 3쿠션 ${MT.fl[i]}회 남음 · ` : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
     row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) (abStyle === 'txt' ? abtMove : abMove)(row, false); });
   abFlush();
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
@@ -433,7 +444,7 @@ $('startBtn').onclick = async () => { const players = [0, 1, 2].map(i => ({ name
   $('startBtn').disabled = true; $('gloadMsg').textContent = '새 경기를 만드는 중…'; $('gload').hidden = false; resCache.clear(); shownCount = 0;
   const nm = ($('sName').value.trim() || defaultName()).slice(0, 30);
   const order = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }   // 샷 순서 무작위
-  const r = await NET.post('match', { id: uid('m'), name: nm, mode: setupMode, engine: APP_VERSION, t: nowT(), players, rules: 2, cueAlt: true, order }); $('startBtn').disabled = false; $('gload').hidden = true;
+  const r = await NET.post('match', { id: uid('m'), name: nm, mode: setupMode, engine: APP_VERSION, t: nowT(), players, rules: 2, cueAlt: true, order, fin4: setupMode === 'four' ? 1 : undefined }); $('startBtn').disabled = false; $('gload').hidden = true;
   if (r && r.ok === false) { alertBox('경기를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'); return; } showChat(); orderIntro(); };
 
 /* ---------- 내 차례: 실험실 화면에서 한 샷 ---------- */
@@ -462,7 +473,7 @@ function placeTE() { const te = $('turnEnd'), a = new DOMPoint(0, 0).matrixTrans
 function resetShotSetup() { st.a = 0; st.b = 0; st.elev = 5; $('elev').value = 5; st.power = 0.6; $('pow').value = 600; st.tgtMode = 'auto';
   const nb = document.querySelector('#strokeSeg button[data-s="normal"]'); if (nb && st.stroke !== 'normal') nb.click();
   last = null; prev = null; before = null; aimAt(2); drawSpin(); ui(); draw(); }
-function turnChip() { chanceBadge(); const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차' : ' · 1회차') : ''}${MT.cueAlt ? ' · 수구 ' + CUE_NM[MT.mode][MT.cue] : ''}${MT.boost === MT.turn && MT.winner == null ? ' · 🧊초크 ×1.5' : ''} · ${fmtPt(MT.scores[MT.turn])}/${p.target}점`; }
+function turnChip() { chanceBadge(); const p = MT.players[MT.turn]; $('mTurn').textContent = MT.winner != null ? `${pn(MT.winner)} 승리` : `${pn(MT.turn)} 차례${MT.rules >= 2 ? (MT.chance === 2 ? ' · 2회차' : ' · 1회차') : ''}${MT.cueAlt ? ' · 수구 ' + CUE_NM[MT.mode][MT.cue] : ''}${MT.boost === MT.turn && MT.winner == null ? ' · 🧊초크 ×1.5' : ''} · ${fmtPt(MT.scores[MT.turn])}/${p.target}점${MT.fin4 && MT.fl && MT.fl[MT.turn] != null ? ` · 🎯마무리 ${MT.fl[MT.turn]}회 남음` : ''}`; }
 // 치는 동안 다른 사람이 '치는 중' 카드에 남긴 글 → 치는 사람 다이 바닥에 투명 글자로 전부 표시 (신경전)
 function renderTalk() { const el = $('tableTalk'); if (!el) return; const cms = (view === 'play' && MT && MT.pendingComments) || [];
   if (!cms.length) { el.hidden = true; el.innerHTML = ''; return; }
@@ -585,6 +596,16 @@ function rvCountdown(go) { rvCdStop(); const t0 = performance.now(), D = 2000;
   ft.rv = 1; window.feltText = ft;
   const tick = () => { const left = D - (performance.now() - t0); if (left <= 0) { rvCdStop(); go(); return; } if (!play) draw(); };
   tick(); rvCdT = setInterval(tick, 50); }
+/* v2.86 4구 마무리 3쿠션: 남은 횟수 → 판정(fin4Left, lab2d showResult)·치는 화면 다이 바닥 글씨(finText) */
+window.fin4Left = () => { if (!MT || !MT.fin4) return 0; if (view === 'play') return (MT.winner == null && MT.fl && MT.fl[MT.turn]) || 0; if (view === 'rv' && rvItem) return rvItem.fl || 0; return 0; };
+window.finText = () => { if (view !== 'play' || !M) return; const left = window.fin4Left(); if (!left) return;
+  const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx, across = vert ? fx : fy;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = left === 1 ? '#ffd76a' : '#fff'; const F = "'IBM Plex Sans KR', system-ui, sans-serif";
+  const big = Math.min(across * 0.2, along * 0.075), sm = Math.max(11 * dpr, big * 0.5);
+  ctx.globalAlpha = 0.3; ctx.font = `800 ${big}px ${F}`; ctx.fillText(`마무리 3쿠션 ${left}회 남음`, 0, -sm * 0.6);
+  ctx.globalAlpha = 0.28; ctx.font = `700 ${sm}px ${F}`; ctx.fillText(left === 1 ? '마지막 1회 · 2점·3점짜리만 인정' : '1·2·3점짜리 무엇이든 1회 인정', 0, big * 0.55 + sm * 0.2);
+  ctx.restore(); };
 { const c = document.createElement('div'); c.id = 'rvCount'; c.hidden = true; c.setAttribute('aria-live', 'off'); $('view').appendChild(c); }
 $('rvReplay').onclick = () => { rvCdStop(); if (!rvItem) return; if (play) { play = null; rollSound(0); $('live').hidden = true; } /* 재생 중이면 멈추고 처음 배치로 리셋 */ const it = rvItem; loadTable(it.before, it.by, it.cue || 0); last = simItem(it); const res = last; rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res); }); };
 $('rvBack').onclick = () => { rvCdStop(); if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); };

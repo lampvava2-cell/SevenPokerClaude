@@ -120,8 +120,11 @@ function info(o) { const D = [];
     D.push(['쿠폰', c.name || '청년회 모임에서 깻잎 무제한 드세요, 쿠폰'], ['받은 날', dt(c.t)], ['사유', c.why || '-'], ['어디서', c.where || '-']); if (c.used) D.push(['상태', '사용 완료']); }
   else { const h = o.h; $('shT').textContent = o.k === 'tr' ? `🏆 멀티 ${MODE[h.mode] || ''} ${h.no}회 우승` : `🎟 공제 쿠폰 ${h.won > 0 ? fmtWon(h.won) : ''}`; $('shS').textContent = `${o.pi + 1}${P[o.pi].name}` + (h.seed ? ' · (서버 연결 전 임시 기록)' : '');
     D.push(['경기 이름', h.name || '-'], ['종목', MODE[h.mode] || h.mode || '-'], ['기간', h.start ? `${dt(h.start)} ~ ${dt(h.end)}${h.days ? ` (${h.days}일)` : ''}` : '-'], ['상품', h.prize || '-']); if (h.used) D.push(['상태', '사용 완료']); }
-  $('shD').innerHTML = D.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join(''); $('sheet').hidden = false; }
-$('shX').onclick = () => { $('sheet').hidden = true; }; $('sheet').onclick = e => { if (e.target.id === 'sheet') $('sheet').hidden = true; };
+  $('shD').innerHTML = D.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join(''); $('sheet').hidden = false; try { if (!(history.state && history.state.sh)) history.pushState({ sh: 1 }, ''); } catch (e) {} }
+/* v2.85 폰 뒤로가기: 쿠폰 상세 창이 열려 있으면 창만 닫음(아카이브에 머묾) */
+const shClose = () => { if (history.state && history.state.sh) history.back(); else $('sheet').hidden = true; };
+addEventListener('popstate', () => { $('sheet').hidden = true; });
+$('shX').onclick = shClose; $('sheet').onclick = e => { if (e.target.id === 'sheet') shClose(); };
 $('mix').onclick = () => { layout(); msg('다시 흩었어요 · 손으로 끌어서 옮길 수도 있어요'); };
 
 // ---------- 서버에서 우승 기록 받기 ----------

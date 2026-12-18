@@ -804,8 +804,12 @@ function stepPlay(dt) { const p = play, res = p.res; p.t += dt * p.speed;
 /* v2.53 깻잎 이벤트: 3쿠션에서 수구가 1적구만 맞히고, 쿠션 3개를 채운 뒤 2적구를 0.3mm 이하 틈으로 비켜 가서 실패한 샷 → 틈(mm) 돌려줌
    틈 = 물리엔진이 0.0001초마다 잰 수구·2적구 표면 사이 최소 거리(공이 떠 있으면 높이까지 포함) */
 const KKAE_MM = 0.3;
-function kkaeGap(res) { if (!res || !res.near || (res.mode && res.mode !== 'three')) return null; const j = judge(res); if (j.ok || j.hit.length !== 1) return null;
+function kkaeGap(res) { if (!res || !res.near) return null; const md = res.mode || mode;
   if (res.events.some(e => e.type === 'offtable' && e.i === 0)) return null;
+  if (md === 'four') {   /* v2.77 4구: 파울(노란 공) 없이 빨간 공 하나만 맞히고, 다른 빨간 공을 0.3mm 이하로 비켜 실패 */
+    const j = judge4(res); if (j.ok || j.foul || j.n !== 1) return null; const hit = new Set(res.events.filter(e => e.type === 'ball' && (e.i === 0 || e.j === 0)).map(e => e.i === 0 ? e.j : e.i));
+    const o = [2, 3].find(k => !hit.has(k)), n = res.near[o]; return n && n.g > 0 && n.g * 1000 <= KKAE_MM ? +(n.g * 1000).toFixed(3) : null; }
+  if (md !== 'three') return null; const j = judge(res); if (j.ok || j.hit.length !== 1) return null;
   const o = [1, 2].find(k => !j.hit.includes(k)), n = res.near[o]; if (!n || !(n.g > 0) || n.g * 1000 > KKAE_MM) return null;
   const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0 && e.t <= n.t).length; return cush >= 3 ? +(n.g * 1000).toFixed(3) : null; }
 // 깻잎 이벤트 화면: 배경 그림은 gh-pages 의 bg/kkaennip-event.jpg (없으면 기본 그림) · 누르거나 7초 지나면 닫힘
@@ -1226,12 +1230,12 @@ setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) ret
   const se = setEdit; setEdit = on => { se(on); sync(); };
   const css = document.createElement('style'); css.textContent = '#placeBtn{font-weight:800;border-color:#7fe0a8;color:#c8ffe0}#placeBtn[aria-pressed="true"]{background:#2f9e63;color:#fff;border-color:#bff5d6}#placeHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;pointer-events:none;padding:8px 14px;border-radius:999px;font-weight:800;font-size:14px;color:#eafff3;background:rgba(10,40,25,.78);border:1px solid #7fe0a8;white-space:nowrap}#placeHint[hidden]{display:none}';
   document.head.appendChild(css); sync(); }, 60);
-/* v2.75/2.76 깻잎 쿠폰 — 개인이 직접 친 모든 샷(혼자 연습하기 · 당구엔진 시뮬레이터 · 샷 분석기 바꿔 쳐 보기 · 개발자모드):
-   조건(3쿠션 · 1적구 맞히고 쿠션 3개 뒤 2적구를 0.3mm 이하로 비켜 실패)이 되면 그 플레이어에게 쿠폰 → 서버 coupons 탭 → 아카이브.
+/* v2.75~2.77 깻잎 쿠폰 — 혼자 연습하기(나 혼자 치기) · 당구엔진 시뮬레이터, 3쿠션·4구 모두 (컴터 1대1·멀티는 각자 코드에서 발행):
+   조건(3쿠션: 1적구 맞히고 쿠션 3개 뒤 2적구를 0.3mm 이하로 비켜 실패 / 4구: 파울 없이 빨간 공 하나 맞히고 다른 빨간 공을 0.3mm 이하로 비켜 실패)이 되면 그 플레이어에게 쿠폰 → 서버 coupons 탭 → 아카이브.
    같은 배치(공 3개 자리 1mm 단위 + 어느 공이 수구인지)에서는 한 사람에게 쿠폰 1장만: 쿠폰 번호를 배치에서 만들어 서버도 중복을 거절 + 이 폰에도 기억.
    받을 사람은 이 폰에 기억(tb_who, 없으면 컴터 1대1 에서 고른 사람) · 처음 한 번만 물어봄. 못 보내면 이 폰에 모아 뒀다가 다음에 다시 보냄.
    리플레이·분석기의 지난 샷 다시 보기는 새 샷이 아니라 제외 (멀티·컴터 1대1 은 각자 코드에서 발행) */
-(() => { if (window.IS_MATCH || window.VS_MODE) return;
+(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE || window.DEV_MODE) return;   // 샷 분석기·개발자모드는 대상 아님
   const URL_ = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec', PIN_H = '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1';
   const NAMES_ = ['이디렉', '박도령', '김피디'], Q = 'tb_cpn_q';
   const jp = p => new Promise((ok, no) => { const cb = '__pc' + Date.now() + Math.floor(Math.random() * 1e4), sc = document.createElement('script'); let done = false;
@@ -1245,15 +1249,15 @@ setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) ret
     o.innerHTML = '<div style="background:#161d26;border:1px solid #c9a24a;border-radius:14px;padding:16px;display:grid;gap:10px;max-width:320px;width:100%;text-align:center"><b style="font-size:17px;color:#ffd77a">🌿 깻잎 쿠폰을 받을 사람은?</b><span style="font-size:13px;color:#aab4c0">이 폰에 기억해 두고 다음부터는 묻지 않아요</span>'
       + NAMES_.map((n, i) => `<button type="button" data-i="${i}" style="font:700 16px inherit;padding:11px;border-radius:10px;border:1px solid #3a4654;background:#1f2833;color:#e9eef4">${i + 1}${n}</button>`).join('') + '</div>';
     o.querySelectorAll('button').forEach(b => b.onclick = () => { const i = +b.dataset.i; try { localStorage.setItem('tb_who', String(i)); } catch (e) {} o.remove(); done(i); }); document.body.appendChild(o); });
-  const WHERE = window.SIM_MODE ? '당구엔진 시뮬레이터' : window.ANA_MODE ? '샷 분석기 (바꿔 쳐 보기)' : window.DEV_MODE ? '혼자 연습하기 (개발자모드)' : '혼자 연습하기', DONE = 'tb_kk_lay';
-  const layKey = res => { const s = (res.before || []).map(b => Math.round(b.x * 1000) + ',' + Math.round(b.y * 1000)).join(';') + '|' + (COLORS[0] && COLORS[0][0] || '');   // 배치 + 수구 색
+  const WHERE = window.SIM_MODE ? '당구엔진 시뮬레이터' : '혼자 연습하기', DONE = 'tb_kk_lay';
+  const layKey = res => { const s = (res.mode || mode) + ':' + (res.before || []).map(b => Math.round(b.x * 1000) + ',' + Math.round(b.y * 1000)).join(';') + '|' + (COLORS[0] && COLORS[0][0] || '');   // 배치 + 수구 색
     let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const done = () => { try { return JSON.parse(localStorage.getItem(DONE) || '[]'); } catch (e) { return []; } };
-  window.onShotEnd = async res => { if (!res || !res.byShoot || res.kkDone || !window.kkaeGap) return; res.kkDone = true; if (mode !== 'three') return; const km = kkaeGap(res); if (km == null) return;
+  window.onShotEnd = async res => { if (!res || !res.byShoot || res.kkDone || !window.kkaeGap) return; res.kkDone = true; const km = kkaeGap(res); if (km == null) return;
     const w = known() ?? await ask(), id = 'L' + w + '_' + layKey(res), d = done();
     if (d.includes(id)) { setTimeout(() => kkaeShow(km, '🙅 이 배치에서는 이미 쿠폰을 받았어요 (같은 배치는 1장만)'), 600); return; }
     try { localStorage.setItem(DONE, JSON.stringify(d.concat(id).slice(-500))); } catch (e) {}
-    const q = getQ(); q.push({ who: w, kind: 'kkae', id, gap: km, where: WHERE }); setQ(q); send();
+    const q = getQ(); q.push({ who: w, kind: 'kkae', id, gap: km, where: WHERE + (mode === 'four' ? ' · 4구' : ' · 3쿠션') }); setQ(q); send();
     setTimeout(() => kkaeShow(km), 600); };
   setTimeout(send, 4000);
 })();

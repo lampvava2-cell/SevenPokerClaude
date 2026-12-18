@@ -822,6 +822,23 @@ function kkaeShow(mm, foot, noWin) { return new Promise(done => { const o = docu
   o.addEventListener('click', close); t = setTimeout(close, 7000); document.body.appendChild(o); { const ft = o.querySelector('.kkFt'), ib = o.querySelector('.kkImg'); if (ft && ib) ib.style.bottom = (ft.offsetHeight + 22) + 'px'; }   /* v2.79 배경 그림(공 두 개)이 하단 문구에 가리지 않게 그 위에서 끝나게 */ requestAnimationFrame(() => o.classList.add('on'));
   try { if (navigator.vibrate) navigator.vibrate([60, 60, 120]); } catch (e) {} }); }
 window.kkaeGap = kkaeGap; window.kkaeShow = kkaeShow;
+/* v2.85 폰 '뒤로가기' 공통 규칙 (연습·컴터1대1·시뮬레이터·샷 분석기·멀티 공용)
+   맨 위에 떠 있는 것부터 하나씩 닫음: 3D 리플레이 → 화면별 규칙(tbBackHooks) → 깻잎 화면 → 떠 있는 창(닫기·NO·취소 버튼) → 추가옵션 모음
+   닫을 게 없으면 false → 각 화면의 '그만할까요?' / '메인메뉴로 나갈까요?' 확인. data-base 가 붙은 창(첫 화면 역할)은 닫지 않음 */
+window.tbBackHooks = window.tbBackHooks || [];
+function tbVis(el) { if (!el || el.hidden) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0; }
+function tbBackClose() {
+  try { if (window.Replay3D && Replay3D.isOpen()) { Replay3D.close(); return true; } } catch (e) {}
+  const kk = document.getElementById('kkae'); if (kk && !kk.classList.contains('out')) { kk.click(); return true; }
+  for (const h of window.tbBackHooks) { try { if (h()) return true; } catch (e) {} }
+  const zOf = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const z = parseInt(getComputedStyle(n).zIndex, 10); if (!isNaN(z)) return z; } return 0; };
+  const cand = [...document.querySelectorAll('[role=dialog], .vsBox, .simOv')].filter(el => !['quitAsk', 'leaveBox', 'whoBox', 'kkae', 'r3d'].includes(el.id) && !el.dataset.base && tbVis(el));
+  if (cand.length) { cand.sort((a, b) => zOf(a) - zOf(b) || (a.compareDocumentPosition(b) & 4 ? -1 : 1)); const el = cand[cand.length - 1];
+    const b = [...el.querySelectorAll('[data-back], .ox, .wx, [aria-label="닫기"], #vsRuleBack')].find(tbVis) || [...el.querySelectorAll('button')].find(x => tbVis(x) && /^(✕|×|닫기|NO|아니요|아니오|취소|돌아가기|계속하기|확인|알겠어요|숙지완료)/.test(x.textContent.trim()));
+    if (b) b.click(); else el.hidden = true; return true; }
+  const mb = document.getElementById('moreBox'); if (mb && !mb.hidden) { const bt = document.getElementById('moreBtn'); if (bt) bt.click(); else mb.hidden = true; return true; }
+  return false; }
+window.tbBackClose = tbBackClose;
 function judge(res) { let cush = 0, hit = [], first = null, at2 = null;
   for (const e of res.events) { if (e.type === 'cushion' && e.i === 0) { if (!first) first = 'rail'; if (hit.length < 2) cush++; }
     if (e.type === 'ball' && (e.i === 0 || e.j === 0)) { const o = e.i === 0 ? e.j : e.i; if (!first) first = 'ball'; if (!hit.includes(o)) { hit.push(o); if (hit.length === 2) at2 = cush; } } }
@@ -1129,15 +1146,19 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
 /* v1.52 뒤로가기로 이 화면에 '다시' 들어오면(메인메뉴 뒤에 남은 예전 기록) 메인메뉴로 되돌림 — 메인메뉴에서 뒤로가기 눌러도 옵션·연습 화면이 다시 뜨지 않게 */
     (() => { const bfNav = () => { try { const n = performance.getEntriesByType('navigation')[0]; return !!(n && n.type === 'back_forward'); } catch (e) { return false; } };
       if (bfNav()) location.replace('./'); addEventListener('pageshow', e => { if (e.persisted) location.replace('./'); }); })();
-        const guard = () => { try { history.pushState({ g: Date.now() }, ''); } catch (e) {} };
-    let needArm = true; const arm = () => { if (needArm) { needArm = false; guard(); } };   // v1.24: 화면을 누른 뒤 깐 칸이어야 크롬이 안 건너뜀
+    /* v2.85: 크롬은 '화면을 누르지 않고' 깐 칸을 뒤로가기 때 건너뜀 → 누를 때마다 지킴 칸을 3개까지 미리 쌓아 둠(gi = 몇 번째 칸, 멀티와 같은 방식)
+       뒤로가기: 떠 있는 창부터 하나씩 닫고(tbBackClose) → 다 닫혀 있으면 '그만할까요?' */
+    const GUARD = 3; let gTop = (history.state && history.state.gi) || 0;
+    const guard = () => { try { history.pushState({ gi: ++gTop, g: Date.now() }, ''); } catch (e) { gTop--; } };
+    const arm = () => { let k = 0; while (gTop < GUARD && k++ < GUARD) guard(); };
     ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
-    addEventListener('popstate', () => { guard(); needArm = true; if (!q.hidden) { q.hidden = true; return; } q.hidden = false; $('quitNo').focus(); });
+    addEventListener('popstate', e => { gTop = (e.state && e.state.gi) || 0; if (gTop < 1) guard();
+      if (!q.hidden) { q.hidden = true; return; } if (tbBackClose()) return; q.hidden = false; $('quitNo').focus(); });
     $('quitNo').onclick = () => { q.hidden = true; try { quitSnd('no'); } catch (e) {} };
     $('quitYes').onclick = () => { q.hidden = true; const go = h => location.replace('./' + (h || '')); try { quitSnd('yes', go); } catch (e) { go(); } };
     guard();
     const css = document.createElement('style'); css.textContent = `
-#quitAsk{position:fixed;inset:0;z-index:90;background:rgba(8,11,15,.72);display:grid;place-items:center;padding:20px}
+#quitAsk{position:fixed;inset:0;z-index:260;background:rgba(8,11,15,.72);display:grid;place-items:center;padding:20px}
 #quitAsk[hidden]{display:none}
 #quitAsk .box{background:#161d26;border:1px solid var(--brass);border-radius:14px;padding:12px 12px 16px;display:grid;gap:14px;max-width:320px;width:100%}
 #quitAsk .qimg{display:block;width:100%;max-height:min(46vh,380px);object-fit:cover;object-position:50% 30%;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45)}

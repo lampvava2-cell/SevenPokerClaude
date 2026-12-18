@@ -734,6 +734,7 @@ const armBack = () => { let k = 0; while (gTop < GUARD && k++ < GUARD) gPush(); 
 ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, armBack, true));
 function onBack(state) { gTop = (state && state.gi) || 0; if (gTop < 1) gPush();   // 칸이 바닥나면 하나 더 (다음 터치 때 3개로 다시 채움)
   if (!$('leaveBox').hidden) { $('leaveBox').hidden = true; return; }
+  if (window.tbBackClose && tbBackClose()) return;   /* v2.85 떠 있는 창(깻잎·우승·안내·차 주문 등)부터 하나씩 닫음 */
   if (view === 'play') { if (play && !playLocked) return; if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(true); return; }   // 공이 굴러가는 중엔 무시
   if (view === 'rv' || view === 'try') { if (play) { play = null; rollSound(0); $('live').hidden = true; } showChat(); return; }
   if (view === 'setup' && MT) { showChat(); return; }

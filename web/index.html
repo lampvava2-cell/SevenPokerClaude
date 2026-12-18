@@ -606,10 +606,18 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
   window.multiSnd = () => { const voice = SFX.take('multi'); try { voice.currentTime = 0; } catch (e) {} voice.play().catch(() => {}); }; })();</script>
 <script>/* v1.52 메인메뉴 뒤로가기: 나가지 않고(옵션·연습 화면으로도 안 돌아가고) 메인메뉴에 머물며 화면만 새로고침
    크롬은 '사용자가 화면을 누르기 전에' 깐 칸을 뒤로가기 때 건너뛰므로, 첫 터치 때 지킴 칸을 하나 깔아 둠 */
-(() => { const isG = () => !!(history.state && history.state.tbHome);
-  const arm = () => { if (isG()) return; try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} };
+(() => { /* v2.85: 누를 때마다 지킴 칸 3개까지(멀티·연습과 같은 방식) · 뒤로가기는 열린 창/펼친 메뉴부터 하나씩 닫고, 없으면 새로고침 */
+  const GUARD = 3; let gTop = (history.state && history.state.tbHome && history.state.gi) || 0;
+  const gPush = () => { try { history.pushState({ tbHome: Date.now(), gi: ++gTop }, ''); } catch (e) { gTop--; } };
+  const arm = () => { let k = 0; while (gTop < GUARD && k++ < GUARD) gPush(); };
   ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, arm, true));
-  addEventListener('popstate', () => { try { history.pushState({ tbHome: Date.now() }, ''); } catch (e) {} try { window.tbSnd && window.tbSnd('open'); } catch (e) {} location.reload(); });   // v1.56 '뽁' + v1.64 기다리지 않고 바로 새로고침
+  const vis = el => !!el && !el.hidden && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+  const closeTop = () => { const d = [...document.querySelectorAll('[role=dialog]')].filter(vis).pop();
+    if (d) { const b = [...d.querySelectorAll('[aria-label="닫기"], .x')].find(vis) || [...d.querySelectorAll('button')].find(x => vis(x) && /^(✕|×|닫기|NO|아니요|아니오|취소)/.test(x.textContent.trim())); if (b) b.click(); else d.hidden = true; return true; }
+    const ex = [...document.querySelectorAll('button[aria-expanded="true"]')].filter(vis).pop(); if (ex) { ex.click(); return true; }
+    return false; };
+  addEventListener('popstate', e => { gTop = (e.state && e.state.gi) || 0; if (gTop < 1) gPush(); if (closeTop()) return;
+    try { window.tbSnd && window.tbSnd('open'); } catch (e) {} location.reload(); });   // v1.56 '뽁' + v1.64 기다리지 않고 바로 새로고침
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); })();</script>
 <style>/* v1.53 버튼 누르는 느낌: 꾹 눌리는 크기 변화 + 손가락 자리에 '팡' 퍼지는 빛 고리 (당구 치는 화면은 제외) */
 :where(button,a[href],[role=button],summary,.chip){transition:scale .16s cubic-bezier(.3,1.8,.5,1),filter .16s}

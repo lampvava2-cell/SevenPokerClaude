@@ -86,6 +86,8 @@ pick.innerHTML = `<div class="box"><h2>🔬 샷 분석기</h2>
 document.body.appendChild(pick);
 const rep = document.createElement('div'); rep.className = 'anBox'; rep.hidden = true; rep.setAttribute('role', 'dialog'); rep.setAttribute('aria-modal', 'true'); document.body.appendChild(rep);
 rep.addEventListener('click', e => { if (e.target === rep) rep.hidden = true; });
+/* v2.85 뒤로가기: 샷을 아직 안 고른 첫 고르기 창은 닫지 않음(→ '그만할까요?'), 샷을 보던 중 연 고르기 창은 닫고 보던 샷으로 */
+window.tbBackHooks = window.tbBackHooks || []; window.tbBackHooks.push(() => { pick.dataset.base = CUR ? '' : '1'; return false; });
 
 let LIST = [], CUR = null;   // CUR = { M, S(샷 기록), cms, res(다시 친 결과), cue, cm }
 const err = t => { const e = $('anErr'); e.textContent = t || ''; e.hidden = !t; };
@@ -115,7 +117,7 @@ $('anGo').onclick = async () => { const m = selM(), n = Math.floor(+$('anNo').va
   busyOn();
   if (!r || !r.ok) return err(r && r.reason === 'no-shot' ? `이 경기에는 #${n} 샷이 없어요 (다른 경기 샷일 수 있어요)` : r && r.reason === 'op' ? '서버가 아직 샷 분석기를 몰라요 (서버 새 버전 배포 필요)' : '그 샷을 못 찾았어요');
   if (!r.shot || !r.shot.before || !r.shot.shot) return err('이 샷엔 다시 칠 수 있는 기록이 없어요');
-  try { history.replaceState(null, '', `?m=${encodeURIComponent(m.id)}&n=${n}`); } catch (e) {}
+  try { history.replaceState(history.state, '', `?m=${encodeURIComponent(m.id)}&n=${n}`); } catch (e) {}
   pick.hidden = true; load(r, n); };
 
 // ---------- 진행 표시 (굴러가는 당구공) ----------
@@ -293,6 +295,7 @@ body:not(.anRO) #anTime .r2,body:not(.anRO) #anTime .sum{display:none}body:not(.
   const tx = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
   const snap = () => { const sp = document.querySelector('#strokeSeg [aria-pressed="true"]'), tgt = tx('tgt');
     q('.sum').innerHTML = `🎯 당점 <b>${tx('spinTxt')}</b> · 기울기 <b>${tx('elevTxt')}</b> · ${sp ? '<b>' + sp.textContent + '</b> ' : ''}<b>${tx('powTxt')}</b><br>두께${tgt ? '(' + tgt + ')' : ''} <b>${tx('thkTxt')}</b> · 각도 <b>${tx('angTxt')}</b>`; };
+  window.tbBackHooks.push(() => { if (document.body.classList.contains('anRO') || !tbVis(box) || tbVis(pick) || tbVis(rep)) return false; q('.ed').click(); return true; });   /* v2.85 뒤로가기: '바꿔 쳐 보기' 조작판이 열려 있으면 먼저 닫음 */
   q('.ed').onclick = () => { const ro = document.body.classList.toggle('anRO'), b = q('.ed'); b.textContent = ro ? '🎛 바꿔 쳐 보기' : '✅ 조작판 닫기'; b.setAttribute('aria-pressed', !ro); resize(); };
   let boxH = -1, snapRes = null;
   const loop = () => { const res = resOf(); if (res && res.duration > 0) { box.hidden = false; show(res, nowT()); if (res !== snapRes && CUR && res === CUR.res) { snapRes = res; setTimeout(snap, 30); } } else box.hidden = true;

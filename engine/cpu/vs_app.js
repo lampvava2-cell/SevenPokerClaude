@@ -342,7 +342,7 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   endTurnTo(by === 'h' ? 'c' : 'h'); };
 
 // ---------- 경기 끝: 요약 ----------
-const endBox = document.createElement('div'); endBox.className = 'vsBox'; endBox.hidden = true; endBox.setAttribute('role', 'dialog'); endBox.setAttribute('aria-modal', 'true'); document.body.appendChild(endBox);
+const endBox = document.createElement('div'); endBox.className = 'vsBox'; endBox.hidden = true; endBox.setAttribute('role', 'dialog'); endBox.setAttribute('aria-modal', 'true'); endBox.dataset.base = '1';   /* v2.85 뒤로가기로 닫지 않음(→ 그만할까요?) */ document.body.appendChild(endBox);
 function finish() { busyFlag = true; setMode2(); if (window.setRefShot) setRefShot(null); const g = G, won = g.winner === 'h', lv = g.level, mins = Math.max(1, Math.round((Date.now() - g.t0) / 60000));
   if (won) { P.wins++; if (lv >= 10) P.free = true; P.level = Math.min(10, lv + 1); } else { P.losses++; P.level = lv; }
   P.cur = null; P.t = Date.now(); saveDB(); pushNow(); talk(won ? TALK.say('cpuAfter', { ok: false }) : TALK.say('cpuAfter', { ok: true, pts: 3 }), 'now');
@@ -370,7 +370,7 @@ cLv.onclick = () => { if (!G) return; if (!P.free) { showBadge('10단계까지 �
   $('vsLvNo').onclick = () => { lvBox.hidden = true; }; };
 
 // ---------- 들어오기: 이름 고르기 (김피디는 비밀번호) → 지난 경기 이어서 또는 새 경기 ----------
-const inBox = document.createElement('div'); inBox.className = 'vsBox'; inBox.setAttribute('role', 'dialog'); inBox.setAttribute('aria-modal', 'true'); document.body.appendChild(inBox);
+const inBox = document.createElement('div'); inBox.className = 'vsBox'; inBox.setAttribute('role', 'dialog'); inBox.dataset.base = '1'; inBox.setAttribute('aria-modal', 'true'); document.body.appendChild(inBox);
 // 입장 화면 현황: 이 폰 기록과 서버 요약 중 더 최근 것으로 (다른 사람이 자기 폰에서 친 것도 보임)
 var SRV = {};
 const agoTxt = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };

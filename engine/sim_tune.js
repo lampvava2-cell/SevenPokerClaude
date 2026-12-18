@@ -184,6 +184,7 @@
   sh.querySelector('.sh-f').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) $(g.dataset.go).click(); });
   const open = on => { sh.hidden = !on; btn.textContent = on ? '🎱 조작 화면' : '⚙ 물리 튜닝'; btn.setAttribute('aria-pressed', on); btn.classList.toggle('on', on); try { localStorage.setItem('simOpen', on ? '1' : ''); } catch (e) {} };
   btn.onclick = () => open(sh.hidden);
+  window.tbBackHooks = window.tbBackHooks || []; window.tbBackHooks.push(() => { if (sh.hidden || document.querySelector('.simOv:not([hidden])')) return false; open(false); return true; });   /* v2.85 뒤로가기: 물리 튜닝 화면 → 조작 화면 */
 
   /* ---------- 상세 설명 화면 ---------- */
   const ov = (id, html) => { let el = $(id); if (!el) { el = document.createElement('div'); el.id = id; el.className = 'simOv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); } el.innerHTML = html; el.hidden = false; return el; };

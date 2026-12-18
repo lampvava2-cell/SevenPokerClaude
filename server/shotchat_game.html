@@ -2433,7 +2433,7 @@ setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) ret
    같은 배치(공 3개 자리 1mm 단위 + 어느 공이 수구인지)에서는 한 사람에게 쿠폰 1장만: 쿠폰 번호를 배치에서 만들어 서버도 중복을 거절 + 이 폰에도 기억.
    받을 사람은 이 폰에 기억(tb_who, 없으면 컴터 1대1 에서 고른 사람) · 처음 한 번만 물어봄. 못 보내면 이 폰에 모아 뒀다가 다음에 다시 보냄.
    리플레이·분석기의 지난 샷 다시 보기는 새 샷이 아니라 제외 (멀티·컴터 1대1 은 각자 코드에서 발행) */
-(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE || window.DEV_MODE) return;   // 샷 분석기·개발자모드는 대상 아님
+(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE || window.DEV_MODE || window.KK_DEMO) return;   // 샷 분석기·개발자모드는 대상 아님
   const URL_ = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec', PIN_H = '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1';
   const NAMES_ = ['이디렉', '박도령', '김피디'], Q = 'tb_cpn_q';
   const jp = p => new Promise((ok, no) => { const cb = '__pc' + Date.now() + Math.floor(Math.random() * 1e4), sc = document.createElement('script'); let done = false;

@@ -6,3 +6,5 @@ mkdir -p out && cp index.html out/index.html && cp ../engine/index.html out/prac
 # v2.28 메인 날짜 띠 뒷면 = 게임 버전: docs/DESIGN.md 마지막 'vN.NN' 줄 번호 + 올린 날짜(한국 시간)
 VER=$(grep -oE '^- v[0-9]+\.[0-9]+' ../docs/DESIGN.md | tail -1 | sed 's/^- //'); DAY=$(TZ=Asia/Seoul date +'%-m월%-d일')
 [ -n "$VER" ] && for f in out/index.html out/preview.html; do sed -i "s/const TB_VER = 'dev', TB_DATE = ''/const TB_VER = '$VER', TB_DATE = '$DAY'/" "$f"; done
+# v2.78 깻잎 미리보기: 혼자 연습하기 화면 + engine/kkdemo.js (실제 쿠폰 없음)
+{ sed -e "s#<title>[^<]*</title>#<title>깻잎 미리보기</title><script>window.KK_DEMO=1</script>#" -e 's#</body>##' -e 's#</html>##' ../engine/index.html; echo '<script>'; cat ../engine/kkdemo.js; echo '</script></body></html>'; } > out/kkdemo.html

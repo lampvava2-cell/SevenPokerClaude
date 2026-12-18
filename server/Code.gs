@@ -16,6 +16,7 @@ var PIN_HASH = { '2': '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e
 function doGet(e) {
   var p = (e && e.parameter) || {};
   gFix_();   // v2.69 샷 고유번호 한 번 정리 (+예전 순번 개수)
+  fin4Mig_();   // v2.89 진행 중인 4구 경기도 지금부터 새 4구 규칙 (한 번만)
   // 메인 페이지·알림용 작은 요청들 (cb가 있으면 <script>로 받는 방식 — 다른 사이트에서도 막히지 않음)
   var r = null, okWho = p.who === '0' || p.who === '1' || (p.who === '2' && p.k === PIN_HASH['2']);
   if (p.op === 'list') r = { ok: true, ver: 2, matches: listMatches_() };
@@ -177,6 +178,17 @@ function gFix_() { var P = props_(); if (P.getProperty('GFIX1')) return; var loc
       var g = +P.getProperty('SHOT_G'); if (g >= 0) P.setProperty('SHOT_G', String(g + old)); }
     P.setProperty('GFIX1', String(old)); cache_().remove('LIST');
   } finally { lock.releaseLock(); } }
+// ----- v2.89 진행 중인 4구 경기(끝나지 않은 것)도 지금부터 새 4구 규칙(감점 0점 아래·마무리 3쿠션 3회) — 한 번만
+//   경기 기록 맨 뒤에 'fin4' 한 줄을 붙이고 m.fin4 = 1 → 화면도 그 줄부터 새 규칙 (지난 샷·점수는 그대로)
+function fin4Mig_() { var P = props_(); if (P.getProperty('FIN4MIG')) return; var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
+  try { if (P.getProperty('FIN4MIG')) return;
+    var ss = ss_(), sh = listSheet_(), n = sh.getLastRow() - 1, rows = n > 0 ? sh.getRange(2, 1, n, 2).getValues() : [], done = 0;
+    for (var i = 0; i < rows.length; i++) { if (!rows[i][0]) continue; var m = JSON.parse(rows[i][1]); if (m.mode !== 'four' || m.fin4 || m.winner != null || m.hidden) continue;
+      var es = ss.getSheetByName('m_' + m.id); if (!es) continue; var seq = (m.last || 0) + 1, t = Date.now();
+      es.getRange(seq + 1, 1, 1, 4).setValues([[seq, new Date(), 'fin4', JSON.stringify({ id: 'f4' + m.id, mid: m.id, t: t })]]);
+      m.fin4 = 1; m.last = seq; m.lastT = t; sh.getRange(i + 2, 2, 1, 1).setValues([[JSON.stringify(m)]]); cache_().put('L_' + m.id, String(seq), 21600); done++; }
+    P.setProperty('FIN4MIG', String(done)); cache_().remove('LIST');
+  } finally { lock.releaseLock(); } }
 // ----- 샷 고유번호 (v2.16): 어느 멀티 경기에서 치든 직전 샷 다음 번호 (경기 안에서는 7, 9, 24 처럼 띄엄띄엄일 수 있음)
 // 처음 쓸 때는 지금까지 경기들의 가장 큰 샷 수 다음부터 (예전 샷들은 경기 안 순번 #1, #2 … 그대로). 개발자모드 시험 방은 경기 안 순번
 function shotG_() { var P = props_(), g = +P.getProperty('SHOT_G');
@@ -233,7 +245,7 @@ function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) r
 
 // ----- 화면(게임)에서 부르는 단 하나의 입구 -----
 function api(req) {
-  gFix_();
+  gFix_(); fin4Mig_();
   if (req.op === 'list') return { matches: listMatches_() };
   if (req.op === 'sync') return sync_(req);
   if (req.op === 'post') return post_(req);

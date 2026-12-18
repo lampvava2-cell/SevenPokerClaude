@@ -2552,6 +2552,7 @@ function srvHandle(S, req, save) {
     if (x.rows.some(r => r.d.id === d.id) && type !== 'match') return { ok: true, dup: true };
     if (type !== 'match' && type !== 'shot' && x.m.winner != null) return { ok: false, reason: 'over' };
     if (type === 'rules') { if ((x.m.rules || 1) >= 2) return { ok: false, reason: 'already' }; x.m.rules = 2; x.m.chance = 1; }
+    if (type === 'fin4') { if (x.m.mode !== 'four' || x.m.fin4) return { ok: false, reason: 'already' }; x.m.fin4 = 1; }
     if (type === 'chalk') { const r = chalkUse(x.m, d); if (r) return { ok: false, reason: r }; }
     if (type === 'tea') { const r = teaUse(x.m, d); if (r) return { ok: false, reason: r }; }
     if (type === 'shot') { const m = x.m; if (d.k !== m.shots || m.winner != null) return { ok: false, reason: 'stale' };
@@ -2655,6 +2656,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
     if (e.type === 'rules') { if (m.rules < 2) { m.rules = d.rules || 2; m.chance = 1; m.items.push({ id: d.id + 'r', kind: 'sys', t: d.t, text: '📢 이 경기도 지금부터 한 턴에 기회 2번 (2회차 득점도 1회차와 같은 점수)' }); } continue; }
     if (e.type === 'chalk') { const nm0 = `${d.by + 1}${m.players[d.by].name}`; if (!chalkUse(m, d)) { if (m.ts && m.ts.by === d.by) m.ts.chalk++; m.items.push({ id: d.id + 'k', kind: 'sys', chalk: true, t: d.t, text: `🧊 ${nm0} 초크바르기! 이번 턴 득점 ×1.5 · 미스큐·점프 없음 (남은 초크 ${m.chalks[d.by]}개)` }); } continue; }
     if (e.type === 'tea') { const nm0 = `${d.by + 1}${m.players[d.by].name}`, t = TEA[d.kind] || {}; if (!teaUse(m, d)) { if (m.ts && m.ts.by === d.by) m.ts.tea++; m.items.push({ id: d.id + 'e', kind: 'sys', t: d.t, text: `${t.icon || '☕'} ${nm0} 다방커피 ${t.name || ''} 주문! ${d.kind === 'ginseng' ? (d.g2 ? '1회차·2회차 중 2·3점짜리(빈쿠션)로 득점하면 상대 2명에게서 3점씩 빼앗아 +6' : '이번 1회차 샷 2·3점짜리로 득점하면 상대 2명에게서 3점씩 빼앗아 +6') : (d.kind === 'orbit' ? `이번 1샷 득점하면 ${d.p2 ? '일괄 5점' : '×3'} · 수구 궤도가 2적구에 닿아도 득점` : `이번 1샷 득점 ×${d.p2 ? 2 : 3} · 긴 예상 경로`)} (남은 이용권 ${m.cups[d.by]}장)` }); } continue; }
+    if (e.type === 'fin4') { if (m.mode === 'four' && !m.fin4) { m.fin4 = 1; m.items.push({ id: d.id + 'n', kind: 'sys', t: d.t, text: '📢 이 경기도 지금부터 새 4구 규칙 — 빨강 둘 +1 · 상대 공 닿음 −1 · 빨강 못 맞힘 −1 (0점 아래로도 내려감) · 목표 점수를 채운 뒤 마무리 3쿠션 3회(마지막은 2·3점짜리만)까지 해야 승리. 지난 샷과 점수는 그대로' }); } continue; }
     if (e.type === 'cupzero') { chalkInit(m); m.cups = [0, 0, 0]; m.tea = null; continue; }   // v1.17: 대기실 공지(다방커피 오픈 안내)는 안 띄움 — 이용권 0장 맞춤만
     if (e.type === 'comment') { (cms[d.k] = cms[d.k] || []).push({ id: d.id, by: d.by, text: d.text, t: d.t }); continue; }
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;

@@ -997,7 +997,8 @@ function makeChalks(rnd, n = 3) { const out = [], h = CHALK_S / 2, per = 2 * (L 
   const first = rnd() * per;
   for (let i = 0; i < n; i++) { let c = null;
     for (let tries = 0; tries < 60 && !c; tries++) { const p = at(i && rnd() < 0.5 ? first + (rnd() - 0.5) * 0.3 : rnd() * per);   // 절반쯤은 첫 초크 근처에 옹기종기
-      if (out.some(o => Math.hypot(o.x - p.x, o.y - p.y) < CHALK_S * 1.15)) continue; c = p; }
+      if (out.some(o => Math.hypot(o.x - p.x, o.y - p.y) < CHALK_S * 1.15)) continue;
+      if (Math.hypot(p.x - L, p.y) < 0.4) continue;   /* v3.07 다이 방향 버튼이 있는 구석((L,0) 쪽) 주변 40cm 에는 초크를 안 둠 */ c = p; }
     if (c) { c.rot = rnd() * Math.PI * 2; c.wear = 0.15 + 0.7 * rnd(); c.sz = 0.92 + 0.12 * rnd(); c.dust = Array.from({ length: 4 + Math.floor(rnd() * 6) }, () => [(rnd() - 0.5) * 0.07, (rnd() - 0.5) * 0.07, 0.001 + 0.003 * rnd()]); out.push(c); } }
   return out; }
 let chalks = makeChalks(Math.random, 1);   // 1인 연습: 초크는 늘 1개 (써도 안 없어짐), 자리는 들어올 때마다 랜덤

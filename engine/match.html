@@ -25,6 +25,20 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 #splitView{position:fixed;top:0;bottom:0;right:100%;width:calc(100vw - var(--splW,440px));background:#0d1116;pointer-events:none;z-index:1}
 #splitView canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #splitView .splitCap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:var(--muted);opacity:.7}
+#layBtn.on{border-color:var(--brass);color:var(--brass)}
+#layBox{position:absolute;z-index:30;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:rgba(16,21,28,.96);border:1px solid var(--brass);box-shadow:0 8px 24px rgba(0,0,0,.5);min-width:180px}
+#layBox[hidden]{display:none}
+#layBox .mh{font-size:11px;font-weight:700;color:var(--brass)}
+#layBox .lr{display:flex;align-items:center;gap:6px}
+#layBox .ln{font:700 13px var(--f-num);color:var(--muted);width:1.4em}
+#layBox .chip{flex:1;font-size:13px;padding:7px 11px;text-align:left}
+#layBox .chip[aria-pressed="false"]{opacity:.7;border-style:dashed}
+#layBox .chip[aria-pressed="true"],#layBox .chip.on{border-color:var(--brass);color:var(--brass);background:#2a2618;opacity:1;border-style:solid}
+#layNote{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}
+#layNote[hidden]{display:none}
+#layNote .box{max-width:360px;background:#161c24;border:1px solid var(--brass);border-radius:14px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#layNote p{margin:0;font-size:14px;line-height:1.55;color:var(--fg)}
+#layNote .ok{align-self:stretch;font:700 15px var(--f-body);padding:10px;border:0;border-radius:10px;background:var(--brass);color:var(--ink)}
 .oriBtn{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;font:600 12px var(--f-body);color:var(--brass);background:rgba(22,28,36,.92);border:1px solid var(--brass);border-radius:999px;padding:4px 9px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .oriBtn.big{font-size:14px;padding:6px 12px}
 .oriBtn:hover{background:#2a2618}
@@ -1345,15 +1359,21 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
       if (!mo) { mo = new MutationObserver(ms => { if (SPL && ms.some(m => [...m.addedNodes].some(n => n.nodeName === 'STYLE' || n.nodeName === 'LINK'))) rewrite(); }); mo.observe(document.documentElement, { childList: true, subtree: true }); }
       if (!raf) paint(); }
     else { document.body.classList.remove('split'); restore(); cw = 0; if (raf) cancelAnimationFrame(raf); raf = 0; if (view) view.remove(); if (cb) cb.remove(); }
-    if (btn) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = on ? '🖥 창분리 끄기' : '🖥 창분리'; }
+    if (btn) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = '🖥 창분리 ' + (on ? 'ON' : 'OFF'); }
     resize(); requestAnimationFrame(() => resize()); }
-  function apply() { if (btn) btn.hidden = !fits(); set(want && fits()); }
+  function apply() { set(want && fits()); }
   function init() { const tb = document.getElementById('topbar'); if (!tb || window.KK_DEMO || btn) return; btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'splitBtn';
     btn.title = '데스크탑·태블릿: 다이만 왼쪽 큰 칸에 띄우고 원래 화면은 오른쪽 세로 창으로 (다시 누르면 원래대로)';
-    btn.onclick = () => { want = !SPL; try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {} apply(); };
-    tb.prepend(btn); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '🖥 창분리'; apply(); addEventListener('resize', apply); }
+    btn.onclick = () => { if (!SPL && !fits()) { layNote(innerWidth < 900 && innerWidth <= innerHeight * 1.15 ? '📱 모바일(폰)에서는 사용 안 되는 기능입니다.\n\n이 기능은 데스크탑이나 태블릿처럼 가로로 넓은 화면(가로 900px 이상)에서 쓸 수 있어요. 다이만 왼쪽 큰 칸에 크게 띄우고, 원래 화면은 오른쪽 세로 창으로 보여 줍니다.' : '🖥 지금 화면이 좁거나 세로라서 창분리를 쓸 수 없어요.\n\n창을 넓히거나(가로 900px 이상) 태블릿은 가로로 돌린 뒤 다시 눌러 주세요.'); return; } want = !SPL; try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {} apply(); };
+    tb.prepend(btn); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '🖥 창분리 OFF'; apply(); addEventListener('resize', apply); }
   return { init, set, get on() { return SPL; } }; })();
 setTimeout(() => splitUI.init(), 0);
+/* v3.01 안내 창 (확인 버튼 하나) — 창분리·전체화면을 못 쓰는 화면에서 눌렀을 때 */
+function layNote(t) { let q = document.getElementById('layNote');
+  if (!q) { q = document.createElement('div'); q.id = 'layNote'; q.setAttribute('role', 'dialog'); q.setAttribute('aria-modal', 'true'); q.setAttribute('aria-labelledby', 'layNoteT');
+    q.innerHTML = '<div class="box"><p id="layNoteT"></p><button type="button" class="ok">확인</button></div>'; document.body.appendChild(q);
+    q.querySelector('.ok').onclick = () => { q.hidden = true; }; q.addEventListener('click', e => { if (e.target === q) q.hidden = true; }); }
+  q.querySelector('p').innerHTML = esc2(t).replace(/\n/g, '<br>'); q.hidden = false; q.querySelector('.ok').focus(); }
 /* 창분리 + 세로 다이: 화면 기준으로 위치를 잡는 그림(난이도 각인 등)을 왼쪽 큰 칸 기준(가로)으로 그리게 잠시 좌표를 90° 돌려 줌 */
 window.splitVirt = fn => { if (!(SPH && rot)) return fn(); const M0 = M, R = new DOMMatrix([0, 1, -1, 0, 0, 0]), Ri = R.inverse(), st0 = CanvasRenderingContext2D.prototype.setTransform;
   M = R.multiply(M0); ctx.setTransform = function (a, b, c, d, e, f) { return st0.call(ctx, Ri.multiply(a instanceof DOMMatrix ? a : new DOMMatrix([a, b, c, d, e, f]))); };
@@ -2496,12 +2516,13 @@ setTimeout(() => { if (!window.IS_MATCH) (() => {
 // 폰 뒤로가기를 누르면 크롬이 먼저 전체화면만 풀고(페이지 이동 없음), 다음 터치 때 다시 전체화면으로. 막힌 환경(아이폰·일부 틀 안)에서는 버튼을 숨기고 조용히 일반 화면
 setTimeout(() => { const D = document, root = D.documentElement, req = root.requestFullscreen || root.webkitRequestFullscreen;
   const fsEl = () => D.fullscreenElement || D.webkitFullscreenElement, can = !!req && (D.fullscreenEnabled !== false || D.webkitFullscreenEnabled);
-  if (!can) return;
+  if (!can) { const b = D.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'fsBtn'; b.textContent = '⛶ 전체화면 OFF'; b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => layNote('⛶ 이 화면(브라우저)에서는 전체화면을 쓸 수 없어요.\n\n아이폰·일부 앱 안의 화면은 전체화면을 막아 둡니다. 크롬 브라우저에서 열면 쓸 수 있어요.'); const tb = D.getElementById('topbar'); if (tb) tb.appendChild(b); return; }
   let want = true; try { want = localStorage.getItem('tb_fs') !== '0'; } catch (e) {}
   let busy = false; const enter = () => { if (busy || fsEl()) return; busy = true; try { const p = req.call(root, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { busy = false; }, () => { busy = false; }); else busy = false; } catch (e) { busy = false; } };
   const leave = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); } catch (e) {} };
   const b = D.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'fsBtn';
-  const ui = () => { const on = !!fsEl(); b.textContent = '⛶ 전체화면'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);   // v1.48: 글자 길이 고정(켜짐은 색으로) — 글자가 길어지면 메뉴가 접혀 다이가 작아짐
+  const ui = () => { const on = !!fsEl(); b.textContent = '⛶ 전체화면 ' + (on ? 'ON' : 'OFF'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);   // v1.48: 글자 길이 고정(켜짐은 색으로) — 글자가 길어지면 메뉴가 접혀 다이가 작아짐
   b.title = on ? '주소창 다시 보이기' : '주소창 숨기고 크게 보기'; };
   b.onclick = () => { if (fsEl()) { want = false; leave(); } else { want = true; enter(); } try { localStorage.setItem('tb_fs', want ? '1' : '0'); } catch (e) {} };
   const tb = D.getElementById('topbar'); if (tb) tb.appendChild(b);
@@ -2509,6 +2530,21 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   ['touchend', 'click'].forEach(t => D.addEventListener(t, auto, true));
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => D.addEventListener(t, () => { ui(); try { dispatchEvent(new Event('resize')); } catch (e) {} }));
   ui(); }, 0);
+/* v3.01 '화면 레이아웃' 메뉴: 상단 한 버튼 → 아래로 펼침 1) 창분리 2) 전체화면 (각각 눌러서 ON/OFF) — 모든 샷 화면 공통 */
+setTimeout(() => { const tb = $('topbar'), sb = $('splitBtn'), fb = $('fsBtn'); if (!tb || (!sb && !fb)) return;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'layBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'layBox');
+  const box = document.createElement('div'); box.id = 'layBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '화면 레이아웃');
+  box.innerHTML = '<div class="mh">화면 레이아웃</div>'; $('view').appendChild(box);
+  [sb, fb].forEach((el, i) => { if (!el) return; const r = document.createElement('div'); r.className = 'lr'; const n = document.createElement('span'); n.className = 'ln'; n.textContent = (i + 1) + ')'; r.append(n, el); box.appendChild(r); });
+  tb.appendChild(btn);
+  const place = () => { const v = $('view').getBoundingClientRect(), r = btn.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
+  const show = on => { box.hidden = !on; btn.setAttribute('aria-expanded', on); btn.textContent = '🖥 화면 레이아웃 ' + (on ? '▴' : '▾'); btn.classList.toggle('on', on); if (on) place(); };
+  btn.onclick = e => { e.stopPropagation(); show(box.hidden); };
+  box.addEventListener('click', e => { if (e.target.closest('.chip')) setTimeout(() => show(false), 0); });
+  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== btn) show(false); }, true);
+  addEventListener('resize', () => { if (!box.hidden) place(); });
+  window.tbBackHooks = window.tbBackHooks || []; window.tbBackHooks.push(() => { if (box.hidden) return false; show(false); return true; });
+  show(false); }, 0);
 
 // v1.41 메인메뉴로 나가기 확인창 YES/NO 소리 — 김피디가 GitHub gh-pages 의 bg/sfx/yes · bg/sfx/no 폴더에 올린 소리 중 무작위 1개
 // (혼자 연습하기·시뮬레이터·멀티게임 공통. 파일 이름 자유, mp3·m4a·wav·ogg·aac. 폴더가 비어 있으면 소리 없이 그대로)

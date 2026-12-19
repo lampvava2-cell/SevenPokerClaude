@@ -43,7 +43,7 @@ function pushNow() { clearTimeout(pushT); pushT = 0; if (!P || who == null) retu
 const CPN_Q = 'vs_cpn_q';
 function cpnSend() { let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} if (!q.length) return;
   q.forEach(c => jsonp(Object.assign({ op: 'cpnAdd' }, c, c.who === 2 ? { k: PIN_HASH } : {})).then(r => { if (r && r.ok) { let q2 = []; try { q2 = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} try { localStorage.setItem(CPN_Q, JSON.stringify(q2.filter(x => x.id !== c.id))); } catch (e) {} } }).catch(() => {})); }
-function cpnIssue(mm) { if (who == null) return; const i = ME.indexOf(who), c = { who: i, kind: 'kkae', id: 'v' + i + '_' + Date.now().toString(36), gap: mm, where: `컴터 1대1 ${G.level}단계 · ${P.matchNo}경기` };
+function cpnIssue(mm, kind) { if (who == null) return; const i = ME.indexOf(who), c = { who: i, kind: kind || 'kkae', id: (kind === 'hak' ? 'vh' : 'v') + i + '_' + Date.now().toString(36), gap: mm, where: `컴터 1대1 ${G.level}단계 · ${P.matchNo}경기` };
   let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} q.push(c); try { localStorage.setItem(CPN_Q, JSON.stringify(q)); } catch (e) {} cpnSend(); }
 setTimeout(cpnSend, 4000);
 /* v2.91 사람 샷 기록: 컴터 샷 스타일 개선용 자료로 서버 vs_shots 탭에 한 샷씩 쌓음 (화면에는 안 쓰임). 못 보내면 이 폰에 모아 뒀다가 다음에 다시 보냄 */
@@ -347,6 +347,8 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   talk(by === 'h' ? TALK.say('humanAfter', { ok, pts, roll, draw: hb <= -0.4 }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
   const km = by === 'h' && !ok && window.kkaeGap ? kkaeGap(res) : null;   // v2.53 깻잎 한 장(0.3mm) 차이로 실패 → 이벤트 화면 + 위로 쿠폰
   if (km != null) { cpnIssue(km); await wait(900); await kkaeShow(km); if (id !== runId) return; }
+  const hm = by === 'h' && ok && km == null && window.hakThick ? hakThick(res, true) : null;   // v2.96 득점 샷에서 2적구 두께 0.2mm 이하 → 핥았다 이벤트 + 쿠폰
+  if (hm != null) { cpnIssue(hm, 'hak'); await wait(900); await kkaeShow(hm, '', false, 'hak'); if (id !== runId) return; }
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;
   if (ok) { busyFlag = false; G.chance = 1; G.ref = null; saveG();   /* 득점하면 배치가 바뀌므로 참조 없음 */ if (by === 'c') return cpuTurn(); return humanTurn(false); }

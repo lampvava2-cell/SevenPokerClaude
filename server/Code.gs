@@ -222,7 +222,7 @@ function prizeAll_() { var sh = ss_().getSheetByName('hof'), out = {}; if (!sh) 
   return { ok: true, prize: out }; }
 // v2.49 아카이브: hof 탭 전체 (회차·종목·경기 이름·우승·시작·종료·기간·상품, 상품 금액은 won 으로)
 // v2.53 위로 쿠폰: 'coupons' 탭에 한 줄씩 (같은 id는 한 번만). 상태 칸을 '사용함'으로 고치면 아카이브에서 사용 완료 도장
-var CPN_NAME = { kkae: '깻잎쿠폰' };   // v2.94 이름 바꿈 (예전 줄은 '청년회 모임에서 깻잎 무제한 드세요, 쿠폰')
+var CPN_NAME = { kkae: '깻잎쿠폰', hak: '핥았다 쿠폰' };   // v2.96 핥았다 쿠폰: 득점 샷에서 2적구 두께 0.2mm 이하   // v2.94 이름 바꿈 (예전 줄은 '청년회 모임에서 깻잎 무제한 드세요, 쿠폰')
 // v2.91 컴터 1대1 사람 샷 기록 — 'vs_shots' 탭에 한 줄씩 (게임 화면에는 안 쓰임, 나중에 컴터 샷 스타일 개선 자료). 마지막 칸 '기록'에 배치·샷 설정·결과 전체 JSON
 function vsShotSheet_() { var ss = ss_(), sh = ss.getSheetByName('vs_shots'); if (!sh) { sh = ss.insertSheet('vs_shots'); sh.appendRow(['ID', '시각', '사람', '단계', '경기', '샷번호', '회차', '성공', '점수', '샷이름', '세기V', '당점a', '당점b', '기울기', '스트로크', '기록(JSON)']); } return sh; }
 function vsShot_(p) { var raw = String(p.d || ''); if (raw.length > 6000) return { ok: false, reason: 'bad' }; var d; try { d = JSON.parse(raw); } catch (e) { return { ok: false, reason: 'bad' }; }
@@ -240,7 +240,7 @@ function cpnAdd_(p) { var who = +p.who, kind = String(p.kind || ''), id = String
   var lk = LockService.getScriptLock(); lk.waitLock(10000);
   try { var sh = cpnSheet_(), n = sh.getLastRow() - 1, ids = n > 0 ? sh.getRange(2, 1, n, 1).getValues() : [];
     for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) return { ok: true, dup: true };
-    sh.appendRow([id, new Date(), ['이디렉', '박도령', '김피디'][who], CPN_NAME[kind], '2적구와 ' + gap.toFixed(3) + 'mm 차이로 득점실패', String(p.where || '').slice(0, 80), gap, '']); return { ok: true }; }
+    sh.appendRow([id, new Date(), ['이디렉', '박도령', '김피디'][who], CPN_NAME[kind], kind === 'hak' ? '2적구를 두께 ' + gap.toFixed(3) + 'mm로 핥아 득점' : '2적구와 ' + gap.toFixed(3) + 'mm 차이로 득점실패', String(p.where || '').slice(0, 80), gap, '']); return { ok: true }; }
   finally { lk.releaseLock(); } }
 function cpnAll_() { var sh = ss_().getSheetByName('coupons'); if (!sh) return []; var n = sh.getLastRow() - 1; if (n <= 0) return [];
   return sh.getRange(2, 1, n, 8).getValues().filter(function (r) { return String(r[2] || '').trim(); }).map(function (r) {

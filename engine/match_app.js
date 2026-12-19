@@ -544,7 +544,9 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   turnChip(); renderTalk(); saveOpts();
   if (window.setRefShot) { const c0 = res.before && res.before[0]; setRefShot(MT.winner == null && MT.turn === me && MT.chance === 2 && sum.kind !== 'ok' && res.shot && c0 ? { a: res.shot.a, b: res.shot.b, V: res.shot.V, phi: res.shot.phi, cx: c0.x, cy: c0.y } : null); }   // v2.52 실패 뒤 같은 배치로 2회차를 칠 때만 방금(1회차) 샷을 참조 삼각형으로 — 득점(배치 바뀜)·턴 넘어감이면 지움
   { const km = sum.kind !== 'ok' && window.kkaeGap ? kkaeGap(res) : null;   // v2.53/2.77 깻잎 한 장(0.3mm) 차이로 실패(3쿠션·4구) → 이벤트 화면 + 위로 쿠폰(서버 coupons 탭 → 아카이브)
-    if (km != null) { BACKEND.call({ op: 'cpnAdd', who: me, kind: 'kkae', id: 'm_' + MT.id + '_' + MT.shots.length, gap: km, where: '멀티 ' + (MT.name || '') + (MT.mode === 'four' ? ' · 4구' : ' · 3쿠션') }   /* v2.77 4구도 (조건은 lab2d kkaeGap) */).catch(() => {}); setTimeout(() => kkaeShow(km), 900); } }
+    if (km != null) { BACKEND.call({ op: 'cpnAdd', who: me, kind: 'kkae', id: 'm_' + MT.id + '_' + MT.shots.length, gap: km, where: '멀티 ' + (MT.name || '') + (MT.mode === 'four' ? ' · 4구' : ' · 3쿠션') }   /* v2.77 4구도 (조건은 lab2d kkaeGap) */).catch(() => {}); setTimeout(() => kkaeShow(km), 900); }
+    const hm = km == null && sum.kind === 'ok' && window.hakThick ? hakThick(res, true) : null;   // v2.96 득점 인정된 샷에서 2적구 두께 0.2mm 이하 → 핥았다 이벤트 + 쿠폰
+    if (hm != null) { BACKEND.call({ op: 'cpnAdd', who: me, kind: 'hak', id: 'mh_' + MT.id + '_' + MT.shots.length, gap: hm, where: '멀티 ' + (MT.name || '') + (MT.mode === 'four' ? ' · 4구' : ' · 3쿠션') }).catch(() => {}); setTimeout(() => kkaeShow(hm, '', false, 'hak'), 900); } }
   if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 1회차 직전 배치로 되돌려 2회차 (샷 구성도 처음부터 다시)
     cbHold = true; $('chanceBadge').hidden = true;   // 안내창이 떠 있는 동안은 숨겼다가, 공을 되돌릴 때 '2회차'로 크게 다시 등장
     setTimeout(() => { if (view === 'play' && !play) { $('turnEnd').hidden = true; loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); } cbHold = false; chanceBadge(true); }, 3000);

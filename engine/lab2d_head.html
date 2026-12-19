@@ -170,6 +170,11 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 #kkae .kkBn{display:block;margin:2px auto 0;padding:5px 12px;border-radius:999px;background:#f2c94c;color:#2a1c00;font-size:15px;font-weight:900;word-break:keep-all}
 #kkae .kkRt i{display:inline-block;font-style:normal;font-size:13px;font-weight:900;color:#2a1c00;background:#f2c94c;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:2px}#kkae .kkRt em{font-style:normal;font-size:14px;color:#ffd7a0}
 #kkae .kkX{margin:6px auto 0;min-width:150px;min-height:46px;padding:10px 26px;border-radius:999px;border:2px solid #d6f5b5;background:#2f7a35;color:#fff;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer}#kkae .kkX:active{transform:scale(.97)}#kkae .kkX:focus-visible{outline:3px solid #fff3b0;outline-offset:2px}
+/* v2.96 핥았다 이벤트: 같은 카드, 분홍·자주 색 + 큰 제목 */
+#kkae.hak .kk{background:radial-gradient(circle at 50% 0,#c2477a,#4a1030 70%),#4a1030;border-color:#ff9cc4}#kkae.hak .kkTop{font-size:30px;font-weight:900;color:#ffe0ec;text-shadow:0 3px 10px rgba(0,0,0,.5);animation:kkWin 1s ease-in-out infinite alternate}
+#kkae.hak:not(.hasImg) .kkImg{background:radial-gradient(circle at 30% 70%,rgba(255,255,255,.18) 0 18%,transparent 19%),radial-gradient(circle at 72% 64%,rgba(255,255,255,.12) 0 14%,transparent 15%)}#kkae.hak .kkMm small,#kkae.hak .kkNote{color:#ffd1e0}
+#kkae.hak .kkFt{background:rgba(58,10,34,.8);border-color:#ff9cc4}#kkae.hak .kkWin{font-size:24px}#kkae.hak .kkX{background:#a8325f;border-color:#ffd1e0}#kkae.hak .kkWin,#kkae.hak .kkRt{word-break:keep-all}
+@media (prefers-reduced-motion:reduce){#kkae.hak .kkTop{animation:none}}
 @keyframes kkWin{from{transform:scale(1)}to{transform:scale(1.05)}}@media (prefers-reduced-motion:reduce){#kkae .kkWin{animation:none}}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 /* 초크바르기 버튼·확인창 (연습·멀티 공용) */

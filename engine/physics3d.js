@@ -201,7 +201,7 @@ const BilliardPhysics = (() => {
     B.wx += tB[0]/I; B.wy += tB[1]/I; B.wz += tB[2]/I;
     straightKick(P, A, avx, avy, 'stkB'); straightKick(P, B, bvx, bvy, 'stkB');
     for (const X of [A, B]) { X.still = false; if (!X.air && X.vz > 0.05) X.air = true; else if (!X.air) X.vz = Math.max(0, X.vz); }
-    ev.push({ t, type: 'ball', i, j, speed: vn, nx, ny });
+    ev.push({ t, type: 'ball', i, j, speed: vn, nx, ny, vr: len(vrel) });   // v2.96 vr: 부딪힌 순간 두 공 상대 속력 (기록만, 움직임 영향 없음) → 접촉 두께 = 2R(1 − √(1 − (speed/vr)²)) '핥았다' 이벤트용
   }
 
   // ---------- ball-cushion (Mathavan-style impulse integration) ----------

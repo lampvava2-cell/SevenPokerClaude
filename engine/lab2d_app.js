@@ -65,9 +65,9 @@ aimAt(2);
 const dia = v => (v).toFixed(2);
 
 /* ---------- geometry ---------- */
-const cv = $('cv'), ctx = cv.getContext('2d'); let M = null, dpr = 1, rot = false, scale = 1;
+const cv = $('cv'), ctx = cv.getContext('2d'); let M = null, dpr = 1, rot = false, scale = 1, SPL = false;   // SPL: v2.99 창분리 켜짐
 function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); rot = h > w * 1.05;
+  rot = h > w * 1.05;
   // 위쪽 메뉴(topbar)가 기기에 따라 여러 줄로 접혀도 다이가 그 밑에서 시작하게 실제 높이만큼 비움.
   // 아래쪽 접속 표시(mWatch)도 다이를 10% 넘게 줄이지 않는 선에서 비움.
   const cr = cv.getBoundingClientRect(), tbEl = document.getElementById('topbar'), tbB = tbEl && tbEl.offsetParent ? tbEl.getBoundingClientRect().bottom - cr.top : 0;
@@ -75,12 +75,58 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
   const mw = document.getElementById('mWatch'); const anT = document.getElementById('anTime'); let bot = window.ANA_MODE ? (anT && !anT.hidden && anT.offsetHeight ? anT.offsetHeight + 42 : 128) : 30;   // v2.70~2.74 샷 분석기: 아래 시간 막대·3D·샷 정보 상자 높이만큼
   if (mw && !mw.hidden && mw.offsetHeight) { const need = Math.ceil(cr.bottom - mw.getBoundingClientRect().top) + 4; if (need > bot && fit(need) >= fit(30) * 0.9) bot = need; mw.classList.toggle('dim', need > bot); /* 공간이 모자라 다이와 겹치면 반투명 */ }
   scale = fit(bot);
+  if (SPL && window.splitBoost) { const k = window.splitBoost(scale * dpr); dpr *= Math.max(1, Math.min(k, Math.sqrt(24e6 / (w * h * dpr * dpr)))); }   // v2.99 창분리: 왼쪽 큰 칸에 옮겨 그릴 때 흐리지 않게 해상도를 올림
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const ox = (w - tw * scale) / 2, oy = top + (h - top - bot - th * scale) / 2;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.translate(ox, oy); ctx.scale(scale, scale);
   if (rot) { ctx.translate(0, L + 2 * RAIL); ctx.rotate(-Math.PI / 2); }  // long axis vertical, x upward
   ctx.translate(RAIL, RAIL + W); ctx.scale(1, -1);                      // physics frame: y up
   M = ctx.getTransform(); draw(); }
 { const ro = new ResizeObserver(() => resize()); ro.observe(cv); const tb = document.getElementById('topbar'); if (tb) ro.observe(tb); window.__obsLayout = el => el && ro.observe(el); }
+/* v2.99 창분리 (데스크탑·태블릿): 오른쪽 = 폰과 같은 비율의 세로 창(원래 화면, 모든 조작), 왼쪽 큰 칸 = 다이만 크게 보여주기(조작 없음).
+   브라우저는 스크립트가 창(탭)을 옮기거나 크기를 바꾸지 못하고 멀티는 앱스스크립트 틀 안에서 돌아서, 한 페이지 안에서 나눔.
+   오른쪽 창은 화면 방향·폭을 따지는 CSS 규칙을 '폰 세로 화면'인 것처럼 바꿔 끼워 폰 화면과 똑같이 배치. 왼쪽은 원래 다이 그림을 매 프레임 복사(세로면 가로로 돌려서). */
+const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
+  let want = false; try { want = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  const fits = () => innerWidth >= 900 && innerWidth > innerHeight * 1.15, colW = () => Math.round(Math.max(360, Math.min(520, innerHeight * 0.47)));
+  let btn = null, view = null, mc = null, mx = null, raf = 0, mo = null, cw = 0;
+  const px = v => /em$/.test(v) ? parseFloat(v) * 16 : parseFloat(v);
+  function walk(rules) { for (const r of rules) { if (r.media && r.cssRules) { let t = orig.get(r); if (t == null && /orientation|width/.test(r.media.mediaText)) { t = r.media.mediaText; orig.set(r, t); }
+        if (t != null) { const nt = t.replace(/\(\s*(orientation|max-width|min-width)\s*:\s*([a-z0-9.]+)\s*\)/g, (m, f, v) => (f === 'orientation' ? v === 'portrait' : f === 'max-width' ? cw <= px(v) : cw >= px(v)) ? '(min-width: 0px)' : '(max-width: 0px)'); if (r.media.mediaText !== nt) r.media.mediaText = nt; } }
+      if (r.cssRules) walk(r.cssRules); } }
+  function rewrite() { for (const ss of document.styleSheets) { let rules; try { rules = ss.cssRules; } catch (e) { continue; } if (rules) walk(rules); } }
+  function restore() { for (const [r, t] of orig) { try { r.media.mediaText = t; } catch (e) {} } orig.clear(); }
+  function paint() { raf = requestAnimationFrame(paint); if (!M || !mc) return; const d = window.devicePixelRatio || 1, vw = Math.round(view.clientWidth * d), vh = Math.round(view.clientHeight * d);
+    if (!vw || !vh) return; if (mc.width !== vw || mc.height !== vh) { mc.width = vw; mc.height = vh; }
+    mx.setTransform(1, 0, 0, 1, 0, 0); mx.fillStyle = '#0d1116'; mx.fillRect(0, 0, vw, vh);
+    const g = 0.1, x0 = -RAIL - g, x1 = L + RAIL + g, y0 = -RAIL - g, y1 = W + RAIL + g, P = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M));
+    const fx = Math.min(...P.map(p => p.x)), fy = Math.min(...P.map(p => p.y)), fw = Math.max(...P.map(p => p.x)) - fx, fh = Math.max(...P.map(p => p.y)) - fy;
+    const sx = Math.max(0, fx), sy = Math.max(0, fy), sw = Math.min(cv.width, fx + fw) - sx, sh = Math.min(cv.height, fy + fh) - sy; if (sw <= 1 || sh <= 1) return;
+    const lw = rot ? fh : fw, lh = rot ? fw : fh, pad = 14 * d, f = Math.min((vw - 2 * pad) / lw, (vh - 2 * pad - 22 * d) / lh);
+    mx.save(); mx.translate(vw / 2, (vh - 22 * d) / 2); if (rot) mx.rotate(Math.PI / 2); mx.imageSmoothingQuality = 'high';
+    mx.drawImage(cv, sx, sy, sw, sh, -fw * f / 2 + (sx - fx) * f, -fh * f / 2 + (sy - fy) * f, sw * f, sh * f); mx.restore(); }
+  window.splitBoost = mainPxPerM => { if (!view) return 1; const d = window.devicePixelRatio || 1, vw = (innerWidth - colW()) * d, vh = innerHeight * d;
+    const want = Math.min(vw / (L + 2 * RAIL + 0.2), (vh - 50 * d) / (W + 2 * RAIL + 0.2)); return Math.min(4, want / mainPxPerM); };
+  function set(on) { if (on === SPL && (!on || cw === colW())) return; SPL = on;
+    if (on) { if (!view) { view = document.createElement('div'); view.id = 'splitView'; view.innerHTML = '<canvas aria-label="당구대 크게 보기 (보기 전용)"></canvas><div class="splitCap">🖥 다이 크게 보기 · 보기 전용 — 조작은 오른쪽 창에서</div>'; mc = view.querySelector('canvas'); mx = mc.getContext('2d'); }
+      if (!view.isConnected) document.body.appendChild(view);
+      restore(); cw = colW(); document.documentElement.style.setProperty('--splW', cw + 'px'); document.body.classList.add('split'); rewrite();
+      if (!mo) { mo = new MutationObserver(ms => { if (SPL && ms.some(m => [...m.addedNodes].some(n => n.nodeName === 'STYLE' || n.nodeName === 'LINK'))) rewrite(); }); mo.observe(document.documentElement, { childList: true, subtree: true }); }
+      if (!raf) paint(); }
+    else { document.body.classList.remove('split'); restore(); cw = 0; if (raf) cancelAnimationFrame(raf); raf = 0; if (view) view.remove(); }
+    if (btn) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = on ? '🖥 창분리 끄기' : '🖥 창분리'; }
+    resize(); requestAnimationFrame(() => resize()); }
+  function apply() { if (btn) btn.hidden = !fits(); set(want && fits()); }
+  function init() { const tb = document.getElementById('topbar'); if (!tb || window.KK_DEMO || btn) return; btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'splitBtn';
+    btn.title = '데스크탑·태블릿: 다이만 왼쪽 큰 칸에 띄우고 원래 화면은 오른쪽 세로 창으로 (다시 누르면 원래대로)';
+    btn.onclick = () => { want = !SPL; try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {} apply(); };
+    tb.prepend(btn); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '🖥 창분리'; apply(); addEventListener('resize', apply); }
+  return { init, set, get on() { return SPL; } }; })();
+setTimeout(() => splitUI.init(), 0);
+/* 창분리 + 세로 다이: 화면 기준으로 위치를 잡는 그림(난이도 각인 등)을 왼쪽 큰 칸 기준(가로)으로 그리게 잠시 좌표를 90° 돌려 줌 */
+window.splitVirt = fn => { if (!(SPL && rot)) return fn(); const M0 = M, R = new DOMMatrix([0, 1, -1, 0, 0, 0]), Ri = R.inverse(), st0 = CanvasRenderingContext2D.prototype.setTransform;
+  M = R.multiply(M0); ctx.setTransform = function (a, b, c, d, e, f) { return st0.call(ctx, Ri.multiply(a instanceof DOMMatrix ? a : new DOMMatrix([a, b, c, d, e, f]))); };
+  try { return fn(); } finally { M = M0; delete ctx.setTransform; } };
 function toWorld(e) { const r = cv.getBoundingClientRect(); return new DOMPoint((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr).matrixTransform(M.inverse()); }
 
 /* ---------- drawing ---------- */
@@ -139,7 +185,7 @@ function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0
       ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 0.003; ctx.setLineDash([0.015, 0.01]); ctx.beginPath();
       ctx.moveTo(-dm, b.y); ctx.lineTo(L + dm, b.y); ctx.moveTo(b.x, -dm); ctx.lineTo(b.x, W + dm); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#d6a54a'; for (const [x, y] of [[-dm, b.y], [L + dm, b.y], [b.x, -dm], [b.x, W + dm]]) { ctx.beginPath(); ctx.arc(x, y, 0.014, 0, 7); ctx.fill(); }
-      ctx.save(); if (rot) ctx.translate(b.x + R + 0.07, b.y); else ctx.translate(b.x, b.y + R + 0.07); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2);
+      ctx.save(); if (rot && !SPL) ctx.translate(b.x + R + 0.07, b.y); else ctx.translate(b.x, b.y + R + 0.07); ctx.scale(1, -1); if (rot && !SPL) ctx.rotate(Math.PI / 2);
       const t = `가로 ${dia(b.x / DL)} · 세로 ${dia(b.y / DW)}`; ctx.font = '700 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; const w = ctx.measureText(t).width + 0.04;
       ctx.fillStyle = 'rgba(14,18,24,.85)'; ctx.fillRect(-w / 2, -0.035, w, 0.07); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0.002); ctx.restore(); } } }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
@@ -212,15 +258,15 @@ function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s);
 /* 물리엔진 리비전 표시: 화면 기준 왼쪽 위 나무틀(구석 ~ 첫 다이아몬드 사이)에 명조체 '물리엔진 제N판' */
 try { document.fonts && document.fonts.load('800 42px "Nanum Myeongjo"', '물리엔진 제판').then(() => { if (M) draw(); }); } catch (e) {}   // 글꼴이 늦게 오면 다시 그림
 function engraveRev(TH) { const rev = BP.PHYS_REV; if (!rev) return; const dm = CUSH + (RAIL - CUSH) / 2; let x, y;
-  if (!rot) { x = DL / 2; y = W + dm; }   // 가로: 위쪽 긴 레일 왼쪽 끝
+  if (!rot || SPL) { x = DL / 2; y = W + dm; }   // 가로: 위쪽 긴 레일 왼쪽 끝
   else { x = L + dm; const a = new DOMPoint(x, DW / 2).matrixTransform(M), b = new DOMPoint(x, W - DW / 2).matrixTransform(M); y = a.x < b.x ? DW / 2 : W - DW / 2; }   // 세로: 위쪽 짧은 레일 중 화면 왼쪽
-  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.scale(0.001, 0.001);   // 아주 작은 px 글꼴은 글자 폭이 뭉개져서 크게 쓰고 축소
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot && !SPL) ctx.rotate(Math.PI / 2); ctx.scale(0.001, 0.001);   // 아주 작은 px 글꼴은 글자 폭이 뭉개져서 크게 쓰고 축소
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 42px "Nanum Myeongjo","IBM Plex Sans KR",serif';
   const t = '물리엔진 제' + rev + '판', w = ctx.measureText(t).width, k = Math.min(1, 235 / w); ctx.scale(k, k);   // 구석~첫 다이아몬드 사이에 맞춤
   ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,2,.7)'; ctx.strokeText(t, 0, 2);
   ctx.fillStyle = 'rgba(255,236,200,.88)'; ctx.fillText(t, 0, 2);   // 명조 · 은은한 크림색
   ctx.restore(); }
-function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
+function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot && !SPL) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
   n = Math.min(n, res.frames.length - 1);
   const nb = res.frames[0].length / 8, pc = MODES[res.mode || 'three'].path, cols = pc.map((c, k) => `rgba(${c},${ghost ? (k ? .2 : .15) : (k ? .58 : .4)})`); // 은은하게 (빨강·주황은 파란 천에서 묻히므로 조금 더 진하게)
@@ -231,7 +277,7 @@ function drawPaths(res, n, ghost) {
   for (const e of res.events) { if (e.t > tNow || e.type !== 'cushion' || e.i !== 0) continue; c++;
     const f = res.frames[Math.min(res.frames.length - 1, Math.round(e.t * params.recordHz))]; const x = f[0], y = f[1];
     ctx.globalAlpha = 0.45; ctx.fillStyle = '#d6a54a'; ctx.beginPath(); ctx.arc(x, y, 0.016, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.fillStyle = '#1b1408'; ctx.font = '700 0.022px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(c), 0, 0.001); ctx.restore(); } }
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (rot && !SPL) ctx.rotate(Math.PI / 2); ctx.fillStyle = '#1b1408'; ctx.font = '700 0.022px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(c), 0, 0.001); ctx.restore(); } }
 function cast(px, py, dx, dy) { let best = Infinity, hit = null;
   balls.forEach((b, i) => { if (i === 0) return; const ox = px - b.x, oy = py - b.y, bq = ox * dx + oy * dy, cq = ox * ox + oy * oy - 4 * R * R, disc = bq * bq - cq;
     if (disc > 0) { const t = -bq - Math.sqrt(disc); if (t > 1e-6 && t < best) { best = t; hit = { type: 'ball', i }; } } });
@@ -750,7 +796,7 @@ function drawTeaGuide() { const key = teaKey(), fresh = teaG && teaG.key === key
   line(teaG.post, 0.003, 'rgba(150,255,190,.8)', [0.012, 0.008]);   // 4번째 컨택 뒤는 방향만 짧게(15cm)
   teaG.marks.forEach((m, n) => { ctx.strokeStyle = 'rgba(150,255,190,.95)'; ctx.fillStyle = 'rgba(150,255,190,.95)'; ctx.lineWidth = 0.003;
     if (m.ball) { ctx.beginPath(); ctx.arc(m.x, m.y, R, 0, 7); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(m.x, m.y, 0.011, 0, 7); ctx.fill(); }
-    ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, -1); if (rot) ctx.rotate(Math.PI / 2); ctx.font = '800 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, -1); if (rot && !SPL) ctx.rotate(Math.PI / 2); ctx.font = '800 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(10,30,18,.85)'; ctx.beginPath(); ctx.arc(0, -0.05, 0.028, 0, 7); ctx.fill(); ctx.fillStyle = '#c8ffe0'; ctx.fillText(String(n + 1), 0, -0.048); ctx.restore(); });
   ctx.restore(); }
 // 초크(boost)·다방커피(tg: v1.03~ 다방커피 샷 표시) 샷: 미스큐 0% + 공이 바닥에 붙음(glue)

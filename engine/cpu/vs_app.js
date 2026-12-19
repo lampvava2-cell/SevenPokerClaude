@@ -206,7 +206,7 @@ function talkTick() { talkRAF = 0; if (!talkCur) return; const t = performance.n
 function wrapLines(text, maxW) { const words = text.split(' '), out = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { out.push(cur); cur = w; } } if (cur) out.push(cur);
   return out.flatMap(l => { if (ctx.measureText(l).width <= maxW) return [l]; const res = []; let s = ''; for (const ch of l) { if (ctx.measureText(s + ch).width > maxW && s) { res.push(s); s = ch; } else s += ch; } if (s) res.push(s); return res; }); }
-window.feltText = () => { stageMark(); if (!talkCur || !M) return; const t = performance.now() - talkCur.t0, IN = 450, OUT = 700, H = talkCur.hold;
+window.feltText = () => { window.splitVirt ? splitVirt(stageMark) : stageMark(); if (!talkCur || !M) return; const t = performance.now() - talkCur.t0, IN = 450, OUT = 700, H = talkCur.hold;
   const a = t < IN ? t / IN : t < IN + H ? 1 : Math.max(0, 1 - (t - IN - H) / OUT); if (a <= 0) return;
   const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx, across = vert ? fx : fy;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2);

@@ -42,6 +42,11 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 .oriBtn{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;font:600 12px var(--f-body);color:var(--brass);background:rgba(22,28,36,.92);border:1px solid var(--brass);border-radius:999px;padding:4px 9px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .oriBtn.big{font-size:14px;padding:6px 12px}
 .oriBtn:hover{background:#2a2618}
+#splitGrip{position:fixed;top:0;bottom:0;left:-7px;width:14px;z-index:60;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+#splitGrip::before{content:"";position:absolute;top:0;bottom:0;left:6px;width:2px;background:var(--line);transition:background .15s}
+#splitGrip i{position:relative;width:8px;height:46px;border-radius:5px;background:#2a3442;border:1px solid var(--muted);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#splitGrip:hover::before,#splitGrip.on::before,#splitGrip:focus-visible::before{background:var(--brass)}
+#splitGrip:hover i,#splitGrip.on i{background:var(--brass);border-color:var(--brass)}
 #splitBtn[aria-pressed="true"]{border-color:var(--brass);color:var(--brass);background:#2a2618}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--fg)}
 #verdict{font-weight:700}
@@ -1301,7 +1306,7 @@ const dia = v => (v).toFixed(2);
 /* ---------- geometry ---------- */
 const cv = $('cv'), ctx = cv.getContext('2d'); let M = null, dpr = 1, rot = false, scale = 1, SPL = false, TXV = false, SMH = false;   // SPL: v2.99 창분리 켜짐 · TXV: 다이 위 글자를 세로 다이 기준으로 (창분리면 큰 칸 방향) · SMH: v3.02 창분리 중 오른쪽 작은 다이를 가로로
 function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-  rot = SPL && SMH ? false : h > w * 1.05; TXV = SPL && window.splitBigV ? splitBigV() : rot;
+  rot = (h > w * 1.05) !== (SPL && SMH);   /* v3.03 SMH = 작은 다이를 화면 비율 기본 방향과 반대로 */ TXV = SPL && window.splitBigV ? splitBigV() : rot;
   // 위쪽 메뉴(topbar)가 기기에 따라 여러 줄로 접혀도 다이가 그 밑에서 시작하게 실제 높이만큼 비움.
   // 아래쪽 접속 표시(mWatch)도 다이를 10% 넘게 줄이지 않는 선에서 비움.
   const cr = cv.getBoundingClientRect(), tbEl = document.getElementById('topbar'), tbB = tbEl && tbEl.offsetParent ? tbEl.getBoundingClientRect().bottom - cr.top : 0;
@@ -1323,8 +1328,10 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
 const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
   let want = false, vert = false; try { want = localStorage.getItem(KEY) === '1'; vert = localStorage.getItem(KEY + '_v') === '1'; SMH = localStorage.getItem(KEY + '_s') === '1'; } catch (e) {}
   const sync = () => {}; window.splitBigV = () => vert;
-  const fits = () => innerWidth >= 900 && innerWidth > innerHeight * 1.15, colW = () => Math.round(Math.max(360, Math.min(520, innerHeight * 0.47)));
-  let btn = null, view = null, mc = null, mx = null, raf = 0, mo = null, cw = 0, ob = null, cb = null;
+  const fits = () => innerWidth >= 900 && innerWidth > innerHeight * 1.15, colW0 = () => Math.round(Math.max(360, Math.min(520, innerHeight * 0.47)));
+  let uw = 0; try { uw = +localStorage.getItem(KEY + '_w') || 0; } catch (e) {}   // v3.03 경계 손잡이로 정한 오른쪽 창 폭(px), 0 = 기본
+  const wMin = 340, wMax = () => Math.max(wMin, innerWidth - 320), colW = () => Math.round(uw ? Math.max(wMin, Math.min(wMax(), uw)) : colW0());
+  let grip = null, btn = null, view = null, mc = null, mx = null, raf = 0, mo = null, cw = 0, ob = null, cb = null;
   const px = v => /em$/.test(v) ? parseFloat(v) * 16 : parseFloat(v);
   function walk(rules) { for (const r of rules) { if (r.media && r.cssRules) { let t = orig.get(r); if (t == null && /orientation|width/.test(r.media.mediaText)) { t = r.media.mediaText; orig.set(r, t); }
         if (t != null) { const nt = t.replace(/\(\s*(orientation|max-width|min-width)\s*:\s*([a-z0-9.]+)\s*\)/g, (m, f, v) => (f === 'orientation' ? v === 'portrait' : f === 'max-width' ? cw <= px(v) : cw >= px(v)) ? '(min-width: 0px)' : '(max-width: 0px)'); if (r.media.mediaText !== nt) r.media.mediaText = nt; } }
@@ -1356,10 +1363,19 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
     if (on) { if (!view) { view = document.createElement('div'); view.id = 'splitView'; view.innerHTML = '<canvas aria-label="당구대 크게 보기 (보기 전용)"></canvas><div class="splitCap">🖥 다이 크게 보기 · 보기 전용 — 조작은 오른쪽 창에서</div>'; mc = view.querySelector('canvas'); mx = mc.getContext('2d'); ob = oriBtn('big'); view.appendChild(ob); cb = oriBtn('small'); oriTxt(); }
       { const vw0 = document.getElementById('view'); if (vw0 && !cb.isConnected) vw0.appendChild(cb); }
       if (!view.isConnected) document.body.appendChild(view);
+      if (!grip) { grip = document.createElement('div'); grip.id = 'splitGrip'; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', '왼쪽 다이 / 오른쪽 화면 폭 조절 (좌우로 끌기, 두 번 누르면 기본)'); grip.title = '좌우로 끌어서 폭 조절 · 두 번 누르면 기본 폭'; grip.tabIndex = 0; grip.innerHTML = '<i></i>';
+        let drag = false, pend = 0; const go = x => { uw = innerWidth - x; if (!pend) pend = requestAnimationFrame(() => { pend = 0; set(true); }); };
+        grip.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); drag = true; grip.classList.add('on'); try { grip.setPointerCapture(e.pointerId); } catch (er) {} });
+        grip.addEventListener('pointermove', e => { if (drag) go(e.clientX); });
+        const end = () => { if (!drag) return; drag = false; grip.classList.remove('on'); uw = colW(); try { localStorage.setItem(KEY + '_w', uw); } catch (er) {} };
+        grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+        grip.addEventListener('dblclick', () => { uw = 0; try { localStorage.removeItem(KEY + '_w'); } catch (er) {} set(true); });
+        grip.addEventListener('keydown', e => { const k = { ArrowLeft: 20, ArrowRight: -20 }[e.key]; if (!k) return; e.preventDefault(); uw = colW() + k; set(true); try { localStorage.setItem(KEY + '_w', colW()); } catch (er) {} }); }
+      if (!grip.isConnected) document.body.appendChild(grip);
       restore(); cw = colW(); document.documentElement.style.setProperty('--splW', cw + 'px'); document.body.classList.add('split'); rewrite();
       if (!mo) { mo = new MutationObserver(ms => { if (SPL && ms.some(m => [...m.addedNodes].some(n => n.nodeName === 'STYLE' || n.nodeName === 'LINK'))) rewrite(); }); mo.observe(document.documentElement, { childList: true, subtree: true }); }
       if (!raf) paint(); }
-    else { document.body.classList.remove('split'); restore(); cw = 0; if (raf) cancelAnimationFrame(raf); raf = 0; if (view) view.remove(); if (cb) cb.remove(); }
+    else { document.body.classList.remove('split'); restore(); cw = 0; if (raf) cancelAnimationFrame(raf); raf = 0; if (view) view.remove(); if (cb) cb.remove(); if (grip) grip.remove(); }
     if (btn) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = '🖥 창분리 ' + (on ? 'ON' : 'OFF'); }
     resize(); oriTxt(); requestAnimationFrame(() => resize()); }
   function apply() { set(want && fits()); }

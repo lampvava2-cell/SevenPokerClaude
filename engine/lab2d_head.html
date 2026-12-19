@@ -42,6 +42,11 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 .oriBtn{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;font:600 12px var(--f-body);color:var(--brass);background:rgba(22,28,36,.92);border:1px solid var(--brass);border-radius:999px;padding:4px 9px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .oriBtn.big{font-size:14px;padding:6px 12px}
 .oriBtn:hover{background:#2a2618}
+#splitGrip{position:fixed;top:0;bottom:0;left:-7px;width:14px;z-index:60;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+#splitGrip::before{content:"";position:absolute;top:0;bottom:0;left:6px;width:2px;background:var(--line);transition:background .15s}
+#splitGrip i{position:relative;width:8px;height:46px;border-radius:5px;background:#2a3442;border:1px solid var(--muted);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#splitGrip:hover::before,#splitGrip.on::before,#splitGrip:focus-visible::before{background:var(--brass)}
+#splitGrip:hover i,#splitGrip.on i{background:var(--brass);border-color:var(--brass)}
 #splitBtn[aria-pressed="true"]{border-color:var(--brass);color:var(--brass);background:#2a2618}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--fg)}
 #verdict{font-weight:700}

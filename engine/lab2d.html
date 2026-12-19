@@ -53,6 +53,15 @@ body.split.tb #splitView{top:auto;left:0;right:0;bottom:100%;width:auto;height:c
 body.split.tb #splitGrip{left:0;right:0;top:-7px;bottom:auto;width:auto;height:14px;cursor:row-resize}
 body.split.tb #splitGrip::before{left:0;right:0;top:6px;bottom:auto;width:auto;height:2px}
 body.split.tb #splitGrip i{width:46px;height:8px}
+#splitHint{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:80;max-width:min(560px,calc(100vw - 24px));background:rgba(22,28,36,.97);border:1px solid var(--brass);border-radius:14px;padding:14px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.55);transition:opacity .3s}
+#splitHint.out{opacity:0}
+#splitHint p{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--fg)}
+#splitHint b{color:var(--brass)}
+#splitHint small{color:var(--muted);font-size:12px}
+#splitHint .bt{display:flex;gap:8px;flex-wrap:wrap}
+#splitHint button{font:600 13px var(--f-body);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#1d2530;color:var(--fg);cursor:pointer}
+#splitHint .go{background:var(--brass);color:var(--ink);border-color:var(--brass)}
+#splitHint .nv{color:var(--muted)}
 #splitBtn[aria-pressed="true"]{border-color:var(--brass);color:var(--brass);background:#2a2618}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--fg)}
 #verdict{font-weight:700}
@@ -848,7 +857,17 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
   function init() { const tb = document.getElementById('topbar'); if (!tb || window.KK_DEMO || btn) return; btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'splitBtn';
     btn.title = '데스크탑·태블릿: 다이만 크게 따로 띄우고(가로 화면은 왼쪽, 세로 화면은 위) 원래 화면은 폰과 같은 배치로 (다시 누르면 원래대로)';
     btn.onclick = () => { if (!SPL && !fits()) { layNote(Math.min(innerWidth, innerHeight) < 600 ? '📱 모바일(폰)에서는 사용 안 되는 기능입니다.\n\n이 기능은 데스크탑이나 태블릿 같은 큰 화면에서 쓸 수 있어요.\n· 가로 화면: 다이를 왼쪽에 크게, 원래 화면은 오른쪽에 폰과 같은 세로 배치로\n· 세로 화면(태블릿 세로 등): 다이를 위에 크게, 원래 화면은 아래에' : '🖥 지금 화면 크기로는 창분리를 쓸 수 없어요.\n\n가로 화면은 폭 900px 이상, 세로 화면은 폭 700px·높이 900px 이상에서 쓸 수 있어요. 창을 더 크게(또는 최대화) 한 뒤 다시 눌러 주세요.'); return; } want = !SPL; try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {} apply(); };
-    tb.prepend(btn); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '🖥 창분리 OFF'; apply(); addEventListener('resize', apply); }
+    tb.prepend(btn); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '🖥 창분리 OFF'; apply(); addEventListener('resize', () => { apply(); hintLater(); }); hintLater(); }
+  /* v3.05 넓은 가로 화면인데 창분리를 안 쓰고 있으면 한 번 추천 (닫으면 이번 접속 동안은 다시 안 뜸 · '다시 보지 않기'는 기기에 기억) */
+  let hintT = 0, hinted = false; const hintOff = () => { try { return localStorage.getItem(KEY + '_nohint') === '1' || sessionStorage.getItem(KEY + '_hinted') === '1'; } catch (e) { return hinted; } };
+  function hintLater() { clearTimeout(hintT); if (hinted || SPL || !isLR() || hintOff()) return; hintT = setTimeout(hint, 1800); }
+  function hint() { if (hinted || SPL || !isLR() || hintOff()) return; hinted = true; try { sessionStorage.setItem(KEY + '_hinted', '1'); } catch (e) {}
+    const h = document.createElement('div'); h.id = 'splitHint'; h.setAttribute('role', 'status');
+    h.innerHTML = '<p>💡 넓은 화면에서 플레이 중이시네요!<br><b>[상단 메뉴 › 🖥 화면 레이아웃 › 창분리]</b> 기능 사용을 추천합니다.<br><small>다이는 왼쪽에 크게, 조작 화면은 오른쪽에 폰과 같은 배치로 보여요.</small></p><div class="bt"><button type="button" class="go">지금 켜기</button><button type="button" class="x">닫기</button><button type="button" class="nv">다시 보지 않기</button></div>';
+    const close = () => { h.classList.add('out'); setTimeout(() => h.remove(), 300); };
+    h.querySelector('.go').onclick = () => { close(); want = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} apply(); };
+    h.querySelector('.x').onclick = close; h.querySelector('.nv').onclick = () => { try { localStorage.setItem(KEY + '_nohint', '1'); } catch (e) {} close(); };
+    document.body.appendChild(h); setTimeout(() => { if (h.isConnected) close(); }, 20000); }
   return { init, set, get on() { return SPL; } }; })();
 setTimeout(() => splitUI.init(), 0);
 /* v3.01 안내 창 (확인 버튼 하나) — 창분리·전체화면을 못 쓰는 화면에서 눌렀을 때 */

@@ -175,6 +175,11 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 .dev b, .dev.sim b, .dev.sim.ana b, .dev.sim.arc b { grid-column: 2; font-size: 1.02rem; font-weight: 700; color: #fff; line-height: 1.25; }
 .dev small { grid-column: 2; font-size: .76rem; line-height: 1.4; color: rgba(255, 255, 255, .74); opacity: 1; }
 .dev .dc { grid-column: 3; grid-row: 1 / 3; color: #e3b24a; font-size: 1.4rem; font-weight: 700; line-height: 1; }
+/* v3.10 아이콘 모양: 혼자 연습하기 = 정사각형, 옵션 = 정오각형 */
+#soloBox .dev .di { border-radius: 9px; width: 44px; height: 44px; }
+#optBox .dev .di { --pg: polygon(50% 0%, 97.55% 34.55%, 79.39% 90.45%, 20.61% 90.45%, 2.45% 34.55%); position: relative; isolation: isolate; width: 50px; height: 52px; border: 0; border-radius: 0; box-shadow: none; background: rgba(255, 255, 255, .9); clip-path: var(--pg); padding-top: 3px; box-sizing: border-box; font-size: 21px; }
+#optBox .dev .di::before { content: ""; position: absolute; inset: 3px 3px 3px 3px; z-index: -1; clip-path: var(--pg); background: radial-gradient(circle at 35% 30%, var(--a1), var(--a2)); }
+#optBox .dev { grid-template-columns: 50px 1fr 14px; }
 .c-pr { --a1: #5fc48a; --a2: #1f6b43; } .c-vs { --a1: #79a8ec; --a2: #23477f; } .c-sim { --a1: #f2b25a; --a2: #8a5410; }
 .c-ana { --a1: #8fd2ff; --a2: #1d5f8f; } .c-arc { --a1: #f1d08a; --a2: #8f6a22; } .c-rep { --a1: #c3a4f0; --a2: #5a3f8c; }
 @media (prefers-reduced-motion: reduce) { .logo, h1, .sub, .guide { animation: none; } .arr { transition: none; } }

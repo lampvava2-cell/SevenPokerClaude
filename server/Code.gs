@@ -29,6 +29,7 @@ function doGet(e) {
   if (p.op === 'rules') r = (p.who === '2' && p.k === PIN_HASH['2'] && p.m) ? post_({ type: 'rules', d: { id: 'r' + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: 'who' };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
   if (p.op === 'prize') r = prizeAll_();   // v2.43 메인 화면 이름 버튼의 누적우승상금
   if (p.op === 'hofAll') r = hofAll_();   // v2.49 아카이브: 우승 기록 전체 (트로피·쿠폰)
+  if (p.op === 'memoSet') r = memoSet_(p);   // v3.13 아카이브: 캐릭터 말풍선 멘트 저장
   if (p.op === 'cpnAdd') r = okWho ? cpnAdd_(p) : { ok: false, reason: 'who' };   // v2.53 깻잎 위로 쿠폰 (컴터 1대1)
   if (p.op === 'vsShot') r = okWho ? vsShot_(p) : { ok: false, reason: 'who' };   // v2.91 컴터 1대1: 사람이 친 샷 기록 (컴터 샷 스타일 개선용 자료)
   if (p.op === 'tunes') r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
@@ -253,10 +254,16 @@ function cpnAdd_(p) { var who = +p.who, kind = String(p.kind || ''), id = String
 function cpnAll_() { var sh = ss_().getSheetByName('coupons'); if (!sh) return []; var n = sh.getLastRow() - 1; if (n <= 0) return [];
   return sh.getRange(2, 1, n, 8).getValues().filter(function (r) { return String(r[2] || '').trim(); }).map(function (r) {
     return { id: String(r[0]), t: r[1] instanceof Date ? r[1].getTime() : +r[1] || 0, winner: String(r[2]).trim(), name: String(r[3] || ''), why: String(r[4] || ''), where: String(r[5] || ''), gap: +r[6] || 0, used: /사용/.test(String(r[7] || '')) }; }); }
-function hofAll_() { var sh = ss_().getSheetByName('hof'); if (!sh) return { ok: true, hof: [], cpn: cpnAll_() }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, hof: [], cpn: cpnAll_() };
+function hofAll_() { var sh = ss_().getSheetByName('hof'); if (!sh) return { ok: true, hof: [], cpn: cpnAll_(), memo: memoAll_() }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, hof: [], cpn: cpnAll_(), memo: memoAll_() };
   var t = function (v) { return v instanceof Date ? v.getTime() : +v || 0; };
   return { ok: true, hof: sh.getRange(2, 1, n, 9).getValues().filter(function (r) { return String(r[4] || '').trim(); }).map(function (r) {
-    return { no: +r[0], mid: String(r[1] || ''), mode: r[2], name: String(r[3] || ''), winner: String(r[4]).trim(), start: t(r[5]), end: t(r[6]), days: +r[7] || 0, prize: String(r[8] || ''), won: won_(r[8]) }; }), cpn: cpnAll_() }; }
+    return { no: +r[0], mid: String(r[1] || ''), mode: r[2], name: String(r[3] || ''), winner: String(r[4]).trim(), start: t(r[5]), end: t(r[6]), days: +r[7] || 0, prize: String(r[8] || ''), won: won_(r[8]) }; }), cpn: cpnAll_(), memo: memoAll_() }; }
+// v3.13 아카이브 말풍선: 세 사람 캐릭터마다 한마디 (누구나 고쳐 쓸 수 있고, 마지막으로 쓴 사람·시각을 같이 남김)
+function memoAll_() { var o = {}; ['0', '1', '2'].forEach(function (x) { var v = props_().getProperty('MEMO_' + x); if (v) try { o[x] = JSON.parse(v); } catch (e) {} }); return o; }
+function memoSet_(p) { if (!/^[012]$/.test(p.x || '')) return { ok: false, reason: 'bad' };
+  var t = String(p.t || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 80), by = /^[012]$/.test(p.who || '') ? +p.who : -1;
+  if (!t) props_().deleteProperty('MEMO_' + p.x); else props_().setProperty('MEMO_' + p.x, JSON.stringify({ t: t, by: by, at: Date.now() }));
+  return { ok: true, memo: memoAll_() }; }
 function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) return { ok: true, hof: null }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, hof: null };
   var rows = sh.getRange(2, 1, n, 9).getValues();
   for (var i = 0; i < rows.length; i++) if (rows[i][1] === mid) { var r = rows[i], t = function (v) { return v instanceof Date ? v.getTime() : +v || 0; };

@@ -29,11 +29,26 @@ header button{font:inherit;font-size:14px;color:#2a1f16;background:var(--gold);b
 #sheet h2{margin:0 0 4px;font-size:19px}#sheet .sub{color:var(--dim);font-size:13px;margin-bottom:12px}
 #sheet dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 16px}#sheet dt{color:var(--dim)}#sheet dd{margin:0;font-weight:600}
 #sheet button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:12px;background:var(--bar);color:#f4e6cc}
+/* v3.13 캐릭터 말풍선 (누르면 멘트 쓰기 · 세 사람 모두에게 보임) */
+.av{padding-top:52px}
+.av .bub{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;min-width:96px;max-width:190px;min-height:38px;padding:6px 11px;background:#fff;border:2px solid #3a2a1c;border-radius:16px;font-size:13px;line-height:1.3;font-weight:600;color:var(--ink);text-align:center;box-shadow:0 3px 6px #0003;cursor:pointer;display:flex;align-items:center;justify-content:center;word-break:keep-all;overflow-wrap:anywhere}
+.av .bub span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.av .bub::after{content:"";position:absolute;left:50%;bottom:-9px;width:12px;height:12px;background:#fff;border-right:2px solid #3a2a1c;border-bottom:2px solid #3a2a1c;transform:translateX(-50%) rotate(45deg)}
+.av .bub.empty{color:#8a7560;font-weight:500;border-style:dashed;border-color:#a8927a;background:#fffdf6}.av .bub.empty::after{background:#fffdf6;border-color:#a8927a;bottom:-8px}
+#memo{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;background:#0007;padding:16px}
+#memo[hidden]{display:none}
+#memo form{width:100%;max-width:420px;background:#fbf5e8;border-radius:18px;padding:18px;box-shadow:0 6px 20px #0005}
+#memo h2{margin:0 0 4px;font-size:18px}#memo .sub{color:var(--dim);font-size:12.5px;margin-bottom:10px}
+#memo textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid #c9b493;border-radius:12px;background:#fff;resize:none;color:var(--ink)}
+#memo .cnt{text-align:right;font-size:12px;color:var(--dim);margin:2px 2px 10px}
+#memo .row{display:flex;gap:8px}#memo button{flex:1;font:inherit;font-weight:700;padding:11px;border:0;border-radius:12px;background:#e3d6bd;color:var(--ink)}
+#memo button.ok{background:var(--bar);color:#f4e6cc}
 #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#2a1f16e6;color:#f4e6cc;font-size:13px;padding:7px 14px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
 </style></head><body>
 <header><a href="./" id="home">‹ 메인</a><h1>🗂 아카이브<small>기록할 만한 것들을 모아 두는 곳</small></h1><button type="button" id="mix">🎲 다시 흩기</button></header>
 <div id="board" aria-label="아카이브 보드"></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="in"><h2 id="shT"></h2><div class="sub" id="shS"></div><dl id="shD"></dl><button type="button" id="shX">닫기</button></div></div>
+<div id="memo" hidden role="dialog" aria-modal="true" aria-labelledby="meT"><form id="meF"><h2 id="meT"></h2><div class="sub" id="meS"></div><textarea id="meIn" rows="3" maxlength="80" placeholder="하고 싶은 한마디 (최대 80자)"></textarea><div class="cnt" id="meC">0 / 80</div><div class="row"><button type="button" id="meX">취소</button><button type="button" id="meD">지우기</button><button type="submit" class="ok">저장</button></div></form></div>
 <div id="msg"></div>
 <script>
 const MULTI_URL = 'https://script.google.com/macros/s/AKfycbyrRQZmCfURNEv1Q-UX18yKZQfaDXUrxmAyKkS0nfBJgPGtPmqkaN6iFVL_yrnMyxillg/exec';
@@ -43,7 +58,7 @@ const COL = ['#3b8cf0', '#39b061', '#9466db'], MODE = { three: '3쿠션', four: 
 const CK = 'tb_hof_v1';
 // 서버에 아직 아카이브 기능이 없을 때(배포 전) 보여 줄 기본 기록
 const SEED = [{ no: 1, mode: 'three', name: '', winner: '이디렉', start: 0, end: 0, days: 0, prize: '청년회 모임 비용 엔분의 일에서 5천원 공제 쿠폰', won: 5000, seed: 1 }];
-let HOF = null, CPN = []; try { HOF = JSON.parse(localStorage.getItem(CK) || 'null'); CPN = JSON.parse(localStorage.getItem('tb_cpn_v1') || '[]') || []; } catch (e) {}
+let HOF = null, CPN = [], MEMO = {}; try { HOF = JSON.parse(localStorage.getItem(CK) || 'null'); CPN = JSON.parse(localStorage.getItem('tb_cpn_v1') || '[]') || []; MEMO = JSON.parse(localStorage.getItem('tb_memo_v1') || '{}') || {}; } catch (e) {}
 const fmtWon = w => { const m = Math.floor(w / 10000), c = Math.round((w % 10000) / 1000); return w <= 0 ? '0원' : (m ? m + '만' : '') + (c ? c + '천' : '') + '원'; };
 const dt = t => { if (!t) return '-'; const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -92,33 +107,49 @@ function layout() { const B = $('board'), W = B.clientWidth || 360; B.innerHTML 
   const order = [0, 1, 2].sort(() => rnd() - .5), placed = []; let top = 12;
   const free = (r, pad = 8) => placed.every(q => r.x + r.w + pad < q.x || q.x + q.w + pad < r.x || r.y + r.h + pad < q.y || q.y + q.h + pad < r.y);
   order.forEach((pi, k) => { const p = P[pi], items = []; own[pi].forEach(h => { items.push({ kind: 'tr', h, w: 70, h2: 88 }); if (h.prize) items.push({ kind: 'cp', h, w: 128, h2: 64 }); }); CPN.filter(c => c.winner === p.name).forEach(c => items.push({ kind: 'kk', h: c, w: 128, h2: 64 }));
-    let band = Math.max(235, 175 + items.length * 52), done = false;
-    for (let tries = 0; tries < 8 && !done; tries++, band += 60) { const save = placed.length;
+    let band = Math.max(290, 230 + items.length * 52), done = false;
+    for (let tries = 0; tries < 8 && !done; tries++, band += 60) { const save = placed.length, BH = 52;
       const aw = p.w, ah = Math.round(p.w * p.ar), side = k % 2 ? 1 : 0;
       const ax = Math.round(side ? W * (.48 + rnd() * .2) - aw / 2 : W * (.3 + rnd() * .2) - aw / 2), ay = Math.round(top + 10 + rnd() * Math.max(10, band - ah - 36));
-      const av = { x: Math.max(6, Math.min(W - aw - 6, ax)), y: ay, w: aw, h: ah + 18, rot: (rnd() - .5) * 14 }; placed.push(av); const out = [{ el: 'av', p, pi, r: av }]; let ok = true;
+      const av = { x: Math.max(6, Math.min(W - aw - 6, ax)), y: ay, w: aw, h: ah + 18 + BH, rot: (rnd() - .5) * 8 }; placed.push(av, { x: av.x + aw / 2 - 98, y: ay, w: 196, h: BH }); const out = [{ el: 'av', p, pi, r: av }]; let ok = true;
       for (const it of items) { let got = null; for (let n = 0; n < 300 && !got; n++) { const a = rnd() * Math.PI * 2, rad = 55 + rnd() * (60 + n * .4), cx = av.x + aw / 2 + Math.cos(a) * rad * 1.25, cy = av.y + ah / 2 + Math.sin(a) * rad;
-          const r = { x: Math.round(cx - it.w / 2), y: Math.round(cy - it.h2 / 2), w: it.w, h: it.h2 }; if (r.x < 6 || r.x + r.w > W - 6 || r.y < top + 4 || r.y + r.h > top + band - 4) continue; if (free(r)) got = r; }
+          const r = { x: Math.round(cx - it.w / 2), y: Math.round(cy + BH - it.h2 / 2), w: it.w, h: it.h2 }; if (r.x < 6 || r.x + r.w > W - 6 || r.y < top + 4 || r.y + r.h > top + band - 4) continue; if (free(r)) got = r; }
         if (!got) { ok = false; break; } got.rot = (rnd() - .5) * 40; placed.push(got); out.push({ el: it.kind, it, pi, r: got }); }
       if (!ok) { placed.length = save; continue; } done = true; out.forEach(o => draw(B, o));
-      if (!items.length) { const nr = { x: av.x + (av.x > W / 2 ? -150 : aw + 14), y: av.y + 30, w: 140, h: 60 }; nr.x = Math.max(8, Math.min(W - 150, nr.x));
+      if (!items.length) { const nr = { x: av.x + (av.x > W / 2 ? -150 : aw + 14), y: av.y + 30 + BH, w: 140, h: 60 }; nr.x = Math.max(8, Math.min(W - 150, nr.x));
         const n = document.createElement('div'); n.className = 'note'; n.style.cssText = `left:${nr.x}px;top:${nr.y}px;transform:rotate(${((rnd() - .5) * 10).toFixed(1)}deg)`; n.textContent = '첫 트로피를 기다리는 중… 🏆'; B.appendChild(n); } }
     top += band; });
   B.style.height = Math.max(top + 20, innerHeight - 60) + 'px'; }
 function draw(B, o) { const d = document.createElement('div'), r = o.r; d.className = 'it ' + o.el; d.style.width = r.w + 'px'; d.dataset.x = r.x; d.dataset.y = r.y; d.dataset.rot = r.rot.toFixed(1);
   if (o.el === 'av') { const pr = (HOF || SEED).filter(h => h.winner === o.p.name), tr = pr.length, won = pr.reduce((s, h) => s + (h.won || 0), 0);
-    d.innerHTML = `<img src="${o.p.img}" alt="${o.pi + 1}${o.p.name}" draggable="false"><span class="tag" style="background:${COL[o.pi]}">${o.pi + 1}${o.p.name}<small>${tr ? '🏆' + tr + (won ? ' · ' + fmtWon(won) : '') : ''}${(n => n ? ' 🌿' + n : '')(CPN.filter(c => c.winner === o.p.name && !isHak(c)).length)}${(n => n ? ' 👅' + n : '')(CPN.filter(c => c.winner === o.p.name && isHak(c)).length)}</small></span>`; d.dataset.info = JSON.stringify({ av: o.pi }); }
+    d.innerHTML = bubHtml(o.pi) + `<img src="${o.p.img}" alt="${o.pi + 1}${o.p.name}" draggable="false"><span class="tag" style="background:${COL[o.pi]}">${o.pi + 1}${o.p.name}<small>${tr ? '🏆' + tr + (won ? ' · ' + fmtWon(won) : '') : ''}${(n => n ? ' 🌿' + n : '')(CPN.filter(c => c.winner === o.p.name && !isHak(c)).length)}${(n => n ? ' 👅' + n : '')(CPN.filter(c => c.winner === o.p.name && isHak(c)).length)}</small></span>`; d.dataset.info = JSON.stringify({ av: o.pi }); }
   else { d.innerHTML = o.el === 'tr' ? trophySvg(o.it.h) : o.el === 'kk' ? kkSvg(o.it.h) : couponSvg(o.it.h); if (o.it.h.used) d.classList.add('used'); d.dataset.info = JSON.stringify({ k: o.el, h: o.it.h, pi: o.pi }); d.setAttribute('role', 'button');
     d.setAttribute('aria-label', o.el === 'tr' ? `${P[o.pi].name} 멀티 ${MODE[o.it.h.mode] || ''} ${o.it.h.no}회 우승 트로피` : o.el === 'kk' ? `${P[o.pi].name} ${isHak(o.it.h) ? '핥았다 쿠폰' : '깻잎쿠폰'}` : `${P[o.pi].name} 공제 쿠폰 ${fmtWon(o.it.h.won)}`); }
   d.style.zIndex = Z++; place(d); B.appendChild(d); drag(d); }
 const place = d => { d.style.transform = `translate(${d.dataset.x}px,${d.dataset.y}px) rotate(${d.dataset.rot}deg)`; };
 
+// ---------- v3.13 말풍선 ----------
+const WHO = (() => { try { const v = localStorage.getItem('shotchat_main_who'); return /^[012]$/.test(v || '') ? +v : -1; } catch (e) { return -1; } })();
+const KEY2 = '57fc39d20eb8fd0c128d8522979fef0e3e2fc90e5753258e01b640c4e948f6d1';
+function bubHtml(i) { const m = MEMO[i]; return m && m.t ? `<div class="bub" role="button" aria-label="${P[i].name} 말풍선: ${esc(m.t)} (눌러서 고치기)"><span>${esc(m.t)}</span></div>` : `<div class="bub empty" role="button" aria-label="${P[i].name} 말풍선에 한마디 쓰기"><span>💬 한마디 쓰기</span></div>`; }
+function bubRefresh() { document.querySelectorAll('.it.av').forEach(d => { const i = JSON.parse(d.dataset.info).av, b = d.querySelector('.bub'); if (b) b.outerHTML = bubHtml(i); }); }
+let meI = -1; function memoOpen(i) { meI = i; const m = MEMO[i] || {}; $('meT').textContent = `💬 ${i + 1}${P[i].name}의 말풍선`;
+  $('meS').textContent = m.t && m.at ? `마지막으로 쓴 사람: ${m.by >= 0 ? (m.by + 1) + P[m.by].name : '알 수 없음'} · ${dt(m.at)}` : '세 사람 모두에게 보여요';
+  $('meIn').value = m.t || ''; $('meC').textContent = $('meIn').value.length + ' / 80'; $('memo').hidden = false; setTimeout(() => $('meIn').focus(), 50); }
+function memoSave(t) { const i = meI; t = t.replace(/\s+/g, ' ').trim().slice(0, 80); $('memo').hidden = true; if (i < 0) return;
+  if (t) MEMO[i] = { t, by: WHO, at: Date.now() }; else delete MEMO[i]; try { localStorage.setItem('tb_memo_v1', JSON.stringify(MEMO)); } catch (e) {} bubRefresh();
+  jsonp(Object.assign({ op: 'memoSet', x: i, t }, WHO >= 0 ? { who: WHO } : {}, WHO === 2 ? { k: KEY2 } : {})).then(r => { if (r && r.ok && r.memo) { MEMO = r.memo; try { localStorage.setItem('tb_memo_v1', JSON.stringify(MEMO)); } catch (e) {} bubRefresh(); msg(t ? '말풍선 저장했어요 · 세 사람 모두에게 보여요' : '말풍선을 지웠어요'); } else msg('서버가 아직 말풍선을 몰라요 · 이 폰에만 저장됐어요', 3200); }).catch(() => msg('서버 연결이 안 돼서 이 폰에만 저장됐어요', 3200)); }
+$('meIn').addEventListener('input', () => { $('meC').textContent = $('meIn').value.length + ' / 80'; });
+$('meF').addEventListener('submit', e => { e.preventDefault(); memoSave($('meIn').value); });
+$('meD').onclick = () => memoSave(''); $('meX').onclick = () => { $('memo').hidden = true; };
+$('memo').addEventListener('click', e => { if (e.target.id === 'memo') $('memo').hidden = true; });
+
 // ---------- 손으로 옮기기 · 눌러서 자세히 ----------
 function drag(d) { let s = null;
-  d.addEventListener('pointerdown', e => { s = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: +d.dataset.x, oy: +d.dataset.y, moved: false, t: performance.now() }; d.setPointerCapture(e.pointerId); d.style.zIndex = Z++; });
+  d.addEventListener('pointerdown', e => { s = { bub: !!(e.target.closest && e.target.closest('.bub')), id: e.pointerId, x: e.clientX, y: e.clientY, ox: +d.dataset.x, oy: +d.dataset.y, moved: false, t: performance.now() }; d.setPointerCapture(e.pointerId); d.style.zIndex = Z++; });
   d.addEventListener('pointermove', e => { if (!s || e.pointerId !== s.id) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.moved && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 6 : 14)) return;   /* v2.95 손가락은 누를 때 조금 흔들림 → 14px 넘게 움직여야 '끌기' */
     if (!s.moved) { s.moved = true; d.classList.add('drag'); } const B = $('board'); d.dataset.x = Math.max(-20, Math.min(B.clientWidth - 30, s.ox + dx)); d.dataset.y = Math.max(0, Math.min(B.clientHeight - 30, s.oy + dy)); place(d); });
-  const up = e => { if (!s || e.pointerId !== s.id) return; d.classList.remove('drag'); if (!s.moved) info(JSON.parse(d.dataset.info)); s = null; };
+  const up = e => { if (!s || e.pointerId !== s.id) return; d.classList.remove('drag'); if (!s.moved) { const o = JSON.parse(d.dataset.info); if (o.av != null && s.bub) memoOpen(o.av); else info(o); } s = null; };
   d.addEventListener('pointerup', up); d.addEventListener('pointercancel', () => { d.classList.remove('drag'); s = null; }); }
 function info(o) { const D = [];
   if (o.av != null) { const p = P[o.av], pr = (HOF || SEED).filter(h => h.winner === p.name);
@@ -144,8 +175,8 @@ function jsonp(params) { return new Promise((ok, no) => { const cb = '__j' + Dat
   const end = e => { if (done) return; done = true; clearTimeout(t); delete window[cb]; sc.remove(); e ? no(e) : 0; };
   window[cb] = r => { end(); ok(r); }; sc.onerror = () => end(new Error('load')); const t = setTimeout(() => end(new Error('timeout')), 12000);
   sc.src = MULTI_URL + '?' + new URLSearchParams(Object.assign({}, params, { cb, t: Date.now() })); document.head.appendChild(sc); }); }
-layout(); msg('물건을 누르면 자세히 · 끌어서 옮기기');
-jsonp({ op: 'hofAll' }).then(r => { if (!r || !r.ok || !Array.isArray(r.hof)) return; const cp = Array.isArray(r.cpn) ? r.cpn : [], same = JSON.stringify(r.hof) === JSON.stringify(HOF) && JSON.stringify(cp) === JSON.stringify(CPN); HOF = r.hof; CPN = cp;
+layout(); msg('물건을 누르면 자세히 · 말풍선을 누르면 한마디 쓰기');
+jsonp({ op: 'hofAll' }).then(r => { if (!r || !r.ok || !Array.isArray(r.hof)) return; const cp = Array.isArray(r.cpn) ? r.cpn : [], same = JSON.stringify(r.hof) === JSON.stringify(HOF) && JSON.stringify(cp) === JSON.stringify(CPN); HOF = r.hof; CPN = cp; if (r.memo && typeof r.memo === 'object') { const ms = JSON.stringify(r.memo) !== JSON.stringify(MEMO); MEMO = r.memo; try { localStorage.setItem('tb_memo_v1', JSON.stringify(MEMO)); } catch (e) {} if (same && ms) bubRefresh(); }
   try { localStorage.setItem(CK, JSON.stringify(HOF)); localStorage.setItem('tb_cpn_v1', JSON.stringify(CPN)); } catch (e) {} if (!same) layout(); }).catch(() => {});
 let rw = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - rw) > 40) { rw = innerWidth; layout(); } });
 </script></body></html>

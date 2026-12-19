@@ -114,19 +114,32 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
     const ang = rot && !vert ? 1 : !rot && vert ? -1 : 0, rr = ang !== 0, lw = rr ? fh : fw, lh = rr ? fw : fh, pad = 14 * d, f = Math.min((vw - 2 * pad) / lw, (vh - 2 * pad - 22 * d) / lh);
     mx.save(); mx.translate(vw / 2, (vh - 22 * d) / 2); if (rr) mx.rotate(ang * Math.PI / 2); mx.imageSmoothingQuality = 'high';
     mx.drawImage(cv, sx, sy, sw, sh, -fw * f / 2 + (sx - fx) * f, -fh * f / 2 + (sy - fy) * f, sw * f, sh * f); mx.restore();
-    /* v3.00 다이 방향 버튼: 다이 구석(물리 좌표 (L,0) 쪽 나무틀 모서리 — 가로면 오른쪽 아래, 세로면 오른쪽 위) 두 군데 */
-    const q = (x, y) => new DOMPoint(x, y).matrixTransform(M), cA = q(L + RAIL * 0.5, -RAIL * 0.5), cO = q(L / 2, W / 2), ux = cA.x - cO.x, uy = cA.y - cO.y, un = Math.hypot(ux, uy) || 1;
+    /* v3.08 다이 방향 버튼 자리: 다이·다이아·숫자를 절대 가리지 않게 — 숫자까지 포함한 다이 바깥 빈 곳(구석 대각선 → 옆 → 위아래) 중 들어가는 곳,
+       없으면 구석 나무틀(다이아 사이 빈 모서리) 안에 들어가는 크기로, 그것도 안 되면 아주 작고 흐리게 */
+    const q = (x, y) => new DOMPoint(x, y).matrixTransform(M);
     const toM = c => { let x = (c.x - fx - fw / 2) * f, y = (c.y - fy - fh / 2) * f; if (ang > 0) [x, y] = [-y, x]; else if (ang < 0) [x, y] = [y, -x]; return [(vw / 2 + x) / d, ((vh - 22 * d) / 2 + y) / d]; };
-    const [ax, ay] = toM(cA), [bx, by] = toM(cO), mn = Math.hypot(ax - bx, ay - by) || 1, push = 30;
-    place(ob, ax + (ax - bx) / mn * push, ay + (ay - by) / mn * push, view.clientWidth, view.clientHeight);
+    placeAt(ob, spot((x, y) => toM(q(x, y)), 0, 0, view.clientWidth, view.clientHeight - 22));
     placeCb(); }
-  function placeCb() { if (!cb || !M) return; const q = (x, y) => new DOMPoint(x, y).matrixTransform(M), cA = q(L + RAIL * 0.5, -RAIL * 0.5), cO = q(L / 2, W / 2), ux = cA.x - cO.x, uy = cA.y - cO.y, un = Math.hypot(ux, uy) || 1;
-    const tbE = document.getElementById('topbar'), y0 = tbE && tbE.offsetParent ? tbE.getBoundingClientRect().bottom - cv.getBoundingClientRect().top + cv.offsetTop : 0;   /* 위쪽 메뉴 줄과 안 겹치게 */
-    place(cb, cv.offsetLeft + cA.x / dpr + ux / un * 22, cv.offsetTop + cA.y / dpr + uy / un * 22, cv.offsetLeft + cv.clientWidth, cv.offsetTop + cv.clientHeight, y0); }
+  function spot(P, bx0, by0, bx1, by1) {   // P: 물리 좌표 → 화면 px. 다이아·숫자·쿠션/천을 안 건드리는 원 자리를 구석 대각선 빈틈에서 가까운 순으로 찾음
+    const o = P(0, 0), e = P(1, 0), k = Math.hypot(e[0] - o[0], e[1] - o[1]), dm = CUSH + (RAIL - CUSH) / 2, obs = [];
+    for (let i = 5; i <= 8; i++) { obs.push([P(i * DL, -dm), 0.013 * k], [P(i * DL, -RAIL - 0.04), 0.03 * k]); }
+    for (let j = 0; j <= 2; j++) { obs.push([P(L + dm, j * DW), 0.013 * k], [P(L + RAIL + 0.04, j * DW), 0.03 * k]); }
+    const F = [P(-CUSH, -CUSH), P(L + CUSH, W + CUSH)], fx0 = Math.min(F[0][0], F[1][0]), fx1 = Math.max(F[0][0], F[1][0]), fy0 = Math.min(F[0][1], F[1][1]), fy1 = Math.max(F[0][1], F[1][1]);
+    const ok = (x, y, r) => { if (x - r < bx0 + 1 || x + r > bx1 - 1 || y - r < by0 + 1 || y + r > by1 - 1) return false;
+      const dx = Math.max(fx0 - x, 0, x - fx1), dy = Math.max(fy0 - y, 0, y - fy1); if (Math.hypot(dx, dy) < r + 1) return false;   // 천·쿠션(경기 구역)
+      for (const [q, rr] of obs) if (Math.hypot(q[0] - x, q[1] - y) < r + rr + 1) return false; return true; };
+    const T = P(L + RAIL + 0.04, -RAIL - 0.04), pts = [];
+    for (let dx = -96; dx <= 96; dx += 3) for (let dy = -96; dy <= 96; dy += 3) pts.push([T[0] + dx, T[1] + dy, dx * dx + dy * dy]);
+    pts.sort((a, b) => a[2] - b[2]);
+    for (const r of [14, 12, 10]) for (const [x, y] of pts) if (ok(x, y, r)) return { x, y, r };
+    const wc = P(L + dm, -dm); return { x: wc[0], y: wc[1], r: 8, dim: true }; }
+  function placeAt(b, s) { if (!b || !s) return; const key = [s.x, s.y, s.r].map(Math.round).join(',') + (s.dim ? 'd' : ''); if (b._k === key) return; b._k = key;
+    Object.assign(b.style, { left: Math.round(s.x) + 'px', top: Math.round(s.y) + 'px', width: Math.round(s.r * 2) + 'px', height: Math.round(s.r * 2) + 'px', fontSize: Math.round(s.r * 1.15) + 'px' }); b.classList.toggle('dim', !!s.dim); }
+  function placeCb() { if (!cb || !M) return; const tbE = document.getElementById('topbar'), y0 = tbE && tbE.offsetParent ? tbE.getBoundingClientRect().bottom - cv.getBoundingClientRect().top + cv.offsetTop : cv.offsetTop;   /* 위쪽 메뉴 줄과 안 겹치게 */
+    placeAt(cb, spot((x, y) => { const p = new DOMPoint(x, y).matrixTransform(M); return [cv.offsetLeft + p.x / dpr, cv.offsetTop + p.y / dpr]; }, cv.offsetLeft, Math.max(cv.offsetTop, y0), cv.offsetLeft + cv.clientWidth, cv.offsetTop + cv.clientHeight)); }
   window.oriPlace = () => { if (cb) { oriTxt(); placeCb(); } };
-  function place(b, x, y, mw, mh, y0 = 0) { if (!b) return; const hw = (b.offsetWidth || 60) / 2 + 4, hh = (b.offsetHeight || 26) / 2 + 4; x = Math.max(hw, Math.min(mw - hw, x)); y = Math.max(y0 + hh, Math.min(mh - hh, y)); const k = Math.round(x) + ',' + Math.round(y); if (b._k === k) return; b._k = k; b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; }
   function oriBtn(cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'oriBtn ' + cls; b.onclick = e => { e.stopPropagation(); if (cls === 'big') { vert = !vert; try { localStorage.setItem(KEY + '_v', vert ? '1' : '0'); } catch (er) {} } else if (SPL) { SMH = !SMH; try { localStorage.setItem(KEY + '_s', SMH ? '1' : '0'); } catch (er) {} } else { SMN = !SMN; try { localStorage.setItem(KEY + '_n', SMN ? '1' : '0'); } catch (er) {} } resize(); oriTxt(); };   /* v3.02 큰 다이·작은 다이 따로 */ b.addEventListener('pointerdown', e => e.stopPropagation()); return b; }
-  function oriTxt() { const t = (b, v, nm) => { if (!b) return; b.textContent = v ? '⇄ 가로' : '⇅ 세로'; b.title = (nm ? nm + ' ' : '') + '다이를 ' + (v ? '가로로 눕히기' : '세로로 세우기'); b.setAttribute('aria-label', b.title); };
+  function oriTxt() { const t = (b, v, nm) => { if (!b) return; b.textContent = v ? '⇄' : '⇅'; b.title = (nm ? nm + ' ' : '') + '다이를 ' + (v ? '가로로 눕히기' : '세로로 세우기'); b.setAttribute('aria-label', b.title); };
     t(ob, vert, tb ? '위쪽 큰' : '왼쪽 큰'); t(cb, rot, !SPL ? '' : tb ? '아래쪽 작은' : '오른쪽 작은'); }
   window.splitBoost = mainPxPerM => { if (!view) return 1; const d = window.devicePixelRatio || 1, vw = (isTB() ? innerWidth : innerWidth - colW()) * d, vh = (isTB() ? innerHeight - colH() : innerHeight) * d;
     const a = vert ? W : L, c = vert ? L : W, want = Math.min(vw / (a + 2 * RAIL + 0.2), (vh - 50 * d) / (c + 2 * RAIL + 0.2)); return Math.min(4, want / mainPxPerM); };

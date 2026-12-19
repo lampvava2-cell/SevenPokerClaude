@@ -177,6 +177,8 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 .dev .dc { grid-column: 3; grid-row: 1 / 3; color: #e3b24a; font-size: 1.4rem; font-weight: 700; line-height: 1; }
 /* v3.10 아이콘 모양: 혼자 연습하기 = 정사각형, 옵션 = 정오각형 */
 #soloBox .dev .di { border-radius: 9px; width: 44px; height: 44px; }
+#vsIcon { overflow: hidden; padding: 0; background: #23477f; }
+#vsIcon img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #optBox .dev .di { --pg: polygon(50% 0%, 97.55% 34.55%, 79.39% 90.45%, 20.61% 90.45%, 2.45% 34.55%); position: relative; isolation: isolate; width: 50px; height: 52px; border: 0; border-radius: 0; box-shadow: none; background: rgba(255, 255, 255, .9); clip-path: var(--pg); padding-top: 3px; box-sizing: border-box; font-size: 21px; }
 #optBox .dev .di::before { content: ""; position: absolute; inset: 3px 3px 3px 3px; z-index: -1; clip-path: var(--pg); background: radial-gradient(circle at 35% 30%, var(--a1), var(--a2)); }
 #optBox .dev { grid-template-columns: 50px 1fr 14px; }
@@ -323,7 +325,7 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
     <div class="item" id="solo"><button type="button" aria-expanded="false" aria-controls="soloBox"><span class="ico" aria-hidden="true"><img src="icons/m-practice.png" alt=""></span><span class="no">1</span><span><span class="t">혼자 연습하기</span><span class="d">나 혼자 치기 · 컴터와 1대1 매치</span></span><span class="arr">›</span></button>
       <div class="soon devlist" id="soloBox" hidden>
         <a class="dev c-pr" href="practice.html"><span class="di" aria-hidden="true">🎱</span><b>나 혼자 치기</b><small>3쿠션 · 4구 자유 연습</small><span class="dc" aria-hidden="true">›</span></a>
-        <a class="dev c-vs" href="vs.html" id="vsLink"><span class="di" aria-hidden="true">🖥</span><b>컴터와 1대1 매치</b><small>20점 먼저 내기 · 이길 때마다 컴터가 한 단계씩 강해져요</small><span class="dc" aria-hidden="true">›</span></a></div></div>
+        <a class="dev c-vs" href="vs.html" id="vsLink"><span class="di" id="vsIcon" aria-hidden="true"><img alt="" src="icons/vs1.jpg"></span><b>컴터와 1대1 매치</b><small>20점 먼저 내기 · 이길 때마다 컴터가 한 단계씩 강해져요</small><span class="dc" aria-hidden="true">›</span></a></div></div>
     <div class="item" id="multi"><button type="button" aria-expanded="false" aria-controls="whoList"><span class="ico" aria-hidden="true"><img src="icons/m-multi.png" alt=""></span><span class="no">2</span><span><span class="t">멀티플레이</span><span class="d">내 이름 → 진행 중인 경기로 입장</span></span><span class="arr">›</span></button>
       <div class="who" id="whoList" hidden>
         <p id="whoQ">나는…</p>
@@ -535,6 +537,7 @@ document.querySelector('#opt > button').onclick = () => toggle('opt');   // 옵�
 // 혼자 연습하기: 누르면 하위 메뉴 2개(나 혼자 치기 · 컴터와 1대1 매치)를 펼침
 document.querySelector('#solo > button').onclick = () => toggle('solo');
 // 컴터와 1대1 매치: 당분간 비밀번호(김피디와 같은 번호) 확인 뒤 입장 → 소리 + 배경 사진 2초 → 매치 화면 (나 혼자 치기와 똑같이)
+/* 컴터와 1대1 매치 아이콘: 목록에서 무작위 (그림 추가 시 여기에 파일명만 추가) */ (function () { const L = ['vs1.jpg', 'vs2.jpg', 'vs3.jpg']; const im = document.querySelector('#vsIcon img'); if (im) im.src = 'icons/' + L[Math.floor(Math.random() * L.length)]; })();
 $('vsLink').addEventListener('click', e => { e.preventDefault(); let s = null; try { s = SFX.take('practice'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}
   const href = 'vs.html?t=' + Math.floor(Date.now() / 60000);
   showcase(() => { busy('컴터와 1대1 매치를 여는 중…'); location.href = href + (window.tbHandOf ? tbHandOf(s) : ''); }, true); });

@@ -171,6 +171,11 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 #kkae .kkBn{display:block;margin:2px auto 0;padding:5px 12px;border-radius:999px;background:#f2c94c;color:#2a1c00;font-size:15px;font-weight:900;word-break:keep-all}
 #kkae .kkRt i{display:inline-block;font-style:normal;font-size:13px;font-weight:900;color:#2a1c00;background:#f2c94c;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:2px}#kkae .kkRt em{font-style:normal;font-size:14px;color:#ffd7a0}
 #kkae .kkX{margin:6px auto 0;min-width:150px;min-height:46px;padding:10px 26px;border-radius:999px;border:2px solid #d6f5b5;background:#2f7a35;color:#fff;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer}#kkae .kkX:active{transform:scale(.97)}#kkae .kkX:focus-visible{outline:3px solid #fff3b0;outline-offset:2px}
+/* v2.96 핥았다 이벤트: 같은 카드, 분홍·자주 색 + 큰 제목 */
+#kkae.hak .kk{background:radial-gradient(circle at 50% 0,#c2477a,#4a1030 70%),#4a1030;border-color:#ff9cc4}#kkae.hak .kkTop{font-size:30px;font-weight:900;color:#ffe0ec;text-shadow:0 3px 10px rgba(0,0,0,.5);animation:kkWin 1s ease-in-out infinite alternate}
+#kkae.hak:not(.hasImg) .kkImg{background:radial-gradient(circle at 30% 70%,rgba(255,255,255,.18) 0 18%,transparent 19%),radial-gradient(circle at 72% 64%,rgba(255,255,255,.12) 0 14%,transparent 15%)}#kkae.hak .kkMm small,#kkae.hak .kkNote{color:#ffd1e0}
+#kkae.hak .kkFt{background:rgba(58,10,34,.8);border-color:#ff9cc4}#kkae.hak .kkWin{font-size:24px}#kkae.hak .kkX{background:#a8325f;border-color:#ffd1e0}#kkae.hak .kkWin,#kkae.hak .kkRt{word-break:keep-all}
+@media (prefers-reduced-motion:reduce){#kkae.hak .kkTop{animation:none}}
 @keyframes kkWin{from{transform:scale(1)}to{transform:scale(1.05)}}@media (prefers-reduced-motion:reduce){#kkae .kkWin{animation:none}}
 .stdmark i{display:block;width:2px;height:14px;background:#fff;border-radius:1px;margin-bottom:1px;box-shadow:0 0 2px #000}
 /* 초크바르기 버튼·확인창 (연습·멀티 공용) */
@@ -487,7 +492,7 @@ const BilliardPhysics = (() => {
     B.wx += tB[0]/I; B.wy += tB[1]/I; B.wz += tB[2]/I;
     straightKick(P, A, avx, avy, 'stkB'); straightKick(P, B, bvx, bvy, 'stkB');
     for (const X of [A, B]) { X.still = false; if (!X.air && X.vz > 0.05) X.air = true; else if (!X.air) X.vz = Math.max(0, X.vz); }
-    ev.push({ t, type: 'ball', i, j, speed: vn, nx, ny });
+    ev.push({ t, type: 'ball', i, j, speed: vn, nx, ny, vr: len(vrel) });   // v2.96 vr: 부딪힌 순간 두 공 상대 속력 (기록만, 움직임 영향 없음) → 접촉 두께 = 2R(1 − √(1 − (speed/vr)²)) '핥았다' 이벤트용
   }
 
   // ---------- ball-cushion (Mathavan-style impulse integration) ----------
@@ -1468,16 +1473,28 @@ function kkaeGap(res) { if (!res || !res.near) return null; const md = res.mode 
   if (md !== 'three') return null; const j = judge(res); if (j.ok || j.hit.length !== 1) return null;
   const o = [1, 2].find(k => !j.hit.includes(k)), n = res.near[o]; if (!n || !(n.g > 0) || n.g * 1000 > KKAE_MM) return null;
   const cush = res.events.filter(e => e.type === 'cushion' && e.i === 0 && e.t <= n.t).length; return cush >= 3 ? +(n.g * 1000).toFixed(3) : null; }
+/* v2.96 '핥았다' 이벤트: 득점이 인정된 샷에서 수구가 2적구(3쿠션: 두 번째로 맞힌 공 / 4구: 두 번째로 맞힌 빨간 공)에 닿은 두께가 0.2mm 이하
+   두께(겹친 폭) = 2R(1 − sinθ), θ = 부딪힌 순간 두 공 상대 속도와 중심선 사이 각 (cosθ = speed/vr, 물리엔진 기록값) → mm 돌려줌. 득점 여부는 부르는 쪽이 판정(scored) */
+const HAK_MM = 0.2;
+function hakThick(res, scored) { if (!scored || !res || !res.events) return null; const md = res.mode || mode;
+  if (res.events.some(e => e.type === 'offtable' && e.i === 0)) return null;
+  const hit = []; let e2 = null;
+  for (const e of res.events) { if (e.type !== 'ball' || (e.i !== 0 && e.j !== 0)) continue; const o = e.i === 0 ? e.j : e.i; if (md === 'four' && o === 1) continue; if (!hit.includes(o)) { hit.push(o); if (hit.length === 2) { e2 = e; break; } } }
+  if (!e2 || !(e2.vr > 0)) return null; const c = Math.min(1, e2.speed / e2.vr), mm = 2 * (res.params && res.params.R || params.R) * (1 - Math.sqrt(1 - c * c)) * 1000;
+  return mm > 0 && mm <= HAK_MM ? +mm.toFixed(3) : null; }
+const hakScored = res => (res.mode || mode) === 'four' ? judge4(res).ok : judge(res).ok;   // 연습·시뮬레이터용 득점 판정 (멀티·컴터 1대1은 각자 판정 결과를 넘김)
 // 깻잎 이벤트 화면: 배경 그림은 gh-pages 의 bg/kkaennip-event.jpg (없으면 기본 그림) · v2.94 저절로 안 닫힘 → [닫기] 버튼(또는 폰 뒤로가기)으로만 닫힘
-const KKAE_IMG = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/kkaennip-event.jpg';
-function kkaeShow(mm, foot, noWin) { return new Promise(done => { const o = document.createElement('div'); o.id = 'kkae'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '깻잎쿠폰 이벤트');
-  o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">🌿 깻잎 한 장 차이 🌿</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
+const KKAE_IMG = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/kkaennip-event.jpg', HAK_IMG = 'https://lampvava2-cell.github.io/SevenPokerClaude/bg/hak-event.jpg';   /* v2.96 핥았다 화면 그림: gh-pages bg/hak-event.jpg (없으면 기본 무늬) */
+function kkaeShow(mm, foot, noWin, kind) { const hak = kind === 'hak'; return new Promise(done => { const o = document.createElement('div'); o.id = 'kkae'; if (hak) o.classList.add('hak'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', hak ? '핥았다 쿠폰 이벤트' : '깻잎쿠폰 이벤트');
+  if (hak) o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">👅 핥았습니다!!! 👅</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
+    <p>제대로 핥으셨습니다 두께 ${mm.toFixed(2)} mm!!</p></div><div class="kkFt">${noWin ? '' : '<b class="kkWin">핥았다 쿠폰 발행 해드립니다</b><span class="kkRt">핥았다 쿠폰 10장은 청년회 모임에서 5천원 공제 효과 입니다</span>'}${foot ? '<small class="kkNote">' + foot + '</small>' : ''}<button type="button" class="kkX">닫기</button></div></div>`;   /* v2.96 핥았다 이벤트 (문구: 김피디) */
+  else o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">🌿 깻잎 한 장 차이 🌿</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
     <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다. 깻잎쿠폰 드립니다</p></div><div class="kkFt">${noWin ? '' : '<b class="kkWin">깻잎쿠폰 획득하셨슴미다!!</b><span class="kkRt"><i>혜택1</i>청년회 모임 가거든 깻잎 무제한 드세요</span><span class="kkRt"><i>혜택2</i>깻잎쿠폰 10장은 모임비용 5천원 공제 효력 <em>(9장은 효력 없어요)</em></span>'}${foot ? '<small class="kkNote">' + foot + '</small>' : ''}<button type="button" class="kkX">닫기</button></div></div>`;   /* v2.79 하단 큰 글씨 당첨 문구 · v2.94 혜택1·2 문구 + 닫기 버튼 */
-  const im = o.querySelector('img'); im.onload = () => { im.hidden = false; o.classList.add('hasImg'); if (im.naturalWidth > im.naturalHeight * 1.2) { o.classList.add('wide'); const ib = o.querySelector('.kkImg'); if (ib) ib.style.bottom = ''; } };   /* v2.80 가로로 긴 그림은 카드 위쪽에 통째로 (얼굴 안 잘리게) */ im.src = KKAE_IMG + '?v=' + Math.floor(Date.now() / 600000);
+  const im = o.querySelector('img'); im.onload = () => { im.hidden = false; o.classList.add('hasImg'); if (im.naturalWidth > im.naturalHeight * 1.2) { o.classList.add('wide'); const ib = o.querySelector('.kkImg'); if (ib) ib.style.bottom = ''; } };   /* v2.80 가로로 긴 그림은 카드 위쪽에 통째로 (얼굴 안 잘리게) */ im.src = (hak ? HAK_IMG : KKAE_IMG) + '?v=' + Math.floor(Date.now() / 600000);
   let t = 0; const close = () => { if (!o.parentNode) return; clearTimeout(t); o.classList.add('out'); setTimeout(() => { o.remove(); done(); }, 350); };
   o._close = close; o.querySelector('.kkX').addEventListener('click', close); document.body.appendChild(o); { const ft = o.querySelector('.kkFt'), ib = o.querySelector('.kkImg'); if (ft && ib) ib.style.bottom = (ft.offsetHeight + 22) + 'px'; }   /* v2.79 배경 그림(공 두 개)이 하단 문구에 가리지 않게 그 위에서 끝나게 */ requestAnimationFrame(() => o.classList.add('on'));
   try { if (navigator.vibrate) navigator.vibrate([60, 60, 120]); } catch (e) {} }); }
-window.kkaeGap = kkaeGap; window.kkaeShow = kkaeShow;
+window.kkaeGap = kkaeGap; window.kkaeShow = kkaeShow; window.hakThick = hakThick; window.hakScored = hakScored;
 /* v2.85 폰 '뒤로가기' 공통 규칙 (연습·컴터1대1·시뮬레이터·샷 분석기·멀티 공용)
    맨 위에 떠 있는 것부터 하나씩 닫음: 3D 리플레이 → 화면별 규칙(tbBackHooks) → 깻잎 화면 → 떠 있는 창(닫기·NO·취소 버튼) → 추가옵션 모음
    닫을 게 없으면 false → 각 화면의 '그만할까요?' / '메인메뉴로 나갈까요?' 확인. data-base 가 붙은 창(첫 화면 역할)은 닫지 않음 */
@@ -1940,19 +1957,20 @@ setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) ret
   const known = () => { let w = null; try { w = localStorage.getItem('tb_who'); if (w == null) w = localStorage.getItem('vs_cpu_who'); } catch (e) {} return /^[012]$/.test(w || '') ? +w : null; };
   const ask = () => new Promise(done => { const o = document.createElement('div'); o.id = 'whoAsk';
     o.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(6,9,13,.82);display:grid;place-items:center;padding:16px';
-    o.innerHTML = '<div style="background:#161d26;border:1px solid #c9a24a;border-radius:14px;padding:16px;display:grid;gap:10px;max-width:320px;width:100%;text-align:center"><b style="font-size:17px;color:#ffd77a">🌿 깻잎 쿠폰을 받을 사람은?</b><span style="font-size:13px;color:#aab4c0">이 폰에 기억해 두고 다음부터는 묻지 않아요</span>'
+    o.innerHTML = '<div style="background:#161d26;border:1px solid #c9a24a;border-radius:14px;padding:16px;display:grid;gap:10px;max-width:320px;width:100%;text-align:center"><b style="font-size:17px;color:#ffd77a">🎟 쿠폰을 받을 사람은?</b><span style="font-size:13px;color:#aab4c0">이 폰에 기억해 두고 다음부터는 묻지 않아요</span>'
       + NAMES_.map((n, i) => `<button type="button" data-i="${i}" style="font:700 16px inherit;padding:11px;border-radius:10px;border:1px solid #3a4654;background:#1f2833;color:#e9eef4">${i + 1}${n}</button>`).join('') + '</div>';
     o.querySelectorAll('button').forEach(b => b.onclick = () => { const i = +b.dataset.i; try { localStorage.setItem('tb_who', String(i)); } catch (e) {} o.remove(); done(i); }); document.body.appendChild(o); });
   const WHERE = window.SIM_MODE ? '당구엔진 시뮬레이터' : '혼자 연습하기', DONE = 'tb_kk_lay';
   const layKey = res => { const s = (res.mode || mode) + ':' + (res.before || []).map(b => Math.round(b.x * 1000) + ',' + Math.round(b.y * 1000)).join(';') + '|' + (COLORS[0] && COLORS[0][0] || '');   // 배치 + 수구 색
     let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const done = () => { try { return JSON.parse(localStorage.getItem(DONE) || '[]'); } catch (e) { return []; } };
-  window.onShotEnd = async res => { if (!res || !res.byShoot || res.kkDone || !window.kkaeGap) return; res.kkDone = true; const km = kkaeGap(res); if (km == null) return;
-    const w = known() ?? await ask(), id = 'L' + w + '_' + layKey(res), d = done();
-    if (d.includes(id)) { setTimeout(() => kkaeShow(km, '🙅 이 배치에서는 이미 쿠폰을 받았어요 (같은 배치는 1장만)', true), 600); return; }
+  window.onShotEnd = async res => { if (!res || !res.byShoot || res.kkDone || !window.kkaeGap) return; res.kkDone = true; const km = kkaeGap(res), hm = km == null ? hakThick(res, hakScored(res)) : null;   /* v2.96 득점 샷은 핥았다(2적구 두께 0.2mm 이하) */
+    if (km == null && hm == null) return; const kind = km != null ? 'kkae' : 'hak', mm = km != null ? km : hm, show = (f, nw) => kkaeShow(mm, f, nw, kind === 'hak' ? 'hak' : '');
+    const w = known() ?? await ask(), id = (kind === 'hak' ? 'H' : 'L') + w + '_' + layKey(res), d = done();
+    if (d.includes(id)) { setTimeout(() => show('🙅 이 배치에서는 이미 쿠폰을 받았어요 (같은 배치는 1장만)', true), 600); return; }
     try { localStorage.setItem(DONE, JSON.stringify(d.concat(id).slice(-500))); } catch (e) {}
-    const q = getQ(); q.push({ who: w, kind: 'kkae', id, gap: km, where: WHERE + (mode === 'four' ? ' · 4구' : ' · 3쿠션') }); setQ(q); send();
-    setTimeout(() => kkaeShow(km), 600); };
+    const q = getQ(); q.push({ who: w, kind, id, gap: mm, where: WHERE + (mode === 'four' ? ' · 4구' : ' · 3쿠션') }); setQ(q); send();
+    setTimeout(() => show(), 600); };
   setTimeout(send, 4000);
 })();
 </script>
@@ -1960,10 +1978,12 @@ setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) ret
 /* v2.78 깻잎 미리보기 (kkdemo.html): 혼자 연습하기 화면에 미리 찾아 둔 깻잎 샷(2적구를 0.2mm 차이로 비켜 감)을 넣고 그대로 재생 → 깻잎 이벤트 화면.
    실제 쿠폰은 발행하지 않음. 샷·배치는 물리엔진으로 찾은 것(2적구 자리만 수구 길 쪽으로 몇 cm 옮김) */
 (() => { const K = {"shot": {"phi": 0.22400000000000017, "V": 3.9103126581467595, "a": 0.3, "b": 0.1, "elev": 0.08726646259971647, "stroke": "normal", "roll": 1}, "before": [{"x": 0.6274880146263997, "y": 0.35723442969913305}, {"x": 0.6168549614746939, "y": 0.6266951411831344}, {"x": 1.8359999999999999, "y": 0.612}], "ids": ["w", "o", "r"], "g": 0.204, "o": 1};
+  /* v2.96 kkdemo.html?hak=1 → 핥았다 미리보기: 같은 샷에서 2적구만 수구 길 쪽으로 0.35mm 옮김 → 두께 약 0.13mm 로 스치며 득점 */
+  const HAK = /[?&]hak=1/.test(location.search); if (HAK) K.before = [{"x": 0.627488, "y": 0.3572344}, {"x": 0.6169406, "y": 0.6270345}, {"x": 1.836, "y": 0.612}];
   const css = document.createElement('style'); css.textContent = `#kkBar{position:fixed;left:8px;right:8px;top:calc(6px + env(safe-area-inset-top,0px));z-index:60;background:#163a22f2;border:1px solid #6fd08c;border-radius:12px;padding:6px 9px;display:grid;gap:5px;font-size:12px;line-height:1.4;color:#e9f7ee}
 #kkBar b{color:#b9f3c9}#kkBar .bt{display:flex;gap:6px}#kkBar button{flex:1;font:700 13.5px "IBM Plex Sans KR",sans-serif;border-radius:9px;border:1px solid #6fd08c;background:#1f4d2e;color:#fff;padding:6px 4px}
 #topbar{visibility:hidden}`; document.head.appendChild(css);
-  const bar = document.createElement('div'); bar.id = 'kkBar'; bar.innerHTML = '<div>🌿 <b>깻잎 미리보기</b> — 물리엔진으로 찾은 실제 샷이에요. 수구가 쿠션 3개를 지나 2적구를 <b>' + K.g.toFixed(3) + 'mm</b> 차이로 비켜 가요. 실제 쿠폰은 나오지 않아요.</div><div class="bt"><button type="button" id="kkGo">▶ 처음부터</button><button type="button" id="kkSlow">🐢 그 순간 느리게</button></div>';
+  const bar = document.createElement('div'); bar.id = 'kkBar'; bar.innerHTML = HAK ? '<div>👅 <b>핥았다 미리보기</b> — 물리엔진으로 찾은 실제 샷이에요. 수구가 쿠션 3개를 지나 2적구를 아주 얇게(0.2mm 이하) 스치며 득점해요. 실제 쿠폰은 나오지 않아요.</div><div class="bt"><button type="button" id="kkGo">▶ 처음부터</button><button type="button" id="kkSlow">🐢 그 순간 느리게</button></div>' : '<div>🌿 <b>깻잎 미리보기</b> — 물리엔진으로 찾은 실제 샷이에요. 수구가 쿠션 3개를 지나 2적구를 <b>' + K.g.toFixed(3) + 'mm</b> 차이로 비켜 가요. 실제 쿠폰은 나오지 않아요.</div><div class="bt"><button type="button" id="kkGo">▶ 처음부터</button><button type="button" id="kkSlow">🐢 그 순간 느리게</button></div>';
   document.body.appendChild(bar);
   /* 배너 높이만큼 (숨긴) 위쪽 메뉴 자리를 늘려 다이가 배너 밑에서 시작하게 */
   { const tb = document.getElementById('topbar'); const fit = () => { if (tb) { tb.style.minHeight = (bar.getBoundingClientRect().bottom - tb.getBoundingClientRect().top + 2) + 'px'; } if (typeof resize === 'function') resize(); }; fit(); new ResizeObserver(fit).observe(bar); }
@@ -1974,7 +1994,7 @@ setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) ret
     res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); last = res; return true; };
   const go = slow => { if (!setup()) return; startPlay(res); if (slow) { const t0 = res.near[K.o].t; play.t = Math.max(0, t0 - 0.7); play.evi = res.events.findIndex(e => e.t > play.t); if (play.evi < 0) play.evi = res.events.length; play.speed = 0.12;
       const back = () => { if (!play || play.res !== res) return; if (play.t > t0 + 0.35) play.speed = 1; else requestAnimationFrame(back); }; requestAnimationFrame(back); } };
-  window.onShotEnd = r => { if (r !== res) return; setTimeout(() => kkaeShow(kkaeGap(r) ?? K.g, '👀 미리보기 — 실제 쿠폰은 발행되지 않아요'), 500); };
+  window.onShotEnd = r => { if (r !== res) return; setTimeout(() => HAK ? kkaeShow(hakThick(r, hakScored(r)) ?? 0.13, '👀 미리보기 — 실제 쿠폰은 발행되지 않아요', false, 'hak') : kkaeShow(kkaeGap(r) ?? K.g, '👀 미리보기 — 실제 쿠폰은 발행되지 않아요'), 500); };
   document.getElementById('kkGo').onclick = () => go(false); document.getElementById('kkSlow').onclick = () => go(true);
   setTimeout(() => { setup(); setTimeout(() => go(false), 900); }, 700);
 })();

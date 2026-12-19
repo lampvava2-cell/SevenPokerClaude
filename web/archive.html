@@ -23,6 +23,7 @@ header button{font:inherit;font-size:14px;color:#2a1f16;background:var(--gold);b
 .tr svg,.cp svg,.kk svg{display:block;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 3px 3px #0003)}
 .cp.used svg{filter:grayscale(.85) drop-shadow(0 3px 3px #0002);opacity:.8}
 .note{position:absolute;font-size:13px;color:var(--dim);background:#fff9d6;padding:8px 10px;border-radius:2px;box-shadow:0 3px 6px #0002;max-width:150px;line-height:1.35}
+#links{position:absolute;left:0;top:0;pointer-events:none;z-index:1;overflow:visible}
 #sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:#0007}
 #sheet[hidden]{display:none}
 #sheet .in{width:100%;max-width:520px;background:#fbf5e8;border-radius:18px 18px 0 0;padding:18px 18px 26px;box-shadow:0 -6px 20px #0005}
@@ -101,31 +102,40 @@ function kkSvg(c) { if (isHak(c)) return hakSvg(c); return `<svg viewBox="0 0 14
 
 // ---------- 배치 ----------
 let Z = 10, rnd = Math.random;
-function layout() { const B = $('board'), W = B.clientWidth || 360; B.innerHTML = '';
+function layout() { const B = $('board'), W = B.clientWidth || 360; B.innerHTML = '<svg id="links" aria-hidden="true"></svg>';
   const rows = (HOF && HOF.length ? HOF : SEED).map(h => Object.assign({}, h, { used: h.won <= 0 && /사용/.test(h.prize || '') }));
   const own = P.map(p => rows.filter(h => h.winner === p.name));
   const order = [0, 1, 2].sort(() => rnd() - .5), placed = []; let top = 12;
   const free = (r, pad = 8) => placed.every(q => r.x + r.w + pad < q.x || q.x + q.w + pad < r.x || r.y + r.h + pad < q.y || q.y + q.h + pad < r.y);
   order.forEach((pi, k) => { const p = P[pi], items = []; own[pi].forEach(h => { items.push({ kind: 'tr', h, w: 70, h2: 88 }); if (h.prize) items.push({ kind: 'cp', h, w: 128, h2: 64 }); }); CPN.filter(c => c.winner === p.name).forEach(c => items.push({ kind: 'kk', h: c, w: 128, h2: 64 }));
-    let band = Math.max(290, 230 + items.length * 52), done = false;
+    let band = Math.max(280, 220 + items.length * 40), done = false, used = 0;
     for (let tries = 0; tries < 8 && !done; tries++, band += 60) { const save = placed.length, BH = 52;
       const aw = p.w, ah = Math.round(p.w * p.ar), side = k % 2 ? 1 : 0;
-      const ax = Math.round(side ? W * (.48 + rnd() * .2) - aw / 2 : W * (.3 + rnd() * .2) - aw / 2), ay = Math.round(top + 10 + rnd() * Math.max(10, band - ah - 36));
+      const ax = Math.round(side ? W * (.48 + rnd() * .2) - aw / 2 : W * (.3 + rnd() * .2) - aw / 2), ay = Math.round(top + 10 + rnd() * Math.max(10, Math.min(items.length > 4 ? 150 : 90, band - ah - 36)));
       const av = { x: Math.max(6, Math.min(W - aw - 6, ax)), y: ay, w: aw, h: ah + 18 + BH, rot: (rnd() - .5) * 8 }; placed.push(av, { x: av.x + aw / 2 - 98, y: ay, w: 196, h: BH }); const out = [{ el: 'av', p, pi, r: av }]; let ok = true;
-      for (const it of items) { let got = null; for (let n = 0; n < 300 && !got; n++) { const a = rnd() * Math.PI * 2, rad = 55 + rnd() * (60 + n * .4), cx = av.x + aw / 2 + Math.cos(a) * rad * 1.25, cy = av.y + ah / 2 + Math.sin(a) * rad;
+      for (const it of items) { let got = null; for (let n = 0; n < 700 && !got; n++) { const a = rnd() * Math.PI * 2, rad = 24 + n * .4 + rnd() * 12, cx = av.x + aw / 2 + Math.cos(a) * rad * 1.3, cy = av.y + ah / 2 + Math.sin(a) * rad;
           const r = { x: Math.round(cx - it.w / 2), y: Math.round(cy + BH - it.h2 / 2), w: it.w, h: it.h2 }; if (r.x < 6 || r.x + r.w > W - 6 || r.y < top + 4 || r.y + r.h > top + band - 4) continue; if (free(r)) got = r; }
         if (!got) { ok = false; break; } got.rot = (rnd() - .5) * 40; placed.push(got); out.push({ el: it.kind, it, pi, r: got }); }
-      if (!ok) { placed.length = save; continue; } done = true; out.forEach(o => draw(B, o));
+      if (!ok) { placed.length = save; continue; } done = true; out.forEach(o => draw(B, o)); used = Math.max(...placed.slice(save).map(q => q.y + q.h)) - top + 26;
       if (!items.length) { const nr = { x: av.x + (av.x > W / 2 ? -150 : aw + 14), y: av.y + 30 + BH, w: 140, h: 60 }; nr.x = Math.max(8, Math.min(W - 150, nr.x));
         const n = document.createElement('div'); n.className = 'note'; n.style.cssText = `left:${nr.x}px;top:${nr.y}px;transform:rotate(${((rnd() - .5) * 10).toFixed(1)}deg)`; n.textContent = '첫 트로피를 기다리는 중… 🏆'; B.appendChild(n); } }
-    top += band; });
-  B.style.height = Math.max(top + 20, innerHeight - 60) + 'px'; }
-function draw(B, o) { const d = document.createElement('div'), r = o.r; d.className = 'it ' + o.el; d.style.width = r.w + 'px'; d.dataset.x = r.x; d.dataset.y = r.y; d.dataset.rot = r.rot.toFixed(1);
+    top += done ? Math.min(band, Math.max(used, 230)) : band; });
+  B.style.height = Math.max(top + 20, innerHeight - 60) + 'px'; links(); }
+function draw(B, o) { const d = document.createElement('div'), r = o.r; d.className = 'it ' + o.el; d.dataset.pi = o.pi; d.style.width = r.w + 'px'; d.dataset.x = r.x; d.dataset.y = r.y; d.dataset.rot = r.rot.toFixed(1);
   if (o.el === 'av') { const pr = (HOF || SEED).filter(h => h.winner === o.p.name), tr = pr.length, won = pr.reduce((s, h) => s + (h.won || 0), 0);
     d.innerHTML = bubHtml(o.pi) + `<img src="${o.p.img}" alt="${o.pi + 1}${o.p.name}" draggable="false"><span class="tag" style="background:${COL[o.pi]}">${o.pi + 1}${o.p.name}<small>${tr ? '🏆' + tr + (won ? ' · ' + fmtWon(won) : '') : ''}${(n => n ? ' 🌿' + n : '')(CPN.filter(c => c.winner === o.p.name && !isHak(c)).length)}${(n => n ? ' 👅' + n : '')(CPN.filter(c => c.winner === o.p.name && isHak(c)).length)}</small></span>`; d.dataset.info = JSON.stringify({ av: o.pi }); }
   else { d.innerHTML = o.el === 'tr' ? trophySvg(o.it.h) : o.el === 'kk' ? kkSvg(o.it.h) : couponSvg(o.it.h); if (o.it.h.used) d.classList.add('used'); d.dataset.info = JSON.stringify({ k: o.el, h: o.it.h, pi: o.pi }); d.setAttribute('role', 'button');
     d.setAttribute('aria-label', o.el === 'tr' ? `${P[o.pi].name} 멀티 ${MODE[o.it.h.mode] || ''} ${o.it.h.no}회 우승 트로피` : o.el === 'kk' ? `${P[o.pi].name} ${isHak(o.it.h) ? '핥았다 쿠폰' : '깻잎쿠폰'}` : `${P[o.pi].name} 공제 쿠폰 ${fmtWon(o.it.h.won)}`); }
-  d.style.zIndex = Z++; place(d); B.appendChild(d); drag(d); }
+  d.style.zIndex = Z++; place(d); B.appendChild(d); drag(d); const im = d.querySelector('img'); if (im) im.addEventListener('load', links); }
+/* v3.17 아이템 ↔ 주인 캐릭터를 실선으로 연결 (주인 색) — 끌어서 옮기면 선도 따라옴. 선은 캐릭터 그림 테두리(타원)에서 시작 */
+function links() { const B = $('board'), S = $('links'); if (!S) return; S.setAttribute('width', B.clientWidth); S.setAttribute('height', B.clientHeight); let h = '';
+  const avs = {}; B.querySelectorAll('.it.av').forEach(d => { const im = d.querySelector('img'), w = d.offsetWidth, ih = im ? im.offsetHeight : d.offsetHeight, top = d.offsetHeight - ih;
+    avs[d.dataset.pi] = { x: +d.dataset.x + w / 2, y: +d.dataset.y + top + ih / 2, rx: w * .42, ry: ih * .4 }; });
+  B.querySelectorAll('.it:not(.av)').forEach(d => { const a = avs[d.dataset.pi]; if (!a) return; const x = +d.dataset.x + d.offsetWidth / 2, y = +d.dataset.y + d.offsetHeight / 2, dx = x - a.x, dy = y - a.y;
+    const k = 1 / Math.sqrt((dx * dx) / (a.rx * a.rx) + (dy * dy) / (a.ry * a.ry) || 1); if (k >= 1) return; const sx = a.x + dx * k, sy = a.y + dy * k, c = COL[d.dataset.pi];
+    h += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.2" fill="${c}"/>`; });
+  S.innerHTML = h; }
+let lkQ = 0; const linksSoon = () => { if (!lkQ) lkQ = requestAnimationFrame(() => { lkQ = 0; links(); }); };
 const place = d => { d.style.transform = `translate(${d.dataset.x}px,${d.dataset.y}px) rotate(${d.dataset.rot}deg)`; };
 
 // ---------- v3.13 말풍선 ----------
@@ -148,7 +158,7 @@ $('memo').addEventListener('click', e => { if (e.target.id === 'memo') $('memo')
 function drag(d) { let s = null;
   d.addEventListener('pointerdown', e => { s = { bub: !!(e.target.closest && e.target.closest('.bub')), id: e.pointerId, x: e.clientX, y: e.clientY, ox: +d.dataset.x, oy: +d.dataset.y, moved: false, t: performance.now() }; d.setPointerCapture(e.pointerId); d.style.zIndex = Z++; });
   d.addEventListener('pointermove', e => { if (!s || e.pointerId !== s.id) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.moved && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 6 : 14)) return;   /* v2.95 손가락은 누를 때 조금 흔들림 → 14px 넘게 움직여야 '끌기' */
-    if (!s.moved) { s.moved = true; d.classList.add('drag'); } const B = $('board'); d.dataset.x = Math.max(-20, Math.min(B.clientWidth - 30, s.ox + dx)); d.dataset.y = Math.max(0, Math.min(B.clientHeight - 30, s.oy + dy)); place(d); });
+    if (!s.moved) { s.moved = true; d.classList.add('drag'); } const B = $('board'); d.dataset.x = Math.max(-20, Math.min(B.clientWidth - 30, s.ox + dx)); d.dataset.y = Math.max(0, Math.min(B.clientHeight - 30, s.oy + dy)); place(d); linksSoon(); });
   const up = e => { if (!s || e.pointerId !== s.id) return; d.classList.remove('drag'); if (!s.moved) { const o = JSON.parse(d.dataset.info); if (o.av != null && s.bub) memoOpen(o.av); else info(o); } s = null; };
   d.addEventListener('pointerup', up); d.addEventListener('pointercancel', () => { d.classList.remove('drag'); s = null; }); }
 function info(o) { const D = [];

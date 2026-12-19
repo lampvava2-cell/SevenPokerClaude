@@ -537,7 +537,7 @@ document.querySelector('#opt > button').onclick = () => toggle('opt');   // 옵�
 // 혼자 연습하기: 누르면 하위 메뉴 2개(나 혼자 치기 · 컴터와 1대1 매치)를 펼침
 document.querySelector('#solo > button').onclick = () => toggle('solo');
 // 컴터와 1대1 매치: 당분간 비밀번호(김피디와 같은 번호) 확인 뒤 입장 → 소리 + 배경 사진 2초 → 매치 화면 (나 혼자 치기와 똑같이)
-/* 컴터와 1대1 매치 아이콘: 목록에서 무작위 (그림 추가 시 여기에 파일명만 추가) */ (function () { const L = ['vs1.jpg', 'vs2.jpg', 'vs3.jpg']; const im = document.querySelector('#vsIcon img'); if (im) im.src = 'icons/' + L[Math.floor(Math.random() * L.length)]; })();
+/* 컴터와 1대1 매치 아이콘: 목록에서 무작위 (그림 추가 시 여기에 파일명만 추가) */ (function () { const L = Array.from({ length: 12 }, (_, i) => 'vs' + (i + 1) + '.jpg'); const im = document.querySelector('#vsIcon img'); if (im) im.src = 'icons/' + L[Math.floor(Math.random() * L.length)]; })();
 $('vsLink').addEventListener('click', e => { e.preventDefault(); let s = null; try { s = SFX.take('practice'); s.currentTime = 0; s.play().catch(() => {}); } catch (err) {}
   const href = 'vs.html?t=' + Math.floor(Date.now() / 60000);
   showcase(() => { busy('컴터와 1대1 매치를 여는 중…'); location.href = href + (window.tbHandOf ? tbHandOf(s) : ''); }, true); });

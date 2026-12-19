@@ -48,6 +48,12 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 #splitGrip i{position:relative;width:8px;height:46px;border-radius:5px;background:#2a3442;border:1px solid var(--muted);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #splitGrip:hover::before,#splitGrip.on::before,#splitGrip:focus-visible::before{background:var(--brass)}
 #splitGrip:hover i,#splitGrip.on i{background:var(--brass);border-color:var(--brass)}
+/* v3.04 세로로 큰 화면의 창분리: 위 = 다이 크게, 아래 = 원래 화면 */
+body.split.tb{top:auto;left:0;right:0;bottom:0;width:auto;height:var(--splH,600px);box-shadow:0 -1px 0 var(--line),0 -12px 28px rgba(0,0,0,.45)}
+body.split.tb #splitView{top:auto;left:0;right:0;bottom:100%;width:auto;height:calc(100vh - var(--splH,600px))}
+body.split.tb #splitGrip{left:0;right:0;top:-7px;bottom:auto;width:auto;height:14px;cursor:row-resize}
+body.split.tb #splitGrip::before{left:0;right:0;top:6px;bottom:auto;width:auto;height:2px}
+body.split.tb #splitGrip i{width:46px;height:8px}
 #splitBtn[aria-pressed="true"]{border-color:var(--brass);color:var(--brass);background:#2a2618}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--fg)}
 #verdict{font-weight:700}
@@ -122,6 +128,8 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .elevRow .num{text-align:right}
 #menu .chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}
 /* v1.32 태블릿 가로·PC(세로 넉넉): 조작판을 위로 모으고 샷 줄만 맨 아래 — 칸마다 벌어지던 빈 틈 없앰. 아주 넓으면 조작판 폭도 넓힘 */
+/* v3.04 세로로 큰 화면(태블릿 세로 등): 조작판은 폰 폭 정도로 가운데에 모아 짜임새 있게 */
+@media (orientation:portrait) and (min-width:700px){#panel{width:100%;max-width:600px;justify-self:center;box-sizing:border-box;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:12px 12px 0 0}}
 @media (orientation:landscape) and (min-height:600px){#panel{justify-content:flex-start;gap:16px;padding-top:12px}#shotRow{margin-top:auto}}
 @media (min-width:1200px) and (orientation:landscape){#app{grid-template-columns:1fr 320px}}
 @media (orientation:landscape) and (max-height:560px){#panel{overflow-y:auto;overscroll-behavior:contain}#shotRow{position:sticky;bottom:0;z-index:2;background:#161c24;padding-top:3px;box-shadow:0 -6px 8px -4px #161c24}}
@@ -779,13 +787,19 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
 const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
   let want = false, vert = false; try { want = localStorage.getItem(KEY) === '1'; vert = localStorage.getItem(KEY + '_v') === '1'; SMH = localStorage.getItem(KEY + '_s') === '1'; } catch (e) {}
   const sync = () => {}; window.splitBigV = () => vert;
-  const fits = () => innerWidth >= 900 && innerWidth > innerHeight * 1.15, colW0 = () => Math.round(Math.max(360, Math.min(520, innerHeight * 0.47)));
+  /* v3.04 세로로 큰 화면(태블릿 세로·세로 모니터: 폭 700↑·높이 900↑): 위 = 다이 크게(가로), 아래 = 원래 화면(폰 세로 배치) */
+  const isLR = () => innerWidth >= 900 && innerWidth > innerHeight * 1.15, isTB = () => innerWidth >= 700 && innerHeight >= 900 && innerHeight > innerWidth * 1.15, fits = () => isLR() || isTB();
+  let tb = false, uh = 0; try { uh = +localStorage.getItem(KEY + '_h') || 0; } catch (e) {}
+  const colH0 = () => Math.round(Math.max(560, innerHeight - Math.min(innerWidth * 0.54 + 60, innerHeight * 0.45))), hMin = 480, hMax = () => Math.max(hMin, innerHeight - 200), colH = () => Math.round(uh ? Math.max(hMin, Math.min(hMax(), uh)) : colH0());
+  const szKey = () => isTB() ? 'h' + colH() : 'w' + colW(); let cur = '';
+  const colW0 = () => Math.round(Math.max(360, Math.min(520, innerHeight * 0.47)));
   let uw = 0; try { uw = +localStorage.getItem(KEY + '_w') || 0; } catch (e) {}   // v3.03 경계 손잡이로 정한 오른쪽 창 폭(px), 0 = 기본
   const wMin = 340, wMax = () => Math.max(wMin, innerWidth - 320), colW = () => Math.round(uw ? Math.max(wMin, Math.min(wMax(), uw)) : colW0());
-  let grip = null, btn = null, view = null, mc = null, mx = null, raf = 0, mo = null, cw = 0, ob = null, cb = null;
+  let grip = null, btn = null, view = null, mc = null, mx = null, raf = 0, mo = null, cw = 0, ch = 0, ob = null, cb = null;
   const px = v => /em$/.test(v) ? parseFloat(v) * 16 : parseFloat(v);
-  function walk(rules) { for (const r of rules) { if (r.media && r.cssRules) { let t = orig.get(r); if (t == null && /orientation|width/.test(r.media.mediaText)) { t = r.media.mediaText; orig.set(r, t); }
-        if (t != null) { const nt = t.replace(/\(\s*(orientation|max-width|min-width)\s*:\s*([a-z0-9.]+)\s*\)/g, (m, f, v) => (f === 'orientation' ? v === 'portrait' : f === 'max-width' ? cw <= px(v) : cw >= px(v)) ? '(min-width: 0px)' : '(max-width: 0px)'); if (r.media.mediaText !== nt) r.media.mediaText = nt; } }
+  function walk(rules) { for (const r of rules) { if (r.media && r.cssRules) { let t = orig.get(r); if (t == null && /orientation|width|height/.test(r.media.mediaText)) { t = r.media.mediaText; orig.set(r, t); }
+        if (t != null) { const vw = tb ? innerWidth : cw, vh = tb ? ch : innerHeight;   // 원래 화면이 놓인 칸을 '폰 세로 화면'으로 보고 판정
+          const nt = t.replace(/\(\s*(orientation|max-width|min-width|max-height|min-height)\s*:\s*([a-z0-9.]+)\s*\)/g, (m, f, v) => (f === 'orientation' ? v === 'portrait' : f === 'max-width' ? vw <= px(v) : f === 'min-width' ? vw >= px(v) : f === 'max-height' ? vh <= px(v) : vh >= px(v)) ? '(min-width: 0px)' : '(max-width: 0px)'); if (r.media.mediaText !== nt) r.media.mediaText = nt; } }
       if (r.cssRules) walk(r.cssRules); } }
   function rewrite() { for (const ss of document.styleSheets) { let rules; try { rules = ss.cssRules; } catch (e) { continue; } if (rules) walk(rules); } }
   function restore() { for (const [r, t] of orig) { try { r.media.mediaText = t; } catch (e) {} } orig.clear(); }
@@ -807,32 +821,35 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
   function place(b, x, y, mw, mh) { if (!b) return; const hw = (b.offsetWidth || 60) / 2 + 4, hh = (b.offsetHeight || 26) / 2 + 4; x = Math.max(hw, Math.min(mw - hw, x)); y = Math.max(hh, Math.min(mh - hh, y)); const k = Math.round(x) + ',' + Math.round(y); if (b._k === k) return; b._k = k; b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; }
   function oriBtn(cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'oriBtn ' + cls; b.onclick = e => { e.stopPropagation(); if (cls === 'big') { vert = !vert; try { localStorage.setItem(KEY + '_v', vert ? '1' : '0'); } catch (er) {} } else { SMH = !SMH; try { localStorage.setItem(KEY + '_s', SMH ? '1' : '0'); } catch (er) {} } resize(); oriTxt(); };   /* v3.02 큰 다이·작은 다이 따로 */ b.addEventListener('pointerdown', e => e.stopPropagation()); return b; }
   function oriTxt() { const t = (b, v, nm) => { if (!b) return; b.textContent = v ? '⇄ 가로' : '⇅ 세로'; b.title = nm + ' 다이를 ' + (v ? '가로로 눕히기' : '세로로 세우기'); b.setAttribute('aria-label', b.title); };
-    t(ob, vert, '왼쪽 큰'); t(cb, rot, '오른쪽 작은'); }
-  window.splitBoost = mainPxPerM => { if (!view) return 1; const d = window.devicePixelRatio || 1, vw = (innerWidth - colW()) * d, vh = innerHeight * d;
+    t(ob, vert, tb ? '위쪽 큰' : '왼쪽 큰'); t(cb, rot, tb ? '아래쪽 작은' : '오른쪽 작은'); }
+  window.splitBoost = mainPxPerM => { if (!view) return 1; const d = window.devicePixelRatio || 1, vw = (isTB() ? innerWidth : innerWidth - colW()) * d, vh = (isTB() ? innerHeight - colH() : innerHeight) * d;
     const a = vert ? W : L, c = vert ? L : W, want = Math.min(vw / (a + 2 * RAIL + 0.2), (vh - 50 * d) / (c + 2 * RAIL + 0.2)); return Math.min(4, want / mainPxPerM); };
-  function set(on) { if (on === SPL && (!on || cw === colW())) return; SPL = on; sync();
+  function set(on) { if (on === SPL && (!on || cur === szKey())) return; SPL = on; sync();
     if (on) { if (!view) { view = document.createElement('div'); view.id = 'splitView'; view.innerHTML = '<canvas aria-label="당구대 크게 보기 (보기 전용)"></canvas><div class="splitCap">🖥 다이 크게 보기 · 보기 전용 — 조작은 오른쪽 창에서</div>'; mc = view.querySelector('canvas'); mx = mc.getContext('2d'); ob = oriBtn('big'); view.appendChild(ob); cb = oriBtn('small'); oriTxt(); }
       { const vw0 = document.getElementById('view'); if (vw0 && !cb.isConnected) vw0.appendChild(cb); }
       if (!view.isConnected) document.body.appendChild(view);
       if (!grip) { grip = document.createElement('div'); grip.id = 'splitGrip'; grip.setAttribute('role', 'separator'); grip.setAttribute('aria-orientation', 'vertical'); grip.setAttribute('aria-label', '왼쪽 다이 / 오른쪽 화면 폭 조절 (좌우로 끌기, 두 번 누르면 기본)'); grip.title = '좌우로 끌어서 폭 조절 · 두 번 누르면 기본 폭'; grip.tabIndex = 0; grip.innerHTML = '<i></i>';
-        let drag = false, pend = 0; const go = x => { uw = innerWidth - x; if (!pend) pend = requestAnimationFrame(() => { pend = 0; set(true); }); };
+        let drag = false, pend = 0; const go = e => { if (tb) uh = innerHeight - e.clientY; else uw = innerWidth - e.clientX; if (!pend) pend = requestAnimationFrame(() => { pend = 0; set(true); }); };
         grip.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); drag = true; grip.classList.add('on'); try { grip.setPointerCapture(e.pointerId); } catch (er) {} });
-        grip.addEventListener('pointermove', e => { if (drag) go(e.clientX); });
-        const end = () => { if (!drag) return; drag = false; grip.classList.remove('on'); uw = colW(); try { localStorage.setItem(KEY + '_w', uw); } catch (er) {} };
+        grip.addEventListener('pointermove', e => { if (drag) go(e); });
+        const end = () => { if (!drag) return; drag = false; grip.classList.remove('on'); try { if (tb) { uh = colH(); localStorage.setItem(KEY + '_h', uh); } else { uw = colW(); localStorage.setItem(KEY + '_w', uw); } } catch (er) {} };
         grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
-        grip.addEventListener('dblclick', () => { uw = 0; try { localStorage.removeItem(KEY + '_w'); } catch (er) {} set(true); });
-        grip.addEventListener('keydown', e => { const k = { ArrowLeft: 20, ArrowRight: -20 }[e.key]; if (!k) return; e.preventDefault(); uw = colW() + k; set(true); try { localStorage.setItem(KEY + '_w', colW()); } catch (er) {} }); }
+        grip.addEventListener('dblclick', () => { try { if (tb) { uh = 0; localStorage.removeItem(KEY + '_h'); } else { uw = 0; localStorage.removeItem(KEY + '_w'); } } catch (er) {} set(true); });
+        grip.addEventListener('keydown', e => { const k = (tb ? { ArrowUp: 20, ArrowDown: -20 } : { ArrowLeft: 20, ArrowRight: -20 })[e.key]; if (!k) return; e.preventDefault(); if (tb) uh = colH() + k; else uw = colW() + k; set(true); try { localStorage.setItem(KEY + (tb ? '_h' : '_w'), tb ? colH() : colW()); } catch (er) {} }); }
       if (!grip.isConnected) document.body.appendChild(grip);
-      restore(); cw = colW(); document.documentElement.style.setProperty('--splW', cw + 'px'); document.body.classList.add('split'); rewrite();
+      restore(); tb = isTB(); cw = colW(); ch = colH(); cur = szKey(); document.documentElement.style.setProperty('--splW', cw + 'px'); document.documentElement.style.setProperty('--splH', ch + 'px');
+      document.body.classList.add('split'); document.body.classList.toggle('tb', tb); rewrite();
+      view.querySelector('.splitCap').textContent = '🖥 다이 크게 보기 · 보기 전용 — 조작은 ' + (tb ? '아래' : '오른쪽') + ' 화면에서';
+      grip.setAttribute('aria-orientation', tb ? 'horizontal' : 'vertical'); grip.title = (tb ? '위아래로' : '좌우로') + ' 끌어서 크기 조절 · 두 번 누르면 기본'; grip.setAttribute('aria-label', grip.title);
       if (!mo) { mo = new MutationObserver(ms => { if (SPL && ms.some(m => [...m.addedNodes].some(n => n.nodeName === 'STYLE' || n.nodeName === 'LINK'))) rewrite(); }); mo.observe(document.documentElement, { childList: true, subtree: true }); }
       if (!raf) paint(); }
-    else { document.body.classList.remove('split'); restore(); cw = 0; if (raf) cancelAnimationFrame(raf); raf = 0; if (view) view.remove(); if (cb) cb.remove(); if (grip) grip.remove(); }
+    else { document.body.classList.remove('split', 'tb'); restore(); cw = 0; cur = ''; tb = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (view) view.remove(); if (cb) cb.remove(); if (grip) grip.remove(); }
     if (btn) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = '🖥 창분리 ' + (on ? 'ON' : 'OFF'); }
     resize(); oriTxt(); requestAnimationFrame(() => resize()); }
   function apply() { set(want && fits()); }
   function init() { const tb = document.getElementById('topbar'); if (!tb || window.KK_DEMO || btn) return; btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'splitBtn';
-    btn.title = '데스크탑·태블릿: 다이만 왼쪽 큰 칸에 띄우고 원래 화면은 오른쪽 세로 창으로 (다시 누르면 원래대로)';
-    btn.onclick = () => { if (!SPL && !fits()) { layNote(innerWidth < 900 && innerWidth <= innerHeight * 1.15 ? '📱 모바일(폰)에서는 사용 안 되는 기능입니다.\n\n이 기능은 데스크탑이나 태블릿처럼 가로로 넓은 화면(가로 900px 이상)에서 쓸 수 있어요. 다이만 왼쪽 큰 칸에 크게 띄우고, 원래 화면은 오른쪽 세로 창으로 보여 줍니다.' : '🖥 지금 화면이 좁거나 세로라서 창분리를 쓸 수 없어요.\n\n창을 넓히거나(가로 900px 이상) 태블릿은 가로로 돌린 뒤 다시 눌러 주세요.'); return; } want = !SPL; try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {} apply(); };
+    btn.title = '데스크탑·태블릿: 다이만 크게 따로 띄우고(가로 화면은 왼쪽, 세로 화면은 위) 원래 화면은 폰과 같은 배치로 (다시 누르면 원래대로)';
+    btn.onclick = () => { if (!SPL && !fits()) { layNote(Math.min(innerWidth, innerHeight) < 600 ? '📱 모바일(폰)에서는 사용 안 되는 기능입니다.\n\n이 기능은 데스크탑이나 태블릿 같은 큰 화면에서 쓸 수 있어요.\n· 가로 화면: 다이를 왼쪽에 크게, 원래 화면은 오른쪽에 폰과 같은 세로 배치로\n· 세로 화면(태블릿 세로 등): 다이를 위에 크게, 원래 화면은 아래에' : '🖥 지금 화면 크기로는 창분리를 쓸 수 없어요.\n\n가로 화면은 폭 900px 이상, 세로 화면은 폭 700px·높이 900px 이상에서 쓸 수 있어요. 창을 더 크게(또는 최대화) 한 뒤 다시 눌러 주세요.'); return; } want = !SPL; try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {} apply(); };
     tb.prepend(btn); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '🖥 창분리 OFF'; apply(); addEventListener('resize', apply); }
   return { init, set, get on() { return SPL; } }; })();
 setTimeout(() => splitUI.init(), 0);

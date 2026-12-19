@@ -55,6 +55,7 @@ function doGet(e) {
   var p = (e &amp;&amp; e.parameter) || {};
   gFix_();   // v2.69 샷 고유번호 한 번 정리 (+예전 순번 개수)
   fin4Mig_();   // v2.89 진행 중인 4구 경기도 지금부터 새 4구 규칙 (한 번만)
+  prizeMig_();   // v2.98 예전 우승 상금 1만원 → 5천원 (한 번만)
   // 메인 페이지·알림용 작은 요청들 (cb가 있으면 &lt;script&gt;로 받는 방식 — 다른 사이트에서도 막히지 않음)
   var r = null, okWho = p.who === '0' || p.who === '1' || (p.who === '2' &amp;&amp; p.k === PIN_HASH['2']);
   if (p.op === 'list') r = { ok: true, ver: 2, matches: listMatches_() };
@@ -219,6 +220,13 @@ function gFix_() { var P = props_(); if (P.getProperty('GFIX1')) return; var loc
   } finally { lock.releaseLock(); } }
 // ----- v2.89 진행 중인 4구 경기(끝나지 않은 것)도 지금부터 새 4구 규칙(감점 0점 아래·마무리 3쿠션 3회) — 한 번만
 //   경기 기록 맨 뒤에 'fin4' 한 줄을 붙이고 m.fin4 = 1 → 화면도 그 줄부터 새 규칙 (지난 샷·점수는 그대로)
+// v2.98 우승 상금 소급: hof 탭 '상품' 칸에 '1만원'이 들어간 예전 줄을 5천원으로 (한 번만, PRZMIG). 트로피(회차·우승자)는 그대로
+function prizeMig_() { var P = props_(); if (P.getProperty('PRZMIG')) return; var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
+  try { if (P.getProperty('PRZMIG')) return; var sh = ss_().getSheetByName('hof'), done = 0;
+    if (sh) { var n = sh.getLastRow() - 1, rows = n &gt; 0 ? sh.getRange(2, 9, n, 1).getValues() : [];
+      for (var i = 0; i &lt; rows.length; i++) { var v = String(rows[i][0] || ''); if (/1\s*만\s*원/.test(v)) { sh.getRange(i + 2, 9, 1, 1).setValues([[v.replace(/1\s*만\s*원/g, '5천원')]]); done++; } else if (rows[i][0] === 10000) { sh.getRange(i + 2, 9, 1, 1).setValues([[5000]]); done++; } } }
+    P.setProperty('PRZMIG', String(done));
+  } finally { lock.releaseLock(); } }
 function fin4Mig_() { var P = props_(); if (P.getProperty('FIN4MIG')) return; var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
   try { if (P.getProperty('FIN4MIG')) return;
     var ss = ss_(), sh = listSheet_(), n = sh.getLastRow() - 1, rows = n &gt; 0 ? sh.getRange(2, 1, n, 2).getValues() : [], done = 0;
@@ -238,7 +246,7 @@ function shotGPeek_() { var g = +props_().getProperty('SHOT_G'); if (g &gt;= 0) 
 // ----- 우승 기록 (나중에 'Hall of fame' 목록으로 보여 줄 데이터) -----
 // 'hof' 탭: 경기가 끝날 때마다 한 줄. 회차는 종목(3쿠션/4구)별로 1부터. 개발자모드 시험 방은 안 남김.
 // 탭이 처음 생길 때, 이미 끝나 있던 경기들도 끝난 순서대로 먼저 채워 넣음 (잘못 들어간 줄은 시트에서 지우면 됨)
-var HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 5천원 공제 쿠폰';   // v2.44 1만원 → 5천원 (이미 hof 탭에 남은 1만원 기록은 그대로)
+var HOF_PRIZE = '청년회 모임 비용 엔분의 일에서 5천원 공제 쿠폰';   // v2.44 1만원 → 5천원 · v2.98 이미 hof 탭에 남은 1만원 기록도 5천원으로 (prizeMig_, 한 번만)
 function hofDays_(a, b) { var f = function (t) { return Utilities.formatDate(new Date(t), 'Asia/Seoul', 'yyyy-MM-dd'); }, d = function (s) { var x = s.split('-'); return Date.UTC(+x[0], +x[1] - 1, +x[2]); };
   return Math.round((d(f(b)) - d(f(a))) / 864e5) + 1; }   // 시작한 날과 끝난 날을 모두 셈 (같은 날이면 1일)
 function hofRow_(m, no, end) { var w = m.players[m.winner] || {}; return [no, m.id, m.mode, m.name || '', w.name || '', new Date(m.created), new Date(end), hofDays_(m.created, end), HOF_PRIZE, new Date()]; }
@@ -295,7 +303,7 @@ function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) r
 
 // ----- 화면(게임)에서 부르는 단 하나의 입구 -----
 function api(req) {
-  gFix_(); fin4Mig_();
+  gFix_(); fin4Mig_(); prizeMig_();
   if (req.op === 'list') return { matches: listMatches_() };
   if (req.op === 'sync') return sync_(req);
   if (req.op === 'post') return post_(req);

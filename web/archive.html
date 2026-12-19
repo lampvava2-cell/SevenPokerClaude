@@ -42,7 +42,7 @@ const P = [ { name: '이디렉', img: 'arch/b0.webp', ar: 344 / 300, w: 128 }, {
 const COL = ['#3b8cf0', '#39b061', '#9466db'], MODE = { three: '3쿠션', four: '4구' };
 const CK = 'tb_hof_v1';
 // 서버에 아직 아카이브 기능이 없을 때(배포 전) 보여 줄 기본 기록
-const SEED = [{ no: 1, mode: 'three', name: '', winner: '이디렉', start: 0, end: 0, days: 0, prize: '청년회 모임 비용 엔분의 일에서 1만원 공제 쿠폰', won: 10000, seed: 1 }];
+const SEED = [{ no: 1, mode: 'three', name: '', winner: '이디렉', start: 0, end: 0, days: 0, prize: '청년회 모임 비용 엔분의 일에서 5천원 공제 쿠폰', won: 5000, seed: 1 }];
 let HOF = null, CPN = []; try { HOF = JSON.parse(localStorage.getItem(CK) || 'null'); CPN = JSON.parse(localStorage.getItem('tb_cpn_v1') || '[]') || []; } catch (e) {}
 const fmtWon = w => { const m = Math.floor(w / 10000), c = Math.round((w % 10000) / 1000); return w <= 0 ? '0원' : (m ? m + '만' : '') + (c ? c + '천' : '') + '원'; };
 const dt = t => { if (!t) return '-'; const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };

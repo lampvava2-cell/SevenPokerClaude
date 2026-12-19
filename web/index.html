@@ -175,6 +175,8 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 .dev b, .dev.sim b, .dev.sim.ana b, .dev.sim.arc b { grid-column: 2; font-size: 1.02rem; font-weight: 700; color: #fff; line-height: 1.25; }
 .dev small { grid-column: 2; font-size: .76rem; line-height: 1.4; color: rgba(255, 255, 255, .74); opacity: 1; }
 .dev .dc { grid-column: 3; grid-row: 1 / 3; color: #e3b24a; font-size: 1.4rem; font-weight: 700; line-height: 1; }
+/* v3.15 배경 사진 파일명: 오른쪽 위 작은 글씨 (교체·삭제할 때 확인용) */
+#bgName { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 3px); right: calc(env(safe-area-inset-right, 0px) + 6px); z-index: 30; font: 500 10px/1.2 system-ui, sans-serif; color: rgba(255, 255, 255, .85); background: rgba(0, 0, 0, .32); padding: 2px 6px; border-radius: 6px; letter-spacing: .02em; user-select: text; -webkit-user-select: text; }
 /* v3.10 아이콘 모양: 혼자 연습하기 = 정사각형, 옵션 = 정오각형 */
 #soloBox .dev .di { border-radius: 9px; width: 44px; height: 44px; }
 #vsIcon { overflow: hidden; padding: 0; background: #23477f; }
@@ -368,7 +370,7 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
     return shuffle(list.slice()).sort((a, b) => ((cnt[a] || 0) + (a === lastS && list.length > 1 ? 0.5 : 0)) - ((cnt[b] || 0) + (b === lastS && list.length > 1 ? 0.5 : 0))); };
   const seen = path => { const n = path.split('/').pop(); if (!okName(n)) return; cnt[n] = (cnt[n] || 0) + 1; cnt._last = n; try { localStorage.setItem(CK, JSON.stringify(cnt)); } catch (e) {} };
   const show = names => { const tryNext = i => { if (i >= names.length) return; const u = names[i] + '?v=' + v, im = new Image();
-      im.onload = () => { seen(names[i]); document.getElementById('photo').style.backgroundImage = `url("${u}")`; document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
+      im.onload = () => { seen(names[i]); document.getElementById('photo').style.backgroundImage = `url("${u}")`; (b => { if (!b) { b = document.createElement('div'); b.id = 'bgName'; document.body.appendChild(b); } b.textContent = names[i].split('/').pop(); b.title = '지금 배경 사진 파일 (gh-pages 의 ' + names[i] + ')'; })(document.getElementById('bgName')); document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
       im.onerror = () => tryNext(i + 1); im.src = u; }; tryNext(0); };
   const fallback = ['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp'];
   const fromList = list => show(order(list.filter(okName)).slice(0, 3).map(n => 'bg/' + n).concat(fallback));

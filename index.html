@@ -175,8 +175,8 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 .dev b, .dev.sim b, .dev.sim.ana b, .dev.sim.arc b { grid-column: 2; font-size: 1.02rem; font-weight: 700; color: #fff; line-height: 1.25; }
 .dev small { grid-column: 2; font-size: .76rem; line-height: 1.4; color: rgba(255, 255, 255, .74); opacity: 1; }
 .dev .dc { grid-column: 3; grid-row: 1 / 3; color: #e3b24a; font-size: 1.4rem; font-weight: 700; line-height: 1; }
-/* v3.15 배경 사진 파일명: 오른쪽 위 작은 글씨 (교체·삭제할 때 확인용) */
-#bgName { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 3px); right: calc(env(safe-area-inset-right, 0px) + 6px); z-index: 30; font: 500 10px/1.2 system-ui, sans-serif; color: rgba(255, 255, 255, .85); background: rgba(0, 0, 0, .32); padding: 2px 6px; border-radius: 6px; letter-spacing: .02em; user-select: text; -webkit-user-select: text; }
+/* v3.15·v3.16 배경 사진 파일명: 오른쪽 맨 아래 작은 글씨 (교체·삭제할 때 확인용) */
+#bgName { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 3px); right: calc(env(safe-area-inset-right, 0px) + 6px); z-index: 30; font: 500 10px/1.2 system-ui, sans-serif; color: rgba(255, 255, 255, .85); background: rgba(0, 0, 0, .32); padding: 2px 6px; border-radius: 6px; letter-spacing: .02em; user-select: text; -webkit-user-select: text; }
 /* v3.10 아이콘 모양: 혼자 연습하기 = 정사각형, 옵션 = 정오각형 */
 #soloBox .dev .di { border-radius: 9px; width: 44px; height: 44px; }
 #vsIcon { overflow: hidden; padding: 0; background: #23477f; }
@@ -600,7 +600,7 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     el.style.fontSize = ''; for (let f = 14; f > 9 && el.scrollWidth > el.clientWidth; f -= 0.5) el.style.fontSize = f + 'px'; };   // 한 줄에 들어갈 때까지 글자 줄임
   show(); addEventListener('resize', show); document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); });
   /* v2.28 날짜 띠 뒤집기: 뒷면 = 게임 버전 (번호 규칙: 어떤 업데이트든 한 번 반영될 때마다 v2.xx 의 끝자리 +1 — 설계 기록 docs/DESIGN.md 마지막 줄 번호. 올릴 때 make_pages.sh 가 TB_VER 에 넣음) */
-  const TB_VER = 'v3.15', TB_DATE = '12월19일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
+  const TB_VER = 'v3.16', TB_DATE = '12월19일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
   const whoosh = back => { try { C = C || new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); const t = C.currentTime, n = C.sampleRate * 0.28, buf = C.createBuffer(1, n, C.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6); const src = C.createBufferSource(), bp = C.createBiquadFilter(), g = C.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.4;
       bp.frequency.setValueAtTime(back ? 700 : 2600, t); bp.frequency.exponentialRampToValueAtTime(back ? 2600 : 700, t + 0.22); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);

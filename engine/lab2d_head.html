@@ -47,6 +47,12 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 #splitGrip i{position:relative;width:8px;height:46px;border-radius:5px;background:#2a3442;border:1px solid var(--muted);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #splitGrip:hover::before,#splitGrip.on::before,#splitGrip:focus-visible::before{background:var(--brass)}
 #splitGrip:hover i,#splitGrip.on i{background:var(--brass);border-color:var(--brass)}
+/* v3.04 세로로 큰 화면의 창분리: 위 = 다이 크게, 아래 = 원래 화면 */
+body.split.tb{top:auto;left:0;right:0;bottom:0;width:auto;height:var(--splH,600px);box-shadow:0 -1px 0 var(--line),0 -12px 28px rgba(0,0,0,.45)}
+body.split.tb #splitView{top:auto;left:0;right:0;bottom:100%;width:auto;height:calc(100vh - var(--splH,600px))}
+body.split.tb #splitGrip{left:0;right:0;top:-7px;bottom:auto;width:auto;height:14px;cursor:row-resize}
+body.split.tb #splitGrip::before{left:0;right:0;top:6px;bottom:auto;width:auto;height:2px}
+body.split.tb #splitGrip i{width:46px;height:8px}
 #splitBtn[aria-pressed="true"]{border-color:var(--brass);color:var(--brass);background:#2a2618}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--fg)}
 #verdict{font-weight:700}
@@ -121,6 +127,8 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 .elevRow .num{text-align:right}
 #menu .chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}
 /* v1.32 태블릿 가로·PC(세로 넉넉): 조작판을 위로 모으고 샷 줄만 맨 아래 — 칸마다 벌어지던 빈 틈 없앰. 아주 넓으면 조작판 폭도 넓힘 */
+/* v3.04 세로로 큰 화면(태블릿 세로 등): 조작판은 폰 폭 정도로 가운데에 모아 짜임새 있게 */
+@media (orientation:portrait) and (min-width:700px){#panel{width:100%;max-width:600px;justify-self:center;box-sizing:border-box;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:12px 12px 0 0}}
 @media (orientation:landscape) and (min-height:600px){#panel{justify-content:flex-start;gap:16px;padding-top:12px}#shotRow{margin-top:auto}}
 @media (min-width:1200px) and (orientation:landscape){#app{grid-template-columns:1fr 320px}}
 @media (orientation:landscape) and (max-height:560px){#panel{overflow-y:auto;overscroll-behavior:contain}#shotRow{position:sticky;bottom:0;z-index:2;background:#161c24;padding-top:3px;box-shadow:0 -6px 8px -4px #161c24}}

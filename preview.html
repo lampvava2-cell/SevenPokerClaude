@@ -76,7 +76,13 @@ body.has-photo #bg { display: none; } body.has-photo #photo { display: block; }
 /* v3.27 넓은 화면(PC·태블릿): 배경 사진을 잡아 늘리지 않고 원래 비율로 가운데, 양옆은 같은 사진을 흐리게 깔아 채움 (사진이 작아 늘리면 뿌옇게 번짐) */
 #photoFill { display: none; position: fixed; inset: 0 0 auto 0; height: var(--split, 50vh); z-index: -1; overflow: hidden; background: #111; }
 #photoFill i { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(26px) brightness(.72) saturate(1.15); }
-@media (min-width: 700px) { body.has-photo #photoFill { display: block; } #photo { background-size: contain; background-repeat: no-repeat; } }
+@media (min-width: 700px) { #photo { background-size: contain; background-repeat: no-repeat; } }
+/* v3.30 넓은 화면: 게임 화면 폭(--col) 바깥은 단색으로 덮음 (흐린 사진 필터 없앰 → 가벼워짐). 눈·트리도 이 폭 안에서만 */
+:root { --col: 480px; }
+@media (min-width: 900px) and (min-height: 700px) { :root { --col: 560px; } }
+#sideMask { display: none; }
+@media (min-width: 700px) { #sideMask { display: block; } #sideMask i { position: fixed; top: 0; bottom: 0; z-index: -1; background: #101512; pointer-events: none; } #sideMask i:first-child { left: 0; right: calc(50% + var(--col) / 2); } #sideMask i:last-child { right: 0; left: calc(50% + var(--col) / 2); }
+  #snow { left: calc(50% - var(--col) / 2) !important; width: var(--col) !important; right: auto !important; } .xmas { left: calc(50% - var(--col) / 2 + 8px) !important; } .logo { opacity: 1; } }
 main { max-width: 480px; margin: 0 auto; display: grid; gap: 16px; min-height: calc(100vh - 44px); min-height: calc(100svh - 44px);   /* v1.31: 폰 크롬은 주소창·아래 메뉴가 늘 떠 있음 → 100vh(주소창 숨긴 높이) 대신 100svh(주소창 보이는 높이)로 맞춰 한 화면에 다 들어오게 */ grid-template-rows: auto 1fr auto auto; }
 header { display: grid; justify-items: center; text-align: center; gap: 12px; padding-top: 18px; }
 .logo { width: 132px; height: 132px; border-radius: 32px; opacity: .88; box-shadow: 0 16px 36px rgba(20, 30, 45, .45), 0 0 0 1px rgba(255, 220, 140, .5); animation: rise .7s ease-out both; }
@@ -573,13 +579,14 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     var sh = pick.m === 'light' ? '0 1px 3px rgba(0, 0, 0, .6), 0 0 8px rgba(0, 0, 0, .25)' : '0 1px 2px rgba(255, 255, 255, .55), 0 0 8px rgba(255, 255, 255, .25)';
     items.forEach(function (it, i) { var c = 'hsl(' + TH.toFixed(0) + ' ' + TS.toFixed(0) + '% ' + pick.Ls[i].toFixed(1) + '%)'; it.style.setProperty('--tc', c); it.style.setProperty('--dc', c); it.style.setProperty('--ts', sh); }); }
   fit(); addEventListener('load', fit); addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(function () { fit(); }).observe(document.body);   /* 메뉴 펼침 등으로 버튼 위치가 바뀌어도 따라감 */ if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit, 600); })();</script>
+<div id="sideMask" aria-hidden="true"><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true"></canvas>
 <style>#snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }</style>
 <script>/* 눈 내리는 효과: 메인메뉴 화면 전체에 눈발 (터치는 그대로 통과, 다른 탭으로 가면 멈춤, '동작 줄이기' 설정이면 적고 느리게) */(function () {
   var cv = document.getElementById('snow'), cx = cv.getContext('2d'), dpr = 1, W = 0, H = 0, fl = [], last = 0, raf = 0, wind = 0, windT = 0;
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function mk(top) { var z = Math.random(); return { x: Math.random() * W, y: top ? -10 - Math.random() * 40 : Math.random() * H, r: 0.8 + z * 2.6, v: (calm ? 12 : 22) + z * (calm ? 18 : 48), a: 0.45 + z * 0.5, ph: Math.random() * 6.28, sw: 0.6 + Math.random() * 1.4, amp: 6 + z * 16 }; }
-  function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.getBoundingClientRect().width || innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var n = Math.min(calm ? 35 : 140, Math.round(W * H / (calm ? 16000 : 5200))); while (fl.length < n) fl.push(mk(false)); fl.length = n; }
   function frame(t) { raf = requestAnimationFrame(frame); var dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
     windT += dt; wind = Math.sin(windT * 0.23) * 14 + Math.sin(windT * 0.71) * 6;   // 바람이 천천히 좌우로 바뀜
@@ -604,7 +611,7 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     el.style.fontSize = ''; for (let f = 14; f > 9 && el.scrollWidth > el.clientWidth; f -= 0.5) el.style.fontSize = f + 'px'; };   // 한 줄에 들어갈 때까지 글자 줄임
   show(); addEventListener('resize', show); document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); });
   /* v2.28 날짜 띠 뒤집기: 뒷면 = 게임 버전 (번호 규칙: 어떤 업데이트든 한 번 반영될 때마다 v2.xx 의 끝자리 +1 — 설계 기록 docs/DESIGN.md 마지막 줄 번호. 올릴 때 make_pages.sh 가 TB_VER 에 넣음) */
-  const TB_VER = 'v3.29', TB_DATE = '12월20일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
+  const TB_VER = 'v3.30', TB_DATE = '12월20일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
   const whoosh = back => { try { C = C || new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); const t = C.currentTime, n = C.sampleRate * 0.28, buf = C.createBuffer(1, n, C.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6); const src = C.createBufferSource(), bp = C.createBiquadFilter(), g = C.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.4;
       bp.frequency.setValueAtTime(back ? 700 : 2600, t); bp.frequency.exponentialRampToValueAtTime(back ? 2600 : 700, t + 0.22); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
@@ -787,7 +794,8 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
     setTimeout(() => { shown = 0; t0 = Date.now(); try { localStorage.setItem(LK, t0); } catch (e) {} hold = 0; }, 400); }); })();
 </script>
 <style>/* v2.03 간판 누르면: 꾹 눌림 → 3D로 뒤집혀 뒷면 사진, 다시 누르면 같은 방식으로 앞면 */
-.logoFlip { perspective: 700px; box-shadow: none !important; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.logoFlip { perspective: none; box-shadow: none !important; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.logoFlip.spin { perspective: 700px; }   /* v3.30 원근은 도는 동안만: 가만히 있을 땐 앞면이 살짝 확대·재샘플돼 PC에서 뿌옇게 보이던 것 해결 */
 .logoFlip:focus-visible .lfIn { outline: 3px solid #ffd76a; outline-offset: 4px; border-radius: 24%; }
 .lfIn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.3, .1, .2, 1); }
 .logoFlip.flip .lfIn { transform: rotateY(180deg); }
@@ -819,9 +827,9 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
   const spin = () => {
     let from = ang; if (anim) { try { from = cur(); } catch (e) {} anim.cancel(); }
     on = !on; const to = on ? 180 : 0; ang = to; f.classList.toggle('flip', on); f.setAttribute('aria-pressed', on ? 'true' : 'false');
-    const dur = Math.max(250, 900 * Math.abs(to - from) / 180);
+    f.classList.add('spin'); const dur = Math.max(250, 900 * Math.abs(to - from) / 180);
     anim = inr.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${to}deg)` }], { duration: dur, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
-    anim.onfinish = () => { inr.style.transform = `rotateY(${to}deg)`; if (anim) { anim.cancel(); anim = null; } }; };
+    anim.onfinish = () => { inr.style.transform = `rotateY(${to}deg)`; if (anim) { anim.cancel(); anim = null; } f.classList.remove('spin'); }; };
   /* v2.54 손가락이 닿는 순간(pointerdown) 바로 반응 — 손을 뗄 때까지 기다리지 않음. 뒤따라 오는 click 은 무시 */
   let downT = 0; f.addEventListener('pointerdown', e => { if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return; downT = Date.now(); go(); });
   f.addEventListener('click', () => { if (Date.now() - downT < 1500) return; go(); }); f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });

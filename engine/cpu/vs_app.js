@@ -417,11 +417,12 @@ inBox.innerHTML = `<div class="box"><h2>🖥 컴터와 1대1 매치</h2><p class
   <form class="vsPin" id="vsPin" hidden autocomplete="off"><p class="sub">3김피디 본인 확인 — 비밀번호 4자리</p><input id="vsPinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"><button type="submit" class="go">확인</button><p class="err" id="vsPinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
   <button type="button" id="vsBack">메인메뉴로</button></div>`;
 /* v3.40 선수 고르기·경기장 입장 버튼 효과음: 3개 중 무작위. 소리를 기다리지 않고 화면은 바로 넘어감 (소리는 끝까지 따로 재생) */
-const VS_SFX = ['sfx/vs_kick.mp3', 'sfx/vs_shoryu.mp3', 'sfx/vs_hado.mp3'].map(u => { try { const a = new Audio(u); a.preload = 'auto'; return a; } catch (e) { return null; } }).filter(Boolean);
+/* v3.41 음량: 다른 효과음(메인메뉴 소리 등 tbFitVol)과 같은 기준(가장 큰 순간 -18 LUFS)으로 맞춤 — 원본 최대 순간 크기 kick -5.8 · 승룡권 -5.5 · 장풍 -4.5 LUFS (ffmpeg ebur128 측정) */
+const VS_SFX = [['sfx/vs_kick.mp3', -5.8], ['sfx/vs_shoryu.mp3', -5.5], ['sfx/vs_hado.mp3', -4.5]].map(([u, L]) => { try { const a = new Audio(u); a.preload = 'auto'; a._v = Math.min(1, Math.pow(10, (-18 - L) / 20)); return a; } catch (e) { return null; } }).filter(Boolean);
 let vsSfxLast = -1;
 document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.vsWho button, #vsRuleGo, #vsRuleGoT, #vsPin button[type=submit]') || !VS_SFX.length) return;
   let k = Math.floor(Math.random() * VS_SFX.length); if (VS_SFX.length > 1 && k === vsSfxLast) k = (k + 1) % VS_SFX.length; vsSfxLast = k;
-  try { const a = VS_SFX[k].cloneNode(); a.volume = 0.9; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (er) {} }, true);
+  try { const a = VS_SFX[k].cloneNode(); a.volume = VS_SFX[k]._v; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (er) {} }, true);
 async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 // 입장 전 안내: 룰과 알아둘 것 (이름 고른 뒤 한 번, 사람마다 지금 단계·이어하기 여부를 넣어서)
 const ruleBox = document.createElement('div'); ruleBox.className = 'vsBox vsRule'; ruleBox.hidden = true; ruleBox.setAttribute('role', 'dialog'); ruleBox.setAttribute('aria-modal', 'true'); document.body.appendChild(ruleBox);

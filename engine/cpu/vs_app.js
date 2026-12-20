@@ -86,6 +86,7 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 .vsBox .sub{color:#9aa6b2;font-size:13px}
 .vsBox button{font:inherit;font-weight:700;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#1d2530;color:var(--fg);cursor:pointer}
 .vsBox button.go{background:var(--brass);color:#1a1206;border-color:var(--brass)}
+.vsRule .vsGoTop{margin:2px 0 12px}
 .vsRules{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;font-size:13.5px;line-height:1.5}
 .vsRules dt{font-weight:700;color:var(--brass);white-space:nowrap}
 .vsRules dd{margin:0;color:var(--fg)}
@@ -416,6 +417,7 @@ const ruleBox = document.createElement('div'); ruleBox.className = 'vsBox vsRule
 function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume = !!(p && p.cur && !p.cur.winner);
   ruleBox.innerHTML = `<div class="box">${avBody(i) ? `<img class="rAv" src="${avBody(i)}" alt="${esc(n)} 캐릭터">` : ''}<h2>📋 경기 전에 꼭 읽어주세요</h2>
     <p class="sub">${i + 1}${esc(n)} · 상대 🖥 컴터 ${lv}단계${resume ? ` · ${p.cur.no}번째 경기 이어서 (${p.cur.sc.h}:${p.cur.sc.c})` : ''}</p>
+    <button type="button" class="go vsGoTop" id="vsRuleGoT">${resume ? '이어서 경기장 입장' : '경기장 입장'}</button>
     <dl class="vsRules">
       <dt>🎯 승리</dt><dd>3쿠션, <b>${TARGET}점</b>을 먼저 내는 쪽이 이겨요. 첫 샷(초구)은 내가 칩니다.</dd>
       <dt>🔢 배점</dt><dd>적구부터 맞히면 <b>1점</b> · 쿠션 1~2번 먼저 맞고 들어가면 <b>2점</b> · 쿠션 3번 이상 먼저(빈쿠션)면 <b>3점</b>. 공이 다이 밖으로 나가면 실패.</dd>
@@ -432,8 +434,9 @@ function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume
     <button type="button" class="go" id="vsRuleGo">${resume ? '이어서 경기장 입장' : '경기장 입장'}</button>
     <button type="button" id="vsRuleBack">이름 다시 고르기</button></div>`;
   inBox.hidden = true; ruleBox.hidden = false; ruleBox.querySelector('.box').scrollTop = 0;
-  $('vsRuleGo').onclick = async () => { const g = $('vsRuleGo'); if (g.disabled) return; g.disabled = true; g.textContent = '서버 기록 확인 중…'; vsBusy('최신 기록 확인 중…', '다른 기기에서 친 것까지 이어 받아요');   /* 들어가기 직전 한 번 더: 다른 기기에서 방금 친 것까지 */
-    try { mergeSrv(await jsonp({ op: 'vsGet' }, 8000)); } catch (e) {} vsBusy(); ruleBox.hidden = true; enter(i); };
+  /* v3.21 입장 버튼을 안내문 맨 위에도 (내용이 길어 매번 스크롤하지 않게) — 위·아래 버튼은 같은 동작 */
+  const goBtns = [$('vsRuleGo'), $('vsRuleGoT')]; goBtns.forEach(b => b.onclick = async () => { if (goBtns.some(g => g.disabled)) return; goBtns.forEach(g => { g.disabled = true; g.textContent = '서버 기록 확인 중…'; }); vsBusy('최신 기록 확인 중…', '다른 기기에서 친 것까지 이어 받아요');   /* 들어가기 직전 한 번 더: 다른 기기에서 방금 친 것까지 */
+    try { mergeSrv(await jsonp({ op: 'vsGet' }, 8000)); } catch (e) {} vsBusy(); ruleBox.hidden = true; enter(i); });
   $('vsRuleBack').onclick = () => { ruleBox.hidden = true; $('vsPin').hidden = true; inBox.hidden = false; }; }
 function enter(i) { who = ME[i]; P = pl(who); inBox.hidden = true; try { localStorage.setItem('vs_cpu_who', String(i)); } catch (e) {}
   if (P.cur && !P.cur.winner) { G = P.cur; start(true); } else { newMatch(P.level); start(false); } pushNow(); }

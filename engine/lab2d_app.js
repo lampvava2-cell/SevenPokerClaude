@@ -463,9 +463,10 @@ function drawThick() { autoTarget(); const w = tc.width, h = tc.height, cx = w /
   const rt = (st.a !== 0 || st.elev > 8) ? realTrace() : null, rFirst = rt && rt.hit && rt.hit.i !== st.tgt ? rt.hit.i : -1;
   const others = OBJ().filter(j => j !== st.tgt).map(j => { const t = thickInfo(st.phi, j); return { j, t, px: cx + (t.x - ti.x) * k }; }).filter(o => o.t.front && Math.abs(o.px - cx) < w / 2 + r);
   const ball = (x, col, a) => { tx.globalAlpha = a; const g = tx.createRadialGradient(x - r * .3, cy - r * .3, r * .1, x, cy, r); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); tx.fillStyle = g; tx.beginPath(); tx.arc(x, cy, r, 0, 7); tx.fill(); tx.globalAlpha = 1; };
-  const other = o => { const warn = o.j === first || o.j === rFirst; ball(o.px, COLORS[o.j], o.t.dist < ti.dist ? .9 : .5);
-    tx.font = `700 ${Math.round(r * .42)}px system-ui,sans-serif`; tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.fillStyle = 'rgba(0,0,0,.7)'; tx.fillText((warn ? '⚠ ' : '') + NAMES[o.j], o.px, cy);
-    if (warn) { tx.setLineDash([6, 4]); tx.strokeStyle = '#ff4d4d'; tx.lineWidth = 3; tx.beginPath(); tx.arc(o.px, cy, r + 2, 0, 7); tx.stroke(); tx.setLineDash([]); } };
+  /* v3.19 다른 적구는 수식 없이 신호만: 닿으면 외곽 형광 하늘색 빛 테두리 (공 색 흰·주황·빨강·노랑과 안 겹치는 색), 안 닿으면 얇은 회색 테두리 */
+  const other = o => { const warn = o.j === first || o.j === rFirst; ball(o.px, COLORS[o.j], o.t.dist < ti.dist ? .9 : .5); tx.beginPath(); tx.arc(o.px, cy, r + (warn ? 2 : 0.5), 0, 7);
+    if (warn) { tx.save(); tx.shadowColor = '#00e5ff'; tx.shadowBlur = 14; tx.strokeStyle = '#3ff0ff'; tx.lineWidth = 4; tx.stroke(); tx.restore(); }
+    else { tx.strokeStyle = 'rgba(200,210,220,.55)'; tx.lineWidth = 1.5; tx.stroke(); } };
   others.filter(o => o.t.dist >= ti.dist).forEach(other);
   const col = COLORS[st.tgt]; ball(cx, col, 1);
   if (ti.front) { const gx = cx - ti.x * k; tx.fillStyle = 'rgba(255,255,255,.55)'; tx.strokeStyle = '#fff'; tx.lineWidth = 2; tx.beginPath(); tx.arc(gx, cy, r, 0, 7); tx.fill(); tx.stroke(); }
@@ -477,8 +478,7 @@ function drawThick() { autoTarget(); const w = tc.width, h = tc.height, cx = w /
       const sp = Math.hypot(t.hit.vx, t.hit.vy), ux = t.hit.vx / sp, uy = t.hit.vy / sp, rx = o.x - t.hit.x, ry = o.y - t.hit.y, xo = -(ux * ry - uy * rx);
       const f = Math.max(0, 1 - Math.abs(xo) / (2 * R)), tr = { front: true, x: xo, f }; const gx = cx - xo * k;
       tx.setLineDash([5, 4]); tx.strokeStyle = '#d6a54a'; tx.lineWidth = 2; tx.beginPath(); tx.arc(gx, cy, r, 0, 7); tx.stroke(); tx.setLineDash([]); real = ' → 실제 ' + lbl(tr); }
-    else real = ' → 실제 ' + (t.hit ? NAMES[t.hit.i] + '에 먼저 맞음' : '안 맞음'); }
-  if (first >= 0) real = ' → ⚠ ' + NAMES[first] + '에 먼저 맞음' + (real && rFirst !== first ? real : '');
+    else real = ' → 실제 ' + (t.hit ? '다른 공에 먼저 맞음' : '안 맞음'); }
   $('thkTxt').textContent = lbl(ti) + real; const zt = ti.front && ti.f !== null ? zone('thin', ti.f) : 0;
   tag($('thkTxt'), zt); if (zt) $('thkTxt').textContent += ' · ' + ZN[zt]; }
 let thkDrag = null; const THK_SWEEP = 0.35;   // 범위 밖에서 두께칸 너비만큼 끌면 약 20° 돌아감 (미세 조정은 아래 ◀ ▶ 버튼)

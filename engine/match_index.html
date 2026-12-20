@@ -459,12 +459,13 @@ body.locked #shotRow button { opacity: .3; }
 .send button { border-radius: 999px; padding: 0 16px; font-weight: 700; }
 #meSel { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 12px; }
 .trial { font-size: 11px; color: var(--muted); }
-/* v3.32 대기실(샷 채팅창)·이름 고르기: 넓은 화면(PC·태블릿)에서도 폰 세로 폭 그대로 가운데, 양옆은 단색 (v1.32 860px 기둥 대신)
-   창분리 ON 이면 오른쪽 칸을 가운데로 옮기고 왼쪽 큰 다이는 숨김 → 샷 화면으로 들어가면 다시 오른쪽 + 왼쪽 큰 다이 */
+/* v3.33 넓은 화면 배치 원칙: 폰 세로 폼팩터가 기본. 가로로 넓은 화면(창분리 ON 가로)에서 다이가 필요한 화면(샷 화면·대기실)은 오른쪽 + 왼쪽 큰 다이,
+   다이가 필요 없는 화면(이름 고르기 등)은 폰 폭으로 가운데·양옆 단색. 세로 큰 화면(태블릿 세로)의 대기실도 가운데 */
 html { background: #0b0f14; }
-body.split:has(> #chat:not([hidden])), body.split:has(> #setup:not([hidden])) { left: calc(50% - var(--splW, 440px) / 2); right: auto; width: var(--splW, 440px); box-shadow: -1px 0 0 var(--line), 1px 0 0 var(--line); }
-body.split.tb:has(> #chat:not([hidden])), body.split.tb:has(> #setup:not([hidden])) { top: 0; bottom: 0; height: auto; left: max(0px, calc(50% - 240px)); width: min(100%, 480px); }
-body.split:has(> #chat:not([hidden])) > #splitView, body.split:has(> #chat:not([hidden])) > #splitGrip, body.split:has(> #setup:not([hidden])) > #splitView, body.split:has(> #setup:not([hidden])) > #splitGrip { display: none; }
+body.split:not(.tb):has(> #setup:not([hidden])) { left: calc(50% - var(--splW, 440px) / 2); right: auto; width: var(--splW, 440px); box-shadow: -1px 0 0 var(--line), 1px 0 0 var(--line); }
+body.split.tb:has(> #chat:not([hidden])), body.split.tb:has(> #setup:not([hidden])) { top: 0; bottom: 0; height: auto; right: auto; left: max(0px, calc(50% - 240px)); width: min(100%, 480px); box-shadow: -1px 0 0 var(--line), 1px 0 0 var(--line); }
+body.split.tb:has(> #chat:not([hidden])) > #splitView, body.split.tb:has(> #chat:not([hidden])) > #splitGrip, body.split:has(> #setup:not([hidden])) > #splitView, body.split:has(> #setup:not([hidden])) > #splitGrip { display: none; }
+body.split:has(> #chat:not([hidden])) .splitCap, body.split:has(> #chat:not([hidden])) .oriBtn { visibility: hidden; }   /* 대기실에선 큰 다이는 보기만 (조작은 샷 화면에서) */
 @media (min-width: 700px) { body:not(.split) > #chat, body:not(.split) > #setup { left: calc(50% - 240px); right: calc(50% - 240px); box-shadow: -1px 0 0 var(--line), 1px 0 0 var(--line); } }
 /* 폰 가로보기(세로 짧음): 점수판 세 줄을 옆으로 나란히 → 샷 채팅이 보이는 칸을 넓힘 */
 @media (orientation: landscape) and (max-height: 500px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; justify-items: stretch; } .abr { max-width: none; grid-template-columns: 62px minmax(0, 1fr) 38px; } #chat footer button { padding-top: 6px; padding-bottom: 6px; } }

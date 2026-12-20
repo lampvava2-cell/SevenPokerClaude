@@ -1358,7 +1358,7 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   const fsEl = () => D.fullscreenElement || D.webkitFullscreenElement, can = !!req && (D.fullscreenEnabled !== false || D.webkitFullscreenEnabled);
   if (!can) { const b = D.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'fsBtn'; b.textContent = '⛶ 전체화면 OFF'; b.setAttribute('aria-pressed', 'false');
     b.onclick = () => layNote('⛶ 이 화면(브라우저)에서는 전체화면을 쓸 수 없어요.\n\n아이폰·일부 앱 안의 화면은 전체화면을 막아 둡니다. 크롬 브라우저에서 열면 쓸 수 있어요.'); const tb = D.getElementById('topbar'); if (tb) tb.appendChild(b); return; }
-  let want = true; try { want = localStorage.getItem('tb_fs') !== '0'; } catch (e) {} if (window.TB_DEV !== 'phone') want = true;   /* v3.28 데스크탑·태블릿은 늘 전체화면으로 시작 (브라우저 규칙상 첫 클릭·터치 때 켜짐) */
+  let want = true; try { want = localStorage.getItem('tb_fs') !== '0'; } catch (e) {} if (window.TB_DEV !== 'phone') want = false;   /* v3.29 데스크탑·태블릿은 전체화면으로 바꾸지 않음 (크롬 창 메뉴가 보이는 '꽉 찬 창' 그대로 — 전체화면은 ⛶ 버튼으로만) */
   const lockL = () => { if (window.TB_DEV === 'tablet') try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };   /* 태블릿: 전체화면이 되면 가로로 고정 시도 */
   let busy = false; const enter = () => { if (busy || fsEl()) return; busy = true; try { const p = req.call(root, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { busy = false; lockL(); }, () => { busy = false; }); else busy = false; } catch (e) { busy = false; } };
   const leave = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); } catch (e) {} };
@@ -1371,13 +1371,16 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   ['touchend', 'click'].forEach(t => D.addEventListener(t, auto, true));
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => D.addEventListener(t, () => { ui(); try { dispatchEvent(new Event('resize')); } catch (e) {} }));
   ui(); }, 0);
-/* v3.28 태블릿 세로로 들고 있으면 '가로로 돌려 주세요' 띠 (닫으면 이번 창에선 다시 안 뜸) */
-setTimeout(() => { if (window.TB_DEV !== 'tablet' || window.KK_DEMO || !$('topbar')) return; let off = false; try { off = sessionStorage.getItem('tb_landHint') === '1'; } catch (e) {} let el = null;
-  const chk = () => { const por = innerHeight > innerWidth; if (off || !por) { if (el) el.hidden = true; return; }
-    if (!el) { el = document.createElement('div'); el.id = 'landHint'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="ic" aria-hidden="true">↻</span><p><b>태블릿을 가로로 돌려 주세요</b><br><small>가로 화면에서 다이는 왼쪽에 크게, 조작 화면은 오른쪽에 보여요</small></p><button type="button" aria-label="닫기">✕</button>';
-      el.querySelector('button').onclick = () => { off = true; try { sessionStorage.setItem('tb_landHint', '1'); } catch (e) {} el.hidden = true; }; document.documentElement.appendChild(el); }   /* body 가 창분리로 묶여 있어도 화면 맨 위(큰 다이 쪽)에 뜨게 */
+/* v3.28 태블릿 세로면 '가로로 돌려 주세요' · v3.29 데스크탑 창이 화면을 꽉 채우지 않으면 '창을 최대화해 주세요' (닫으면 이번 창에선 다시 안 뜸) */
+function topHint(id, ic, html, ok) { if (window.KK_DEMO || !$('topbar')) return; const K = 'tb_' + id; let off = false; try { off = sessionStorage.getItem(K) === '1'; } catch (e) {} let el = null;
+  const chk = () => { if (off || !ok()) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'topHint'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="ic" aria-hidden="true">' + ic + '</span><p>' + html + '</p><button type="button" aria-label="닫기">✕</button>';
+      el.querySelector('button').onclick = () => { off = true; try { sessionStorage.setItem(K, '1'); } catch (e) {} el.hidden = true; }; document.documentElement.appendChild(el); }   /* body 가 창분리로 묶여 있어도 화면 맨 위(큰 다이 쪽)에 뜨게 */
     el.hidden = false; };
-  addEventListener('resize', chk); chk(); }, 500);
+  addEventListener('resize', chk); chk(); }
+setTimeout(() => { if (window.TB_DEV === 'tablet') topHint('landHint', '↻', '<b>태블릿을 가로로 돌려 주세요</b><br><small>가로 화면에서 다이는 왼쪽에 크게, 조작 화면은 오른쪽에 보여요</small>', () => innerHeight > innerWidth);
+  if (window.TB_DEV === 'desktop') topHint('maxHint', '⬜', '<b>크롬 창을 화면에 꽉 차게 키워 주세요</b><br><small>창 오른쪽 위 ⬜(최대화) 버튼 · 창 제목줄 두 번 클릭 · 또는 <b>Windows 키 + ↑</b></small>',
+    () => !(document.fullscreenElement || document.webkitFullscreenElement) && screen.availWidth > 0 && (outerWidth < screen.availWidth - 24 || outerHeight < screen.availHeight - 40)); }, 500);
 /* v3.01 '화면 레이아웃' 메뉴: 상단 한 버튼 → 아래로 펼침 1) 창분리 2) 전체화면 (각각 눌러서 ON/OFF) — 모든 샷 화면 공통 */
 setTimeout(() => { const tb = $('topbar'), sb = $('splitBtn'), fb = $('fsBtn'); if (!tb || (!sb && !fb)) return;
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'layBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'layBox');

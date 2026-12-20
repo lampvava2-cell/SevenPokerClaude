@@ -57,6 +57,7 @@ function doGet(e) {
   fin4Mig_();   // v2.89 진행 중인 4구 경기도 지금부터 새 4구 규칙 (한 번만)
   prizeMig_();   // v2.98 예전 우승 상금 1만원 → 5천원 (한 번만)
   // 메인 페이지·알림용 작은 요청들 (cb가 있으면 &lt;script&gt;로 받는 방식 — 다른 사이트에서도 막히지 않음)
+  try { remind_(); } catch (e) {}   // v3.23 재알림 덤 확인 (5분에 한 번까지)
   var r = null, okWho = p.who === '0' || p.who === '1' || (p.who === '2' &amp;&amp; p.k === PIN_HASH['2']);
   if (p.op === 'list') r = { ok: true, ver: 2, matches: listMatches_() };
   if (p.op === 'vapid') r = { ok: true, key: vapid_().pub };
@@ -310,7 +311,7 @@ function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) r
 
 // ----- 화면(게임)에서 부르는 단 하나의 입구 -----
 function api(req) {
-  gFix_(); fin4Mig_(); prizeMig_();
+  gFix_(); fin4Mig_(); prizeMig_(); try { remind_(); } catch (e) {}
   if (req.op === 'list') return { matches: listMatches_() };
   if (req.op === 'sync') return sync_(req);
   if (req.op === 'post') return post_(req);
@@ -442,7 +443,7 @@ function post_(req) {
     var res = { ok: true, seq: seq };
   } finally { lock.releaseLock(); }
   // 차례가 넘어가면 다음 사람에게 '내 차례' 알림 — v2.26: 게임을 보고 있든 꺼져 있든 늘 보냄 (김피디 결정)
-  if (notify != null) { try { pushTo_(notify); } catch (e) {} }
+  if (notify != null) { try { pushTo_(notify); } catch (e) {} try { props_().setProperty('RMD_' + mid, JSON.stringify({ w: notify, t: Date.now() })); } catch (e) {} }   // v3.23 재알림 시계: 첫 알림 시각
   return res;
 }
 
@@ -470,6 +471,24 @@ function unsubscribe_(endpoint) {
     if (nl.length !== list.length) props_().setProperty(key, JSON.stringify(nl)); }
   return { ok: true };
 }
+/* v3.23 '내 차례' 재알림: 첫 알림 뒤에도 아직 안 쳤으면 1시간마다 다시 알림 (모든 멀티 경기 공통)
+   - 경기마다 RMD_&lt;경기ID&gt; = { w: 차례인 사람, t: 마지막 알림 시각 } — 차례가 바뀌면 새로 시작
+   - 그 사람이 지금 그 경기를 보고 있으면(접속 중) 보내지 않고 시계만 다시 맞춤
+   - 한 사람에게 여러 경기가 밀려 있어도 한 번에 알림 1개
+   - 언제 확인하나: ① 시간 트리거 remindTick (10분마다 — Apps Script 편집기 '트리거'에서 한 번 추가) ② 누가 서버를 부를 때 덤으로 (5분에 한 번까지) */
+var RMD_GAP_ = 3600000;
+function remindTick() { remind_(); }
+function remind_() { var c = cache_(); if (c.get('RMD_CK')) return; c.put('RMD_CK', '1', 240);
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(3000)) return; var due = {};
+  try { var P = props_(), all = P.getProperties(), now = Date.now(), open = {};
+    listMatches_().forEach(function (m) { if (m.dev || m.winner != null || m.turn == null) return; var k = 'RMD_' + m.id, r = null; open[k] = 1;
+      try { r = JSON.parse(all[k] || 'null'); } catch (e) {}
+      if (!r || r.w !== m.turn) { P.setProperty(k, JSON.stringify({ w: m.turn, t: now })); return; }   // 처음 보거나 차례가 바뀜 → 지금부터 1시간
+      if (now - r.t &lt; RMD_GAP_ - 90000) return;                                                        // 1시간 안 됨 (트리거 오차 1분 반 허용)
+      r.t = now; P.setProperty(k, JSON.stringify(r)); if (!isOnline_(m.id, m.turn)) due[m.turn] = 1; });
+    Object.keys(all).forEach(function (k) { if (/^RMD_/.test(k) &amp;&amp; !open[k]) P.deleteProperty(k); });   // 끝났거나 지운 경기
+  } finally { lock.releaseLock(); }
+  Object.keys(due).forEach(function (w) { try { pushTo_(+w); } catch (e) {} }); }
 function pushTo_(who) {
   var key = 'PUSH_' + who, list = JSON.parse(props_().getProperty(key) || '[]'), keep = [], sent = 0;
   for (var i = 0; i &lt; list.length; i++) {

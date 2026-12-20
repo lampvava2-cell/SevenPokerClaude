@@ -38,6 +38,13 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 #layNote[hidden]{display:none}
 #layNote .box{max-width:360px;background:#161c24;border:1px solid var(--brass);border-radius:14px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #layNote p{margin:0;font-size:14px;line-height:1.55;color:var(--fg)}
+#layNote .alt{align-self:stretch;font:700 14px var(--f-body);padding:9px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);margin-top:-6px}
+#landHint{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:85;display:flex;align-items:center;gap:12px;max-width:min(92vw,460px);padding:12px 14px;background:rgba(22,28,36,.96);border:1px solid var(--brass);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#landHint[hidden]{display:none}
+#landHint .ic{font-size:30px;color:var(--brass);animation:landR 2.2s ease-in-out infinite}
+@keyframes landR{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+#landHint p{margin:0;font-size:14px;line-height:1.45;color:var(--fg)}#landHint small{color:var(--muted)}
+#landHint button{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}
 #layNote .ok{align-self:stretch;font:700 15px var(--f-body);padding:10px;border:0;border-radius:10px;background:var(--brass);color:var(--ink)}
 .oriBtn{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:0;width:28px;height:28px;font:700 16px/1 var(--f-body);color:var(--brass);background:rgba(22,28,36,.82);border:1px solid rgba(214,165,74,.75);border-radius:50%;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4);opacity:.85}
 .oriBtn:hover{opacity:1;background:#2a2618}

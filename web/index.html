@@ -81,7 +81,8 @@ body.has-photo #bg { display: none; } body.has-photo #photo { display: block; }
 :root { --col: 480px; }
 @media (min-width: 900px) and (min-height: 700px) { :root { --col: 560px; } }
 #sideMask { display: none; }
-@media (min-width: 700px) { #sideMask { display: block; } #sideMask i { position: fixed; top: 0; bottom: 0; z-index: -1; background: #101512; pointer-events: none; } #sideMask i:first-child { left: 0; right: calc(50% + var(--col) / 2); } #sideMask i:last-child { right: 0; left: calc(50% + var(--col) / 2); }
+@media (min-width: 521px) and (orientation: portrait) { #photo { left: calc(50% - var(--col) / 2); right: auto; width: var(--col); background-size: cover !important; } }   /* v3.36 세로 화면: 사진도 폰 폭 칸에 폰처럼 꽉 채움 */
+@media (min-width: 700px), (min-width: 521px) and (orientation: portrait) { #sideMask { display: block; } #sideMask i { position: fixed; top: 0; bottom: 0; z-index: -1; background: #101512; pointer-events: none; } #sideMask i:first-child { left: 0; right: calc(50% + var(--col) / 2); } #sideMask i:last-child { right: 0; left: calc(50% + var(--col) / 2); }
   #snow { left: calc(50% - var(--col) / 2) !important; width: var(--col) !important; right: auto !important; } .xmas { left: calc(50% - var(--col) / 2 + 8px) !important; } .logo { opacity: 1; } }
 main { max-width: 480px; margin: 0 auto; display: grid; gap: 16px; min-height: calc(100vh - 44px); min-height: calc(100svh - 44px);   /* v1.31: 폰 크롬은 주소창·아래 메뉴가 늘 떠 있음 → 100vh(주소창 숨긴 높이) 대신 100svh(주소창 보이는 높이)로 맞춰 한 화면에 다 들어오게 */ grid-template-rows: auto 1fr auto auto; }
 header { display: grid; justify-items: center; text-align: center; gap: 12px; padding-top: 18px; }

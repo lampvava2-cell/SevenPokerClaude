@@ -91,7 +91,7 @@ window.Replay3D = (() => {
     window.addEventListener('resize', size); requestAnimationFrame(loop); }
   const pp = () => { const b = q$('.pp'); b.textContent = V.play ? '⏸' : '▶'; b.setAttribute('aria-label', V.play ? '정지' : '재생'); };
   const spd = () => V.el.querySelectorAll('.spd [data-v]').forEach(b => b.classList.toggle('on', +b.dataset.v === V.spd));
-  function size() { if (!V || !V.r) return; const w = innerWidth, h = innerHeight; V.r.setSize(w, h, false); V.cam.aspect = w / h; V.cam.updateProjectionMatrix(); }
+  function size() { if (!V || !V.r) return; const w = V.el.clientWidth || innerWidth, h = V.el.clientHeight || innerHeight; V.sw = V.el.clientWidth; V.sh = V.el.clientHeight;   /* v3.32 창분리 땐 오른쪽 칸 크기 */ V.r.setSize(w, h, false); V.cam.aspect = w / h; V.cam.updateProjectionMatrix(); }
   function scene() {   // 공 색·다이 색이 샷마다 달라질 수 있어 열 때마다 새로 만듦
     if (V.sc) V.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });   // 지난번 장면 정리
     const { L, W, R, RAIL, CUSH, theme } = D, sc = V.sc = new THREE.Scene(); sc.background = new THREE.Color(0x06080b); sc.fog = new THREE.Fog(0x06080b, 6, 14);
@@ -124,7 +124,7 @@ window.Replay3D = (() => {
     V.ftr = V.fl.map(f => { const g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < f.n; i++) p.push(f.pts[i * 4], f.pts[i * 4 + 1], f.pts[i * 4 + 2]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
       const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: D.colors[f.k][0], transparent: true, opacity: .85 })); G.add(ln); return ln; }); }
   function setCam(k, snap) { V.camKey = k; V.el.querySelectorAll('.cams [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); V.follow = k === 'follow'; V.track = k === 'follow' || k === 'low' || k === 'behind'; if (k === 'fly' && !V.fly) k = 'wide';
-    const { L, W, R } = D, p = posAt(V.t)[0], [dx, dy] = cueDir(V.t), back = Math.atan2(-dx, dy), side = back + Math.PI / 2, portrait = innerHeight > innerWidth;
+    const { L, W, R } = D, p = posAt(V.t)[0], [dx, dy] = cueDir(V.t), back = Math.atan2(-dx, dy), side = back + Math.PI / 2, portrait = (V.el.clientHeight || innerHeight) > (V.el.clientWidth || innerWidth);
     const G = { tgt: W3(p.x, p.y, R), r: 0.85, az: back, el: 0.32 };
     if (k === 'follow') Object.assign(G, { r: 0.6, el: 0.38 });
     if (k === 'low') { const c = W3(L / 2, W / 2, 0), s1 = [Math.sin(side), Math.cos(side)], toC = [c.x - G.tgt.x, c.z - G.tgt.z]; Object.assign(G, { r: 0.7, az: s1[0] * toC[0] + s1[1] * toC[1] > 0 ? side : side + Math.PI, el: 0.07 }); }
@@ -136,7 +136,7 @@ window.Replay3D = (() => {
       Object.assign(G, { tgt: W3(ex + dx * 0.6, ey + dy * 0.6, (top + FLOOR) / 2), r: 1.0 + span * 0.9 + (top - FLOOR) * 1.1, az: Math.atan2(-dx / d, dy / d), el: 0.95 }); }
     V.goal = G; if (snap) { V.o = { tgt: G.tgt.clone(), r: G.r, az: G.az, el: G.el }; V.goal = null; } }
   const lerpAng = (a, b, u) => { const d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * u; };
-  function loop(now) { requestAnimationFrame(loop); if (!V.on) return; const dt = Math.min(0.05, (now - V.lt) / 1000); V.lt = now; const { L, W, R } = D;
+  function loop(now) { requestAnimationFrame(loop); if (!V.on) return; if (V.el.clientWidth !== V.sw || V.el.clientHeight !== V.sh) size(); const dt = Math.min(0.05, (now - V.lt) / 1000); V.lt = now; const { L, W, R } = D;
     if (V.play) { V.t += dt * V.spd; if (V.t >= V.e) { if (V.loop) V.t = V.s; else { V.t = V.e; V.play = false; pp(); } } }
     const ps = posAt(V.t), q = new THREE.Quaternion(), qb = new THREE.Quaternion();
     ps.forEach((b, k) => { const m = V.balls[k]; if (!m) return; m.visible = !b.off; m.position.set(b.x, b.y, b.z); q.set(b.qa[1], b.qa[2], b.qa[3], b.qa[0]); qb.set(b.qb[1], b.qb[2], b.qb[3], b.qb[0]); m.quaternion.copy(q.slerp(qb, b.u)); });
@@ -155,8 +155,17 @@ window.Replay3D = (() => {
     cam.lookAt(o.tgt);
     const u = Math.max(0, Math.min(1, (V.t - V.s) / (V.e - V.s))) * 100; q$('.tf').style.width = u + '%'; q$('.th').style.left = u + '%';
     q$('.tt').innerHTML = fmt(V.t) + ' <small>/ ' + fmt(V.e) + ' · ' + (SPEEDS.find(s => s[0] === V.spd) || [0, ''])[1] + '</small>';
-    V.r.render(V.sc, cam); }
-  function close() { if (!V) return; V.on = false; V.el.classList.remove('on'); if (V.onClose) V.onClose(); }
+    V.r.render(V.sc, cam); big(); }
+  /* v3.32 창분리 ON: 왼쪽 큰 다이 칸(#splitView)에도 같은 3D 장면을 같은 카메라 위치로 크게 (렌더러 하나 더, 장면은 공유) */
+  let B = null;
+  function big() { const sv = document.getElementById('splitView'), on = V.on && sv && sv.isConnected && document.body.classList.contains('split') && sv.clientWidth > 50 && sv.clientHeight > 50;
+    if (!on) { if (B && B.c.style.display !== 'none') { B.c.style.display = 'none'; if (B.c.parentNode) { B.c.parentNode.querySelectorAll('.oriBtn').forEach(b => b.style.visibility = ''); B.c.remove(); } } return; }
+    if (!B) { const c = document.createElement('canvas'); c.id = 'r3dBig'; c.setAttribute('aria-label', '3D 리플레이 크게 보기'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:3;background:#06080b';
+      const r = new THREE.WebGLRenderer({ canvas: c, antialias: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; B = { c, r, cam: V.cam.clone(), w: 0, h: 0 }; }
+    if (B.c.parentNode !== sv) { sv.appendChild(B.c); sv.querySelectorAll('.oriBtn').forEach(b => b.style.visibility = 'hidden'); } B.c.style.display = 'block';
+    const w = sv.clientWidth, h = sv.clientHeight; if (B.w !== w || B.h !== h) { B.r.setSize(w, h, false); B.w = w; B.h = h; }
+    B.cam.position.copy(V.cam.position); B.cam.quaternion.copy(V.cam.quaternion); B.cam.fov = V.cam.fov; B.cam.aspect = w / h; B.cam.updateProjectionMatrix(); B.r.render(V.sc, B.cam); }
+  function close() { if (!V) return; V.on = false; V.el.classList.remove('on'); big(); if (V.onClose) V.onClose(); }
   async function open(data) { await load(); D = data; if (!V) init();
     V.s = data.s; V.e = data.e; V.t = data.s; V.play = true; V.on = true; V.onClose = data.onClose; V.lt = performance.now();
     V.fl = flights(); V.fl.forEach(f => { if (data.e >= f.t0 - 0.03 && data.s <= f.t0 + f.T) V.e = Math.max(V.e, f.t0 + f.T + 0.4); });   // 장외 장면이 끝까지 보이게 구간 연장

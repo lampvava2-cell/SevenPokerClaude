@@ -457,12 +457,13 @@ body.locked #shotRow button { opacity: .3; }
 .send button { border-radius: 999px; padding: 0 16px; font-weight: 700; }
 #meSel { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 12px; }
 .trial { font-size: 11px; color: var(--muted); }
-/* v1.32 넓은 화면(태블릿 가로·PC): 대기실을 가운데 860px 기둥으로 모아 읽기 쉽게 (양옆은 빈 배경) */
-@media (min-width: 900px) {
-  #chat header, #chat footer { padding-left: max(12px, calc((100% - 860px) / 2)); padding-right: max(12px, calc((100% - 860px) / 2)); }
-  #feed { padding-left: max(12px, calc((100% - 860px) / 2)); padding-right: max(12px, calc((100% - 860px) / 2)); }
-  .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-items: stretch; } .abr { max-width: none; }
-}
+/* v3.32 대기실(샷 채팅창)·이름 고르기: 넓은 화면(PC·태블릿)에서도 폰 세로 폭 그대로 가운데, 양옆은 단색 (v1.32 860px 기둥 대신)
+   창분리 ON 이면 오른쪽 칸을 가운데로 옮기고 왼쪽 큰 다이는 숨김 → 샷 화면으로 들어가면 다시 오른쪽 + 왼쪽 큰 다이 */
+html { background: #0b0f14; }
+body.split:has(> #chat:not([hidden])), body.split:has(> #setup:not([hidden])) { left: calc(50% - var(--splW, 440px) / 2); right: auto; width: var(--splW, 440px); box-shadow: -1px 0 0 var(--line), 1px 0 0 var(--line); }
+body.split.tb:has(> #chat:not([hidden])), body.split.tb:has(> #setup:not([hidden])) { top: 0; bottom: 0; height: auto; left: max(0px, calc(50% - 240px)); width: min(100%, 480px); }
+body.split:has(> #chat:not([hidden])) > #splitView, body.split:has(> #chat:not([hidden])) > #splitGrip, body.split:has(> #setup:not([hidden])) > #splitView, body.split:has(> #setup:not([hidden])) > #splitGrip { display: none; }
+@media (min-width: 700px) { body:not(.split) > #chat, body:not(.split) > #setup { left: calc(50% - 240px); right: calc(50% - 240px); box-shadow: -1px 0 0 var(--line), 1px 0 0 var(--line); } }
 /* 폰 가로보기(세로 짧음): 점수판 세 줄을 옆으로 나란히 → 샷 채팅이 보이는 칸을 넓힘 */
 @media (orientation: landscape) and (max-height: 500px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; justify-items: stretch; } .abr { max-width: none; grid-template-columns: 62px minmax(0, 1fr) 38px; } #chat footer button { padding-top: 6px; padding-bottom: 6px; } }
 @media (max-height: 500px) { .abn small.pres { display: none; } .abf { height: 16px; } #chat header { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; gap: 5px; } .pl .bar { display: none; } .pl span { font-size: 16px; } }

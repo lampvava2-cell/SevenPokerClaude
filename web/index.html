@@ -580,6 +580,19 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     items.forEach(function (it, i) { var c = 'hsl(' + TH.toFixed(0) + ' ' + TS.toFixed(0) + '% ' + pick.Ls[i].toFixed(1) + '%)'; it.style.setProperty('--tc', c); it.style.setProperty('--dc', c); it.style.setProperty('--ts', sh); }); }
   fit(); addEventListener('load', fit); addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(function () { fit(); }).observe(document.body);   /* 메뉴 펼침 등으로 버튼 위치가 바뀌어도 따라감 */ if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit, 600); })();</script>
 <div id="sideMask" aria-hidden="true"><i></i><i></i></div>
+<div id="zoomHint" role="status" hidden><span aria-hidden="true">🔍</span><p></p><button type="button" aria-label="닫기">✕</button></div>
+<style>#zoomHint { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; max-width: min(520px, calc(100vw - 24px)); padding: 10px 12px 10px 14px; border-radius: 14px; background: rgba(18, 24, 32, .96); border: 1px solid #e2b04a; color: #eef2f6; font: 14px/1.45 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+#zoomHint[hidden] { display: none; } #zoomHint span { font-size: 22px; } #zoomHint p { margin: 0; } #zoomHint b { color: #ffd77a; } #zoomHint small { color: #b9c3cd; }
+#zoomHint button { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #3a4552; background: #222b36; color: #eef2f6; cursor: pointer; }</style>
+<script>/* v3.34 PC: 크롬 화면 배율이 100% 가 아니면 위에 안내 (웹페이지는 배율을 직접 못 바꿈 → Ctrl + 0 안내). 창 바깥 폭 ÷ 페이지 폭 으로 배율 추정 */(function () {
+  var el = document.getElementById('zoomHint'); if (!el || !(window.matchMedia && matchMedia('(pointer: fine)').matches) || matchMedia('(any-pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600) return;
+  var off = false; try { off = sessionStorage.getItem('tb_zoomHint') === '1'; } catch (e) {}
+  function zoom() { if (!outerWidth || !innerWidth) return 100; var r = outerWidth / innerWidth, b = 100, d = 9, Z = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300];
+    for (var i = 0; i < Z.length; i++) { var e = Math.abs(r - Z[i] / 100) / (Z[i] / 100); if (e < d) { d = e; b = Z[i]; } } return d < 0.025 ? b : 100; }
+  function chk() { var z = zoom(); if (off || z === 100) { el.hidden = true; return; }
+    el.querySelector('p').innerHTML = '<b>크롬 화면 배율이 ' + z + '% 예요 → 100% 로 맞춰 주세요</b><br><small>키보드 <b>Ctrl + 0</b> (숫자 0) 을 누르면 바로 100% · 글자 크기·화면 배치가 원래대로 보여요</small>'; el.hidden = false; }
+  el.querySelector('button').onclick = function () { off = true; try { sessionStorage.setItem('tb_zoomHint', '1'); } catch (e) {} el.hidden = true; };
+  addEventListener('resize', chk); chk(); })();</script>
 <canvas id="snow" aria-hidden="true"></canvas>
 <style>#snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }</style>
 <script>/* 눈 내리는 효과: 메인메뉴 화면 전체에 눈발 (터치는 그대로 통과, 다른 탭으로 가면 멈춤, '동작 줄이기' 설정이면 적고 느리게) */(function () {

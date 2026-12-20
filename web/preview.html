@@ -795,7 +795,7 @@ window.TB_SND_SKIP = 'a.g, a#newGame, a[href^="practice.html"], a[href^="simulat
 </script>
 <style>/* v2.03 간판 누르면: 꾹 눌림 → 3D로 뒤집혀 뒷면 사진, 다시 누르면 같은 방식으로 앞면 */
 .logoFlip { perspective: none; box-shadow: none !important; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
-.logoFlip.spin { perspective: 700px; }   /* v3.30 원근은 도는 동안만: 가만히 있을 땐 앞면이 살짝 확대·재샘플돼 PC에서 뿌옇게 보이던 것 해결 */
+/* v3.31 원근감 없음(도는 동안에도): 평면으로 뒤집힘 */
 .logoFlip:focus-visible .lfIn { outline: 3px solid #ffd76a; outline-offset: 4px; border-radius: 24%; }
 .lfIn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.3, .1, .2, 1); }
 .logoFlip.flip .lfIn { transform: rotateY(180deg); }

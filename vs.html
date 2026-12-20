@@ -3731,6 +3731,12 @@ inBox.innerHTML = `<div class="box"><h2>🖥 컴터와 1대1 매치</h2><p class
   <p class="sub" id="vsWhoNote">서버에서 세 사람 기록 불러오는 중…</p>
   <form class="vsPin" id="vsPin" hidden autocomplete="off"><p class="sub">3김피디 본인 확인 — 비밀번호 4자리</p><input id="vsPinIn" type="password" inputmode="numeric" maxlength="8" aria-label="비밀번호"><button type="submit" class="go">확인</button><p class="err" id="vsPinErr" hidden>비밀번호가 맞지 않습니다.</p></form>
   <button type="button" id="vsBack">메인메뉴로</button></div>`;
+/* v3.40 선수 고르기·경기장 입장 버튼 효과음: 3개 중 무작위. 소리를 기다리지 않고 화면은 바로 넘어감 (소리는 끝까지 따로 재생) */
+const VS_SFX = ['sfx/vs_kick.mp3', 'sfx/vs_shoryu.mp3', 'sfx/vs_hado.mp3'].map(u => { try { const a = new Audio(u); a.preload = 'auto'; return a; } catch (e) { return null; } }).filter(Boolean);
+let vsSfxLast = -1;
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.vsWho button, #vsRuleGo, #vsRuleGoT, #vsPin button[type=submit]') || !VS_SFX.length) return;
+  let k = Math.floor(Math.random() * VS_SFX.length); if (VS_SFX.length > 1 && k === vsSfxLast) k = (k + 1) % VS_SFX.length; vsSfxLast = k;
+  try { const a = VS_SFX[k].cloneNode(); a.volume = 0.9; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (er) {} }, true);
 async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 // 입장 전 안내: 룰과 알아둘 것 (이름 고른 뒤 한 번, 사람마다 지금 단계·이어하기 여부를 넣어서)
 const ruleBox = document.createElement('div'); ruleBox.className = 'vsBox vsRule'; ruleBox.hidden = true; ruleBox.setAttribute('role', 'dialog'); ruleBox.setAttribute('aria-modal', 'true'); document.body.appendChild(ruleBox);

@@ -443,7 +443,9 @@ function post_(req) {
     var res = { ok: true, seq: seq };
   } finally { lock.releaseLock(); }
   // 차례가 넘어가면 다음 사람에게 '내 차례' 알림 — v2.26: 게임을 보고 있든 꺼져 있든 늘 보냄 (김피디 결정)
-  if (notify != null) { try { pushTo_(notify); } catch (e) {} try { props_().setProperty('RMD_' + mid, JSON.stringify({ w: notify, t: Date.now() })); } catch (e) {} }   // v3.23 재알림 시계: 첫 알림 시각
+  if (notify != null) { try { pushTo_(notify); } catch (e) {} }
+  // v3.23 재알림 시계: 첫 알림 시각부터 · v3.24 샷을 칠 때마다 다시 1시간 (다음 샷 번호를 칠 때까지 알림)
+  if (notify != null || type === 'shot') { try { if (!f.m.dev &amp;&amp; f.m.winner == null) props_().setProperty('RMD_' + mid, JSON.stringify({ w: f.m.turn, t: Date.now() })); } catch (e) {} }
   return res;
 }
 
@@ -473,7 +475,7 @@ function unsubscribe_(endpoint) {
 }
 /* v3.23 '내 차례' 재알림: 첫 알림 뒤에도 아직 안 쳤으면 1시간마다 다시 알림 (모든 멀티 경기 공통)
    - 경기마다 RMD_&lt;경기ID&gt; = { w: 차례인 사람, t: 마지막 알림 시각 } — 차례가 바뀌면 새로 시작
-   - 그 사람이 지금 그 경기를 보고 있으면(접속 중) 보내지 않고 시계만 다시 맞춤
+   - v3.24 그 사람이 게임을 보고 있든 말든 상관없이, 그 샷을 칠 때까지 계속 (처음 알림과 같은 규칙)
    - 한 사람에게 여러 경기가 밀려 있어도 한 번에 알림 1개
    - 언제 확인하나: ① 시간 트리거 remindTick (10분마다 — Apps Script 편집기 '트리거'에서 한 번 추가) ② 누가 서버를 부를 때 덤으로 (5분에 한 번까지) */
 var RMD_GAP_ = 3600000;
@@ -485,7 +487,7 @@ function remind_() { var c = cache_(); if (c.get('RMD_CK')) return; c.put('RMD_C
       try { r = JSON.parse(all[k] || 'null'); } catch (e) {}
       if (!r || r.w !== m.turn) { P.setProperty(k, JSON.stringify({ w: m.turn, t: now })); return; }   // 처음 보거나 차례가 바뀜 → 지금부터 1시간
       if (now - r.t &lt; RMD_GAP_ - 90000) return;                                                        // 1시간 안 됨 (트리거 오차 1분 반 허용)
-      r.t = now; P.setProperty(k, JSON.stringify(r)); if (!isOnline_(m.id, m.turn)) due[m.turn] = 1; });
+      r.t = now; P.setProperty(k, JSON.stringify(r)); due[m.turn] = 1; });   // v3.24 게임을 보고 있든 말든 칠 때까지 계속
     Object.keys(all).forEach(function (k) { if (/^RMD_/.test(k) &amp;&amp; !open[k]) P.deleteProperty(k); });   // 끝났거나 지운 경기
   } finally { lock.releaseLock(); }
   Object.keys(due).forEach(function (w) { try { pushTo_(+w); } catch (e) {} }); }

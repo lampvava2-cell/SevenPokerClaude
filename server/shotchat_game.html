@@ -3123,8 +3123,9 @@ function abtMove(row, anim, k, done) { k = k || 1; const want = row._want, tg = 
       abtDraw(row); }, 28 * k); };
   next(0); }
 // 점수판 방식: 'gfx' = [주판알구현그래픽 ver1], 'txt' = [주판알구현텍스트 ver1]. 점수판을 누르면 바뀜(기기별 기억)
-let abStyle = (() => { try { return localStorage.getItem('shotchat_abstyle') || 'txt'; } catch (e) { return 'txt'; } })();
-function setAbStyle(v) { abStyle = v; try { localStorage.setItem('shotchat_abstyle', v); } catch (e) {} $('board').dataset.sig = ''; renderBoard(); }
+/* v3.39 기본 = 그림 주판(gfx). 저장 이름을 바꿔 예전에 글자 주판으로 바꿔 둔 기기도 한 번은 그림 주판으로 시작 */
+let abStyle = (() => { try { return localStorage.getItem('shotchat_abstyle2') || 'gfx'; } catch (e) { return 'gfx'; } })();
+function setAbStyle(v) { abStyle = v; try { localStorage.setItem('shotchat_abstyle2', v); } catch (e) {} $('board').dataset.sig = ''; renderBoard(); }
 function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.target).join(',') + '|' + me + '|' + abStyle + '|' + orderOf(MT).join('');
   if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = orderOf(MT).map(i => [MT.players[i], i]).map(([p, i]) => `<div class="abr p${i}" data-i="${i}"><div class="abn"><b><i class="dot"></i>${esc(pn(i))}${i === me ? ' (나)' : ''}</b><small class="pres"></small><small class="chk"></small></div>
     ${abStyle === 'txt' ? '<div class="abt"></div>' : `<div class="abf"><div class="abrod"></div><div class="abin">${Array.from({ length: ABN }, (_, j) => ['t', 'b'].map(h => `<i class="bd ${h} ${Math.floor(j / 5) % 2 ? 'r' : 'w'}" style="width:${ABW}%;left:${abHalf(p.target, 0, j, h === 't').toFixed(3)}%"></i>`).join('')).join('')}</div></div>`}

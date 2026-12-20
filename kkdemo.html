@@ -896,6 +896,8 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
     if (btn) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = '🖥 창분리 ' + (on ? 'ON' : 'OFF'); }
     resize(); oriTxt(); requestAnimationFrame(() => resize()); }
   function apply() { set(want && fits()); }
+  /* v3.34 [디폴트 세팅 복원]: 창분리 켬/끔·큰/작은 다이 방향·칸 크기·안내 숨김을 모두 처음 값으로 */
+  window.splitReset = () => { vert = false; SMH = false; SMN = false; uw = 0; uh = 0; hinted = false; want = TB_DEV !== 'phone'; cur = ''; if (SPL) set(false); apply(); oriTxt(); };
   function init() { const tb = document.getElementById('topbar'); if (!tb || window.KK_DEMO || btn) return; btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'splitBtn';
     btn.title = '데스크탑·태블릿: 다이만 크게 따로 띄우고(가로 화면은 왼쪽, 세로 화면은 위) 원래 화면은 폰과 같은 배치로 (다시 누르면 원래대로)';
     const sv = v => { want = v; try { localStorage.setItem(KEY, v ? '1' : '0'); sessionStorage.setItem(KEY + '_off', v ? '0' : '1'); } catch (e) {} apply(); };
@@ -2086,13 +2088,22 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => D.addEventListener(t, () => { ui(); try { dispatchEvent(new Event('resize')); } catch (e) {} }));
   ui(); }, 0);
 /* v3.28 태블릿 세로면 '가로로 돌려 주세요' · v3.29 데스크탑 창이 화면을 꽉 채우지 않으면 '창을 최대화해 주세요' (닫으면 이번 창에선 다시 안 뜸) */
+window.tbHintReset = [];
 function topHint(id, ic, html, ok) { if (window.KK_DEMO || !$('topbar')) return; const K = 'tb_' + id; let off = false; try { off = sessionStorage.getItem(K) === '1'; } catch (e) {} let el = null;
-  const chk = () => { if (off || !ok()) { if (el) el.hidden = true; return; }
+  const stack = () => { let y = 0; document.querySelectorAll('.topHint').forEach(e => { if (e.hidden) return; e.style.marginTop = y + 'px'; y += e.offsetHeight + 8; }); };   /* v3.34 안내 여러 개면 위아래로 쌓기 */
+  const chk = () => { chk0(); stack(); }, chk0 = () => { if (off || !ok()) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = id; el.className = 'topHint'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="ic" aria-hidden="true">' + ic + '</span><p>' + html + '</p><button type="button" aria-label="닫기">✕</button>';
-      el.querySelector('button').onclick = () => { off = true; try { sessionStorage.setItem(K, '1'); } catch (e) {} el.hidden = true; }; document.documentElement.appendChild(el); }   /* body 가 창분리로 묶여 있어도 화면 맨 위(큰 다이 쪽)에 뜨게 */
+      el.querySelector('button').onclick = () => { off = true; try { sessionStorage.setItem(K, '1'); } catch (e) {} el.hidden = true; stack(); }; document.documentElement.appendChild(el); }   /* body 가 창분리로 묶여 있어도 화면 맨 위(큰 다이 쪽)에 뜨게 */
+    if (typeof html === 'function') { const h = html(); if (el._h !== h) { el._h = h; el.querySelector('p').innerHTML = h; } }
     el.hidden = false; };
+  window.tbHintReset.push(() => { off = false; try { sessionStorage.removeItem(K); } catch (e) {} chk(); });
   addEventListener('resize', chk); chk(); }
+/* v3.34 크롬 화면 배율(Ctrl + 휠 · Ctrl +/-)이 100% 가 아니면 알려 줌 — 웹페이지는 브라우저 배율을 직접 바꿀 수 없어서 Ctrl + 0 을 안내
+   배율 추정: 창 바깥 폭(배율과 무관) ÷ 페이지 폭(배율에 따라 변함) → 크롬 배율 단계(90·110·125% …)와 2.5% 안쪽으로 맞을 때만 (옆 패널·개발자도구는 제외되게) */
+window.tbZoom = () => { if (!outerWidth || !innerWidth) return 100; const r = outerWidth / innerWidth; let b = 100, d = 9;
+  for (const z of [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300]) { const e = Math.abs(r - z / 100) / (z / 100); if (e < d) { d = e; b = z; } } return d < 0.025 ? b : 100; };
 setTimeout(() => { if (window.TB_DEV === 'tablet') topHint('landHint', '↻', '<b>태블릿을 가로로 돌려 주세요</b><br><small>가로 화면에서 다이는 왼쪽에 크게, 조작 화면은 오른쪽에 보여요</small>', () => innerHeight > innerWidth);
+  if (window.TB_DEV === 'desktop') topHint('zoomHint', '🔍', () => '<b>크롬 화면 배율이 ' + tbZoom() + '% 예요 → 100% 로 맞춰 주세요</b><br><small>키보드 <b>Ctrl + 0</b> (숫자 0) 을 누르면 바로 100% · 글자 크기·화면 배치가 원래대로 보여요</small>', () => tbZoom() !== 100);
   if (window.TB_DEV === 'desktop') topHint('maxHint', '⬜', '<b>크롬 창을 화면에 꽉 차게 키워 주세요</b><br><small>창 오른쪽 위 ⬜(최대화) 버튼 · 창 제목줄 두 번 클릭 · 또는 <b>Windows 키 + ↑</b></small>',
     () => !(document.fullscreenElement || document.webkitFullscreenElement) && screen.availWidth > 0 && (outerWidth < screen.availWidth - 24 || outerHeight < screen.availHeight - 40)); }, 500);
 /* v3.01 '화면 레이아웃' 메뉴: 상단 한 버튼 → 아래로 펼침 1) 창분리 2) 전체화면 (각각 눌러서 ON/OFF) — 모든 샷 화면 공통 */
@@ -2101,6 +2112,14 @@ setTimeout(() => { const tb = $('topbar'), sb = $('splitBtn'), fb = $('fsBtn'); 
   const box = document.createElement('div'); box.id = 'layBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '화면 레이아웃');
   box.innerHTML = '<div class="mh">화면 레이아웃</div>'; $('view').appendChild(box);
   [sb, fb].forEach((el, i) => { if (!el) return; const r = document.createElement('div'); r.className = 'lr'; const n = document.createElement('span'); n.className = 'ln'; n.textContent = (i + 1) + ')'; r.append(n, el); box.appendChild(r); });
+  { const r = document.createElement('div'); r.className = 'lr'; const n = document.createElement('span'); n.className = 'ln'; n.textContent = (box.querySelectorAll('.lr').length + 1) + ')';
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.id = 'layReset'; c.textContent = '↺ 디폴트 세팅 복원'; c.title = '창분리·다이 방향·칸 크기·안내를 모두 처음 값으로';
+    c.onclick = () => { try { for (const k of Object.keys(localStorage)) if (/^tb_split/.test(k) || k === 'tb_fs') localStorage.removeItem(k);
+        for (const k of Object.keys(sessionStorage)) if (/^tb_split/.test(k) || /^tb_(land|max|zoom)Hint$/.test(k)) sessionStorage.removeItem(k); } catch (e) {}
+      try { if (window.splitReset) splitReset(); } catch (e) {} (window.tbHintReset || []).forEach(f => { try { f(); } catch (e) {} });
+      const z = window.tbZoom ? tbZoom() : 100;
+      layNote('↺ 화면 레이아웃을 기본값으로 되돌렸어요.\n\n· 창분리: ' + (TB_DEV === 'phone' ? 'OFF (폰)' : 'ON (넓은 화면이면)') + '\n· 다이 방향·칸 크기: 처음 값' + (TB_DEV === 'desktop' ? '\n\n🔍 크롬 화면 배율: ' + z + '%' + (z !== 100 ? ' → 키보드 Ctrl + 0 을 누르면 100% 가 돼요 (웹페이지가 직접 바꿀 수는 없어요)' : ' ✅') : '')); };
+    r.append(n, c); box.appendChild(r); }
   tb.appendChild(btn);
   const place = () => { const v = $('view').getBoundingClientRect(), r = btn.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
   const show = on => { box.hidden = !on; btn.setAttribute('aria-expanded', on); btn.textContent = '🖥 화면 레이아웃 ' + (on ? '▴' : '▾'); btn.classList.toggle('on', on); if (on) place(); };

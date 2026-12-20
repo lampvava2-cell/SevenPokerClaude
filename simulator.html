@@ -39,6 +39,13 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 #layNote[hidden]{display:none}
 #layNote .box{max-width:360px;background:#161c24;border:1px solid var(--brass);border-radius:14px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #layNote p{margin:0;font-size:14px;line-height:1.55;color:var(--fg)}
+#layNote .alt{align-self:stretch;font:700 14px var(--f-body);padding:9px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);margin-top:-6px}
+#landHint{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:85;display:flex;align-items:center;gap:12px;max-width:min(92vw,460px);padding:12px 14px;background:rgba(22,28,36,.96);border:1px solid var(--brass);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#landHint[hidden]{display:none}
+#landHint .ic{font-size:30px;color:var(--brass);animation:landR 2.2s ease-in-out infinite}
+@keyframes landR{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+#landHint p{margin:0;font-size:14px;line-height:1.45;color:var(--fg)}#landHint small{color:var(--muted)}
+#landHint button{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}
 #layNote .ok{align-self:stretch;font:700 15px var(--f-body);padding:10px;border:0;border-radius:10px;background:var(--brass);color:var(--ink)}
 .oriBtn{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:0;width:28px;height:28px;font:700 16px/1 var(--f-body);color:var(--brass);background:rgba(22,28,36,.82);border:1px solid rgba(214,165,74,.75);border-radius:50%;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4);opacity:.85}
 .oriBtn:hover{opacity:1;background:#2a2618}
@@ -793,8 +800,13 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
 /* v2.99 창분리 (데스크탑·태블릿): 오른쪽 = 폰과 같은 비율의 세로 창(원래 화면, 모든 조작), 왼쪽 큰 칸 = 다이만 크게 보여주기(조작 없음).
    브라우저는 스크립트가 창(탭)을 옮기거나 크기를 바꾸지 못하고 멀티는 앱스스크립트 틀 안에서 돌아서, 한 페이지 안에서 나눔.
    오른쪽 창은 화면 방향·폭을 따지는 CSS 규칙을 '폰 세로 화면'인 것처럼 바꿔 끼워 폰 화면과 똑같이 배치. 왼쪽은 원래 다이 그림을 매 프레임 복사(세로면 가로로 돌려서). */
+/* v3.28 기기 종류: 폰(터치·짧은 쪽 600px 미만) / 태블릿(터치·600px 이상) / 데스크탑(마우스) — 창분리·전체화면 기본값을 기기별로 */
+window.TB_DEV = (() => { const coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches), sm = Math.min(screen.width || innerWidth, screen.height || innerHeight);
+  return coarse ? (sm < 600 ? 'phone' : 'tablet') : 'desktop'; })();
 const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
   let want = false, vert = false; try { want = localStorage.getItem(KEY) === '1'; vert = localStorage.getItem(KEY + '_v') === '1'; SMH = localStorage.getItem(KEY + '_s') === '1'; SMN = localStorage.getItem(KEY + '_n') === '1'; } catch (e) {}
+  /* v3.28 폰 = 늘 OFF · 데스크탑·태블릿 = 늘 ON 으로 시작 (이번 창에서 직접 끈 경우만 끈 채로) */
+  { let off = false; try { off = sessionStorage.getItem(KEY + '_off') === '1'; } catch (e) {} want = TB_DEV === 'phone' ? false : !off; }
   const sync = () => {}; window.splitBigV = () => vert;
   /* v3.04 세로로 큰 화면(태블릿 세로·세로 모니터: 폭 700↑·높이 900↑): 위 = 다이 크게(가로), 아래 = 원래 화면(폰 세로 배치) */
   const isLR = () => innerWidth >= 900 && innerWidth > innerHeight * 1.15, isTB = () => innerWidth >= 700 && innerHeight >= 900 && innerHeight > innerWidth * 1.15, fits = () => isLR() || isTB();
@@ -886,17 +898,21 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
   function apply() { set(want && fits()); }
   function init() { const tb = document.getElementById('topbar'); if (!tb || window.KK_DEMO || btn) return; btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'splitBtn';
     btn.title = '데스크탑·태블릿: 다이만 크게 따로 띄우고(가로 화면은 왼쪽, 세로 화면은 위) 원래 화면은 폰과 같은 배치로 (다시 누르면 원래대로)';
-    btn.onclick = () => { if (!SPL && !fits()) { layNote(Math.min(innerWidth, innerHeight) < 600 ? '📱 모바일(폰)에서는 사용 안 되는 기능입니다.\n\n이 기능은 데스크탑이나 태블릿 같은 큰 화면에서 쓸 수 있어요.\n· 가로 화면: 다이를 왼쪽에 크게, 원래 화면은 오른쪽에 폰과 같은 세로 배치로\n· 세로 화면(태블릿 세로 등): 다이를 위에 크게, 원래 화면은 아래에' : '🖥 지금 화면 크기로는 창분리를 쓸 수 없어요.\n\n가로 화면은 폭 900px 이상, 세로 화면은 폭 700px·높이 900px 이상에서 쓸 수 있어요. 창을 더 크게(또는 최대화) 한 뒤 다시 눌러 주세요.'); return; } want = !SPL; try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {} apply(); };
+    const sv = v => { want = v; try { localStorage.setItem(KEY, v ? '1' : '0'); sessionStorage.setItem(KEY + '_off', v ? '0' : '1'); } catch (e) {} apply(); };
+    btn.onclick = () => { if (!SPL && TB_DEV === 'phone') { layNote('📱 폰에서는 창분리를 쓸 수 없어요.\n\n창분리는 다이를 크게 따로 띄우는 기능이라 데스크탑(PC)이나 태블릿처럼 큰 화면에서만 쓸 수 있어요.\n폰에서는 지금 화면이 가장 잘 맞게 짜여 있어요 😊'); return; }
+      if (!SPL && !fits()) { layNote('🖥 지금 화면 크기로는 창분리를 쓸 수 없어요.\n\n가로 화면은 폭 900px 이상, 세로 화면은 폭 700px·높이 900px 이상에서 쓸 수 있어요. 창을 더 크게(또는 최대화) 한 뒤 다시 눌러 주세요.'); return; }
+      if (SPL) { layAsk('🖥 창분리 ON 이 더 좋아요!\n\n' + (TB_DEV === 'tablet' ? '태블릿' : '데스크탑') + '에서는 다이를 크게 따로 보면서 조작은 폰과 같은 배치로 할 수 있어 훨씬 편해요.\n그래도 끌까요?', '켜 둘게요', '그래도 끄기', () => sv(false)); return; }
+      sv(true); };
     { const vw0 = document.getElementById('view'); if (vw0) { cb = oriBtn('small'); vw0.appendChild(cb); } }   /* v3.06 다이 방향 버튼: 창분리와 상관없이 모든 기기에서 */
     tb.prepend(btn); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '🖥 창분리 OFF'; apply(); addEventListener('resize', () => { apply(); hintLater(); }); hintLater(); }
   /* v3.05 넓은 가로 화면인데 창분리를 안 쓰고 있으면 한 번 추천 (닫으면 이번 접속 동안은 다시 안 뜸 · '다시 보지 않기'는 기기에 기억) */
   let hintT = 0, hinted = false; const hintOff = () => { try { return localStorage.getItem(KEY + '_nohint') === '1' || sessionStorage.getItem(KEY + '_hinted') === '1'; } catch (e) { return hinted; } };
-  function hintLater() { clearTimeout(hintT); if (hinted || SPL || !isLR() || hintOff()) return; hintT = setTimeout(hint, 1800); }
+  function hintLater() { clearTimeout(hintT); if (hinted || SPL || !isLR() || hintOff() || TB_DEV === 'phone') return; hintT = setTimeout(hint, 1800); }
   function hint() { if (hinted || SPL || !isLR() || hintOff()) return; hinted = true; try { sessionStorage.setItem(KEY + '_hinted', '1'); } catch (e) {}
     const h = document.createElement('div'); h.id = 'splitHint'; h.setAttribute('role', 'status');
     h.innerHTML = '<p>💡 넓은 화면에서 플레이 중이시네요!<br><b>[상단 메뉴 › 🖥 화면 레이아웃 › 창분리]</b> 기능 사용을 추천합니다.<br><small>다이는 왼쪽에 크게, 조작 화면은 오른쪽에 폰과 같은 배치로 보여요.</small></p><div class="bt"><button type="button" class="go">지금 켜기</button><button type="button" class="x">닫기</button><button type="button" class="nv">다시 보지 않기</button></div>';
     const close = () => { h.classList.add('out'); setTimeout(() => h.remove(), 300); };
-    h.querySelector('.go').onclick = () => { close(); want = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} apply(); };
+    h.querySelector('.go').onclick = () => { close(); want = true; try { localStorage.setItem(KEY, '1'); sessionStorage.setItem(KEY + '_off', '0'); } catch (e) {} apply(); };
     h.querySelector('.x').onclick = close; h.querySelector('.nv').onclick = () => { try { localStorage.setItem(KEY + '_nohint', '1'); } catch (e) {} close(); };
     document.body.appendChild(h); setTimeout(() => { if (h.isConnected) close(); }, 20000); }
   return { init, set, get on() { return SPL; } }; })();
@@ -906,7 +922,10 @@ function layNote(t) { let q = document.getElementById('layNote');
   if (!q) { q = document.createElement('div'); q.id = 'layNote'; q.setAttribute('role', 'dialog'); q.setAttribute('aria-modal', 'true'); q.setAttribute('aria-labelledby', 'layNoteT');
     q.innerHTML = '<div class="box"><p id="layNoteT"></p><button type="button" class="ok">확인</button></div>'; document.body.appendChild(q);
     q.querySelector('.ok').onclick = () => { q.hidden = true; }; q.addEventListener('click', e => { if (e.target === q) q.hidden = true; }); }
-  q.querySelector('p').innerHTML = esc2(t).replace(/\n/g, '<br>'); q.hidden = false; q.querySelector('.ok').focus(); }
+  q.querySelector('p').innerHTML = esc2(t).replace(/\n/g, '<br>'); q.querySelector('.ok').textContent = '확인'; { const a = q.querySelector('.alt'); if (a) a.hidden = true; } q.hidden = false; q.querySelector('.ok').focus(); }
+/* v3.28 두 버튼 안내 창: [기본(권장)] [다른 선택] — 다른 선택을 누르면 fn 실행 */
+function layAsk(t, keepLbl, altLbl, fn) { layNote(t); const q = document.getElementById('layNote'), b = q.querySelector('.box'); let a = b.querySelector('.alt'); if (!a) { a = document.createElement('button'); a.type = 'button'; a.className = 'alt'; b.appendChild(a); }
+  a.hidden = false; a.textContent = altLbl; q.querySelector('.ok').textContent = keepLbl; a.onclick = () => { q.hidden = true; fn(); }; }
 /* 창분리 + 세로 다이: 화면 기준으로 위치를 잡는 그림(난이도 각인 등)을 왼쪽 큰 칸 기준(가로)으로 그리게 잠시 좌표를 90° 돌려 줌 */
 window.splitVirt = fn => { if (!SPL || TXV === rot) return fn(); const M0 = M, R = new DOMMatrix(rot ? [0, 1, -1, 0, 0, 0] : [0, -1, 1, 0, 0, 0]), Ri = R.inverse(), st0 = CanvasRenderingContext2D.prototype.setTransform;
   M = R.multiply(M0); ctx.setTransform = function (a, b, c, d, e, f) { return st0.call(ctx, Ri.multiply(a instanceof DOMMatrix ? a : new DOMMatrix([a, b, c, d, e, f]))); };
@@ -2053,8 +2072,9 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   const fsEl = () => D.fullscreenElement || D.webkitFullscreenElement, can = !!req && (D.fullscreenEnabled !== false || D.webkitFullscreenEnabled);
   if (!can) { const b = D.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'fsBtn'; b.textContent = '⛶ 전체화면 OFF'; b.setAttribute('aria-pressed', 'false');
     b.onclick = () => layNote('⛶ 이 화면(브라우저)에서는 전체화면을 쓸 수 없어요.\n\n아이폰·일부 앱 안의 화면은 전체화면을 막아 둡니다. 크롬 브라우저에서 열면 쓸 수 있어요.'); const tb = D.getElementById('topbar'); if (tb) tb.appendChild(b); return; }
-  let want = true; try { want = localStorage.getItem('tb_fs') !== '0'; } catch (e) {}
-  let busy = false; const enter = () => { if (busy || fsEl()) return; busy = true; try { const p = req.call(root, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { busy = false; }, () => { busy = false; }); else busy = false; } catch (e) { busy = false; } };
+  let want = true; try { want = localStorage.getItem('tb_fs') !== '0'; } catch (e) {} if (window.TB_DEV !== 'phone') want = true;   /* v3.28 데스크탑·태블릿은 늘 전체화면으로 시작 (브라우저 규칙상 첫 클릭·터치 때 켜짐) */
+  const lockL = () => { if (window.TB_DEV === 'tablet') try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };   /* 태블릿: 전체화면이 되면 가로로 고정 시도 */
+  let busy = false; const enter = () => { if (busy || fsEl()) return; busy = true; try { const p = req.call(root, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { busy = false; lockL(); }, () => { busy = false; }); else busy = false; } catch (e) { busy = false; } };
   const leave = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); } catch (e) {} };
   const b = D.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = 'fsBtn';
   const ui = () => { const on = !!fsEl(); b.textContent = '⛶ 전체화면 ' + (on ? 'ON' : 'OFF'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);   // v1.48: 글자 길이 고정(켜짐은 색으로) — 글자가 길어지면 메뉴가 접혀 다이가 작아짐
@@ -2065,6 +2085,13 @@ setTimeout(() => { const D = document, root = D.documentElement, req = root.requ
   ['touchend', 'click'].forEach(t => D.addEventListener(t, auto, true));
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => D.addEventListener(t, () => { ui(); try { dispatchEvent(new Event('resize')); } catch (e) {} }));
   ui(); }, 0);
+/* v3.28 태블릿 세로로 들고 있으면 '가로로 돌려 주세요' 띠 (닫으면 이번 창에선 다시 안 뜸) */
+setTimeout(() => { if (window.TB_DEV !== 'tablet' || window.KK_DEMO || !$('topbar')) return; let off = false; try { off = sessionStorage.getItem('tb_landHint') === '1'; } catch (e) {} let el = null;
+  const chk = () => { const por = innerHeight > innerWidth; if (off || !por) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'landHint'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="ic" aria-hidden="true">↻</span><p><b>태블릿을 가로로 돌려 주세요</b><br><small>가로 화면에서 다이는 왼쪽에 크게, 조작 화면은 오른쪽에 보여요</small></p><button type="button" aria-label="닫기">✕</button>';
+      el.querySelector('button').onclick = () => { off = true; try { sessionStorage.setItem('tb_landHint', '1'); } catch (e) {} el.hidden = true; }; document.documentElement.appendChild(el); }   /* body 가 창분리로 묶여 있어도 화면 맨 위(큰 다이 쪽)에 뜨게 */
+    el.hidden = false; };
+  addEventListener('resize', chk); chk(); }, 500);
 /* v3.01 '화면 레이아웃' 메뉴: 상단 한 버튼 → 아래로 펼침 1) 창분리 2) 전체화면 (각각 눌러서 ON/OFF) — 모든 샷 화면 공통 */
 setTimeout(() => { const tb = $('topbar'), sb = $('splitBtn'), fb = $('fsBtn'); if (!tb || (!sb && !fb)) return;
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'layBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'layBox');

@@ -40,6 +40,7 @@ function pushNow() { clearTimeout(pushT); pushT = 0; if (!P || who == null) retu
   jsonp(Object.assign({ op: 'vsPut', who: i, s: JSON.stringify(Object.assign({}, P, { full: 1 })) }, i === 2 ? { k: PIN_HASH } : {}))
     .then(r => { if (r && r.older && typeof showBadge === 'function') showBadge('다른 기기에 더 최근 기록이 있어요 — 메인메뉴로 나갔다 다시 들어오면 그 기록으로 이어져요', 'bad', 4000); }).catch(() => {}); }
 // v2.53 위로 쿠폰: 서버 coupons 탭에 저장(아카이브에서 보임). 못 보내면 이 폰에 모아 뒀다가 다음에 다시 보냄
+window.tbGameKey = () => G ? 'V' + G.no + '_' + G.t0 : 'V0';   // v3.48 초크 자국·나무틀 소품은 경기마다 처음부터 (새 경기 = 깨끗한 다이)
 const CPN_Q = 'vs_cpn_q';
 function cpnSend() { let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} if (!q.length) return;
   q.forEach(c => jsonp(Object.assign({ op: 'cpnAdd' }, c, c.who === 2 ? { k: PIN_HASH } : {})).then(r => { if (r && r.ok) { let q2 = []; try { q2 = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} try { localStorage.setItem(CPN_Q, JSON.stringify(q2.filter(x => x.id !== c.id))); } catch (e) {} } }).catch(() => {})); }

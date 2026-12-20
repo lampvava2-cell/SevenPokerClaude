@@ -1071,7 +1071,9 @@ let chalks = makeChalks(Math.random, 1);   // 1인 연습: 초크는 늘 1개 (�
    정도 0(새 다이) ~ 1(아주 지저분) = 친 샷 수 ÷ 200. 멀티 = 그 경기 샷 수(경기마다 새 다이, 경기 id 로 무늬가 같아 세 사람 화면이 똑같음) — match_app 이 window.TB_DIRT·TB_DIRT_SEED 를 정함
    혼자 연습·컴터와 1대1 = 이 폰에서 오늘 친 샷 수 (날짜가 바뀌면 청소돼서 깨끗) · 시뮬레이터·샷 분석기는 깨끗한 다이. 그림은 바뀔 때만 따로 그려 두고(캐시) 매 프레임엔 붙이기만 */
 const DIRT_N = 200, DIRT_K = 'tb_dirt1';
-const dirtDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+/* v3.48 '오늘'이 아니라 '이번 판' 기준: 컴터와 1대1 = 지금 경기(새 경기면 깨끗한 다이), 1인 연습 = 이번에 연습 화면에 들어온 뒤부터. 소품 나타남·날아간 기록도 같은 기준 */
+const DIRT_PK = 'P' + Date.now().toString(36);
+const dirtDay = () => { try { if (window.tbGameKey) return String(window.tbGameKey()); } catch (e) {} return DIRT_PK; };
 function dirtLocal() { try { const o = JSON.parse(localStorage.getItem(DIRT_K) || 'null'); return o && o.d === dirtDay() ? o.n || 0 : 0; } catch (e) { return 0; } }
 window.tbDirtShot = () => { if (window.IS_MATCH || window.SIM_MODE || window.ANA_MODE) return; try { localStorage.setItem(DIRT_K, JSON.stringify({ d: dirtDay(), n: dirtLocal() + 1 })); } catch (e) {} };
 function dirtLevel() { if (window.SIM_MODE || window.ANA_MODE) return +window.TB_DIRT || 0; if (window.IS_MATCH) return Math.max(0, Math.min(1, +window.TB_DIRT || 0)); return Math.min(1, dirtLocal() / DIRT_N); }
@@ -1109,7 +1111,7 @@ function dirtSwipe(c, m, col, A) { const len = m.len || 0.1, n = 3 + ((m.n || 4)
     c.strokeStyle = g; c.lineWidth = 0.0055; c.lineCap = 'round'; c.beginPath(); c.moveTo(-l / 2, y); c.quadraticCurveTo(0, y + (m.j[f] ? m.j[f][1] * 0.006 : 0), l / 2, y + (m.j[f] ? m.j[f][1] * 0.004 : 0)); c.stroke(); }
   c.fillStyle = `rgba(${col},${(A * 0.7).toFixed(3)})`; for (let k = 0; k < 8; k++) { const q = m.j[k] || [0, 0, 0.5]; c.beginPath(); c.arc(len / 2 + 0.004 + q[2] * 0.008, q[0] * 0.03, 0.0012 + q[2] * 0.002, 0, 7); c.fill(); } }
 let dirtSet = null, dirtSeed = null, dirtCv = null, dirtKey = '';
-function drawDirt() { const lv = Math.round(dirtLevel() * 200) / 200; if (lv <= 0) return; const seed = window.IS_MATCH ? String(window.TB_DIRT_SEED || '') : 'local';
+function drawDirt() { const lv = Math.round(dirtLevel() * 200) / 200; if (lv <= 0) return; const seed = window.IS_MATCH ? String(window.TB_DIRT_SEED || '') : dirtDay();   /* 판마다 자국 자리도 새로 */
   if (seed !== dirtSeed || !dirtSet) { dirtSeed = seed; dirtSet = dirtMake(seed); dirtKey = ''; }
   const T = ctx.getTransform(), key = [cv.width, cv.height, T.a, T.b, T.c, T.d, T.e, T.f].map(v => Math.round(v * 1000)).join(',') + '|' + lv + '|' + seed;
   if (key !== dirtKey) { dirtKey = key; if (!dirtCv) dirtCv = document.createElement('canvas'); dirtCv.width = cv.width; dirtCv.height = cv.height; const c = dirtCv.getContext('2d'); c.setTransform(T);
@@ -3566,6 +3568,7 @@ function pushNow() { clearTimeout(pushT); pushT = 0; if (!P || who == null) retu
   jsonp(Object.assign({ op: 'vsPut', who: i, s: JSON.stringify(Object.assign({}, P, { full: 1 })) }, i === 2 ? { k: PIN_HASH } : {}))
     .then(r => { if (r && r.older && typeof showBadge === 'function') showBadge('다른 기기에 더 최근 기록이 있어요 — 메인메뉴로 나갔다 다시 들어오면 그 기록으로 이어져요', 'bad', 4000); }).catch(() => {}); }
 // v2.53 위로 쿠폰: 서버 coupons 탭에 저장(아카이브에서 보임). 못 보내면 이 폰에 모아 뒀다가 다음에 다시 보냄
+window.tbGameKey = () => G ? 'V' + G.no + '_' + G.t0 : 'V0';   // v3.48 초크 자국·나무틀 소품은 경기마다 처음부터 (새 경기 = 깨끗한 다이)
 const CPN_Q = 'vs_cpn_q';
 function cpnSend() { let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} if (!q.length) return;
   q.forEach(c => jsonp(Object.assign({ op: 'cpnAdd' }, c, c.who === 2 ? { k: PIN_HASH } : {})).then(r => { if (r && r.ok) { let q2 = []; try { q2 = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} try { localStorage.setItem(CPN_Q, JSON.stringify(q2.filter(x => x.id !== c.id))); } catch (e) {} } }).catch(() => {})); }

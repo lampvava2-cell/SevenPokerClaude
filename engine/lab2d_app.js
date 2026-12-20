@@ -239,6 +239,7 @@ function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0
   drawDirt();
   ctx.fillStyle = teaGlow() ? rainbow() : TH.cushion; ctx.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);   // 다방커피 ON: 쿠션이 무지개로 흐름
   ctx.fillStyle = TH.cloth; ctx.fillRect(0, 0, L, W);
+  drawDirtCloth();
   if (TH.edge) { const lw = TH.edgeW / Math.hypot(M.a, M.b);   /* edgeW = 실제 화면 픽셀 수 (1 = 머리카락 한 줄) */ ctx.strokeStyle = TH.edge; ctx.lineWidth = lw; ctx.strokeRect(-lw / 2, -lw / 2, L + lw, W + lw); }   // 쿠션 코(공이 닿는 안쪽 경계)에 밝고 가는 선 — 짙은 다이에서도 쿠션 위치가 보이게
   // grid lines at diamonds (faint) helps reading paths
   ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 0.003; ctx.beginPath();
@@ -364,9 +365,33 @@ function dirtMake(seed) { let z = 20241225; for (const ch of String(seed || ''))
   const hot = Array.from({ length: 9 }, () => rnd() * per), out = [];
   for (let i = 0; i < 520; i++) { const u = rnd() < 0.72 ? hot[Math.floor(rnd() * hot.length)] + (rnd() + rnd() + rnd() - 1.5) * 0.35 : rnd() * per, [ex, ey, side] = at(u);
     const d = CUSH + 0.006 + rnd() * (RAIL - CUSH - 0.016), x = side === 0 ? ex : side === 1 ? L + d : side === 2 ? ex : -d, y = side === 0 ? -d : side === 1 ? ey : side === 2 ? W + d : ey;
-    const r = rnd(), kind = r < 0.22 ? 'cube' : r < 0.42 ? 'smear' : 'dust';
-    out.push({ x, y, kind, t: Math.pow(rnd(), 0.8), rot: rnd() * 6.28, s: 0.6 + rnd() * 0.7, a: 0.35 + rnd() * 0.5, n: 3 + Math.floor(rnd() * 6), j: Array.from({ length: 8 }, () => [rnd() - 0.5, rnd() - 0.5, rnd()]) }); }
-  return out; }
+    const r = rnd(), kind = r < 0.13 ? 'cube' : r < 0.25 ? 'smear' : r < 0.5 ? 'dust' : r < 0.62 ? 'palm' : r < 0.78 ? 'swipe' : 'finger';   /* v3.47 손바닥·쓸어낸 자국·손가락 끝 자국 추가 */
+    const inA = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][side], alongA = side % 2 ? Math.PI / 2 : 0;   // 손가락은 다이 안쪽을 향함 · 쓸어낸 자국은 레일 따라
+    out.push({ x, y, kind, side, t: Math.pow(rnd(), 0.8), rot: kind === 'palm' || kind === 'finger' ? inA + (rnd() - 0.5) * 0.9 : kind === 'swipe' ? alongA + (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.35 : rnd() * 6.28, lr: rnd() < 0.5 ? 1 : -1, len: 0.06 + rnd() * 0.1, s: 0.6 + rnd() * 0.7, a: 0.35 + rnd() * 0.5, n: 3 + Math.floor(rnd() * 6), j: Array.from({ length: 8 }, () => [rnd() - 0.5, rnd() - 0.5, rnd()]) }); }
+  /* 다이 바닥(천) 손자국: 브리지 손을 짚는 자리 = 쿠션에서 40cm 안쪽에 많음. 아주 희미하게 */
+  const cl = []; for (let i = 0; i < 38; i++) { const side = Math.floor(rnd() * 4), d = 0.05 + Math.pow(rnd(), 1.6) * 0.42, along = rnd();
+    const x = side === 0 ? along * L : side === 1 ? L - d : side === 2 ? along * L : d, y = side === 0 ? d : side === 1 ? along * W : side === 2 ? W - d : along * W;
+    cl.push({ x, y, kind: rnd() < 0.7 ? 'palm' : 'swipe', t: Math.pow(rnd(), 0.9), rot: [-Math.PI / 2, Math.PI, Math.PI / 2, 0][side] + (rnd() - 0.5) * 1.6 + Math.PI, lr: rnd() < 0.5 ? 1 : -1, s: 0.85 + rnd() * 0.3, a: 0.5 + rnd() * 0.5, len: 0.08 + rnd() * 0.12, part: 0.55 + rnd() * 0.45, j: Array.from({ length: 8 }, () => [rnd() - 0.5, rnd() - 0.5, rnd()]) }); }
+  out.cloth = cl; return out; }
+/* 손 모양 도장 (손가락이 +x 쪽): 미리 한 장 그려 두고 찍음. full = 손바닥 전체, bridge = 브리지 손(손바닥 아래 두덩·손끝·엄지 옆만 닿음) */
+const handSprC = {};
+function handSpr(col, v) { const key = col + v; if (handSprC[key]) return handSprC[key]; const N = 256, K = 1100, m = document.createElement('canvas'); m.width = m.height = N;
+  const t = document.createElement('canvas'); t.width = t.height = N; const g = t.getContext('2d'); g.translate(N / 2, N / 2); g.scale(K, K); g.fillStyle = `rgb(${col})`;
+  const F = [[0.026, 0.075, 0.0088, 0.2], [0.008, 0.085, 0.0092, 0.05], [-0.011, 0.079, 0.0088, -0.1], [-0.028, 0.06, 0.0076, -0.28]];   // 검지·중지·약지·새끼: 뿌리 y, 길이, 반폭, 벌어진 각
+  const tips = () => F.map(([fy, fl, fw, a]) => [0.022 + Math.cos(a) * fl * 0.92, fy + Math.sin(a) * fl * 0.92, fw * 1.05]);
+  if (v === 'full') { g.globalAlpha = 0.5; g.beginPath(); g.ellipse(-0.016, 0, 0.047, 0.043, 0, 0, 7);
+    F.forEach(([fy, fl, fw, a]) => { const cx = 0.022 + Math.cos(a) * fl / 2, cy = fy + Math.sin(a) * fl / 2; g.moveTo(cx + fl / 2, cy); g.ellipse(cx, cy, fl / 2, fw, a, 0, 7); });
+    g.moveTo(0.04, 0.05); g.ellipse(0.006, 0.05, 0.031, 0.012, 0.72, 0, 7); g.fill(); }   // 한 경로로 채워 겹친 곳이 진해지지 않게
+  g.globalAlpha = v === 'full' ? 0.4 : 0.75; g.beginPath(); tips().forEach(([x, y, r]) => { g.moveTo(x + r * 1.5, y); g.ellipse(x, y, r * 1.5, r * 1.15, 0, 0, 7); });
+  g.moveTo(-0.03, 0.017); g.ellipse(-0.05, 0.017, 0.024, 0.027, 0.3, 0, 7); g.moveTo(-0.025, -0.022); g.ellipse(-0.045, -0.022, 0.02, 0.019, 0, 0, 7); g.moveTo(0.034, 0.064); g.ellipse(0.024, 0.064, 0.011, 0.009, 0.7, 0, 7); g.fill();   // 손끝·손바닥 두덩·엄지 끝 (힘이 실리는 곳)
+  const mc = m.getContext('2d'); mc.filter = 'blur(2.2px)'; mc.drawImage(t, 0, 0); return handSprC[key] = m; }
+function dirtHand(c, m, col, A, v) { const k = Math.max(0.85, Math.min(1.12, m.s || 1)), lr = m.lr || 1, h = 128 / 1100; c.scale(k, k * lr); c.globalAlpha = Math.min(1, A); c.drawImage(handSpr(col, v || 'full'), -h, -h, 2 * h, 2 * h); c.globalAlpha = 1; }
+/* 손으로 쓸어낸 흔적: 손가락 서너 줄이 나란히 끌린 자국 + 끝에 밀려 쌓인 가루 */
+function dirtSwipe(c, m, col, A) { const len = m.len || 0.1, n = 3 + ((m.n || 4) % 2);
+  for (let f = 0; f < n; f++) { const y = (f - (n - 1) / 2) * 0.011 + (m.j[f] ? m.j[f][0] * 0.003 : 0), l = len * (0.8 + (m.j[f] ? m.j[f][2] : 0.5) * 0.25), g = c.createLinearGradient(-l / 2, 0, l / 2, 0);
+    g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.25, `rgba(${col},${(A * 0.3).toFixed(3)})`); g.addColorStop(0.85, `rgba(${col},${(A * 0.5).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`);
+    c.strokeStyle = g; c.lineWidth = 0.0055; c.lineCap = 'round'; c.beginPath(); c.moveTo(-l / 2, y); c.quadraticCurveTo(0, y + (m.j[f] ? m.j[f][1] * 0.006 : 0), l / 2, y + (m.j[f] ? m.j[f][1] * 0.004 : 0)); c.stroke(); }
+  c.fillStyle = `rgba(${col},${(A * 0.7).toFixed(3)})`; for (let k = 0; k < 8; k++) { const q = m.j[k] || [0, 0, 0.5]; c.beginPath(); c.arc(len / 2 + 0.004 + q[2] * 0.008, q[0] * 0.03, 0.0012 + q[2] * 0.002, 0, 7); c.fill(); } }
 let dirtSet = null, dirtSeed = null, dirtCv = null, dirtKey = '';
 function drawDirt() { const lv = Math.round(dirtLevel() * 200) / 200; if (lv <= 0) return; const seed = window.IS_MATCH ? String(window.TB_DIRT_SEED || '') : 'local';
   if (seed !== dirtSeed || !dirtSet) { dirtSeed = seed; dirtSet = dirtMake(seed); dirtKey = ''; }
@@ -379,9 +404,21 @@ function drawDirt() { const lv = Math.round(dirtLevel() * 200) / 200; if (lv <= 
         c.strokeStyle = `rgba(120,180,255,${(A * 0.75).toFixed(3)})`; c.lineWidth = 0.0018; c.strokeRect(-h, -h, 2 * h, 2 * h); }
       else if (m.kind === 'smear') { const g = c.createLinearGradient(-0.03 * m.s, 0, 0.03 * m.s, 0); g.addColorStop(0, 'rgba(80,150,255,0)'); g.addColorStop(0.5, `rgba(80,150,255,${(A * 0.42).toFixed(3)})`); g.addColorStop(1, 'rgba(80,150,255,0)');
         c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 0.032 * m.s, 0.006 * m.s, 0, 0, 7); c.fill(); }   // 손으로 문질러 번진 자국
+      else if (m.kind === 'palm') dirtHand(c, m, '95,160,255', A * 0.75);   // 초크 묻은 손바닥을 짚은 자국 (나무틀 폭이 좁아 일부만 보이기도)
+      else if (m.kind === 'swipe') dirtSwipe(c, m, '105,165,255', A * 0.85);
+      else if (m.kind === 'finger') { for (let k = 0; k < 4; k++) { const q = m.j[k]; c.fillStyle = `rgba(90,155,255,${(A * 0.45 * (0.6 + q[2] * 0.4)).toFixed(3)})`; c.beginPath(); c.ellipse(0.012 + k * 0.002, (k - 1.5) * 0.0105 + q[0] * 0.003, 0.0075, 0.0055, 0, 0, 7); c.fill(); } }   // 손끝만 톡톡
       else { c.fillStyle = `rgba(130,185,255,${(A * 0.8).toFixed(3)})`; for (let k = 0; k < m.n; k++) { const q = m.j[k]; c.beginPath(); c.arc(q[0] * 0.02, q[1] * 0.02, 0.0012 + q[2] * 0.0022, 0, 7); c.fill(); } }   // 흩어진 가루
       c.restore(); } }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dirtCv, 0, 0); ctx.restore(); }
+let dirtClCv = null, dirtClKey = '';
+function drawDirtCloth() { const lv = Math.round(dirtLevel() * 200) / 200; if (lv <= 0 || !dirtSet || !dirtSet.cloth) return;   /* v3.47 다이 바닥의 희미한 손자국 (손 기름은 살짝 어둡게, 묻은 초크는 살짝 푸르게) */
+  const T = ctx.getTransform(), key = dirtKey + '|' + themeIdx;
+  if (key !== dirtClKey) { dirtClKey = key; if (!dirtClCv) dirtClCv = document.createElement('canvas'); dirtClCv.width = cv.width; dirtClCv.height = cv.height; const c = dirtClCv.getContext('2d'); c.setTransform(T);
+    c.beginPath(); c.rect(0, 0, L, W); c.clip();
+    for (const m of dirtSet.cloth) { if (m.t > lv) continue; const A = m.a * Math.min(1, (lv - m.t) / 0.15); c.save(); c.translate(m.x, m.y); c.rotate(m.rot);
+      if (m.kind === 'palm') { const v = m.part < 0.8 ? 'bridge' : 'full'; c.save(); dirtHand(c, m, '0,0,0', A * 0.12, v); c.restore(); dirtHand(c, m, '130,180,255', A * 0.1, v); } else dirtSwipe(c, m, '150,190,255', A * 0.1);
+      c.restore(); } }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dirtClCv, 0, 0); ctx.restore(); }
 /* v3.43 나무틀 위 소품 (실제 당구장처럼 커피·녹차·담배곽·피우던 담배·먹던 짜장면·탕수육을 올려 둠)
    · 다이아(포인트) 사이 빈 칸에만 놓음 → 다이아·숫자를 가리지 않음. 크기는 나무틀 폭 안에 들어가게
    · 나타났다 사라지는 건 샷 수 기준 무작위 구간(소품마다 따로, 없다가 6~45샷 뒤 나타나 5~34샷 머묾). 멀티 = 그 경기 샷 수·경기 id (세 사람 화면이 같음), 연습·컴터와 1대1 = 오늘 이 폰에서 친 샷 수

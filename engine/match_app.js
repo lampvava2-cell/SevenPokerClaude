@@ -151,7 +151,7 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
     if (e.type === 'cupzero') { chalkInit(m); m.cups = [0, 0, 0]; m.tea = null; continue; }   // v1.17: 대기실 공지(다방커피 오픈 안내)는 안 띄움 — 이용권 0장 맞춤만
     if (e.type === 'comment') { (cms[d.k] = cms[d.k] || []).push({ id: d.id, by: d.by, text: d.text, t: d.t }); continue; }
     if (e.type === 'shot' && d.k === m.shots.length && m.winner == null) { const by = d.by;
-      const it = { id: d.id, kind: 'shot', by, t: d.t, k: d.k, g: d.g, inning: m.inning, cue: m.cueAlt ? m.cue : 0, boost: m.boost === by, before: d.before, shot: d.shot, sum: d.sum, comments: (cms[d.k] = cms[d.k] || []) };
+      const it = { id: d.id, kind: 'shot', by, t: d.t, k: d.k, g: d.g, inning: m.inning, cue: m.cueAlt ? m.cue : 0, boost: m.boost === by, before: d.before, shot: d.shot, sum: d.sum, pk: d.pk, comments: (cms[d.k] = cms[d.k] || []) };
       // 규칙 2(한 턴에 기회 2번): 1회차 득점 = 점수 그대로, 2회차 득점 = 점수 ÷ 2. 1회차 실패면 같은 사람이 2회차, 2회차 실패면 턴 끝
       it.chance = m.chance; it.fl = m.fin4 && m.fl ? m.fl[by] : null; m.items.push(it); m.shots.push(it); if (m.ts && m.ts.by === by) m.ts.n++; const cr = chalkShot(m, d); it.gain = cr.pts; it.tea = cr.tea || null; m.layout = d.after;
       const nm = i => `${i + 1}${m.players[i].name}`;
@@ -178,6 +178,8 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
 let MT = null, me = 0, view = 'chat', rvItem = null; const expanded = new Set();
 /* v3.42 나무틀 초크 자국: 그 경기에서 친 샷 수 ÷ 200 (경기마다 새 다이) · 무늬는 경기 id 로 정해 세 사람 화면이 같음 */
 Object.defineProperty(window, 'TB_DIRT', { get: () => MT && MT.shots ? Math.min(1, MT.shots.length / 200) : 0, configurable: true });
+window.tbPropSrc = () => { if (!MT || !MT.shots) return null; const rv = (view === 'rv' || view === 'try') && rvItem && rvItem.k != null, n = rv ? rvItem.k : MT.shots.length, kn = new Set();   /* v3.43 나무틀 소품: 경기 샷 수 기준이라 세 사람 화면이 같음. 건드려서 날아간 소품은 그 샷 기록(pk)에 남겨 다음 샷부터 빠짐 */
+  MT.shots.forEach((s, i) => { const k = s.k != null ? s.k : i; if (k < n && s.pk) s.pk.forEach(x => kn.add(x)); }); return { seed: 'M' + MT.id, n, knocked: kn }; };
 Object.defineProperty(window, 'TB_DIRT_SEED', { get: () => MT ? MT.id : '', configurable: true });
 function addComment(id, t) { if (MT.winner != null) return null; const it = id === 'pending' ? pendingItem() : MT.items.find(x => x.id === id); if (!it) return null; const k = id === 'pending' ? MT.shots.length : it.k;
   NET.post('comment', { id: uid('c'), mid: MT.id, by: me, t: nowT(), text: t.slice(0, 300), k }); return id === 'pending' ? pendingItem() : MT.items.find(x => x.id === id); }
@@ -544,13 +546,15 @@ window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; re
   const by = MT.turn, id = uid('s'), k = MT.shots.length, before = permL(res.before.map(b => ({ x: +b.x.toFixed(6), y: +b.y.toFixed(6) })), tableCue);
   resCache.set(id, Object.assign(res, { before, cm: cuePerm(tableCue, before.length) }));
   const shot = { phi: res.shot.phi, V: res.shot.V, a: res.shot.a, b: res.shot.b, elev: res.shot.elev, stroke: res.shot.stroke, roll: res.shot.roll, mz: 5 };   /* v2.48 mz:5 = 힘 미스큐 5.0m/s부터 (mz 없는 예전 기록은 4.5로 다시 재생) */ if (res.shot.boost) shot.boost = 1; if (res.shot.tea) shot.tea = res.shot.tea; if (res.shot.tg) shot.tg = 1;
-  NET.post('shot', { id, mid: MT.id, by, t: nowT(), k, chance, full2: 1, cc: 1, cv: 1, tn: 1, cue: tableCue, before, shot, sum, after: permL(layoutOf(balls), tableCue) }).then(r => { if (r && (r.reason === 'deleted' || r.reason === 'no-match')) matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
+  const ptk = window.tbPropTaken ? tbPropTaken(res) : [], pd = { id, mid: MT.id, by, t: nowT(), k, chance, full2: 1, cc: 1, cv: 1, tn: 1, cue: tableCue, before, shot, sum, after: permL(layoutOf(balls), tableCue) }; if (ptk.length) pd.pk = ptk.map(x => x.id);
+  NET.post('shot', pd).then(r => { if (r && (r.reason === 'deleted' || r.reason === 'no-match')) matchDeleted(); else if (r && r.ok === false) alertBox(r.reason === 'stale' ? '다른 기기에서 이미 이 차례의 샷이 올라와 있어 이 샷은 기록되지 않았습니다.' : '샷을 서버에 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'); });
   turnChip(); renderTalk(); saveOpts();
   if (window.setRefShot) { const c0 = res.before && res.before[0]; setRefShot(MT.winner == null && MT.turn === me && MT.chance === 2 && sum.kind !== 'ok' && res.shot && c0 ? { a: res.shot.a, b: res.shot.b, V: res.shot.V, phi: res.shot.phi, cx: c0.x, cy: c0.y } : null); }   // v2.52 실패 뒤 같은 배치로 2회차를 칠 때만 방금(1회차) 샷을 참조 삼각형으로 — 득점(배치 바뀜)·턴 넘어감이면 지움
   { const km = sum.kind !== 'ok' && window.kkaeGap ? kkaeGap(res) : null;   // v2.53/2.77 깻잎 한 장(0.3mm) 차이로 실패(3쿠션·4구) → 이벤트 화면 + 위로 쿠폰(서버 coupons 탭 → 아카이브)
     if (km != null) { BACKEND.call({ op: 'cpnAdd', who: me, kind: 'kkae', id: 'm_' + MT.id + '_' + MT.shots.length, gap: km, where: '멀티 ' + (MT.name || '') + (MT.mode === 'four' ? ' · 4구' : ' · 3쿠션') }   /* v2.77 4구도 (조건은 lab2d kkaeGap) */).catch(() => {}); setTimeout(() => kkaeShow(km), 900); }
     const hm = km == null && sum.kind === 'ok' && window.hakThick ? hakThick(res, true) : null;   // v2.96 득점 인정된 샷에서 2적구 두께 0.2mm 이하 → 핥았다 이벤트 + 쿠폰
     if (hm != null) { BACKEND.call({ op: 'cpnAdd', who: me, kind: 'hak', id: 'mh_' + MT.id + '_' + MT.shots.length, gap: hm, where: '멀티 ' + (MT.name || '') + (MT.mode === 'four' ? ' · 4구' : ' · 3쿠션') }).catch(() => {}); setTimeout(() => kkaeShow(hm, '', false, 'hak'), 900); } }
+  if (ptk.length && sum.kind === 'ok') { ptk.forEach(x => BACKEND.call({ op: 'cpnAdd', who: me, kind: 'smi', item: x.kind, id: 'ms_' + MT.id + '_' + k + '_' + x.kind, gap: 0, where: '멀티 ' + (MT.name || '') + (MT.mode === 'four' ? ' · 4구' : ' · 3쿠션') }).catch(() => {})); setTimeout(() => window.tbSmiToast && tbSmiToast(ptk), 1300); }   // v3.43 소품 건드리고 득점 → 스미마셍 쿠폰
   if (MT.winner == null && MT.turn === me && sum.kind !== 'ok' && MT.chance === 2) {   // 1회차 실패 → 1회차 직전 배치로 되돌려 2회차 (샷 구성도 처음부터 다시)
     cbHold = true; $('chanceBadge').hidden = true;   // 안내창이 떠 있는 동안은 숨겼다가, 공을 되돌릴 때 '2회차'로 크게 다시 등장
     setTimeout(() => { if (view === 'play' && !play) { $('turnEnd').hidden = true; loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); } cbHold = false; chanceBadge(true); }, 3000);

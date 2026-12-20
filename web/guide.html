@@ -32,6 +32,14 @@ figure { margin: 0; display: grid; gap: 6px; }
 figure img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; background: #000; }
 figcaption { font-size: .82rem; color: var(--mut); text-align: center; }
 .big { font-size: 1.05rem; }
+/* v3.25 첫 장 인트로 영상: 누르면 한 번 재생, 끝나면 다시 표지 (자동 재생 없음) */
+.intro { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; aspect-ratio: 16 / 9; }
+.intro video { width: 100%; height: 100%; display: block; object-fit: cover; }
+.intro .play { position: absolute; inset: 0; border: 0; padding: 0; cursor: pointer; background: linear-gradient(transparent 45%, rgba(0,0,0,.55)); color: #fff; font: inherit; display: grid; place-items: center; align-content: center; gap: 8px; }
+.intro .play span { width: 64px; height: 64px; border-radius: 50%; background: rgba(214,165,74,.92); color: var(--ink); display: grid; place-items: center; font-size: 26px; padding-left: 5px; box-sizing: border-box; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+.intro .play b { font-size: .9rem; text-shadow: 0 1px 4px #000; }
+.intro .play:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; }
+.intro.on .play { display: none; }
 .idea { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 8px; }
 .flow { display: grid; gap: 8px; }
 .flow div { display: grid; grid-template-columns: 2rem 1fr; gap: 10px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -56,6 +64,8 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 <main class="deck" id="deck" tabindex="0" aria-label="게임 진행 방식 슬라이드 (옆으로 넘기세요)">
 <section class="slide" aria-label="1"><div class="inner">
   <span class="step">탑 당구장 · 게임 진행 방식</span>
+  <div class="intro" id="intro"><video id="introV" src="guide/intro.mp4" poster="guide/intro_poster.jpg" preload="none" playsinline aria-label="탑 당구장 인트로 영상 (36초)"></video>
+    <button type="button" class="play" id="introP" aria-label="인트로 영상 보기"><span>▶</span><b>인트로 영상 보기 · 36초</b></button></div>
   <h2>당구를 카톡 하듯이 쳐요 🎱</h2>
   <div class="idea big"><p>셋이 <b class="k">동시에 접속 안 해도 돼요.</b> 내 차례가 오면 한 샷 치고, 그 샷은 단톡방 메시지처럼 <b class="k">샷 채팅창</b>에 차곡차곡 쌓여요.</p></div>
   <div class="flow">
@@ -234,6 +244,10 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 const deck = document.getElementById('deck'), slides = [...deck.children], dots = document.getElementById('dots');
 slides.forEach(() => dots.appendChild(document.createElement('span')));
 const idx = () => Math.round(deck.scrollLeft / deck.clientWidth);
+(() => { const box = document.getElementById('intro'), v = document.getElementById('introV'), b = document.getElementById('introP'); if (!box) return;
+  const stop = () => { v.pause(); v.controls = false; box.classList.remove('on'); try { v.currentTime = 0; } catch (e) {} v.load(); };   /* 끝나거나 다른 장으로 넘기면 다시 표지 */
+  b.onclick = () => { box.classList.add('on'); v.controls = true; v.play().catch(() => {}); };
+  v.addEventListener('ended', stop); document.getElementById('deck').addEventListener('scroll', () => { if (!v.paused && document.getElementById('deck').scrollLeft > 40) stop(); }, { passive: true }); })();
 function upd() { const i = idx(); document.getElementById('count').textContent = `${i + 1} / ${slides.length}`;
   [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); document.getElementById('prev').disabled = i === 0;
   const n = document.getElementById('next'); n.textContent = i === slides.length - 1 ? '처음으로' : '다음'; }

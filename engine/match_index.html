@@ -1705,9 +1705,12 @@ const TBP = (() => {
   const hash = t => { let h = 2166136261; for (const ch of String(t)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const rng = sd => { let z = sd | 0; return () => { z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const wc = {};
-  function wins(seed, k) { const key = seed + '|' + k; if (wc[key]) return wc[key]; const r = rng(hash(key)), out = []; let n = Math.floor(r() * 30);
-    while (n < 4000) { n += 6 + Math.floor(r() * 40); const len = 5 + Math.floor(r() * 30); out.push({ a: n, b: n + len, slot: Math.floor(r() * SLOTS.length), jx: (r() - 0.5) * 0.12, rot: r() * 6.283, col: Math.floor(r() * 6), id: k + n }); n += len; }
-    return wc[key] = out; }
+  /* v3.48 샷마다 무작위 (경기가 길어진다고 늘거나 줄지 않음): 놓여 있으면 다음 샷에 14% 치움·12% 다른 자리로 옮김, 없으면 16% 새로 올려놓음. 처음부터 45%는 놓여 있음
+     → 소품마다 평균 4샷쯤 머물고 6샷쯤 비어 있음 (동시에 보통 2개 안팎). 바뀌는 건 샷과 샷 사이에서만 */
+  function wins(seed, k) { const key = seed + '|' + k; if (wc[key]) return wc[key]; const r = rng(hash(key)), out = []; let on = r() < 0.45, a = 0;
+    const put = (a0, b0) => out.push({ a: a0, b: b0, slot: Math.floor(r() * SLOTS.length), jx: (r() - 0.5) * 0.12, rot: r() * 6.283, col: Math.floor(r() * 6), id: k + a0 });
+    for (let n = 1; n <= 3000; n++) { const x = r(); if (on) { if (x < 0.26) { put(a, n); on = x >= 0.14; a = n; } } else if (x < 0.16) { on = true; a = n; } }
+    if (on) put(a, 1e9); return wc[key] = out; }
   function present(seed, n, knocked) { const used = new Set(), out = [];
     for (const k of KIND) { const w = wins(seed, k).find(v => v.a <= n && n < v.b); if (!w) continue; let s = w.slot; while (used.has(s)) s = (s + 1) % SLOTS.length; used.add(s); if (knocked.has(w.id)) continue;   /* 날아간 것도 자리는 차지한 셈 → 남은 소품이 옮겨 다니지 않음 */
       const S = SLOTS[s], along = S.s % 2 === 0; out.push({ kind: k, id: w.id, x: S.x + (along ? w.jx : 0), y: S.y + (along ? 0 : w.jx * 0.8), s: S.s, rot: w.rot, col: w.col }); }

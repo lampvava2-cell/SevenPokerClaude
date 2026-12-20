@@ -73,6 +73,10 @@ button .spin { width: 16px; height: 16px; display: inline-block; vertical-align:
 #gallery.on { opacity: 1; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { #gallery { transition: none; } }
 body.has-photo #bg { display: none; } body.has-photo #photo { display: block; }
+/* v3.27 넓은 화면(PC·태블릿): 배경 사진을 잡아 늘리지 않고 원래 비율로 가운데, 양옆은 같은 사진을 흐리게 깔아 채움 (사진이 작아 늘리면 뿌옇게 번짐) */
+#photoFill { display: none; position: fixed; inset: 0 0 auto 0; height: var(--split, 50vh); z-index: -1; overflow: hidden; background: #111; }
+#photoFill i { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(26px) brightness(.72) saturate(1.15); }
+@media (min-width: 700px) { body.has-photo #photoFill { display: block; } #photo { background-size: contain; background-repeat: no-repeat; } }
 main { max-width: 480px; margin: 0 auto; display: grid; gap: 16px; min-height: calc(100vh - 44px); min-height: calc(100svh - 44px);   /* v1.31: 폰 크롬은 주소창·아래 메뉴가 늘 떠 있음 → 100vh(주소창 숨긴 높이) 대신 100svh(주소창 보이는 높이)로 맞춰 한 화면에 다 들어오게 */ grid-template-rows: auto 1fr auto auto; }
 header { display: grid; justify-items: center; text-align: center; gap: 12px; padding-top: 18px; }
 .logo { width: 132px; height: 132px; border-radius: 32px; opacity: .88; box-shadow: 0 16px 36px rgba(20, 30, 45, .45), 0 0 0 1px rgba(255, 220, 140, .5); animation: rise .7s ease-out both; }
@@ -240,7 +244,7 @@ addEventListener('contextmenu', e => { const t = e.target; if (t && t.closest &&
 addEventListener('selectstart', e => { const t = e.target, el = t && (t.nodeType === 1 ? t : t.parentElement); if (el && el.closest && el.closest('input,textarea,[contenteditable]')) return; e.preventDefault(); }, true);</script>
 </head>
 <body>
-<div id="photo" aria-hidden="true"></div>
+<div id="photoFill" aria-hidden="true"><i></i></div><div id="photo" aria-hidden="true"></div>
 <div id="gallery" aria-hidden="true"></div>
 <div id="delBox" role="dialog" aria-modal="true" aria-labelledby="delQ" hidden><div class="box"><p id="delQ"></p><small>세 사람 모두의 목록에서 사라지고, 구글 시트의 기록까지 <b>완전히 지워져 되살릴 수 없습니다.</b></small><div class="btns"><button type="button" id="delNo">취소</button><button type="button" id="delYes">삭제</button></div></div></div>
 <div id="loading" role="status" aria-live="polite" hidden><div class="box"><span class="spin"></span><b id="loadMsg">여는 중…</b><small id="loadSub"></small></div></div>
@@ -370,7 +374,7 @@ window.SFX = (() => { const v = Math.floor(Date.now() / 300000), LK = 'tb_sfx_v1
     return shuffle(list.slice()).sort((a, b) => ((cnt[a] || 0) + (a === lastS && list.length > 1 ? 0.5 : 0)) - ((cnt[b] || 0) + (b === lastS && list.length > 1 ? 0.5 : 0))); };
   const seen = path => { const n = path.split('/').pop(); if (!okName(n)) return; cnt[n] = (cnt[n] || 0) + 1; cnt._last = n; try { localStorage.setItem(CK, JSON.stringify(cnt)); } catch (e) {} };
   const show = names => { const tryNext = i => { if (i >= names.length) return; const u = names[i] + '?v=' + v, im = new Image();
-      im.onload = () => { seen(names[i]); document.getElementById('photo').style.backgroundImage = `url("${u}")`; (b => { if (!b) { b = document.createElement('div'); b.id = 'bgName'; document.body.appendChild(b); } b.textContent = names[i].split('/').pop(); b.title = '지금 배경 사진 파일 (gh-pages 의 ' + names[i] + ')'; })(document.getElementById('bgName')); document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
+      im.onload = () => { seen(names[i]); document.getElementById('photo').style.backgroundImage = `url("${u}")`; (b => { if (!b) { b = document.createElement('div'); b.id = 'bgName'; document.body.appendChild(b); } b.textContent = names[i].split('/').pop(); b.title = '지금 배경 사진 파일 (gh-pages 의 ' + names[i] + ')'; })(document.getElementById('bgName')); document.getElementById('gallery').style.backgroundImage = `url("${u}")`; document.querySelector('#photoFill i').style.backgroundImage = `url("${u}")`; document.body.classList.add('has-photo'); };
       im.onerror = () => tryNext(i + 1); im.src = u; }; tryNext(0); };
   const fallback = ['bg/main-bg.jpg', 'bg/main-bg.png', 'bg/main-bg.webp'];
   const fromList = list => show(order(list.filter(okName)).slice(0, 3).map(n => 'bg/' + n).concat(fallback));

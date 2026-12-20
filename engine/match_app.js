@@ -176,6 +176,9 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
   if (m) m.pendingComments = (cms[m.shots.length] = cms[m.shots.length] || []);
   return m; }
 let MT = null, me = 0, view = 'chat', rvItem = null; const expanded = new Set();
+/* v3.42 나무틀 초크 자국: 그 경기에서 친 샷 수 ÷ 200 (경기마다 새 다이) · 무늬는 경기 id 로 정해 세 사람 화면이 같음 */
+Object.defineProperty(window, 'TB_DIRT', { get: () => MT && MT.shots ? Math.min(1, MT.shots.length / 200) : 0, configurable: true });
+Object.defineProperty(window, 'TB_DIRT_SEED', { get: () => MT ? MT.id : '', configurable: true });
 function addComment(id, t) { if (MT.winner != null) return null; const it = id === 'pending' ? pendingItem() : MT.items.find(x => x.id === id); if (!it) return null; const k = id === 'pending' ? MT.shots.length : it.k;
   NET.post('comment', { id: uid('c'), mid: MT.id, by: me, t: nowT(), text: t.slice(0, 300), k }); return id === 'pending' ? pendingItem() : MT.items.find(x => x.id === id); }
 const resCache = new Map();

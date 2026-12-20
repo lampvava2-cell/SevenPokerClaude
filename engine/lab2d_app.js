@@ -344,26 +344,38 @@ function makeChalks(rnd, n = 3) { const out = [], h = CHALK_S / 2, per = 2 * (L 
     if (c) { c.rot = rnd() * Math.PI * 2; c.wear = 0.15 + 0.7 * rnd(); c.sz = 0.92 + 0.12 * rnd(); c.dust = Array.from({ length: 4 + Math.floor(rnd() * 6) }, () => [(rnd() - 0.5) * 0.07, (rnd() - 0.5) * 0.07, 0.001 + 0.003 * rnd()]); out.push(c); } }
   return out; }
 let chalks = makeChalks(Math.random, 1);   // 1인 연습: 초크는 늘 1개 (써도 안 없어짐), 자리는 들어올 때마다 랜덤
-/* [미리보기] 나무틀 위 초크 자국: window.TB_DIRT (0 = 새 다이 ~ 1 = 아주 지저분) */
-const DIRT = (() => { let z = 20241225; const rnd = () => { z |= 0; z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+/* v3.42 나무틀 위 초크 자국: 칠수록 지저분해짐 (실제 당구장처럼 초크를 내려놓은 네모 자국·문지른 자국·가루, 사람이 자주 서는 몇 군데에 몰림)
+   정도 0(새 다이) ~ 1(아주 지저분) = 친 샷 수 ÷ 200. 멀티 = 그 경기 샷 수(경기마다 새 다이, 경기 id 로 무늬가 같아 세 사람 화면이 똑같음) — match_app 이 window.TB_DIRT·TB_DIRT_SEED 를 정함
+   혼자 연습·컴터와 1대1 = 이 폰에서 오늘 친 샷 수 (날짜가 바뀌면 청소돼서 깨끗) · 시뮬레이터·샷 분석기는 깨끗한 다이. 그림은 바뀔 때만 따로 그려 두고(캐시) 매 프레임엔 붙이기만 */
+const DIRT_N = 200, DIRT_K = 'tb_dirt1';
+const dirtDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function dirtLocal() { try { const o = JSON.parse(localStorage.getItem(DIRT_K) || 'null'); return o && o.d === dirtDay() ? o.n || 0 : 0; } catch (e) { return 0; } }
+window.tbDirtShot = () => { if (window.IS_MATCH || window.SIM_MODE || window.ANA_MODE) return; try { localStorage.setItem(DIRT_K, JSON.stringify({ d: dirtDay(), n: dirtLocal() + 1 })); } catch (e) {} };
+function dirtLevel() { if (window.SIM_MODE || window.ANA_MODE) return +window.TB_DIRT || 0; if (window.IS_MATCH) return Math.max(0, Math.min(1, +window.TB_DIRT || 0)); return Math.min(1, dirtLocal() / DIRT_N); }
+function dirtMake(seed) { let z = 20241225; for (const ch of String(seed || '')) z = Math.imul(z ^ ch.charCodeAt(0), 2654435761) | 0;
+  const rnd = () => { z |= 0; z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const per = 2 * (L + W), at = u => { u = ((u % per) + per) % per; if (u < L) return [u, -1, 0]; u -= L; if (u < W) return [L, u, 1]; u -= W; if (u < L) return [L - u, W, 2]; u -= L; return [-1, W - u, 3]; };
   const hot = Array.from({ length: 9 }, () => rnd() * per), out = [];
   for (let i = 0; i < 520; i++) { const u = rnd() < 0.72 ? hot[Math.floor(rnd() * hot.length)] + (rnd() + rnd() + rnd() - 1.5) * 0.35 : rnd() * per, [ex, ey, side] = at(u);
     const d = CUSH + 0.006 + rnd() * (RAIL - CUSH - 0.016), x = side === 0 ? ex : side === 1 ? L + d : side === 2 ? ex : -d, y = side === 0 ? -d : side === 1 ? ey : side === 2 ? W + d : ey;
     const r = rnd(), kind = r < 0.22 ? 'cube' : r < 0.42 ? 'smear' : 'dust';
-    out.push({ x, y, side, kind, t: Math.pow(rnd(), 0.8), rot: rnd() * 6.28, s: 0.6 + rnd() * 0.7, a: 0.35 + rnd() * 0.5, n: 3 + Math.floor(rnd() * 6), j: Array.from({ length: 8 }, () => [rnd() - 0.5, rnd() - 0.5, rnd()]) }); }
-  return out; })();
-function drawDirt() { const lv = +window.TB_DIRT || 0; if (lv <= 0) return; ctx.save();
-  ctx.beginPath(); ctx.rect(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL); ctx.rect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH); ctx.clip('evenodd');   // 나무틀 띠 안에만
-  for (const m of DIRT) { if (m.t > lv) continue; const f = Math.min(1, (lv - m.t) / 0.15), A = m.a * f;
-    ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.rot);
-    if (m.kind === 'cube') { const h = 0.011 * m.s; ctx.fillStyle = `rgba(70,145,255,${(A * 0.5).toFixed(3)})`; ctx.fillRect(-h, -h, 2 * h, 2 * h);   // 초크를 내려놓은 네모 자국
-      ctx.strokeStyle = `rgba(120,180,255,${(A * 0.75).toFixed(3)})`; ctx.lineWidth = 0.0018; ctx.strokeRect(-h, -h, 2 * h, 2 * h); }
-    else if (m.kind === 'smear') { const g = ctx.createLinearGradient(-0.03 * m.s, 0, 0.03 * m.s, 0); g.addColorStop(0, 'rgba(90,150,230,0)'); g.addColorStop(0.5, `rgba(80,150,255,${(A * 0.42).toFixed(3)})`); g.addColorStop(1, 'rgba(90,150,230,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 0.032 * m.s, 0.006 * m.s, 0, 0, 7); ctx.fill(); }   // 손으로 문질러 번진 자국
-    else { ctx.fillStyle = `rgba(130,185,255,${(A * 0.8).toFixed(3)})`; for (let k = 0; k < m.n; k++) { const q = m.j[k]; ctx.beginPath(); ctx.arc(q[0] * 0.02, q[1] * 0.02, 0.0012 + q[2] * 0.0022, 0, 7); ctx.fill(); } }   // 흩어진 가루
-    ctx.restore(); }
-  ctx.restore(); }
+    out.push({ x, y, kind, t: Math.pow(rnd(), 0.8), rot: rnd() * 6.28, s: 0.6 + rnd() * 0.7, a: 0.35 + rnd() * 0.5, n: 3 + Math.floor(rnd() * 6), j: Array.from({ length: 8 }, () => [rnd() - 0.5, rnd() - 0.5, rnd()]) }); }
+  return out; }
+let dirtSet = null, dirtSeed = null, dirtCv = null, dirtKey = '';
+function drawDirt() { const lv = Math.round(dirtLevel() * 200) / 200; if (lv <= 0) return; const seed = window.IS_MATCH ? String(window.TB_DIRT_SEED || '') : 'local';
+  if (seed !== dirtSeed || !dirtSet) { dirtSeed = seed; dirtSet = dirtMake(seed); dirtKey = ''; }
+  const T = ctx.getTransform(), key = [cv.width, cv.height, T.a, T.b, T.c, T.d, T.e, T.f].map(v => Math.round(v * 1000)).join(',') + '|' + lv + '|' + seed;
+  if (key !== dirtKey) { dirtKey = key; if (!dirtCv) dirtCv = document.createElement('canvas'); dirtCv.width = cv.width; dirtCv.height = cv.height; const c = dirtCv.getContext('2d'); c.setTransform(T);
+    c.beginPath(); c.rect(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL); c.rect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH); c.clip('evenodd');   // 나무틀 띠 안에만
+    for (const m of dirtSet) { if (m.t > lv) continue; const A = m.a * Math.min(1, (lv - m.t) / 0.15);
+      c.save(); c.translate(m.x, m.y); c.rotate(m.rot);
+      if (m.kind === 'cube') { const h = 0.011 * m.s; c.fillStyle = `rgba(70,145,255,${(A * 0.5).toFixed(3)})`; c.fillRect(-h, -h, 2 * h, 2 * h);   // 초크를 내려놓은 네모 자국
+        c.strokeStyle = `rgba(120,180,255,${(A * 0.75).toFixed(3)})`; c.lineWidth = 0.0018; c.strokeRect(-h, -h, 2 * h, 2 * h); }
+      else if (m.kind === 'smear') { const g = c.createLinearGradient(-0.03 * m.s, 0, 0.03 * m.s, 0); g.addColorStop(0, 'rgba(80,150,255,0)'); g.addColorStop(0.5, `rgba(80,150,255,${(A * 0.42).toFixed(3)})`); g.addColorStop(1, 'rgba(80,150,255,0)');
+        c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 0.032 * m.s, 0.006 * m.s, 0, 0, 7); c.fill(); }   // 손으로 문질러 번진 자국
+      else { c.fillStyle = `rgba(130,185,255,${(A * 0.8).toFixed(3)})`; for (let k = 0; k < m.n; k++) { const q = m.j[k]; c.beginPath(); c.arc(q[0] * 0.02, q[1] * 0.02, 0.0012 + q[2] * 0.0022, 0, 7); c.fill(); } }   // 흩어진 가루
+      c.restore(); } }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dirtCv, 0, 0); ctx.restore(); }
 function drawChalks() { const h = CHALK_S / 2; for (const c of chalks) { ctx.save(); ctx.translate(c.x, c.y);
     ctx.fillStyle = 'rgba(160,200,255,.10)'; for (const d of c.dust) { ctx.beginPath(); ctx.arc(d[0], d[1], d[2], 0, 7); ctx.fill(); }   // 주변에 흩어진 초크 가루
     ctx.rotate(c.rot); ctx.scale(c.sz || 1, c.sz || 1);
@@ -922,7 +934,7 @@ function drawTeaGuide() { const key = teaKey(), fresh = teaG && teaG.key === key
   ctx.restore(); }
 // 초크(boost)·다방커피(tg: v1.03~ 다방커피 샷 표시) 샷: 미스큐 0% + 공이 바닥에 붙음(glue)
 const simParams = shot => shot && (shot.boost || shot.tg) ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
-function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit();
+function shoot() { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit(); try { tbDirtShot(); } catch (e) {}
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;

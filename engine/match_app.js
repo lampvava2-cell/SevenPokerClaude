@@ -326,7 +326,24 @@ function abStage() { abSeq = 1; const tk = abStage.tk = {}; setTimeout(() => { i
         setTimeout(() => { r.classList.remove('abMv'); step(n + 1); }, 650); }), 350); };
     step(0); }, 1600); }, 450); }
 function vib(p) { try { if (st.sound && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
-function abFlush() { if (abSeq) return; const bd = $('board'); if (!bd || !bd.offsetParent) return; [...bd.children].forEach(r => { if (r._want != null && r._shown !== r._want) (abStyle === 'txt' ? abtMove : abMove)(r, true); }); }
+function abFlush() { if (abSeq) return; const bd = $('board'); if (!bd || !bd.offsetParent) return; [...bd.children].forEach(r => { if (r._want != null && r._shown !== r._want) (abStyle === 'txt' ? abtMove : abMove)(r, true); f3Sync(r, true); }); }
+/* v3.65 멀티 4구 마무리 3쿠션 전용 특수 주판알 3개: 목표 점수를 다 채워 왼쪽이 비면 왼쪽 끝에 번쩍이는 금빛 알 3개가 생김.
+   마무리 성공할 때마다 오른쪽 끝 것부터 하나씩 일반 알처럼 왼→오로 미끄러져 오른쪽 무리에 '딱' 붙음 (남은 알 = 번쩍번쩍, 옮겨 간 알 = 은은하게 빛남) */
+function f3Left(i) { return MT && MT.mode === 'four' && MT.fin4 && MT.fl && MT.fl[i] != null ? (MT.winner === i ? 0 : Math.max(0, MT.fl[i])) : null; }
+function f3Sync(row, anim) { const i = +row.dataset.i, fl = f3Left(i);
+  if (abStyle === 'txt') { let el = row.querySelector('.abt3'); if (fl == null) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.className = 'abt3'; row.querySelector('.abt').before(el); }
+    el.innerHTML = '<b class="on">◆</b>'.repeat(fl) + '<span class="arr">→</span>' + '<b class="done">◆</b>'.repeat(3 - fl); el.title = `마무리 3쿠션 ${fl}회 남음`; row._f3 = fl; return; }
+  const inn = row.querySelector('.abin'); if (!inn) return; let els = [...inn.querySelectorAll('.bd3')];
+  if (fl == null) { els.forEach(e => e.remove()); row._f3 = null; return; }
+  const pos = (j, f) => (j < f ? j * ABW : 100 - ABN * ABW - (3 - j) * ABW).toFixed(3) + '%';
+  if (!els.length) { inn.insertAdjacentHTML('beforeend', [0, 1, 2].map(j => `<i class="bd3" style="width:${ABW}%;left:${pos(j, fl)}"></i>`).join('')); els = [...inn.querySelectorAll('.bd3')]; row._f3 = fl; els.forEach((e, j) => e.classList.toggle('done', j >= fl)); return; }
+  if (row._f3 === fl) return;
+  if (!anim || abSeq || !row.offsetParent || fl > (row._f3 ?? 3)) { if (anim && (abSeq || !row.offsetParent)) return;   /* 점수판이 안 보이면 보일 때(abFlush) 움직임 */
+    row._f3 = fl; els.forEach((e, j) => { e.style.transition = 'none'; e.style.left = pos(j, fl); e.classList.toggle('done', j >= fl); }); return; }
+  const from = row._f3 ?? 3; row._f3 = fl; const seq = []; for (let j = from - 1; j >= fl; j--) seq.push(j);   /* 오른쪽 끝 알부터 차례로 */
+  const next = n => { if (n >= seq.length) return; const e = els[seq[n]]; e.style.transition = `left ${AB_GO * 1.6}ms cubic-bezier(.4,.05,.8,.6)`; e.style.left = pos(seq[n], fl);
+    setTimeout(() => { abClick(0); e.classList.add('done', 'hit'); setTimeout(() => { e.classList.remove('hit'); next(n + 1); }, AB_GAP * 1.4); }, AB_GO * 1.6); };
+  next(0); }
 // 점수판: 당구장 벽 주판식 — 한 사람당 한 줄, 알은 늘 30개(왼쪽부터 흰5·빨5 반복).
 // 시작: 목표치만큼 알이 왼쪽에 몰리고 나머지는 오른쪽. 득점하면 그만큼 오른쪽으로 이동. ½점은 알을 위아래로 2등분해 위쪽 반만 이동.
 const ABN = 30, ABW = 100 / (ABN / 0.72);
@@ -366,7 +383,7 @@ function renderBoard() { const bd = $('board'), sig = MT.players.map(p => p.targ
     row.querySelector('.abs span').textContent = fmtPt(abSeq && row._hold != null ? row._hold : abSeq && row._shown != null ? row._shown : MT.scores[i]);   /* 대기실 연출 중엔 알이 다 옮겨진 뒤 숫자 바뀜 */ { const cu = (MT.cups || [])[i] || 0; row.querySelector('.chk').innerHTML = noItems() ? '' : `<span title="보유 초크">🧊초크${(MT.chalks || [])[i] || 0}</span> <span class="cupb${cu ? ' on' : ''}${(MT.teaBon || [])[i] ? ' used' : ''}" title="다방커피 이용권${(MT.teaBon || [])[i] ? ' (점수 혜택은 이미 받음 — 특수기능만)' : ''}">☕다방커피${cu}</span>`; }
     const ps = row.querySelector('.pres'); ps.className = 'pres ' + (pr.on || i === me ? 'on' : 'off');
     ps.textContent = (MT.winner === i ? '🏆 승리 · ' : i === MT.turn && MT.winner == null ? '차례 · ' : '') + (MT.fin4 && MT.fl && MT.fl[i] != null && MT.winner == null ? `🎯 마무리 3쿠션 ${MT.fl[i]}회 남음 · ` : '') + (i === me ? PRES_TXT[myStatus().split(':')[0]] || '접속 중' : pr.txt);
-    row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) (abStyle === 'txt' ? abtMove : abMove)(row, false); });
+    row._tg = p.target; row._want = MT.scores[i]; if (row._shown == null) (abStyle === 'txt' ? abtMove : abMove)(row, false); f3Sync(row, false); });
   abFlush();
   $('cTitle').textContent = MT.name ? `${MT.name}` : `샷 채팅창 · ${MT.mode === 'four' ? '4구' : '3쿠션'}`; }
 // 아직 안 친(치는 중인) 다음 샷: 지금 배치를 보여주고, 치기 전부터 댓글을 받음 → 샷이 끝나면 그 샷에 붙음

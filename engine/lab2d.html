@@ -779,9 +779,9 @@ aimAt(2);
 const dia = v => (v).toFixed(2);
 
 /* ---------- geometry ---------- */
-const cv = $('cv'), ctx = cv.getContext('2d'); let M = null, dpr = 1, rot = false, scale = 1, SPL = false, TXV = false, SMH = false, SMN = false;   // SPL: v2.99 창분리 켜짐 · TXV: 다이 위 글자를 세로 다이 기준으로 (창분리면 큰 칸 방향) · SMH: v3.02 창분리 중 오른쪽 작은 다이를 가로로
+const cv = $('cv'), ctx = cv.getContext('2d'); let M = null, dpr = 1, rot = false, scale = 1, SPL = false, TXV = false, SMH = false, SMN = false, FLS = false, FLN = false, FL = false, NAT = false, ORA = 3, TXA = 1;   /* v3.70 다이 방향 4가지(시계 방향 90°씩): ORA = 작은 다이 방향(0 가로 · 1 세로(x 아래) · 2 가로 뒤집힘 · 3 세로(x 위)), FL = 180° 뒤집기, TXA = 다이 위 글자 회전(¼바퀴) */   // SPL: v2.99 창분리 켜짐 · TXV: 다이 위 글자를 세로 다이 기준으로 (창분리면 큰 칸 방향) · SMH: v3.02 창분리 중 오른쪽 작은 다이를 가로로
 function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-  rot = (h > w * 1.05) !== (SPL ? SMH : SMN);   /* v3.03 SMH = 작은 다이를 화면 비율 기본 방향과 반대로 · v3.06 SMN = 창분리 아닐 때(모든 기기) 다이 방향 뒤집기 */ TXV = SPL && window.splitBigV ? splitBigV() : rot;
+  NAT = h > w * 1.05; rot = NAT !== (SPL ? SMH : SMN); FL = SPL ? FLS : FLN; ORA = rot ? (FL ? 1 : 3) : (FL ? 2 : 0);   /* v3.03 SMH = 작은 다이를 화면 비율 기본 방향과 반대로 · v3.06 SMN = 창분리 아닐 때(모든 기기) 다이 방향 뒤집기 */ { const TA = SPL && window.splitBigA ? splitBigA() : ORA; TXV = TA % 2 === 1; TXA = (4 - TA) % 4; }
   // 위쪽 메뉴(topbar)가 기기에 따라 여러 줄로 접혀도 다이가 그 밑에서 시작하게 실제 높이만큼 비움.
   // 아래쪽 접속 표시(mWatch)도 다이를 10% 넘게 줄이지 않는 선에서 비움.
   const cr = cv.getBoundingClientRect(), tbEl = document.getElementById('topbar'), tbB = tbEl && tbEl.offsetParent ? tbEl.getBoundingClientRect().bottom - cr.top : 0;
@@ -795,6 +795,7 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.translate(ox, oy); ctx.scale(scale, scale);
   if (rot) { ctx.translate(0, L + 2 * RAIL); ctx.rotate(-Math.PI / 2); }  // long axis vertical, x upward
   ctx.translate(RAIL, RAIL + W); ctx.scale(1, -1);                      // physics frame: y up
+  if (FL) { ctx.translate(L / 2, W / 2); ctx.rotate(Math.PI); ctx.translate(-L / 2, -W / 2); }   // v3.70 180° 뒤집힌 방향
   M = ctx.getTransform(); draw(); if (window.oriPlace) oriPlace(); }
 { const ro = new ResizeObserver(() => resize()); ro.observe(cv); const tb = document.getElementById('topbar'); if (tb) ro.observe(tb); window.__obsLayout = el => el && ro.observe(el); }
 /* v2.99 창분리 (데스크탑·태블릿): 오른쪽 = 폰과 같은 비율의 세로 창(원래 화면, 모든 조작), 왼쪽 큰 칸 = 다이만 크게 보여주기(조작 없음).
@@ -804,10 +805,10 @@ function resize() { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth
 window.TB_DEV = (() => { const coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches), sm = Math.min(screen.width || innerWidth, screen.height || innerHeight);
   return coarse ? (sm < 600 ? 'phone' : 'tablet') : 'desktop'; })();
 const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
-  let want = false, vert = false; try { want = localStorage.getItem(KEY) === '1'; vert = localStorage.getItem(KEY + '_v') === '1'; SMH = localStorage.getItem(KEY + '_s') === '1'; SMN = localStorage.getItem(KEY + '_n') === '1'; } catch (e) {}
+  let want = false, vert = false, FLB = false; try { want = localStorage.getItem(KEY) === '1'; vert = localStorage.getItem(KEY + '_v') === '1'; SMH = localStorage.getItem(KEY + '_s') === '1'; SMN = localStorage.getItem(KEY + '_n') === '1'; FLB = localStorage.getItem(KEY + '_vf') === '1'; FLS = localStorage.getItem(KEY + '_sf') === '1'; FLN = localStorage.getItem(KEY + '_nf') === '1'; } catch (e) {}
   /* v3.28 폰 = 늘 OFF · 데스크탑·태블릿 = 늘 ON 으로 시작 (이번 창에서 직접 끈 경우만 끈 채로) */
   { let off = false; try { off = sessionStorage.getItem(KEY + '_off') === '1'; } catch (e) {} want = TB_DEV === 'phone' ? false : !off; }
-  const sync = () => {}; window.splitBigV = () => vert;
+  const sync = () => {}; window.splitBigV = () => vert; const bigA = () => vert ? (FLB ? 1 : 3) : (FLB ? 2 : 0); window.splitBigA = bigA;
   /* v3.04 세로로 큰 화면(태블릿 세로·세로 모니터: 폭 700↑·높이 900↑): 위 = 다이 크게(가로), 아래 = 원래 화면(폰 세로 배치) */
   const isLR = () => innerWidth >= 900 && innerWidth > innerHeight * 1.15, isTB = () => innerWidth >= 700 && innerHeight >= 900 && innerHeight > innerWidth * 1.15, fits = () => isLR();   /* v3.35 세로 화면(태블릿 세로·세로 모니터)은 창분리 없음 → 폰과 똑같은 화면 */
   const isPh = () => innerHeight > innerWidth && innerWidth > 520, phW = () => 480; let phOn = false;
@@ -850,14 +851,14 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
     const g = 0.1, x0 = -RAIL - g, x1 = L + RAIL + g, y0 = -RAIL - g, y1 = W + RAIL + g, P = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M));
     const fx = Math.min(...P.map(p => p.x)), fy = Math.min(...P.map(p => p.y)), fw = Math.max(...P.map(p => p.x)) - fx, fh = Math.max(...P.map(p => p.y)) - fy;
     const sx = Math.max(0, fx), sy = Math.max(0, fy), sw = Math.min(cv.width, fx + fw) - sx, sh = Math.min(cv.height, fy + fh) - sy; if (sw <= 1 || sh <= 1) return;
-    const ang = rot && !vert ? 1 : !rot && vert ? -1 : 0, rr = ang !== 0, lw = rr ? fh : fw, lh = rr ? fw : fh, pad = 14 * d, f = Math.min((vw - 2 * pad) / lw, (vh - 2 * pad - 22 * d) / lh);
+    let ang = ((bigA() - ORA) % 4 + 4) % 4; if (ang === 3) ang = -1; const rr = ang !== 0, odd = ang % 2 !== 0, lw = odd ? fh : fw, lh = odd ? fw : fh, pad = 14 * d, f = Math.min((vw - 2 * pad) / lw, (vh - 2 * pad - 22 * d) / lh);
     mx.save(); mx.translate(vw / 2, (vh - 22 * d) / 2); if (rr) mx.rotate(ang * Math.PI / 2); mx.imageSmoothingQuality = 'high'; mapQ = { d, tx: vw / 2, ty: (vh - 22 * d) / 2, ang, f, fx, fy, fw, fh, M };
     mx.drawImage(cv, sx, sy, sw, sh, -fw * f / 2 + (sx - fx) * f, -fh * f / 2 + (sy - fy) * f, sw * f, sh * f);
     if (window.tbPropCv && tbPropCv.width === cv.width && tbPropCv.height === cv.height) mx.drawImage(tbPropCv, sx, sy, sw, sh, -fw * f / 2 + (sx - fx) * f, -fh * f / 2 + (sy - fy) * f, sw * f, sh * f);   /* v3.43 나무틀 소품도 큰 다이에 */ mx.restore();
     /* v3.08 다이 방향 버튼 자리: 다이·다이아·숫자를 절대 가리지 않게 — 숫자까지 포함한 다이 바깥 빈 곳(구석 대각선 → 옆 → 위아래) 중 들어가는 곳,
        없으면 구석 나무틀(다이아 사이 빈 모서리) 안에 들어가는 크기로, 그것도 안 되면 아주 작고 흐리게 */
     const q = (x, y) => new DOMPoint(x, y).matrixTransform(M);
-    const toM = c => { let x = (c.x - fx - fw / 2) * f, y = (c.y - fy - fh / 2) * f; if (ang > 0) [x, y] = [-y, x]; else if (ang < 0) [x, y] = [y, -x]; return [(vw / 2 + x) / d, ((vh - 22 * d) / 2 + y) / d]; };
+    const toM = c => { let x = (c.x - fx - fw / 2) * f, y = (c.y - fy - fh / 2) * f; if (ang === 2) [x, y] = [-x, -y]; else if (ang > 0) [x, y] = [-y, x]; else if (ang < 0) [x, y] = [y, -x]; return [(vw / 2 + x) / d, ((vh - 22 * d) / 2 + y) / d]; };
     placeAt(ob, spot((x, y) => toM(q(x, y)), 0, 0, view.clientWidth, view.clientHeight - 22));
     placeCb(); bigRef((x, y) => toM(q(x, y))); }
   /* v3.56 2회차 참조 삼각형(1회차 조준점)을 큰 다이에도 — 작은 다이와 같은 물리 좌표를 큰 다이 화면 자리로 옮겨 조금 크게 */
@@ -897,8 +898,11 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
     mc.addEventListener('pointermove', e => { if (mDrag !== e.pointerId) return; const ev = mEv(e); if (ev._w) window.tbAim.move(ev); });
     const mUp = e => { if (mDrag !== e.pointerId) return; mDrag = null; window.tbAim.up(); }; mc.addEventListener('pointerup', mUp); mc.addEventListener('pointercancel', mUp); }
   window.oriPlace = () => { if (cb) { oriTxt(); placeCb(); } };
-  function oriBtn(cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'oriBtn ' + cls; b.onclick = e => { e.stopPropagation(); if (cls === 'big') { vert = !vert; try { localStorage.setItem(KEY + '_v', vert ? '1' : '0'); } catch (er) {} } else if (SPL) { SMH = !SMH; try { localStorage.setItem(KEY + '_s', SMH ? '1' : '0'); } catch (er) {} } else { SMN = !SMN; try { localStorage.setItem(KEY + '_n', SMN ? '1' : '0'); } catch (er) {} } resize(); oriTxt(); };   /* v3.02 큰 다이·작은 다이 따로 */ b.addEventListener('pointerdown', e => e.stopPropagation()); return b; }
-  function oriTxt() { const t = (b, v, nm) => { if (!b) return; b.textContent = v ? '⇄' : '⇅'; b.title = (nm ? nm + ' ' : '') + '다이를 ' + (v ? '가로로 눕히기' : '세로로 세우기'); b.setAttribute('aria-label', b.title); };
+  function oriBtn(cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'oriBtn ' + cls; b.onclick = e => { e.stopPropagation(); const sv = (k, v) => { try { localStorage.setItem(KEY + k, v ? '1' : '0'); } catch (er) {} };   /* v3.70 누를 때마다 시계 방향 90° (가로 → 세로 → 가로 뒤집힘 → 세로 뒤집힘) */
+    if (cls === 'big') { const a = (bigA() + 1) % 4; vert = a % 2 === 1; FLB = a === 1 || a === 2; sv('_v', vert); sv('_vf', FLB); }
+    else { const a = (ORA + 1) % 4, r = a % 2 === 1, f = a === 1 || a === 2; if (SPL) { SMH = r !== NAT; FLS = f; sv('_s', SMH); sv('_sf', f); } else { SMN = r !== NAT; FLN = f; sv('_n', SMN); sv('_nf', f); } }
+    resize(); oriTxt(); };   /* v3.02 큰 다이·작은 다이 따로 */ b.addEventListener('pointerdown', e => e.stopPropagation()); return b; }
+  function oriTxt() { const t = (b, v, nm) => { if (!b) return; b.textContent = '↻'; b.title = (nm ? nm + ' ' : '') + '다이를 시계 방향으로 90° 돌리기'; b.setAttribute('aria-label', b.title); };
     t(ob, vert, tb ? '위쪽 큰' : '왼쪽 큰'); t(cb, rot, !SPL ? '' : tb ? '아래쪽 작은' : '오른쪽 작은'); }
   window.splitBoost = mainPxPerM => { if (!view) return 1; const d = window.devicePixelRatio || 1, vw = (isTB() ? innerWidth : innerWidth - colW()) * d, vh = (isTB() ? innerHeight - colH() : innerHeight) * d;
     const a = vert ? W : L, c = vert ? L : W, want = Math.min(vw / (a + 2 * RAIL + 0.2), (vh - 50 * d) / (c + 2 * RAIL + 0.2)); return Math.min(4, want / mainPxPerM); };
@@ -931,7 +935,7 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
       resize(); requestAnimationFrame(() => resize()); }
     else if (phOn) { phOn = false; document.body.classList.remove('phn'); if (!SPL) { restore(); cw = 0; } resize(); requestAnimationFrame(() => resize()); } }
   /* v3.34 [디폴트 세팅 복원]: 창분리 켬/끔·큰/작은 다이 방향·칸 크기·안내 숨김을 모두 처음 값으로 */
-  window.splitReset = () => { vert = false; SMH = false; SMN = false; uw = 0; uh = 0; hinted = false; want = TB_DEV !== 'phone'; cur = ''; if (SPL) set(false); apply(); oriTxt(); };
+  window.splitReset = () => { vert = false; SMH = false; SMN = false; FLB = false; FLS = false; FLN = false; try { ['_vf', '_sf', '_nf'].forEach(k => localStorage.removeItem(KEY + k)); } catch (e) {} uw = 0; uh = 0; hinted = false; want = TB_DEV !== 'phone'; cur = ''; if (SPL) set(false); apply(); oriTxt(); };
   function init() { const tb = document.getElementById('topbar'); if (!tb || window.KK_DEMO || btn) return; btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'splitBtn';
     btn.title = '데스크탑·태블릿: 다이만 크게 따로 띄우고(가로 화면은 왼쪽, 세로 화면은 위) 원래 화면은 폰과 같은 배치로 (다시 누르면 원래대로)';
     const sv = v => { want = v; try { localStorage.setItem(KEY, v ? '1' : '0'); sessionStorage.setItem(KEY + '_off', v ? '0' : '1'); } catch (e) {} apply(); };
@@ -963,7 +967,7 @@ function layNote(t) { let q = document.getElementById('layNote');
 function layAsk(t, keepLbl, altLbl, fn) { layNote(t); const q = document.getElementById('layNote'), b = q.querySelector('.box'); let a = b.querySelector('.alt'); if (!a) { a = document.createElement('button'); a.type = 'button'; a.className = 'alt'; b.appendChild(a); }
   a.hidden = false; a.textContent = altLbl; q.querySelector('.ok').textContent = keepLbl; a.onclick = () => { q.hidden = true; fn(); }; }
 /* 창분리 + 세로 다이: 화면 기준으로 위치를 잡는 그림(난이도 각인 등)을 왼쪽 큰 칸 기준(가로)으로 그리게 잠시 좌표를 90° 돌려 줌 */
-window.splitVirt = fn => { if (!SPL || TXV === rot) return fn(); const M0 = M, R = new DOMMatrix(rot ? [0, 1, -1, 0, 0, 0] : [0, -1, 1, 0, 0, 0]), Ri = R.inverse(), st0 = CanvasRenderingContext2D.prototype.setTransform;
+window.splitVirt = fn => { const dq = SPL && window.splitBigA ? ((splitBigA() - ORA) % 4 + 4) % 4 : 0; if (!dq) return fn(); const cs = [1, 0, -1, 0][dq], sn = [0, 1, 0, -1][dq], M0 = M, R = new DOMMatrix([cs, sn, -sn, cs, 0, 0]), Ri = R.inverse(), st0 = CanvasRenderingContext2D.prototype.setTransform;
   M = R.multiply(M0); ctx.setTransform = function (a, b, c, d, e, f) { return st0.call(ctx, Ri.multiply(a instanceof DOMMatrix ? a : new DOMMatrix([a, b, c, d, e, f]))); };
   try { return fn(); } finally { M = M0; delete ctx.setTransform; } };
 function toWorld(e) { if (e._w) return e._w; const r = cv.getBoundingClientRect(); return new DOMPoint((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr).matrixTransform(M.inverse()); }
@@ -1026,7 +1030,7 @@ function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0
       ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 0.003; ctx.setLineDash([0.015, 0.01]); ctx.beginPath();
       ctx.moveTo(-dm, b.y); ctx.lineTo(L + dm, b.y); ctx.moveTo(b.x, -dm); ctx.lineTo(b.x, W + dm); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#d6a54a'; for (const [x, y] of [[-dm, b.y], [L + dm, b.y], [b.x, -dm], [b.x, W + dm]]) { ctx.beginPath(); ctx.arc(x, y, 0.014, 0, 7); ctx.fill(); }
-      ctx.save(); if (TXV) ctx.translate(b.x + R + 0.07, b.y); else ctx.translate(b.x, b.y + R + 0.07); ctx.scale(1, -1); if (TXV) ctx.rotate(Math.PI / 2);
+      ctx.save(); { const U = [[0, 1], [1, 0], [0, -1], [-1, 0]][TXA]; ctx.translate(b.x + U[0] * (R + 0.07), b.y + U[1] * (R + 0.07)); } ctx.scale(1, -1); ctx.rotate(TXA * Math.PI / 2);
       const t = `가로 ${dia(b.x / DL)} · 세로 ${dia(b.y / DW)}`; ctx.font = '700 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; const w = ctx.measureText(t).width + 0.04;
       ctx.fillStyle = 'rgba(14,18,24,.85)'; ctx.fillRect(-w / 2, -0.035, w, 0.07); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0.002); ctx.restore(); } } }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
@@ -1340,7 +1344,7 @@ const TBP = (() => {
     c.lineWidth = 13; c.strokeStyle = '#e8c48a'; c.beginPath(); c.moveTo(-210, -150); c.lineTo(300, -20); c.stroke(); c.beginPath(); c.moveTo(-190, -172); c.lineTo(312, -48); c.stroke();   /* 젓가락 */
     c.strokeStyle = '#b8894a'; c.lineWidth = 13; c.beginPath(); c.moveTo(-210, -150); c.lineTo(-160, -137); c.stroke(); c.beginPath(); c.moveTo(-190, -172); c.lineTo(-140, -160); c.stroke(); steam(-20, -80, 3, 60); }
   function peekDraw(c, now) { const e = (now - peek.t0) / 1000; if (e > 3.4) { peek = null; return; } const a = e < 0.25 ? e / 0.25 : e > 2.8 ? Math.max(0, (3.4 - e) / 0.6) : 1, pop = e < 0.25 ? 0.8 + 0.2 * Math.sin(e / 0.25 * Math.PI / 2) : 1;
-    c.save(); c.translate(L / 2, W / 2); c.scale(1, -1); if (TXV) c.rotate(Math.PI / 2); const sc = 0.0012 * pop; c.scale(sc, sc); c.globalAlpha = a;
+    c.save(); c.translate(L / 2, W / 2); c.scale(1, -1); c.rotate(TXA * Math.PI / 2); const sc = 0.0012 * pop; c.scale(sc, sc); c.globalAlpha = a;
     const g = c.createRadialGradient(0, 30, 0, 0, 30, 440); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(0.7, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 30, 450, 360, 0, 0, 7); c.fill();   /* 그림 뒤 은은한 그늘 (창 아님) */
     c.save(); c.translate(0, -20); art(c, peek.it, now / 1000); c.restore();
     const nm = NAME[peek.it.kind] || ''; c.font = '900 80px "Jua","IBM Plex Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 18; c.strokeStyle = 'rgba(20,12,4,.85)'; c.strokeText(nm, 0, 265); c.fillStyle = '#fff3d0'; c.fillText(nm, 0, 265);
@@ -1356,7 +1360,7 @@ const TBP = (() => {
     for (const it of cur) { if (gone.has(it.id) || fly.has(it.id)) continue; c.save(); c.translate(it.x, it.y); c.rotate(it.kind === 'pack' || it.kind === 'cig' ? (it.s % 2 ? Math.PI / 2 : 0) + (it.rot - 3.14) * 0.08 : it.rot); item(c, it); c.restore(); emit(it, dt, T); }
     for (const [id, fv] of fly) { const p = flyPose(fv, now); if (p.t > 1.25) { fly.delete(id); gone.add(id); continue; } c.save(); c.globalAlpha = p.a; c.translate(p.x, p.y); c.rotate(p.rot); c.scale(p.sx, p.sy); item(c, fv.it); c.restore();
       if (p.t < 0.9) { c.save(); c.globalAlpha = Math.min(1, (0.9 - p.t) * 4); 
-        const tx = 0, ty = -(0.035 + p.t * 0.08) * 1000, fs = 46; c.translate(fv.it.x, fv.it.y); c.scale(1, -1); if (TXV) c.rotate(Math.PI / 2); c.scale(0.001, 0.001);   /* 다이 위 '물리엔진' 각인과 같은 방향 = 지금 보는 큰 화면 기준으로 똑바로 */
+        const tx = 0, ty = -(0.035 + p.t * 0.08) * 1000, fs = 46; c.translate(fv.it.x, fv.it.y); c.scale(1, -1); c.rotate(TXA * Math.PI / 2); c.scale(0.001, 0.001);   /* 다이 위 '물리엔진' 각인과 같은 방향 = 지금 보는 큰 화면 기준으로 똑바로 */
         c.font = `900 ${fs}px "Jua","IBM Plex Sans KR",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = fs * 0.22; c.strokeStyle = '#2a1400'; c.fillStyle = '#ffe66b';
         c.strokeText('띠용~', tx, ty); c.fillText('띠용~', tx, ty); c.restore(); } }
     smoke(c, dt, T, wx, wy); silkRings(c, dt, T, wx, wy);
@@ -1393,15 +1397,15 @@ function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s);
 /* 물리엔진 리비전 표시: 화면 기준 왼쪽 위 나무틀(구석 ~ 첫 다이아몬드 사이)에 명조체 '물리엔진 제N판' */
 try { document.fonts && document.fonts.load('800 42px "Nanum Myeongjo"', '물리엔진 제판').then(() => { if (M) draw(); }); } catch (e) {}   // 글꼴이 늦게 오면 다시 그림
 function engraveRev(TH) { const rev = BP.PHYS_REV; if (!rev) return; const dm = CUSH + (RAIL - CUSH) / 2; let x, y;
-  if (!TXV) { x = DL / 2; y = W + dm; }   // 가로: 위쪽 긴 레일 왼쪽 끝
-  else { x = L + dm; const a = new DOMPoint(x, DW / 2).matrixTransform(M), b = new DOMPoint(x, W - DW / 2).matrixTransform(M); y = SPL ? W - DW / 2 : a.x < b.x ? DW / 2 : W - DW / 2; }   // 세로: 위쪽 짧은 레일 중 화면 왼쪽
-  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (TXV) ctx.rotate(Math.PI / 2); ctx.scale(0.001, 0.001);   // 아주 작은 px 글꼴은 글자 폭이 뭉개져서 크게 쓰고 축소
+  if (!TXV) { const f = TXA === 2; x = f ? L - DL / 2 : DL / 2; y = f ? -dm : W + dm; }   // 가로: 위쪽 긴 레일 왼쪽 끝 (뒤집히면 반대쪽)
+  else { x = TXA === 1 ? L + dm : -dm; const a = new DOMPoint(x, DW / 2).matrixTransform(M), b = new DOMPoint(x, W - DW / 2).matrixTransform(M); y = SPL ? (TXA === 1 ? W - DW / 2 : DW / 2) : a.x < b.x ? DW / 2 : W - DW / 2; }   // 세로: 위쪽 짧은 레일 중 화면 왼쪽
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.rotate(TXA * Math.PI / 2); ctx.scale(0.001, 0.001);   // 아주 작은 px 글꼴은 글자 폭이 뭉개져서 크게 쓰고 축소
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 42px "Nanum Myeongjo","IBM Plex Sans KR",serif';
   const t = '물리엔진 제' + rev + '판', w = ctx.measureText(t).width, k = Math.min(1, 235 / w); ctx.scale(k, k);   // 구석~첫 다이아몬드 사이에 맞춤
   ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,2,.7)'; ctx.strokeText(t, 0, 2);
   ctx.fillStyle = 'rgba(255,236,200,.88)'; ctx.fillText(t, 0, 2);   // 명조 · 은은한 크림색
   ctx.restore(); }
-function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (TXV) ctx.rotate(Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
+function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.rotate(TXA * Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
   n = Math.min(n, res.frames.length - 1);
   const nb = res.frames[0].length / 8, pc = MODES[res.mode || 'three'].path, cols = pc.map((c, k) => `rgba(${c},${ghost ? (k ? .2 : .15) : (k ? .58 : .4)})`); // 은은하게 (빨강·주황은 파란 천에서 묻히므로 조금 더 진하게)
@@ -1412,7 +1416,7 @@ function drawPaths(res, n, ghost) {
   for (const e of res.events) { if (e.t > tNow || e.type !== 'cushion' || e.i !== 0) continue; c++;
     const f = res.frames[Math.min(res.frames.length - 1, Math.round(e.t * params.recordHz))]; const x = f[0], y = f[1];
     ctx.globalAlpha = 0.45; ctx.fillStyle = '#d6a54a'; ctx.beginPath(); ctx.arc(x, y, 0.016, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); if (TXV) ctx.rotate(Math.PI / 2); ctx.fillStyle = '#1b1408'; ctx.font = '700 0.022px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(c), 0, 0.001); ctx.restore(); } }
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.rotate(TXA * Math.PI / 2); ctx.fillStyle = '#1b1408'; ctx.font = '700 0.022px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(c), 0, 0.001); ctx.restore(); } }
 function cast(px, py, dx, dy) { let best = Infinity, hit = null;
   balls.forEach((b, i) => { if (i === 0) return; const ox = px - b.x, oy = py - b.y, bq = ox * dx + oy * dy, cq = ox * ox + oy * oy - 4 * R * R, disc = bq * bq - cq;
     if (disc > 0) { const t = -bq - Math.sqrt(disc); if (t > 1e-6 && t < best) { best = t; hit = { type: 'ball', i }; } } });
@@ -1935,7 +1939,7 @@ function drawTeaGuide() { const key = teaKey(), fresh = teaG && teaG.key === key
   line(teaG.post, 0.003, 'rgba(150,255,190,.8)', [0.012, 0.008]);   // 4번째 컨택 뒤는 방향만 짧게(15cm)
   teaG.marks.forEach((m, n) => { ctx.strokeStyle = 'rgba(150,255,190,.95)'; ctx.fillStyle = 'rgba(150,255,190,.95)'; ctx.lineWidth = 0.003;
     if (m.ball) { ctx.beginPath(); ctx.arc(m.x, m.y, R, 0, 7); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(m.x, m.y, 0.011, 0, 7); ctx.fill(); }
-    ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, -1); if (TXV) ctx.rotate(Math.PI / 2); ctx.font = '800 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, -1); ctx.rotate(TXA * Math.PI / 2); ctx.font = '800 0.05px "Barlow Condensed","IBM Plex Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(10,30,18,.85)'; ctx.beginPath(); ctx.arc(0, -0.05, 0.028, 0, 7); ctx.fill(); ctx.fillStyle = '#c8ffe0'; ctx.fillText(String(n + 1), 0, -0.048); ctx.restore(); });
   ctx.restore(); }
 // 초크(boost)·다방커피(tg: v1.03~ 다방커피 샷 표시) 샷: 미스큐 0% + 공이 바닥에 붙음(glue)

@@ -44,9 +44,9 @@ window.tbGameKey = () => G ? 'V' + G.no + '_' + G.t0 : 'V0';   // v3.48 초크 �
 const CPN_Q = 'vs_cpn_q';
 function cpnSend() { let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} if (!q.length) return;
   q.forEach(c => jsonp(Object.assign({ op: 'cpnAdd' }, c, c.who === 2 ? { k: PIN_HASH } : {})).then(r => { if (r && r.ok) { let q2 = []; try { q2 = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} try { localStorage.setItem(CPN_Q, JSON.stringify(q2.filter(x => x.id !== c.id))); } catch (e) {} } }).catch(() => {})); }
-function cpnIssue(mm, kind, item) { if (who == null) return; const i = ME.indexOf(who), c = { who: i, kind: kind || 'kkae', id: (kind === 'hak' ? 'vh' : kind === 'smi' ? 'vs' + item + '_' : 'v') + i + '_' + Date.now().toString(36), gap: mm, where: `컴터 1대1 ${G.level}단계 · ${P.matchNo}경기` }; if (item) c.item = item;
-  let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} q.push(c); try { localStorage.setItem(CPN_Q, JSON.stringify(q)); } catch (e) {} cpnSend(); }
-setTimeout(cpnSend, 4000);
+function cpnIssue(mm, kind, item) { if (who == null) return true; const i = ME.indexOf(who); if (window.CPN && CPN.full(i, kind || 'kkae', item)) return false; window.CPN && CPN.bump(i, kind || 'kkae', item); const c = { who: i, kind: kind || 'kkae', id: (kind === 'hak' ? 'vh' : kind === 'smi' ? 'vs' + item + '_' : 'v') + i + '_' + Date.now().toString(36), gap: mm, where: `컴터 1대1 ${G.level}단계 · ${P.matchNo}경기` }; if (item) c.item = item;
+  let q = []; try { q = JSON.parse(localStorage.getItem(CPN_Q) || '[]'); } catch (e) {} q.push(c); try { localStorage.setItem(CPN_Q, JSON.stringify(q)); } catch (e) {} cpnSend(); return true; }   // v3.74 false = 같은 종류 10장 다 모아서 안 줌
+setTimeout(cpnSend, 4000); jsonp({ op: 'cpnCnt' }).then(r => { if (r && r.ok && window.CPN) CPN.set(r.cnt); }).catch(() => {});
 /* v2.91 사람 샷 기록: 컴터 샷 스타일 개선용 자료로 서버 vs_shots 탭에 한 샷씩 쌓음 (화면에는 안 쓰임). 못 보내면 이 폰에 모아 뒀다가 다음에 다시 보냄 */
 const SHOT_Q = 'vs_shot_q', r4 = v => Math.round(v * 1e4) / 1e4;
 function shotSend() { let q = []; try { q = JSON.parse(localStorage.getItem(SHOT_Q) || '[]'); } catch (e) {} if (!q.length) return;
@@ -353,10 +353,10 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   const hb = res.shot && res.shot.b != null ? res.shot.b : st.b, roll = by === 'h' && ok && j.ok && (() => { try { return /우라마시|오마시/.test(classify3(res)[0] || ''); } catch (e) { return false; } })();
   talk(by === 'h' ? TALK.say('humanAfter', { ok, pts, roll, draw: hb <= -0.4 }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
   const km = by === 'h' && !ok && window.kkaeGap ? kkaeGap(res) : null;   // v2.53 깻잎 한 장(0.3mm) 차이로 실패 → 이벤트 화면 + 위로 쿠폰
-  if (km != null) { cpnIssue(km); await wait(900); await kkaeShow(km); if (id !== runId) return; }
+  if (km != null) { const g = cpnIssue(km); await wait(900); await kkaeShow(km, g ? '' : CPN.msg('kkae'), !g); if (id !== runId) return; }
   const hm = by === 'h' && ok && km == null && window.hakThick ? hakThick(res, true) : null;   // v2.96 득점 샷에서 2적구 두께 0.2mm 이하 → 핥았다 이벤트 + 쿠폰
-  { const tk = by === 'h' && ok && window.tbPropTaken ? tbPropTaken(res) : []; if (tk.length) { tk.forEach(x => cpnIssue(0, 'smi', x.kind)); window.tbSmiToast && tbSmiToast(tk); } }   // v3.43 나무틀 소품 건드리고 득점 → 스미마셍 쿠폰
-  if (hm != null) { cpnIssue(hm, 'hak'); await wait(900); await kkaeShow(hm, '', false, 'hak'); if (id !== runId) return; }
+  { const tk = by === 'h' && ok && window.tbPropTaken ? tbPropTaken(res) : []; if (tk.length) { const g = tk.filter(x => cpnIssue(0, 'smi', x.kind)); window.tbSmiToast && tbSmiToast(g, tk.filter(x => !g.includes(x))); } }   // v3.43 나무틀 소품 건드리고 득점 → 스미마셍 쿠폰
+  if (hm != null) { const g = cpnIssue(hm, 'hak'); await wait(900); await kkaeShow(hm, g ? '' : CPN.msg('hak'), !g, 'hak'); if (id !== runId) return; }
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;
   if (ok) { busyFlag = false; G.chance = 1; G.ref = null; saveG();   /* 득점하면 배치가 바뀌므로 참조 없음 */ if (by === 'c') return cpuTurn(); return humanTurn(false); }

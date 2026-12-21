@@ -454,6 +454,12 @@ function drawDirtCloth() { const lv = Math.round(dirtLevel() * 200) / 200; if (l
    · 담배 연기가 바람 따라 휘날림, 짜장면·커피·녹차는 김이 모락모락 (다이 위에 덧그린 투명 캔버스에서 초당 30번 — 다이 그림은 그대로)
    · 수구가 소품 앞 쿠션(소품 자리 ±16cm)에 닿으면 '띠용' 소리와 함께 소품이 다이 밖으로 튕겨 나감. 그 샷이 득점이면 멀티·컴터와 1대1에서 [스미마셍 쿠폰] (match_app / vs_app 이 발행)
    · 시뮬레이터·샷 분석기는 소품 없음 */
+/* v3.74 쿠폰은 같은 종류 10장까지 (서버가 아직 안 쓴 쿠폰을 사람별·종류별로 셈 → 10장이면 더 안 줌). 화면은 미리 받아 둔 개수로 '이미 10장'을 알려 줌 */
+window.CPN = (() => { const NM = { kkae: '깻잎쿠폰', hak: '핥았다 쿠폰' }, SMI = { coffee: '커피', tea: '녹차', pack: '담배곽', cig: '담배', jjajang: '짜장면', tang: '탕수육' }; let cnt = null;
+  const key = (kind, item) => kind === 'smi' ? '스미마셍 쿠폰 · ' + (SMI[item] || '') : NM[kind] || '';
+  return { MAX: 10, key, set(c) { if (c) cnt = c; }, n(who, kind, item) { return cnt && cnt[who] ? cnt[who][key(kind, item)] || 0 : 0; },
+    full(who, kind, item) { return this.n(who, kind, item) >= 10; }, msg(kind, item) { return '🎟 ' + key(kind, item) + ' 10장을 이미 다 모았어요 — 더는 받을 수 없어요 (10장 = 청년회 5천원 공제)'; },
+    bump(who, kind, item) { if (!cnt) cnt = { 0: {}, 1: {}, 2: {} }; const c = cnt[who] = cnt[who] || {}, k = key(kind, item); c[k] = (c[k] || 0) + 1; } }; })();
 const TBP = (() => {
   const KIND = ['coffee', 'tea', 'pack', 'cig', 'jjajang'],   /* v3.45 탕수육 뺌 (그림 코드는 남겨 둠) */ NAME = { coffee: '☕ 커피', tea: '🍵 녹차', pack: '🚬 담배곽', cig: '🚬 담배', jjajang: '🍜 짜장면', tang: '🍖 탕수육' };
   const dm = CUSH + (RAIL - CUSH) / 2, ZONE = 0.16, SLOTS = [];
@@ -664,13 +670,14 @@ const TBP = (() => {
     c.globalAlpha = 1; if (parts.length > 900) parts.splice(0, parts.length - 900); if (peek) peekDraw(c, now); if (window.__splPaint) __splPaint(true); }   /* 큰 다이에도 바로 (방금 다이를 그리며 복사했으면 생략) */
   requestAnimationFrame(frame);
   /* 스미마셍 쿠폰 발행 알림 (멀티·컴터와 1대1 에서만 불림) */
-  function toast(list) { if (!list || !list.length) return; const d = document.createElement('div'); d.className = 'smiToast'; d.setAttribute('role', 'status');
-    d.innerHTML = '<b>🙇 스미마셍 쿠폰 발행</b><span>' + list.map(x => x.name).join(' · ') + '</span><small>같은 소품 10장 모으면 청년회 5천원 공제</small>';
+  function toast(list, full) { list = list || []; full = full || []; if (!list.length && !full.length) return; const d = document.createElement('div'); d.className = 'smiToast'; d.setAttribute('role', 'status');   /* v3.74 full = 이미 10장 다 모은 소품 (발행 안 함) */
+    d.innerHTML = (list.length ? '<b>🙇 스미마셍 쿠폰 발행</b><span>' + list.map(x => x.name).join(' · ') + '</span><small>같은 소품 10장 모으면 청년회 5천원 공제</small>' : '<b>🙇 스미마셍 쿠폰</b>')
+      + (full.length ? '<small style="color:#ffb98a">' + full.map(x => x.name).join(' · ') + ' — 10장 다 모았어요, 더는 안 나와요</small>' : '');
     d.style.cssText = 'position:fixed;left:50%;top:22%;transform:translate(-50%,-10px) scale(.9);z-index:9999;background:#2a1a10;color:#ffe9b0;border:2px solid #d9a441;border-radius:14px;padding:12px 18px;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 15px/1.35 "IBM Plex Sans KR",sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.55);opacity:0;transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1);pointer-events:none;max-width:86vw;text-align:center';
     document.body.appendChild(d); requestAnimationFrame(() => { d.style.opacity = '1'; d.style.transform = 'translate(-50%,0) scale(1)'; }); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 400); }, 3600); }
   return { cur: () => cur.map(x => x.id), pick, hit, toast, hold: on => { hold = !!on; holdT = performance.now(); }, NAME, present, src: () => src() }; })();
 window.tbPropTaken = res => (res && res.tbTaken) ? res.tbTaken.slice() : [];
-window.tbSmiToast = l => TBP.toast(l);
+window.tbSmiToast = (l, f) => TBP.toast(l, f);
 window.TBP = TBP;
 function drawChalks() { const h = CHALK_S / 2; for (const c of chalks) { ctx.save(); ctx.translate(c.x, c.y);
     ctx.fillStyle = 'rgba(160,200,255,.10)'; for (const d of c.dust) { ctx.beginPath(); ctx.arc(d[0], d[1], d[2], 0, 7); ctx.fill(); }   // 주변에 흩어진 초크 가루
@@ -1308,7 +1315,7 @@ function kkaeShow(mm, foot, noWin, kind) { const hak = kind === 'hak'; return ne
   if (hak) o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">👅 핥았습니다!!! 👅</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
     <p>제대로 핥으셨습니다 두께 ${mm.toFixed(2)} mm!!</p></div><div class="kkFt">${noWin ? '' : '<b class="kkWin">핥았다 쿠폰 발행 해드립니다</b><span class="kkRt">핥았다 쿠폰 10장은 청년회 모임에서 5천원 공제 효과 입니다</span>'}${foot ? '<small class="kkNote">' + foot + '</small>' : ''}<button type="button" class="kkX">닫기</button></div></div>`;   /* v2.96 핥았다 이벤트 (문구: 김피디) */
   else o.innerHTML = `<div class="kk"><div class="kkImg"><img alt="" hidden></div><div class="kkTx"><div class="kkTop">🌿 깻잎 한 장 차이 🌿</div><div class="kkMm">${mm.toFixed(2)}<small>mm</small></div>
-    <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다. 깻잎쿠폰 드립니다</p></div><div class="kkFt">${noWin ? '' : '<b class="kkWin">깻잎쿠폰 획득하셨슴미다!!</b><span class="kkRt"><i>혜택1</i>청년회 모임 가거든 깻잎 무제한 드세요</span><span class="kkRt"><i>혜택2</i>깻잎쿠폰 10장은 모임비용 5천원 공제 효력 <em>(9장은 효력 없어요)</em></span>'}${foot ? '<small class="kkNote">' + foot + '</small>' : ''}<button type="button" class="kkX">닫기</button></div></div>`;   /* v2.79 하단 큰 글씨 당첨 문구 · v2.94 혜택1·2 문구 + 닫기 버튼 */
+    <p>농촌진흥청 데이터를 보면 깻잎 한장의 두께는 0.3mm 수준입니다. 선생님은 방금 그보다 얇은 차이로 득점실패 하셨습니다.${noWin ? '' : ' 깻잎쿠폰 드립니다'}</p></div><div class="kkFt">${noWin ? '' : '<b class="kkWin">깻잎쿠폰 획득하셨슴미다!!</b><span class="kkRt"><i>혜택1</i>청년회 모임 가거든 깻잎 무제한 드세요</span><span class="kkRt"><i>혜택2</i>깻잎쿠폰 10장은 모임비용 5천원 공제 효력 <em>(9장은 효력 없어요)</em></span>'}${foot ? '<small class="kkNote">' + foot + '</small>' : ''}<button type="button" class="kkX">닫기</button></div></div>`;   /* v2.79 하단 큰 글씨 당첨 문구 · v2.94 혜택1·2 문구 + 닫기 버튼 */
   const im = o.querySelector('img'); im.onload = () => { im.hidden = false; o.classList.add('hasImg'); if (hak || im.naturalWidth > im.naturalHeight * 1.2) { o.classList.add('wide');   /* v2.97 핥았다 그림(정사각 스티커)도 카드 위쪽에 따로 — 글자가 얼굴을 가리지 않게 */ const ib = o.querySelector('.kkImg'); if (ib) ib.style.bottom = ''; } };   /* v2.80 가로로 긴 그림은 카드 위쪽에 통째로 (얼굴 안 잘리게) */ im.src = (hak ? HAK_IMG : KKAE_IMG) + '?v=' + Math.floor(Date.now() / 600000);
   let t = 0; const close = () => { if (!o.parentNode) return; clearTimeout(t); o.classList.add('out'); setTimeout(() => { o.remove(); done(); }, 350); };
   o._close = close; o.querySelector('.kkX').addEventListener('click', close); document.body.appendChild(o); { const ft = o.querySelector('.kkFt'), ib = o.querySelector('.kkImg'); if (ft && ib) ib.style.bottom = (ft.offsetHeight + 22) + 'px'; }   /* v2.79 배경 그림(공 두 개)이 하단 문구에 가리지 않게 그 위에서 끝나게 */ requestAnimationFrame(() => o.classList.add('on'));
@@ -1831,10 +1838,11 @@ setTimeout(() => { if (window.IS_MATCH || window.VS_MODE || window.ANA_MODE) ret
     if (km == null && hm == null) return; const kind = km != null ? 'kkae' : 'hak', mm = km != null ? km : hm, show = (f, nw) => kkaeShow(mm, f, nw, kind === 'hak' ? 'hak' : '');
     const w = known() ?? await ask(), id = (kind === 'hak' ? 'H' : 'L') + w + '_' + layKey(res), d = done();
     if (d.includes(id)) { setTimeout(() => show('🙅 이 배치에서는 이미 쿠폰을 받았어요 (같은 배치는 1장만)', true), 600); return; }
+    if (CPN.full(w, kind)) { setTimeout(() => show(CPN.msg(kind), true), 600); return; }   // v3.74 같은 종류 10장 다 모았으면 더 안 줌
     try { localStorage.setItem(DONE, JSON.stringify(d.concat(id).slice(-500))); } catch (e) {}
-    const q = getQ(); q.push({ who: w, kind, id, gap: mm, where: WHERE + (mode === 'four' ? ' · 4구' : ' · 3쿠션') }); setQ(q); send();
+    const q = getQ(); q.push({ who: w, kind, id, gap: mm, where: WHERE + (mode === 'four' ? ' · 4구' : ' · 3쿠션') }); setQ(q); send(); CPN.bump(w, kind);
     setTimeout(() => show(), 600); };
-  setTimeout(send, 4000);
+  setTimeout(send, 4000); jp({ op: 'cpnCnt' }).then(r => { if (r && r.ok) CPN.set(r.cnt); }).catch(() => {});
 })();
 /* v3.44 작은 다이를 그릴 때마다 큰 다이도 그 자리에서 같이 (창분리 중에만) */
 { const draw0 = draw; draw = function () { const t0 = performance.now(), r = draw0.apply(this, arguments); if (window.__fpsDraw) __fpsDraw(performance.now() - t0); if (SPL && window.__splPaint) __splPaint(); return r; }; }

@@ -471,9 +471,9 @@ const TBP = (() => {
   const wc = {};
   /* v3.48 샷마다 무작위 (경기가 길어진다고 늘거나 줄지 않음): 놓여 있으면 다음 샷에 14% 치움·12% 다른 자리로 옮김, 없으면 16% 새로 올려놓음. 처음부터 45%는 놓여 있음
      → 소품마다 평균 4샷쯤 머물고 6샷쯤 비어 있음 (동시에 보통 2개 안팎). 바뀌는 건 샷과 샷 사이에서만 */
-  function wins(seed, k) { const key = seed + '|' + k; if (wc[key]) return wc[key]; const r = rng(hash(key)), out = []; let on = r() < 0.45, a = 0;
+  function wins(seed, k) { const key = seed + '|' + k; if (wc[key]) return wc[key]; const r = rng(hash(key)), out = []; let on = r() < 0.27, a = 0;   /* v3.75 출현 빈도 절반 (예전 0.45) */
     const put = (a0, b0) => out.push({ a: a0, b: b0, slot: Math.floor(r() * SLOTS.length), jx: (r() - 0.5) * 0.12, rot: r() * 6.283, col: Math.floor(r() * 6), id: k + a0 });
-    for (let n = 1; n <= 3000; n++) { const x = r(); if (on) { if (x < 0.26) { put(a, n); on = x >= 0.14; a = n; } } else if (x < 0.16) { on = true; a = n; } }
+    for (let n = 1; n <= 3000; n++) { const x = r(); if (on) { if (x < 0.26) { put(a, n); on = x >= 0.14; a = n; } } else if (x < 0.051) { on = true; a = n; } }   /* v3.75 나타날 확률 0.16 → 0.051: 놓여 있는 시간 비율 53% → 27% (머무는 길이는 그대로) */
     if (on) put(a, 1e9); return wc[key] = out; }
   function present(seed, n, knocked) { const used = new Set(), out = [];
     for (const k of KIND) { const w = wins(seed, k).find(v => v.a <= n && n < v.b); if (!w) continue; let s = w.slot; while (used.has(s)) s = (s + 1) % SLOTS.length; used.add(s); if (knocked.has(w.id)) continue;   /* 날아간 것도 자리는 차지한 셈 → 남은 소품이 옮겨 다니지 않음 */

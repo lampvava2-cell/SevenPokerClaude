@@ -1961,15 +1961,17 @@ function diamond(x, y) { const s = 0.011; ctx.beginPath(); ctx.moveTo(x, y - s);
 /* 물리엔진 리비전 표시: 화면 기준 왼쪽 위 나무틀(구석 ~ 첫 다이아몬드 사이)에 명조체 '물리엔진 제N판' */
 try { document.fonts && document.fonts.load('800 42px "Nanum Myeongjo"', '물리엔진 제판').then(() => { if (M) draw(); }); } catch (e) {}   // 글꼴이 늦게 오면 다시 그림
 function engraveRev(TH) { const rev = BP.PHYS_REV; if (!rev) return; const dm = CUSH + (RAIL - CUSH) / 2; let x, y;
-  if (!TXV) { const f = TXA === 2; x = f ? L - DL / 2 : DL / 2; y = f ? -dm : W + dm; }   // 가로: 위쪽 긴 레일 왼쪽 끝 (뒤집히면 반대쪽)
-  else { x = TXA === 1 ? L + dm : -dm; const a = new DOMPoint(x, DW / 2).matrixTransform(M), b = new DOMPoint(x, W - DW / 2).matrixTransform(M); y = SPL ? (TXA === 1 ? W - DW / 2 : DW / 2) : a.x < b.x ? DW / 2 : W - DW / 2; }   // 세로: 위쪽 짧은 레일 중 화면 왼쪽
-  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.rotate(TXA * Math.PI / 2); ctx.scale(0.001, 0.001);   // 아주 작은 px 글꼴은 글자 폭이 뭉개져서 크게 쓰고 축소
+  /* v3.71 나무틀에 새긴 글자는 다이를 돌려도 고쳐 세우지 않음 (다이와 함께 돌아감 → 원래 위치를 알 수 있게): 뒤집기(180°)는 무시하고 예전 두 방향 기준 그대로 */
+  if (!TXV) { x = DL / 2; y = W + dm; }   // 가로: 위쪽 긴 레일 왼쪽 끝
+  else { x = L + dm; const a = new DOMPoint(x, DW / 2).matrixTransform(M), b = new DOMPoint(x, W - DW / 2).matrixTransform(M); y = SPL ? W - DW / 2 : (a.x < b.x) !== FL ? DW / 2 : W - DW / 2; }   // 세로: 위쪽 짧은 레일 중 화면 왼쪽
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.rotate(RXA() * Math.PI / 2); ctx.scale(0.001, 0.001);   // 아주 작은 px 글꼴은 글자 폭이 뭉개져서 크게 쓰고 축소
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 42px "Nanum Myeongjo","IBM Plex Sans KR",serif';
   const t = '물리엔진 제' + rev + '판', w = ctx.measureText(t).width, k = Math.min(1, 235 / w); ctx.scale(k, k);   // 구석~첫 다이아몬드 사이에 맞춤
   ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,2,.7)'; ctx.strokeText(t, 0, 2);
   ctx.fillStyle = 'rgba(255,236,200,.88)'; ctx.fillText(t, 0, 2);   // 명조 · 은은한 크림색
   ctx.restore(); }
-function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.rotate(TXA * Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
+const RXA = () => TXV ? 1 : 0;   /* v3.71 나무틀 글자(각인·다이아 숫자)용: 뒤집기 무시 */
+function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.rotate(RXA() * Math.PI / 2); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
   n = Math.min(n, res.frames.length - 1);
   const nb = res.frames[0].length / 8, pc = MODES[res.mode || 'three'].path, cols = pc.map((c, k) => `rgba(${c},${ghost ? (k ? .2 : .15) : (k ? .58 : .4)})`); // 은은하게 (빨강·주황은 파란 천에서 묻히므로 조금 더 진하게)

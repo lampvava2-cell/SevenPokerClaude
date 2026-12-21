@@ -1818,10 +1818,11 @@ const TBP = (() => {
      · 고리: 2.6~4.4초마다 "후~" 분 듯한 동그란 고리가 크게(지름 18~26cm) 퍼지며 흐려짐 */
   const silk = new Map(), rings = [], ringT = {};
   function emitSilk(it, dt, ex, ey) { const ix = -OUT[it.s][0], iy = -OUT[it.s][1];
-    let s = silk.get(it.id); if (!s) silk.set(it.id, s = { ix, iy, S: [0, 1, 2].map(j => ({ ch: [], acc: 0, ph: j * 2.1, j: j - 1 })) });
+    let s = silk.get(it.id); if (!s) silk.set(it.id, s = { ix, iy, rib: hash(it.id + '|smoke') % 2 === 1, S: [0, 1, 2].map(j => ({ ch: [], acc: 0, ph: j * 2.1, j: j - 1 })) });
     for (const q of s.S) { q.acc += 40 * dt; while (q.acc >= 1) { q.acc--; q.ch.push({ x: ex - iy * q.j * 0.0009, y: ey + ix * q.j * 0.0009, age: 0, life: 6 + Math.random() * 0.8 }); } }
     ringT[it.id] = (ringT[it.id] ?? 1 + Math.random() * 2) - dt;
     if (ringT[it.id] <= 0) { ringT[it.id] = 2.6 + Math.random() * 1.8; rings.push({ x: ex + ix * 0.01, y: ey + iy * 0.01, ix, iy, age: 0, life: 5.5, R1: 0.09 + Math.random() * 0.04, ph: Math.random() * 6 }); } }
+  /* v3.68 담배마다 A안(부드러운 실크 선)·C안(안개 리본: 같은 길을 뽀얀 점으로) 중 하나를 무작위로 — 소품 id 로 정해서 멀티 세 폰이 같음 */
   /* v3.67 A안 (지지직 개선): 촘촘한 흐름을 4배로 키워 이웃 점이 반대로 튀며 번개 같은 꺾은선이 되던 것 →
      ① 큰 물결 흐름(20cm 간격, 천천히) ② 이웃 점 쪽으로 당겨 꺾임을 풂 ③ 곧은 선 대신 매끈한 곡선 ④ 조금 굵고 흐리게 */
   const flowL = (x, y, T) => [0.016 * Math.sin(y * 32 + T * 0.9) + 0.008 * Math.sin(x * 45 - T * 1.1 + y * 15), 0.016 * Math.cos(x * 30 - T * 0.8) + 0.008 * Math.cos(y * 50 + T * 1.0 - x * 12)];
@@ -1839,6 +1840,7 @@ const TBP = (() => {
           p.x += (wx * (0.25 + 1.4 * u) + fx * am * 2.6 - s.iy * sp + s.ix * b) * dt; p.y += (wy * (0.25 + 1.4 * u) + fy * am * 2.2 + s.ix * sp + s.iy * b) * dt; }
         sSmooth(q.ch, dt);   /* 세 가닥이 양옆(sp)으로 벌어지며 넓게 퍼짐 */
         while (q.ch.length && q.ch[0].age >= q.ch[0].life) q.ch.shift(); n += q.ch.length;
+        if (s.rib) { for (const p of q.ch) { const u = p.age / p.life, r = 0.0025 + 0.022 * Math.pow(u, 0.8); c.globalAlpha = 0.13 * Math.min(1, u * 20) * Math.pow(1 - u, 1.5); c.drawImage(SPR, p.x - r, p.y - r, 2 * r, 2 * r); } c.globalAlpha = 1; continue; }   /* v3.68 C안 안개 리본 */
         sCurve(c, q.ch, mn, u => 0.05 * Math.pow(1 - u, 2.5), () => '225,230,240', u => 0.003 + 0.008 * u);
         sCurve(c, q.ch, mn, u => 0.34 * Math.pow(1 - u, 1.6) * Math.min(1, u * 40), u => { const g = Math.round(180 + 55 * u); return g + ',' + (g + 6) + ',' + Math.round(215 + 20 * u); }, u => 0.0012 + 0.008 * u); }
       if (!n) { silk.delete(id); delete ringT[id]; } }

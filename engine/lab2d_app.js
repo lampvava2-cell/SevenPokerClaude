@@ -384,8 +384,10 @@ const DIRT_N = 200, DIRT_K = 'tb_dirt1';
 const DIRT_PK = 'P' + Date.now().toString(36);
 const dirtDay = () => { try { if (window.tbGameKey) return String(window.tbGameKey()); } catch (e) {} return DIRT_PK; };
 function dirtLocal() { try { const o = JSON.parse(localStorage.getItem(DIRT_K) || 'null'); return o && o.d === dirtDay() ? o.n || 0 : 0; } catch (e) { return 0; } }
-window.tbDirtShot = () => { if (window.IS_MATCH || window.SIM_MODE || window.ANA_MODE) return; try { localStorage.setItem(DIRT_K, JSON.stringify({ d: dirtDay(), n: dirtLocal() + 1 })); } catch (e) {} };
-function dirtLevel() { if (window.SIM_MODE || window.ANA_MODE) return +window.TB_DIRT || 0; if (window.IS_MATCH) return Math.max(0, Math.min(1, +window.TB_DIRT || 0)); return Math.min(1, dirtLocal() / DIRT_N); }
+/* v3.72 나무틀 소품·지저분함은 멀티와 컴터와 1대1 에서만 (연습·시뮬레이터·샷 분석기 등 다른 화면엔 없음) */
+const tbDeco = () => !!(window.IS_MATCH || window.VS_MODE);
+window.tbDirtShot = () => { if (!window.VS_MODE) return; try { localStorage.setItem(DIRT_K, JSON.stringify({ d: dirtDay(), n: dirtLocal() + 1 })); } catch (e) {} };
+function dirtLevel() { if (!tbDeco()) return 0; if (window.IS_MATCH) return Math.max(0, Math.min(1, +window.TB_DIRT || 0)); return Math.min(1, dirtLocal() / DIRT_N); }
 function dirtMake(seed) { let z = 20241225; for (const ch of String(seed || '')) z = Math.imul(z ^ ch.charCodeAt(0), 2654435761) | 0;
   const rnd = () => { z |= 0; z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const per = 2 * (L + W), at = u => { u = ((u % per) + per) % per; if (u < L) return [u, -1, 0]; u -= L; if (u < W) return [L, u, 1]; u -= W; if (u < L) return [L - u, W, 2]; u -= L; return [-1, W - u, 3]; };
@@ -473,7 +475,7 @@ const TBP = (() => {
     return out; }
   const LK = 'tb_props_k1', localKnock = () => { try { const o = JSON.parse(localStorage.getItem(LK) || 'null'); return new Set(o && o.d === dirtDay() ? o.ids : []); } catch (e) { return new Set(); } };
   const saveKnock = id => { try { const s = localKnock(); s.add(id); localStorage.setItem(LK, JSON.stringify({ d: dirtDay(), ids: [...s] })); } catch (e) {} };
-  function src() { if (window.SIM_MODE || window.ANA_MODE || window.KK_DEMO) return null; if (window.IS_MATCH) return window.tbPropSrc ? window.tbPropSrc() : null;
+  function src() { if (!tbDeco() || window.SIM_MODE || window.ANA_MODE || window.KK_DEMO) return null; if (window.IS_MATCH) return window.tbPropSrc ? window.tbPropSrc() : null;
     return { seed: 'L' + dirtDay(), n: dirtLocal(), knocked: localKnock() }; }
   let cur = [], curKey = '', gone = new Set(); const fly = new Map();
   /* v3.45 소품은 샷 단위로만 바뀜: 샷을 누른 순간부터 그 샷 재생이 끝날 때까지는 지금 놓인 그대로 (새로 나타나거나·사라지거나·자리를 옮기지 않음). 바뀌는 건 샷과 샷 사이 */

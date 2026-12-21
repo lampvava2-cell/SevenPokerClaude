@@ -99,6 +99,8 @@ function hakSvg(c) { return `<svg viewBox="0 0 140 70" aria-hidden="true"><path 
   ${c.used ? '<g transform="rotate(-14 70 36)"><rect x="34" y="24" width="72" height="24" rx="4" fill="none" stroke="#c0392b" stroke-width="3"/><text x="70" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b">사용 완료</text></g>' : ''}</svg>`; }
 /* v3.43 스미마셍 쿠폰 (나무틀 위 소품을 수구가 건드리고 득점) — 이름 '스미마셍 쿠폰 · 커피'. 같은 소품 10장 = 5천원 공제 (섞어서 10장은 안 됨) */
 const isSmi = c => /스미마셍/.test(c.name || '') || /^(ms_|vs)/.test(c.id || ''), smiItem = c => ((c.name || '').split('·')[1] || '').trim() || '소품';
+/* v3.57 담배곽은 담배 한 개비(🚬)와 다른 그림: 뚜껑 열린 담뱃갑에 담배 세 개비가 삐죽 */
+const SMI_PACK = '<g transform="translate(117 31)"><path d="M-8 -9l3 -6h10l3 6z" fill="#c0392b" stroke="#6b1d14" stroke-width=".8" stroke-linejoin="round"/><rect x="-6" y="-12" width="3" height="5" fill="#e8a046"/><rect x="-1.5" y="-14" width="3" height="7" fill="#e8a046"/><rect x="3" y="-11.5" width="3" height="4.5" fill="#e8a046"/><rect x="-8" y="-9" width="16" height="21" rx="1.5" fill="#fff" stroke="#6b1d14" stroke-width=".9"/><path d="M-8 -9h16v5h-16z" fill="#c0392b"/><path d="M-8 -9h16" stroke="#6b1d14" stroke-width=".9"/><circle cx="0" cy="4" r="3.2" fill="none" stroke="#c0392b" stroke-width="1.2"/></g>';
 const SMI_IC = { 커피: '☕', 녹차: '🍵', 담배곽: '🚬', 담배: '🚬', 짜장면: '🍜', 탕수육: '🍖' };
 function smiCount(name) { const o = {}; CPN.filter(c => c.winner === name && isSmi(c) && !c.used).forEach(c => { const k = smiItem(c); o[k] = (o[k] || 0) + 1; }); return o; }
 function smiSvg(c) { const it = smiItem(c); return `<svg viewBox="0 0 140 70" aria-hidden="true"><path d="M6 4h128a2 2 0 0 1 2 2v20a9 9 0 0 0 0 18v20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V44a9 9 0 0 0 0-18V6a2 2 0 0 1 2-2z" fill="#fff6e6" stroke="#b5762a" stroke-width="2"/>
@@ -106,7 +108,7 @@ function smiSvg(c) { const it = smiItem(c); return `<svg viewBox="0 0 140 70" ar
   <text x="52" y="19" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">스미마셍 쿠폰</text>
   <text x="52" y="40" text-anchor="middle" font-size="13" font-weight="900" fill="#7a4512">스미마셍~!</text><text x="52" y="52" text-anchor="middle" font-size="8" font-weight="800" fill="#7a4512">${esc(it)} 건드림</text>
   <text x="52" y="62" text-anchor="middle" font-size="6.5" fill="#9a7b5d">같은 ${esc(it)} 10장 = 5천원 공제</text>
-  <text x="117" y="40" text-anchor="middle" font-size="20">${SMI_IC[it] || '🙇'}</text><text x="117" y="56" text-anchor="middle" font-size="7" font-weight="700" fill="#b5762a">탑 당구장</text>
+  ${it === '담배곽' ? SMI_PACK : `<text x="117" y="40" text-anchor="middle" font-size="20">${SMI_IC[it] || '🙇'}</text>`}<text x="117" y="56" text-anchor="middle" font-size="7" font-weight="700" fill="#b5762a">탑 당구장</text>
   ${c.used ? '<g transform="rotate(-14 70 36)"><rect x="34" y="24" width="72" height="24" rx="4" fill="none" stroke="#c0392b" stroke-width="3"/><text x="70" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b">사용 완료</text></g>' : ''}</svg>`; }
 function kkSvg(c) { if (isSmi(c)) return smiSvg(c); if (isHak(c)) return hakSvg(c); return `<svg viewBox="0 0 140 70" aria-hidden="true"><path d="M6 4h128a2 2 0 0 1 2 2v20a9 9 0 0 0 0 18v20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V44a9 9 0 0 0 0-18V6a2 2 0 0 1 2-2z" fill="#f3fbe8" stroke="#3f8f3a" stroke-width="2"/>
   <path d="M98 8v54" stroke="#3f8f3a" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="10" y="10" width="84" height="12" rx="2" fill="#3f8f3a"/>

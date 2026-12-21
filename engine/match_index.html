@@ -1751,7 +1751,8 @@ const TBP = (() => {
     if (on) put(a, 1e9); return wc[key] = out; }
   function present(seed, n, knocked) { const used = new Set(), out = [];
     for (const k of KIND) { const w = wins(seed, k).find(v => v.a <= n && n < v.b); if (!w) continue; let s = w.slot; while (used.has(s)) s = (s + 1) % SLOTS.length; used.add(s); if (knocked.has(w.id)) continue;   /* 날아간 것도 자리는 차지한 셈 → 남은 소품이 옮겨 다니지 않음 */
-      const S = SLOTS[s], along = S.s % 2 === 0; out.push({ kind: k, id: w.id, x: S.x + (along ? w.jx : 0), y: S.y + (along ? 0 : w.jx * 0.8), s: S.s, rot: w.rot, col: w.col }); }
+      const S = SLOTS[s], along = S.s % 2 === 0; const oo = k === 'jjajang' ? 0.01 : 0;   /* v3.73 큰 짜장면 그릇은 1cm 바깥쪽으로 (안쪽 끝이 쿠션 고무에 안 걸리게, 바깥은 나무틀 밖으로 살짝 걸침) */
+      out.push({ kind: k, id: w.id, x: S.x + (along ? w.jx : 0) + OUT[S.s][0] * oo, y: S.y + (along ? 0 : w.jx * 0.8) + OUT[S.s][1] * oo, s: S.s, rot: w.rot, col: w.col }); }
     return out; }
   const LK = 'tb_props_k1', localKnock = () => { try { const o = JSON.parse(localStorage.getItem(LK) || 'null'); return new Set(o && o.d === dirtDay() ? o.ids : []); } catch (e) { return new Set(); } };
   const saveKnock = id => { try { const s = localKnock(); s.add(id); localStorage.setItem(LK, JSON.stringify({ d: dirtDay(), ids: [...s] })); } catch (e) {} };
@@ -1790,11 +1791,11 @@ const TBP = (() => {
       c.fillStyle = '#f7f5ef'; c.fillRect(-len / 2 + len * 0.3, -d / 2, len * 0.52, d); c.fillStyle = '#9a9a96'; c.fillRect(len * 0.32, -d / 2, len * 0.13, d);
       const g = c.createRadialGradient(len * 0.46, 0, 0, len * 0.46, 0, d * 1.4), fl = 0.75 + 0.25 * Math.sin(performance.now() / 180); g.addColorStop(0, '#fff2a0'); g.addColorStop(0.35, `rgba(255,90,26,${fl})`); g.addColorStop(1, 'rgba(255,60,0,0)');
       c.fillStyle = g; c.beginPath(); c.arc(len * 0.46, 0, d * 1.4, 0, 7); c.fill(); return; }
-    if (k === 'jjajang') { const r = 0.034; sh(() => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }); circ(0, 0, r, '#f1ece3'); c.strokeStyle = '#c8282b'; c.lineWidth = 0.002; c.beginPath(); c.arc(0, 0, r * 0.92, 0, 7); c.stroke();
-      circ(0, 0, r * 0.8, '#2a1a0e'); circ(0, 0, r * 0.64, '#3a2412'); c.strokeStyle = 'rgba(214,190,140,.6)'; c.lineWidth = 0.0012;
+    if (k === 'jjajang') { const r = 0.05;   /* v3.73 지름 6.8 → 10cm */ sh(() => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }); circ(0, 0, r, '#f1ece3'); c.strokeStyle = '#c8282b'; c.lineWidth = 0.003; c.beginPath(); c.arc(0, 0, r * 0.92, 0, 7); c.stroke();
+      circ(0, 0, r * 0.8, '#2a1a0e'); circ(0, 0, r * 0.64, '#3a2412'); c.strokeStyle = 'rgba(214,190,140,.6)'; c.lineWidth = 0.0017;
       for (let q = 0; q < 8; q++) { const a = q * 0.8; c.beginPath(); c.arc(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2, r * (0.2 + (q % 4) * 0.1), a, a + 2.2); c.stroke(); }
-      c.strokeStyle = '#6fbf5a'; c.lineWidth = 0.0012; for (let q = 0; q < 5; q++) { c.beginPath(); c.moveTo(-r * 0.3 + q * 0.003, r * 0.22); c.lineTo(-r * 0.12 + q * 0.003, r * 0.4); c.stroke(); }
-      c.fillStyle = '#e8c48a'; c.save(); c.rotate(0.75); c.fillRect(-r * 1.0, r * 0.18, r * 1.95, 0.0035); c.fillRect(-r * 1.0, r * 0.32, r * 1.98, 0.0035); c.restore(); return; }
+      c.strokeStyle = '#6fbf5a'; c.lineWidth = 0.0017; for (let q = 0; q < 5; q++) { c.beginPath(); c.moveTo(-r * 0.3 + q * 0.0045, r * 0.22); c.lineTo(-r * 0.12 + q * 0.0045, r * 0.4); c.stroke(); }
+      c.fillStyle = '#e8c48a'; c.save(); c.rotate(0.75); c.fillRect(-r * 1.0, r * 0.18, r * 1.95, 0.0045); c.fillRect(-r * 1.0, r * 0.32, r * 1.98, 0.0045); c.restore(); return; }
     if (k === 'tang') { const r = 0.034; sh(() => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }); circ(0, 0, r, '#f4f0e8'); c.strokeStyle = '#2b6fb3'; c.lineWidth = 0.0018; c.beginPath(); c.arc(0, 0, r * 0.9, 0, 7); c.stroke();
       let z = 12345; const rn = () => { z = Math.imul(z ^ (z >>> 15), 2246822519) + 0x9E3779B9 | 0; return ((z >>> 0) % 100000) / 100000; };
       for (let q = 0; q < 8; q++) { const a = q / 8 * 6.283 + rn() * 0.5, d = (0.25 + 0.75 * rn()) * r * 0.55; c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.rotate(rn() * 3); c.fillStyle = '#c98a3a'; c.beginPath(); c.ellipse(0, 0, 0.0085, 0.0055, 0, 0, 7); c.fill(); c.restore(); }
@@ -1862,7 +1863,7 @@ const TBP = (() => {
     while (acc[it.id] >= 1) { acc[it.id] -= 1;
       if (cig) { const A = (it.s % 2 ? Math.PI / 2 : 0) + (it.rot - 3.14) * 0.08 + 0.25, ch = chains.get(it.id) || (chains.set(it.id, []), chains.get(it.id));   /* 불씨 자리 = 그림과 같은 각도 */
         ch.push({ x: it.x + Math.cos(A) * 0.032, y: it.y + Math.sin(A) * 0.032, age: 0, life: 5.5 + Math.random() * 1.5, jx: (Math.random() - 0.5) * 0.006, jy: (Math.random() - 0.5) * 0.006, ix: -OUT[it.s][0], iy: -OUT[it.s][1] }); }
-      else { const rr = (it.kind === 'jjajang' ? 0.022 : 0.018) * Math.sqrt(Math.random()), q = Math.random() * 6.283; parts.push({ x: it.x + Math.cos(q) * rr, y: it.y + Math.sin(q) * rr, vx: (Math.random() - 0.5) * 0.008, vy: (Math.random() - 0.5) * 0.008, age: 0, life: 1.8 + Math.random() * 1.2, r0: 0.008, r1: 0.045 + Math.random() * 0.025, a: it.kind === 'jjajang' ? 0.13 : 0.11, sm: 0 }); } } }
+      else { const rr = (it.kind === 'jjajang' ? 0.032 : 0.018) * Math.sqrt(Math.random()), q = Math.random() * 6.283; parts.push({ x: it.x + Math.cos(q) * rr, y: it.y + Math.sin(q) * rr, vx: (Math.random() - 0.5) * 0.008, vy: (Math.random() - 0.5) * 0.008, age: 0, life: 1.8 + Math.random() * 1.2, r0: 0.008, r1: 0.045 + Math.random() * 0.025, a: it.kind === 'jjajang' ? 0.13 : 0.11, sm: 0 }); } } }
   /* ---- 띠용: 납작 눌렸다가 → 카메라 쪽으로 튀어 오르며 빙글빙글 → 다이 밖으로 날아가며 작아짐 ---- */
   function flyPose(fv, now) { const t = (now - fv.t0) / 1000, it = fv.it, o = OUT[it.s], ease = Math.min(1, Math.max(0, t - 0.1) / 1.05), dist = 0.32 * ease * ease;   /* 제자리에서 펄쩍 뛰었다가 점점 빨리 다이 밖으로 */
     const sx = t < 0.1 ? 1 + 3.5 * t : t < 0.22 ? 1.35 - 3 * (t - 0.1) : 1, sy = t < 0.1 ? 1 - 3.5 * t : t < 0.22 ? 0.65 + 3 * (t - 0.1) : 1, up = t < 0.12 ? 1 : 1 + 1.1 * Math.sin(Math.PI * Math.min(1, (t - 0.12) / 1.0));

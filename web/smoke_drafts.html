@@ -24,13 +24,14 @@ h1{font-size:21px;margin:6px 0 4px}
 .mini canvas{display:block;border-radius:4px}
 .meta{display:flex;gap:14px;font-size:12.5px;color:var(--sub);margin-top:6px;flex-wrap:wrap}
 .meta b{color:var(--ink)}
+h2.sec{font-size:17px;margin:26px 0 10px;color:var(--gold)}
 footer{color:var(--sub);font-size:12.5px;margin:8px 0 30px}
 </style>
 </head>
 <body>
 <main>
 <h1>🚬 담배 연기 시안</h1>
-<p class="lead">다이 나무틀 위 "피우던 담배" 연기를 6가지로 그렸어요. 큰 그림은 확대한 것이고, 오른쪽 아래 작은 칸은 폰 화면에서 실제로 보이는 크기예요. 마음에 드는 번호를 알려 주세요.</p>
+<p class="lead">다이 나무틀 위 "피우던 담배" 연기를 6가지로 그렸어요. 큰 그림은 확대한 것이고, 오른쪽 아래 작은 칸은 폰 화면에서 실제로 보이는 크기예요. 마음에 드는 번호를 알려 주세요. 맨 아래 6~9번은 지지직 개선안이에요.</p>
 <div class="bar">바람 <button data-w="0.4">약하게</button><button data-w="1" class="on">보통</button><button data-w="2.2">세게</button></div>
 <div id="list"></div>
 <footer>시안 전용 페이지예요. 게임에는 아직 아무것도 바뀌지 않았어요.</footer>
@@ -138,11 +139,51 @@ const STYLES = [
          const gl = c.createRadialGradient(EMB.x, EMB.y, 0, EMB.x, EMB.y, .05); gl.addColorStop(0, `rgba(255,140,60,${(.22 + .06 * Math.sin(T * 5.5)).toFixed(3)})`); gl.addColorStop(1, 'rgba(255,120,40,0)'); c.globalAlpha = 1; c.fillStyle = gl; c.beginPath(); c.arc(EMB.x, EMB.y, .05, 0, 7); c.fill();
          for (const p of P) { const u = p.age / p.life, r = .004 + p.r1 * Math.pow(u, .6); c.globalAlpha = .2 * Math.min(1, u * 10) * Math.pow(1 - u, 1.6); c.drawImage(SMK, p.x - r, p.y - r, 2 * r, 2 * r); } c.globalAlpha = 1; } }; } },
 ];
+/* ---------- v3.66 개선안: 게임에 넣은 0+1+4 혼합(v3.63)이 '번개처럼 지지직' → 원인 = 실크 줄기 ----------
+   ① 흐름 무늬가 촘촘함(5cm 간격)  ② 그 흐름을 4배로 키움 → 이웃한 점끼리 서로 반대로 튀어 꺾은선(지그재그)
+   ③ 점을 곧은 선으로 이어 날카로운 모서리  ④ 아주 가늘고 또렷한 선 → 전깃줄처럼 보임 */
+const flowL = (x, y, T) => [0.016 * Math.sin(y * 32 + T * 0.9) + 0.008 * Math.sin(x * 45 - T * 1.1 + y * 15), 0.016 * Math.cos(x * 30 - T * 0.8) + 0.008 * Math.cos(y * 50 + T * 1.0 - x * 12)];
+function curveLine(c, ch, k, al, col, lw) { c.lineCap = 'round'; c.lineJoin = 'round'; const n = ch.length, mid = (a, b) => [(a.x + b.x) / 2, (a.y + b.y) / 2];
+  for (let i0 = 0; i0 < n - 1; i0 += 6) { const i1 = Math.min(n - 1, i0 + 6), m = ch[(i0 + i1) >> 1], u = m.age / m.life, a = al(u); if (a < 0.004) continue;
+    c.strokeStyle = `rgba(${col(u)},${a.toFixed(3)})`; c.lineWidth = Math.max(0.9 / k, lw(u)); c.beginPath(); const s0 = i0 ? mid(ch[i0 - 1], ch[i0]) : [ch[0].x, ch[0].y]; c.moveTo(s0[0], s0[1]);
+    for (let i = i0; i < i1; i++) { const q = mid(ch[i], ch[i + 1]); c.quadraticCurveTo(ch[i].x, ch[i].y, q[0], q[1]); } c.stroke(); } }
+function smooth(ch, dt) { const n = ch.length; if (n < 3) return; const nx = new Float32Array(n), ny = new Float32Array(n);   /* 이웃 점 쪽으로 당김 = 연기가 퍼지며 꺾임이 풀어짐 */
+  for (let i = 1; i < n - 1; i++) { const u = ch[i].age / ch[i].life, kk = Math.min(0.5, dt * (6 + 20 * u)); nx[i] = ch[i].x + ((ch[i - 1].x + ch[i + 1].x) / 2 - ch[i].x) * kk; ny[i] = ch[i].y + ((ch[i - 1].y + ch[i + 1].y) / 2 - ch[i].y) * kk; }
+  for (let i = 1; i < n - 1; i++) { ch[i].x = nx[i]; ch[i].y = ny[i]; } }
+function combo(o) { const b0 = o.base0 ? STYLES[0].make() : null, S = (o.silk ? [0, 1, 2].slice(0, o.strands || 3) : []).map(j => ({ ch: [], acc: 0, ph: j * 2.1, j: (o.strands === 1 ? 0 : j - 1) })), RG = []; let next = 1;
+  return { step(dt, T) { const [wx, wy] = wind(T); if (b0) b0.step(dt, T);
+      for (const q of S) { q.acc += 40 * dt; while (q.acc >= 1) { q.acc--; q.ch.push({ x: EMB.x + q.j * .0009, y: EMB.y, age: 0, life: 6 + Math.random() * .8 }); }
+        for (const p of q.ch) { p.age += dt; const u = p.age / p.life, lam = Math.min(1, Math.max(0, (u - .05) / .3)), am = lam * lam * (3 - 2 * lam), F = o.low ? flowL : flow, [fx, fy] = F(p.x + q.ph * .01, p.y, T * (o.low ? .7 : 1) + q.ph), sp = q.j * .014 * am, bb = .04 * (1 - .5 * u), A = o.amp;
+          p.x += (wx * (.25 + 1.4 * u) + fx * am * A + sp) * dt; p.y += (wy * (.25 + 1.4 * u) + fy * am * A * .85 + bb) * dt; }
+        if (o.smooth) smooth(q.ch, dt); while (q.ch.length && q.ch[0].age >= q.ch[0].life) q.ch.shift(); }
+      if (o.rings) { next -= dt; if (next <= 0) { next = 2.6 + Math.random() * 1.8; RG.push({ x: EMB.x, y: EMB.y + .01, age: 0, life: 5.5, R1: .09 + Math.random() * .04, ph: Math.random() * 6 }); }
+        for (let i = RG.length - 1; i >= 0; i--) { const g = RG[i]; g.age += dt; if (g.age >= g.life) { RG.splice(i, 1); continue; } const u = g.age / g.life, [fx, fy] = flow(g.x, g.y, T * .5); g.x += (wx * (.6 + 1.2 * u) + fx * .6) * dt; g.y += (wy * (.6 + 1.2 * u) + fy * .6 + .055 * (1 - u)) * dt; } } },
+    draw(c, k, T) { if (b0) b0.draw(c, k, T);
+      for (const q of S) { if (o.ribbon) { for (let i = 0; i < q.ch.length; i++) { const p = q.ch[i], u = p.age / p.life, r = .0025 + .022 * Math.pow(u, .8); c.globalAlpha = .13 * Math.min(1, u * 20) * Math.pow(1 - u, 1.5); c.drawImage(SOFT, p.x - r, p.y - r, 2 * r, 2 * r); } c.globalAlpha = 1; continue; }
+        if (o.curve) { curveLine(c, q.ch, k, u => .05 * Math.pow(1 - u, 2.5), () => '225,230,240', u => .003 + .008 * u); curveLine(c, q.ch, k, u => .34 * Math.pow(1 - u, 1.6) * Math.min(1, u * 40), u => { const g = Math.round(180 + 55 * u); return g + ',' + (g + 6) + ',' + Math.round(215 + 20 * u); }, u => .0012 + .008 * u); }
+        else { strand(c, q.ch, k, { bk: 4, al: u => .08 * Math.pow(1 - u, 2.6), col: (u, a) => `rgba(225,230,240,${a.toFixed(3)})`, lw: u => .002 + .01 * u }); strand(c, q.ch, k, { bk: 4, al: u => .5 * Math.pow(1 - u, 1.4) * Math.min(1, u * 40), col: (u, a) => { const g = Math.round(175 + 60 * u); return `rgba(${g},${g + 8},${Math.round(215 + 20 * u)},${a.toFixed(3)})`; }, lw: u => .0008 + .006 * u }); } }
+      for (const g of RG) { const u = g.age / g.life, R = .006 + g.R1 * (1 - Math.pow(1 - u, 2.2)), a = .5 * Math.min(1, u * 8) * Math.pow(1 - u, 1.4);
+        for (const [w, aa] of [[.016 + R * .25, .18], [.004 + R * .06, .55]]) { c.strokeStyle = `rgba(232,236,244,${(a * aa).toFixed(3)})`; c.lineWidth = Math.max(.9 / k, w); c.beginPath();
+          for (let i = 0; i <= 40; i++) { const q = i / 40 * 6.283, rr = R * (1 + .08 * Math.sin(q * 3 + g.ph + g.age * 2)); i ? c.lineTo(g.x + Math.cos(q) * rr, g.y + Math.sin(q) * rr * .92) : c.moveTo(g.x + rr, g.y); } c.stroke(); } } } }; }
+STYLES.push(
+ { no: 6, name: '지금 게임 연기 (v3.63)', tag: '문제', cost: '낮음', look: '0번 + 실크 세 가닥 + 고리', sec: '🔧 지지직 개선안 — 지금 게임에 들어간 연기와 고친 안 비교',
+   desc: '지금 게임에 들어간 0+1+4번 혼합이에요. 실크 줄기가 촘촘한 흐름을 4배로 받아 이웃한 점끼리 반대로 튀면서 꺾은선(지그재그)이 되고, 가늘고 또렷해서 번개·전깃줄처럼 지지직거려요.',
+   make() { return combo({ base0: 1, silk: 1, amp: 4, rings: 1 }); } },
+ { no: 7, name: 'A안 · 부드러운 실크', tag: '추천', cost: '낮음', look: '느린 큰 물결 + 매끈한 곡선',
+   desc: '실크 세 가닥은 그대로 두되 ① 흐름 무늬를 4배 크게(20cm 간격) 바꿔 천천히 크게 휘고 ② 이웃 점끼리 당겨 꺾임을 풀고 ③ 곧은 선 대신 매끈한 곡선으로 잇고 ④ 조금 굵고 흐리게. 넓게 퍼지는 건 유지.',
+   make() { return combo({ base0: 1, silk: 1, amp: 2.6, low: 1, smooth: 1, curve: 1, rings: 1 }); } },
+ { no: 8, name: 'B안 · 실크 빼기', tag: '단순', cost: '낮음', look: '0번 줄기·안개 + 도넛 고리',
+   desc: '지지직의 원인인 실크 줄기를 아예 빼고, 원래 연기(0번)와 도넛 고리(4번)만 남겨요. 가장 차분하지만 퍼지는 줄기는 0번만큼만이에요.',
+   make() { return combo({ base0: 1, rings: 1 }); } },
+ { no: 9, name: 'C안 · 안개 리본', tag: '부드러움', cost: '중간', look: '선 대신 뽀얀 연기 띠',
+   desc: '실크를 선으로 그리지 않고, 같은 길을 따라 뽀얀 연기 점을 겹쳐 찍어 부드러운 띠로 만들어요. 넓게 휘감기는 모양은 A안과 같고, 테두리가 없어 가장 연기다워요.',
+   make() { return combo({ base0: 1, silk: 1, amp: 2.6, low: 1, smooth: 1, ribbon: 1, rings: 1 }); } });
 
 /* ---------- 화면 ---------- */
 const dpr = Math.min(2, window.devicePixelRatio || 1), cards = [];
 const list = document.getElementById('list');
 for (const S of STYLES) {
+  if (S.sec) { const h = document.createElement('h2'); h.className = 'sec'; h.textContent = S.sec; list.appendChild(h); }
   const el = document.createElement('section'); el.className = 'card';
   el.innerHTML = `<h2><span class="no">${S.no ? S.no + '번' : '0'}</span>${S.name}<span class="tag">${S.tag}</span></h2><p>${S.desc}</p>
     <div class="view"><canvas class="big" width="600" height="420" aria-label="${S.name} 확대 화면"></canvas><div class="mini"><canvas aria-label="${S.name} 실제 크기"></canvas>폰 실제 크기</div></div>

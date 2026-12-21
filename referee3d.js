@@ -14,9 +14,14 @@ window.Referee3D = (() => {
     const sph = (r, mat, x, y, z, par) => add(new T.SphereGeometry(r, 24, 16), mat, x, y, z, par);
     const piv = (x, y, z, par) => { const p = new T.Group(); p.position.set(x, y, z); (par || g).add(p); return p; };
     /* 나비넥타이: 삼각 날개 둘 + 매듭 (s = 크기, 앞쪽 z 위치) */
-    const bow = (s, mat, x, y, z, par) => { const b = piv(x, y, z, par);
-      for (const sd of [-1, 1]) { const w = add(new T.ConeGeometry(s * 0.55, s, 4), mat, sd * s * 0.5, 0, 0, b); w.rotation.z = sd * Math.PI / 2; w.rotation.y = Math.PI / 4; w.scale.set(1, 1, 0.45); }
-      box(s * 0.36, s * 0.42, s * 0.3, mat, 0, 0, s * 0.05, b); return b; };
+    /* v3.61 나비넥타이: 또렷한 빨간 리본 — 날개 둘(바깥이 넓은 사다리꼴 + 가운데 주름 홈) + 둥근 매듭, 살짝 빛나게. s = 전체 폭 */
+    const RED = new T.MeshStandardMaterial({ color: 0xe0161f, roughness: 0.35, metalness: 0.05, emissive: 0x5a0408 }), RED2 = new T.MeshStandardMaterial({ color: 0xa50e15, roughness: 0.4, emissive: 0x2a0204 });
+    const bow = (s, mat, x, y, z, par) => { const b = piv(x, y, z, par), h = s * 0.5, d = s * 0.16;
+      const wing = new T.Shape(); wing.moveTo(0.06 * s, -0.12 * h); wing.lineTo(0.5 * s, -0.5 * h); wing.quadraticCurveTo(0.56 * s, 0, 0.5 * s, 0.5 * h); wing.lineTo(0.06 * s, 0.12 * h); wing.lineTo(0.06 * s, -0.12 * h);
+      const wg = new T.ExtrudeGeometry(wing, { depth: d, bevelEnabled: true, bevelThickness: d * 0.35, bevelSize: s * 0.025, bevelSegments: 2, curveSegments: 8 }); wg.translate(0, 0, -d / 2);
+      for (const sd of [-1, 1]) { const w = add(wg, RED, 0, 0, 0, b); w.scale.x = sd; w.rotation.y = sd * 0.18;
+        const f = box(s * 0.26, s * 0.035, d * 0.5, RED2, sd * s * 0.3, 0, d * 0.75, b); f.rotation.z = sd * 0.05; }   // 가운데 주름
+      const k = add(new T.SphereGeometry(s * 0.13, 16, 12), RED2, 0, 0, d * 0.35, b); k.scale.set(1, 1.25, 0.8); return b; };
     const pix = (w, h, rows, pal) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
       rows.forEach((r, j) => [...r].forEach((ch, i) => { x.fillStyle = pal[ch] || '#f0f'; x.fillRect(i, j, 1, 1); }));
       const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; return t; };
@@ -31,7 +36,7 @@ window.Referee3D = (() => {
       { const sv = new T.Shape(); sv.moveTo(-2.6 * u, 12 * u); sv.lineTo(0, 3 * u); sv.lineTo(2.6 * u, 12 * u); sv.lineTo(-2.6 * u, 12 * u);   // 셔츠 앞판 (조끼 사이 V) — 앞면 기울기를 따라 붙임
         const vm = add(new T.ShapeGeometry(sv), Wp, 0, 0, 3.27 * u, B); vm.rotation.x = -0.07; vm.position.z = 3.27 * u + 0.84 * u; vm.geometry.translate(0, 0, 0); vm.position.set(0, 0, 4.1 * u); }
       for (let k = 0; k < 3; k++) sph(0.45 * u, Wp, 0, (1.3 + k * 1.1) * u, 3.95 * u + (1.3 + k * 1.1) * 0.07 * u * -1, B);
-      bow(3.4 * u, Rd, 0, 11.2 * u, 3.6 * u, B);
+      bow(5.6 * u, Rd, 0, 11.1 * u, 3.9 * u, B);
       for (const sd of [-1, 1]) { const A = piv(sd * 6.6 * u, 11 * u, 0, B); A.rotation.z = sd * 0.12; A.rotation.x = -0.25; const ar = cyl(1.9 * u, 2.2 * u, 9 * u, Wp, 0, -4 * u, 0, A); ar.rotation.z = sd * 0.08;
         const hd = add(new T.TorusGeometry(1.4 * u, 0.75 * u, 10, 20, Math.PI * 1.5), Y, sd * 0.3 * u, -9.6 * u, 1 * u, A); hd.rotation.x = Math.PI / 2; hd.rotation.z = Math.PI * 0.25; }
       const H = head = piv(0, 26 * u, 0); cyl(2.4 * u, 2.4 * u, 1 * u, Y, 0, 0.5 * u, 0, H);
@@ -47,7 +52,7 @@ window.Referee3D = (() => {
       const pal = { s: '#e8b48c', h: '#4a2d16', e: '#ffffff', i: '#2b3fa8', m: '#9c5a46', w: '#f2f2ee', k: '#1c1c20', g: '#d9d9d4', b: '#111111', r: '#9d1c1c' };
       const faceT = pix(8, 8, ['hhhhhhhh', 'hhhhhhhh', 'hsssssss', 'ssssssss', 'seisseis', 'ssssssss', 'ssmmmmss', 'ssssssss'].map(r => r), pal);
       const backT = pix(8, 8, ['hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhs', 'ssssssss', 'ssssssss'], pal), sideT = pix(8, 8, ['hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'hhhhssss', 'hhssssss', 'ssssssss', 'ssssssss', 'ssssssss'], pal), topT = pix(8, 8, Array(8).fill('hhhhhhhh'), pal);
-      const bodyF = pix(8, 12, ['kkwwwwkk', 'kkbbbbkk', 'kkwbbwkk', 'kkkwwkkk', 'kkkwwkkk', 'kkkbwkkk', 'kkkwwkkk', 'kkkbwkkk', 'kkkwwkkk', 'kkkkkkkk', 'kkkkkkkk', 'kkkkkkkk'], pal);
+      const bodyF = pix(8, 12, ['kkwwwwkk', 'kkwwwwkk', 'kkwbbwkk', 'kkkwwkkk', 'kkkwwkkk', 'kkkbwkkk', 'kkkwwkkk', 'kkkbwkkk', 'kkkwwkkk', 'kkkkkkkk', 'kkkkkkkk', 'kkkkkkkk'], pal);
       const bodyB = pix(8, 12, Array(12).fill('kkkkkkkk'), pal), sideB = pix(4, 12, Array(12).fill('kkkk'), pal);
       const armF = pix(4, 12, ['wwww', 'wwww', 'wwww', 'wwww', 'wwww', 'wwww', 'wwww', 'wwww', 'gggg', 'eeee', 'eeee', 'eeee'], { ...pal, e: '#ffffff' });
       const legF = pix(4, 12, ['kkkk', 'kkkk', 'kkkk', 'kkkk', 'kkkk', 'kkkk', 'kkkk', 'kkkk', 'kkkk', 'kkkk', 'bbbb', 'bbbb'], pal);
@@ -55,7 +60,7 @@ window.Referee3D = (() => {
       const B = breath = piv(0, 12 * p, 0); add(new T.BoxGeometry(8 * p, 12 * p, 4 * p), mats([sideB, sideB, bodyB, bodyB, bodyF, bodyB]), 0, 6 * p, 0, B);
       for (const sd of [-1, 1]) { const A = piv(sd * 6 * p, 12 * p, 0, B); A.rotation.x = -0.12; add(new T.BoxGeometry(4 * p, 12 * p, 4 * p), mats([armF, armF, '#f2f2ee', '#ffffff', armF, armF]), 0, -6 * p, 0, A); }
       const H = head = piv(0, 24 * p, 0); add(new T.BoxGeometry(8 * p, 8 * p, 8 * p), mats([sideT, sideT, topT, '#e8b48c', faceT, backT]), 0, 4 * p, 0, H);
-      bow(1.9 * p, TIE, 0, 11.1 * p, 2.15 * p, B);   // 나비넥타이는 입체로 한 번 더
+      bow(3.6 * p, TIE, 0, 11.2 * p, 2.25 * p, B);   // 나비넥타이 (입체)
       void NE;
     } else if (kind === 'classic') {   /* 클래식 신사 심판: 실제 사람 비율 1.75m, 뒷짐 */
       const VEST = M(0x15161a, 0.45), PANTS = M(0x1b1c21, 0.6), HAIR = M(0x2a1d14, 0.5);
@@ -67,7 +72,8 @@ window.Referee3D = (() => {
       const vf = add(new T.CylinderGeometry(0.2, 0.175, 0.5, 32, 1, true, -0.38, 0.76), WHITE, 0, 0.27, 0.0, B); vf.scale.set(1.01, 1, 0.71);   // 셔츠가 보이는 V 앞판
       for (let k = 0; k < 3; k++) sph(0.009, M(0x222222, 0.3, 0.4), 0, 0.12 + k * 0.08, 0.13, B);
       cyl(0.05, 0.055, 0.08, SKIN, 0, 0.6, 0, B); cyl(0.058, 0.06, 0.04, WHITE, 0, 0.56, 0, B);   // 목 · 칼라
-      bow(0.06, TIE, 0, 0.555, 0.06, B);
+      const shd = sph(0.19, WHITE, 0, 0.555, 0, B); shd.scale.set(1.04, 0.3, 0.7);   // 둥근 어깨선
+      bow(0.13, TIE, 0, 0.6, 0.085, B);
       for (const sd of [-1, 1]) { const A = piv(sd * 0.215, 0.5, 0, B); A.rotation.x = 0.35; A.rotation.z = sd * 0.1;   // 뒷짐: 팔을 뒤로
         cyl(0.05, 0.045, 0.3, WHITE, 0, -0.15, 0, A); const F = piv(0, -0.3, 0, A); F.rotation.x = 0.9; F.rotation.z = -sd * 0.6; cyl(0.043, 0.038, 0.27, WHITE, 0, -0.13, 0, F); sph(0.045, GLOVE, 0, -0.29, 0, F); }
       const H = head = piv(0, 0.62, 0, B); const hd = sph(0.11, SKIN, 0, 0.11, 0, H); hd.scale.set(0.92, 1.08, 1); H.scale.setScalar(1.12);

@@ -153,7 +153,24 @@ window.Replay3D = (() => {
     V.rings = V.evs.filter(e => e.t >= V.s && e.t <= V.e).map(e => { const p = posAt(e.t)[0], m = new THREE.Mesh(new THREE.RingGeometry(R * 1.2, R * 1.55, 40), new THREE.MeshBasicMaterial({ color: e.type === 'ball' ? 0xffb43a : 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
       m.position.set(p.x, p.y, 0.002); G.add(m); return { m, e }; });
     V.ftr = V.fl.map(f => { const g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < f.n; i++) p.push(f.pts[i * 4], f.pts[i * 4 + 1], f.pts[i * 4 + 2]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-      const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: D.colors[f.k][0], transparent: true, opacity: .85 })); G.add(ln); return ln; }); }
+      const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: D.colors[f.k][0], transparent: true, opacity: .85 })); G.add(ln); return ln; });
+    /* v3.61 심판 (꾸미기 전용, 역할 없음): 레고 · 마인크래프트 · 클래식 신사 중 하나가 열 때마다 무작위로, 다이 건너편 긴 쿠션 쪽 두 곳·왼쪽 짧은 쿠션 쪽 중 한 곳 바닥에 서서 다이 가운데를 봄 */
+    V.ref = null;
+    if (window.Referee3D) { const ks = ['lego', 'mc', 'classic'], g = Referee3D.make(THREE, ks[Math.floor(Math.random() * ks.length)]);
+      const spots = [[L * 0.22, W + RAIL + 0.5], [L * 0.78, W + RAIL + 0.5], [-RAIL - 0.5, W * 0.75]]   /* 넓게 보기 카메라(앞쪽 오른편)와 먼 곳에만 → 배경에 보이기 쉬움 */, sp = spots[Math.floor(Math.random() * spots.length)];
+      const p = W3(sp[0], sp[1], FLOOR), c = W3(L / 2, W / 2, 0); g.position.copy(p); g.rotation.y = Math.atan2(c.x - p.x, c.z - p.z);
+      const ms = []; g.traverse(o => { if (o.isMesh) ms.push(o.material); }); sc.add(g); V.ref = { g, ms, op: 1, hy: 0 }; } }
+  /* v3.61 심판이 공·다이를 가리지 않게: 카메라 → (보는 곳·공 셋·날아가는 공) 시선 중 하나라도 심판 몸(세로 막대 둘레 0.5m) 근처를 지나거나 카메라가 심판 가까이 오면
+     빠르게 투명해졌다가 사라짐. 시선이 비면 천천히 다시 나타남. 고개는 수구를 따라 돌아감 */
+  function refUpd(ps, fly0, now) { const r = V.ref; if (!r) return; const g = r.g, cam = V.cam.position, b0 = g.position.y, b1 = b0 + 1.85, RR = 0.5;
+    const near = (x, y, z) => { const cy = Math.max(b0, Math.min(b1, y)); return Math.hypot(x - g.position.x, z - g.position.z, y - cy) < RR; };
+    const tg = [V.o.tgt]; ps.forEach(b => { if (!b.off) tg.push(W3(b.x, b.y, b.z)); }); if (fly0) tg.push(W3(fly0.x, fly0.y, fly0.z));
+    let block = near(cam.x, cam.y, cam.z);
+    for (const t of tg) { if (block) break; for (let i = 1; i < 24; i++) { const u = i / 24; if (near(cam.x + (t.x - cam.x) * u, cam.y + (t.y - cam.y) * u, cam.z + (t.z - cam.z) * u)) { block = true; break; } } }
+    r.op += ((block ? 0 : 1) - r.op) * (block ? 0.35 : 0.06); if (r.op < 0.02) r.op = block ? 0 : r.op;
+    g.visible = r.op > 0.02; const tr = r.op < 0.99; r.ms.forEach(m => { if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = r.op; m.depthWrite = !tr; });
+    if (!g.visible) return; g.userData.tick && g.userData.tick(now / 1000); const hd = g.userData.head;
+    if (hd && ps[0]) { const lp = g.worldToLocal(W3(ps[0].x, ps[0].y, ps[0].z)); r.hy += (Math.max(-1, Math.min(1, Math.atan2(lp.x, lp.z))) - r.hy) * 0.08; hd.rotation.y = r.hy; } }
   function setCam(k, snap) { V.camKey = k; V.el.querySelectorAll('.cams [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); V.follow = k === 'follow'; V.track = k === 'follow' || k === 'low' || k === 'behind'; if (k === 'fly' && !V.fly) k = 'wide';
     const { L, W, R } = D, p = posAt(V.t)[0], [dx, dy] = cueDir(V.t), back = Math.atan2(-dx, dy), side = back + Math.PI / 2, portrait = (V.el.clientHeight || innerHeight) > (V.el.clientWidth || innerWidth);
     const G = { tgt: W3(p.x, p.y, R), r: 0.85, az: back, el: 0.32 };
@@ -184,6 +201,7 @@ window.Replay3D = (() => {
     const o = V.o, cam = V.cam; cam.position.set(o.tgt.x + o.r * Math.cos(o.el) * Math.sin(o.az), o.tgt.y + o.r * Math.sin(o.el), o.tgt.z + o.r * Math.cos(o.el) * Math.cos(o.az));
     if (cam.position.y < 0.14 && o.tgt.y > -0.02) { cam.position.x = Math.max(0.04, Math.min(L - 0.04, cam.position.x)); cam.position.z = Math.max(-W + 0.04, Math.min(-0.04, cam.position.z)); cam.position.y = Math.max(R * 1.2, cam.position.y); }   // 낮은 카메라는 다이 안쪽에서
     cam.lookAt(o.tgt);
+    refUpd(ps, fly0, now);
     const u = Math.max(0, Math.min(1, (V.t - V.s) / (V.e - V.s))) * 100; q$('.tf').style.width = u + '%'; q$('.th').style.left = u + '%';
     q$('.tt').innerHTML = fmt(V.t) + ' <small>/ ' + fmt(V.e) + ' · ' + (SPEEDS.find(s => s[0] === V.spd) || [0, ''])[1] + '</small>';
     V.r.render(V.sc, cam); big(); }
@@ -205,7 +223,7 @@ window.Replay3D = (() => {
     q$('.ttl').textContent = (data.title ? data.title + ' · ' : '🎥 ') + fmt(V.s) + ' ~ ' + fmt(V.e) + (V.e > data.e + 1e-3 ? ' (장외 비행 포함)' : '');
     q$('.tks').innerHTML = V.evs.filter(e => e.t >= V.s && e.t <= V.e).map(e => `<i class="tk" style="left:${((e.t - V.s) / (V.e - V.s) * 100).toFixed(2)}%;background:${e.type === 'ball' ? '#ffb43a' : '#e9eef4'}"></i>`).join('') + V.fl.filter(f => f.t0 >= V.s && f.t0 <= V.e).map(f => `<i class="tk" style="left:${((f.t0 - V.s) / (V.e - V.s) * 100).toFixed(2)}%;background:#ff5a4a"></i>`).join('');
     scene(); V.el.classList.add('on'); size(); setCam(V.fly ? 'fly' : V.camKey && V.camKey !== 'fly' ? V.camKey : 'behind', true);   /* 장외가 들어 있으면 장외 카메라로 시작 */ pp(); spd(); }
-  return { open, close, fmt, isOpen: () => !!(V && V.on) };
+  return { open, close, fmt, isOpen: () => !!(V && V.on), _v: () => V };
 })();
 
 </script>

@@ -3660,7 +3660,24 @@ function rvCountdown(go) { rvCdStop(); const t0 = performance.now(), D = 2000;
 /* v2.86 4구 마무리 3쿠션: 남은 횟수 → 판정(fin4Left, lab2d showResult)·치는 화면 다이 바닥 글씨(finText) */
 window.fourVerdict = res => { if (!MT || !MT.fin4 || MT.mode !== 'four') return null; if (view === 'play') return scoreShot(res); if (view === 'rv' && rvItem) return rvItem.sum || null; return null; };   /* v2.88 치는 화면 판정칩도 멀티 4구 규칙대로 */
 window.fin4Left = () => { if (!MT || !MT.fin4) return 0; if (view === 'play') return (MT.winner == null && MT.fl && MT.fl[MT.turn]) || 0; if (view === 'rv' && rvItem) return rvItem.fl || 0; return 0; };
-window.finText = () => { if (view !== 'play' || !M) return; const left = window.fin4Left(); if (!left) return;
+/* v3.64 멀티 4구 전용 깜짝 안내: 치는 사람 상태가 바뀌면 다이 바닥에 큰 반투명 글씨를 3.2초 띄움
+   목표까지 2점 남음 → 쌍대 남꼬 · 1점 남음 → 돗대!! · 마무리 3쿠션 들어가면 남은 횟수 (마지막 1회 = 가락) → 쿠션N회 가락1회 남았습니다 */
+const fl4Seen = {}; let fl4 = null, fl4Raf = 0;
+function fl4State() { if (!MT || MT.mode !== 'four' || !MT.fin4 || MT.winner != null) return null; const by = MT.turn, pl = MT.players && MT.players[by]; if (!pl) return null;
+  const f = MT.fl && MT.fl[by]; if (f != null) return f > 0 ? { k: 'f' + f, t: `쿠션${f - 1}회 가락1회\n남았습니다`, c: f === 1 ? '#ffd76a' : '#ffffff' } : null;
+  const rem = pl.target - MT.scores[by]; return rem === 2 ? { k: 'r2', t: '쌍대 남꼬', c: '#ffffff' } : rem === 1 ? { k: 'r1', t: '돗대!!', c: '#ffd76a' } : { k: 'n' + rem }; }
+function fl4Check() { const s = fl4State(); if (!s) return; const key = MT.id + '|' + MT.turn; if (fl4Seen[key] === s.k) return; const first = !(key in fl4Seen); fl4Seen[key] = s.k;
+  if (!s.t || (first && s.k[0] === 'n')) return; fl4 = { t: s.t, c: s.c, t0: performance.now() };
+  if (!fl4Raf) { const run = () => { if (!fl4 || performance.now() - fl4.t0 > 3300) { fl4Raf = 0; fl4 = null; if (!play) draw(); return; } if (!play) draw(); fl4Raf = requestAnimationFrame(run); }; fl4Raf = requestAnimationFrame(run); } }
+function fl4Draw(p, vert, along, across) { const e = (performance.now() - fl4.t0) / 1000; if (e > 3.2) return false; const a = e < 0.3 ? e / 0.3 : e > 2.4 ? Math.max(0, (3.2 - e) / 0.8) : 1, pop = e < 0.3 ? 0.85 + 0.15 * (e / 0.3) : 1;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2); ctx.scale(pop, pop);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const F = "'Jua', 'IBM Plex Sans KR', system-ui, sans-serif"; const ls = fl4.t.split('\n'); let sz = across * (ls.length > 1 ? 0.27 : 0.34); ctx.font = `900 ${sz}px ${F}`;
+  const w = Math.max(...ls.map(l => ctx.measureText(l).width)); if (w > along * 0.88) { sz *= along * 0.88 / w; ctx.font = `900 ${sz}px ${F}`; }
+  ctx.globalAlpha = 0.42 * a; ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.08; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.fillStyle = fl4.c;
+  ls.forEach((l, i) => { const y = (i - (ls.length - 1) / 2) * sz * 1.12; ctx.strokeText(l, 0, y); ctx.fillText(l, 0, y); }); ctx.restore(); return true; }
+window.finText = () => { if (view !== 'play' || !M) return; fl4Check();
+  if (fl4) { const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3; if (fl4Draw(p, vert, vert ? fy : fx, vert ? fx : fy)) return; }   /* 깜짝 안내 중엔 늘 있는 마무리 글씨는 잠깐 숨김 */
+  const left = window.fin4Left(); if (!left) return;
   const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx, across = vert ? fx : fy;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = left === 1 ? '#ffd76a' : '#fff'; const F = "'IBM Plex Sans KR', system-ui, sans-serif";

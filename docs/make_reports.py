@@ -14,6 +14,7 @@ REPORTS = [
   ('두께_보고서_원본.html', '두께_궤적.json', 'report_thick.html', '두께에 따른 두 공의 길', '두께 1/8 차이로 1적구와 수구는 어디로 갈까? 두께와 힘을 움직여 두 공의 길을 비교해 보세요.', '🟡'),
   ('밀기끌기_보고서_원본.html', '밀기끌기_결과.json', 'report_draw.html', '상하 당점, 밀기와 끌기', '하단을 줘도 안 끌리는 이유는? 당점·힘·스트로크별로 수구가 몇 개 따라가고 끌려오는지 한 장에.', '↕️'),
   ('이동거리_보고서_원본.html', '이동거리_결과.json', 'report_dist.html', '힘별 수구 이동거리', '힘 50%면 몇 m를 갈까? 힘을 두 배로 주면 두 배로 갈까? 힘 조절 감을 잡는 거리표.', '📏'),
+  ('컴터_보고서_원본.html', '컴터_결과.json', 'report_cpu.html', '컴터는 어떻게 치는가', '컴터와 1대1 매치의 컴터는 무엇을 보고 어떻게 샷을 고를까? 미리 쳐 보기·여섯 가지 성향·단계별 비율과 실측 득점률.', '🖥'),
 ]
 CSS = open(os.path.join(H, '보고서_공통.css')).read(); JS = open(os.path.join(H, '보고서_공통.js')).read()
 DL_JS = ("<script>document.getElementById('dl').onclick=function(){var n=this.dataset.n;function go(t){var u=URL.createObjectURL(new Blob([t],{type:'text/html'})),x=document.createElement('a');x.href=u;x.download=n;document.body.appendChild(x);x.click();setTimeout(function(){URL.revokeObjectURL(u);x.remove()},2000)}"

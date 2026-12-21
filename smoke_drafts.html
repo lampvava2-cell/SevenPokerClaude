@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>담배 연기 시안</title>
+<style>
+:root{--bg:#17110c;--card:#241a12;--ink:#f3e9da;--sub:#c9b89f;--line:#4a3826;--gold:#e8b84a}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:21px;margin:6px 0 4px}
+.lead{color:var(--sub);font-size:14px;margin:0 0 12px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px;font-size:13px;color:var(--sub)}
+.bar button{background:#33261a;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:inherit;cursor:pointer}
+.bar button.on{background:var(--gold);color:#2a1a08;border-color:var(--gold);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 16px}
+.card h2{font-size:17px;margin:0 0 2px;display:flex;gap:8px;align-items:baseline}
+.card h2 .no{color:var(--gold)}
+.card h2 .tag{font-size:12px;font-weight:600;color:#2a1a08;background:#c9b89f;border-radius:6px;padding:1px 6px}
+.card p{margin:2px 0 8px;color:var(--sub);font-size:13.5px}
+.view{position:relative;border-radius:10px;overflow:hidden;background:#000}
+.view canvas.big{display:block;width:100%;height:auto;aspect-ratio:600/420}
+.mini{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);border-radius:8px;padding:4px 4px 2px;text-align:center;font-size:10.5px;color:#eee}
+.mini canvas{display:block;border-radius:4px}
+.meta{display:flex;gap:14px;font-size:12.5px;color:var(--sub);margin-top:6px;flex-wrap:wrap}
+.meta b{color:var(--ink)}
+footer{color:var(--sub);font-size:12.5px;margin:8px 0 30px}
+</style>
+</head>
+<body>
+<main>
+<h1>🚬 담배 연기 시안</h1>
+<p class="lead">다이 나무틀 위 "피우던 담배" 연기를 6가지로 그렸어요. 큰 그림은 확대한 것이고, 오른쪽 아래 작은 칸은 폰 화면에서 실제로 보이는 크기예요. 마음에 드는 번호를 알려 주세요.</p>
+<div class="bar">바람 <button data-w="0.4">약하게</button><button data-w="1" class="on">보통</button><button data-w="2.2">세게</button></div>
+<div id="list"></div>
+<footer>시안 전용 페이지예요. 게임에는 아직 아무것도 바뀌지 않았어요.</footer>
+</main>
+<script>
+(() => {
+const W0 = -0.2, W1 = 0.4, H0 = -0.17, H1 = 0.25;   /* 보이는 범위 (m): 아래쪽 = 나무틀, 위쪽 = 천 */
+const CIG = { x: 0, y: -0.10, a: 0.25 }, EMB = { x: CIG.x + Math.cos(CIG.a) * 0.032, y: CIG.y + Math.sin(CIG.a) * 0.032 };
+let WM = 1;
+const wind = t => [WM * (0.022 * Math.sin(t * 0.13) + 0.012 * Math.sin(t * 0.41 + 1) + 0.012), WM * (0.018 * Math.cos(t * 0.11) + 0.01 * Math.sin(t * 0.33)) * 0.6];
+const flow = (x, y, T) => [0.016 * Math.sin(y * 95 + T * 1.7) + 0.009 * Math.sin(x * 140 - T * 2.3 + y * 40), 0.016 * Math.cos(x * 85 - T * 1.4) + 0.009 * Math.cos(y * 150 + T * 2.1 - x * 30)];
+/* 소용돌이 흐름 (흐름 함수의 회전 → 뭉치지도 퍼지지도 않고 휘감기기만 함) */
+function curl(x, y, T) { const A = 0.00025, ax = 60, ay = 70, B = 0.00012, bx = 110, by = 90, t1 = T * 0.9, t2 = -T * 0.7, t3 = T * 1.3;
+  const s1 = Math.sin(ax * x + t1), c1 = Math.cos(ax * x + t1), s2 = Math.sin(ay * y + t2), c2 = Math.cos(ay * y + t2), c3 = Math.cos(bx * x + by * y + t3);
+  return [-A * ay * s1 * s2 + B * by * c3, -(A * ax * c1 * c2 + B * bx * c3)]; }
+const sprite = (c0, c1) => { const m = document.createElement('canvas'); m.width = m.height = 64; const g = m.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, c0); gr.addColorStop(0.5, c1); gr.addColorStop(1, 'rgba(200,206,216,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return m; };
+const SMK = sprite('rgba(214,220,228,1)', 'rgba(200,206,216,.4)'), SOFT = sprite('rgba(235,238,244,1)', 'rgba(220,226,234,.25)');
+
+/* ---------- 바탕: 천 · 쿠션 · 나무틀 · 다이아 · 담배 ---------- */
+function bg(c) { const cl = c.createLinearGradient(0, 0, 0, H1); cl.addColorStop(0, '#2457a8'); cl.addColorStop(1, '#2b63ba'); c.fillStyle = cl; c.fillRect(W0, 0, W1 - W0, H1);
+  c.fillStyle = '#1f4a92'; c.fillRect(W0, -0.05, W1 - W0, 0.05); c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(W0, -0.004, W1 - W0, 0.004);
+  c.fillStyle = '#6b4426'; c.fillRect(W0, H0, W1 - W0, -0.05 - H0); c.strokeStyle = 'rgba(40,20,8,.35)'; c.lineWidth = 0.0012;
+  for (let i = 0; i < 9; i++) { const y = -0.155 + i * 0.012; c.beginPath(); c.moveTo(W0, y); for (let x = W0; x <= W1; x += 0.02) c.lineTo(x, y + 0.002 * Math.sin(x * 40 + i)); c.stroke(); }
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(W0, -0.053, W1 - W0, 0.004);
+  for (const x of [-0.178, 0.178]) { c.fillStyle = '#f4f1e6'; c.beginPath(); c.arc(x, -0.10, 0.008, 0, 7); c.fill(); }
+  c.save(); c.translate(CIG.x, CIG.y); c.rotate(CIG.a); const len = 0.07, d = 0.0068;
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(-len / 2 + 0.004, -d / 2 - 0.006, len, d);
+  c.fillStyle = '#d98a3c'; c.fillRect(-len / 2, -d / 2, len * 0.3, d); c.fillStyle = '#f7f5ef'; c.fillRect(-len / 2 + len * 0.3, -d / 2, len * 0.52, d); c.fillStyle = '#9a9a96'; c.fillRect(len * 0.32, -d / 2, len * 0.13, d); c.restore(); }
+function ember(c, T) { const d = 0.0068, g = c.createRadialGradient(EMB.x, EMB.y, 0, EMB.x, EMB.y, d * 1.4), fl = 0.75 + 0.25 * Math.sin(T * 5.5);
+  g.addColorStop(0, '#fff2a0'); g.addColorStop(0.35, `rgba(255,90,26,${fl})`); g.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(EMB.x, EMB.y, d * 1.4, 0, 7); c.fill(); }
+
+/* 점들을 이은 줄기 그리기 (BK 개씩 한 붓) */
+function strand(c, ch, k, o) { c.lineCap = 'round'; c.lineJoin = 'round'; const BK = o.bk || 5;
+  for (let i0 = 0; i0 < ch.length - 1; i0 += BK) { const i1 = Math.min(ch.length - 1, i0 + BK), mid = ch[(i0 + i1) >> 1], u = mid.age / mid.life, al = o.al(u, mid); if (al < 0.004) continue;
+    c.strokeStyle = o.col(u, al); c.lineWidth = Math.max(0.6 / k, o.lw(u)); c.beginPath();
+    for (let i = i0; i <= i1; i++) { const p = ch[i]; i === i0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y); } c.stroke(); } }
+
+/* ---------- 시안들 ---------- */
+const STYLES = [
+ { no: 0, name: '지금 연기 (v3.45)', tag: '비교용', cost: '낮음', look: '가는 줄기 + 옅은 안개',
+   desc: '지금 게임에 들어가 있는 연기예요. 줄기가 가늘고 흐려서 폰 화면에선 거의 안 보이는 편이에요.',
+   make() { const ch = [], haze = []; let acc = 0, hacc = 0;
+     return { step(dt, T) { const [wx, wy] = wind(T); acc += 48 * dt; while (acc >= 1) { acc--; ch.push({ x: EMB.x, y: EMB.y, age: 0, life: 5.5 + Math.random() * 1.5, jx: (Math.random() - .5) * .006, jy: (Math.random() - .5) * .006 }); }
+         for (const p of ch) { p.age += dt; const u = p.age / p.life, [fx, fy] = flow(p.x, p.y, T), kk = Math.pow(u, .8); p.x += (wx * (.3 + 1.3 * u) + fx * kk * 1.8 + p.jx * u) * dt; p.y += (wy * (.3 + 1.3 * u) + fy * kk * 1.8 + p.jy * u + .05 * (.2 + u)) * dt; }
+         while (ch.length && ch[0].age >= ch[0].life) ch.shift();
+         hacc += dt; if (ch.length > 20 && hacc > .22) { hacc = 0; const q = ch[Math.floor(ch.length * (.15 + Math.random() * .4))]; haze.push({ x: q.x, y: q.y, age: 0, life: 11 + Math.random() * 6, r0: .03, r1: .22 + Math.random() * .16, a: .07 + Math.random() * .04 }); }
+         for (let i = haze.length - 1; i >= 0; i--) { const h = haze[i]; h.age += dt; if (h.age >= h.life) { haze.splice(i, 1); continue; } const [fx, fy] = flow(h.x, h.y, T * .5); h.x += (wx * 1.2 + fx * .6) * dt; h.y += (wy * 1.2 + fy * .6 + .06) * dt; } },
+       draw(c, k) { strand(c, ch, k, { bk: 6, al: u => .26 * Math.pow(1 - u, 1.1), col: (u, a) => { const g = Math.round(168 + 52 * u); return `rgba(${g},${g + 6},${Math.round(198 + 20 * u)},${a.toFixed(3)})`; }, lw: u => .001 + .02 * u * u + .004 * u });
+         for (let i = 0; i < ch.length; i += 2) { const p = ch[i], u = p.age / p.life; if (u < .2) continue; const r = .008 + .07 * u; c.globalAlpha = .09 * (1 - u) * Math.min(1, (u - .2) * 5); c.drawImage(SMK, p.x - r, p.y - r, 2 * r, 2 * r); }
+         for (const h of haze) { const u = h.age / h.life, r = h.r0 + (h.r1 - h.r0) * Math.sqrt(u); c.globalAlpha = h.a * Math.min(1, u * 6) * Math.pow(1 - u, 1.3); c.drawImage(SMK, h.x - r, h.y - r, 2 * r, 2 * r); } c.globalAlpha = 1; } }; } },
+
+ { no: 1, name: '실크 줄기', tag: '사실적', cost: '낮음', look: '곧게 오르다 말리는 세 가닥',
+   desc: '실제 담배 연기처럼 불씨 바로 위는 곧고 푸르스름한 실 한 가닥이었다가, 조금 가면 세 가닥으로 갈라지며 S자로 휘감겨요. 덩어리 없이 선만으로 그려서 깔끔해요.',
+   make() { const S = [0, 1, 2].map(j => ({ ch: [], acc: 0, ph: j * 2.1, off: (j - 1) * .0009 }));
+     return { step(dt, T) { const [wx, wy] = wind(T);
+         for (const s of S) { s.acc += 55 * dt; while (s.acc >= 1) { s.acc--; s.ch.push({ x: EMB.x + s.off, y: EMB.y, age: 0, life: 5 + Math.random() * .6 }); }
+           for (const p of s.ch) { p.age += dt; const u = p.age / p.life, lam = Math.min(1, Math.max(0, (u - .05) / .3)), am = lam * lam * (3 - 2 * lam), [fx, fy] = flow(p.x + s.ph * .01, p.y, T + s.ph);
+             p.x += (wx * (.25 + 1.3 * u) + fx * am * 2.6 + s.off * 3 * am) * dt; p.y += (wy * (.25 + 1.3 * u) + fy * am * 2.2 + .04 * (1 - .5 * u)) * dt; }
+           while (s.ch.length && s.ch[0].age >= s.ch[0].life) s.ch.shift(); } },
+       draw(c, k) { for (const s of S) { strand(c, s.ch, k, { bk: 4, al: u => .09 * Math.pow(1 - u, 2.6), col: (u, a) => `rgba(225,230,240,${a.toFixed(3)})`, lw: u => .002 + .008 * u });
+           strand(c, s.ch, k, { bk: 4, al: u => .55 * Math.pow(1 - u, 1.4) * Math.min(1, u * 40), col: (u, a) => { const g = Math.round(175 + 60 * u); return `rgba(${g},${g + 8},${Math.round(215 + 20 * u)},${a.toFixed(3)})`; }, lw: u => .0007 + .005 * u }); } } }; } },
+
+ { no: 2, name: '피어오르는 안개 입자', tag: '사실적', cost: '중간', look: '수백 개 작은 입자가 소용돌이',
+   desc: '작은 연기 입자 수백 개가 같은 소용돌이 바람을 타서, 실제 연기처럼 겹겹이 말리며 퍼져요. 가장 부드럽고 영상 같은 느낌이에요. 입자가 많아 폰 부담이 조금 늘어요.',
+   make() { const P = []; let acc = 0;
+     return { step(dt, T) { const [wx, wy] = wind(T); acc += 150 * dt; while (acc >= 1) { acc--; P.push({ x: EMB.x + (Math.random() - .5) * .002, y: EMB.y, age: 0, life: 3.8 + Math.random() * 1.6, r1: .015 + Math.random() * .02, jx: (Math.random() - .5) * .02, jy: (Math.random() - .5) * .02 }); }
+         for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.age += dt; if (p.age >= p.life) { P.splice(i, 1); continue; } const u = p.age / p.life, [cx, cy] = curl(p.x, p.y, T);
+           p.x += (wx * (.3 + 1.4 * u) + cx * (.3 + 3.2 * u) + p.jx * u) * dt; p.y += (wy * (.3 + 1.4 * u) + cy * (.3 + 3.2 * u) + p.jy * u + .035 * (1 - .4 * u)) * dt; } },
+       draw(c) { for (const p of P) { const u = p.age / p.life, r = .0025 + p.r1 * Math.sqrt(u); c.globalAlpha = .07 * Math.min(1, u * 12) * Math.pow(1 - u, 1.3); c.drawImage(SOFT, p.x - r, p.y - r, 2 * r, 2 * r); } c.globalAlpha = 1; } }; } },
+
+ { no: 3, name: '만화 뭉게구름', tag: '귀여움', cost: '낮음', look: '테두리 있는 몽글몽글 연기',
+   desc: '"띠용~" 같은 만화 느낌에 맞춘 연기예요. 동글동글한 흰 구름이 퐁퐁 올라와 커지다 작아지며 사라져요. 테두리가 있어서 작은 화면에서도 가장 잘 보여요.',
+   make() { const P = []; let acc = 0;
+     return { step(dt, T) { const [wx, wy] = wind(T); acc += dt; if (acc > .36) { acc = 0; P.push({ x: EMB.x, y: EMB.y + .004, age: 0, life: 2.8 + Math.random() * .6, r1: .016 + Math.random() * .009, ph: Math.random() * 6 }); }
+         for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.age += dt; if (p.age >= p.life) { P.splice(i, 1); continue; } const u = p.age / p.life;
+           p.x += (wx * (.4 + 1.2 * u) + .012 * Math.sin(p.ph + p.age * 2.4)) * dt; p.y += (wy * (.4 + 1.2 * u) + .045 * (1 - .3 * u)) * dt; } },
+       draw(c, k) { const R = p => { const u = p.age / p.life; return p.r1 * Math.pow(Math.sin(Math.PI * Math.min(1, u * .95 + .05)), .7) * (.5 + .5 * Math.min(1, u * 3)); }, ow = Math.max(1.4 / k, .0016);
+         c.fillStyle = 'rgba(28,40,58,.9)'; for (const p of P) { const r = R(p); if (r > 0) { c.beginPath(); c.arc(p.x, p.y, r + ow, 0, 7); c.fill(); } }
+         c.fillStyle = '#e9eef5'; for (const p of P) { const r = R(p); if (r > 0) { c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.fill(); } }
+         c.fillStyle = '#ffffff'; for (const p of P) { const r = R(p); if (r > .003) { c.beginPath(); c.arc(p.x - r * .3, p.y + r * .3, r * .38, 0, 7); c.fill(); } }
+         c.fillStyle = 'rgba(150,165,190,.55)'; for (const p of P) { const r = R(p); if (r > .003) { c.beginPath(); c.arc(p.x + r * .25, p.y - r * .35, r * .45, 0, 7); c.fill(); } } } }; } },
+
+ { no: 4, name: '도넛 연기 고리', tag: '재미', cost: '낮음', look: '가는 줄기 + 가끔 동그란 고리',
+   desc: '평소엔 가는 연기 한 줄기가 오르다가, 몇 초마다 누가 "후~" 하고 분 것처럼 동그란 연기 고리가 퍼져 나가요. 위에서 내려다보면 고리가 점점 커지며 흐려져요.',
+   make() { const ch = [], RG = []; let acc = 0, next = 1;
+     return { step(dt, T) { const [wx, wy] = wind(T); acc += 50 * dt; while (acc >= 1) { acc--; ch.push({ x: EMB.x, y: EMB.y, age: 0, life: 4.5 + Math.random() * .5 }); }
+         for (const p of ch) { p.age += dt; const u = p.age / p.life, am = Math.min(1, u * 3), [fx, fy] = flow(p.x, p.y, T); p.x += (wx * (.25 + 1.3 * u) + fx * am * 2) * dt; p.y += (wy * (.25 + 1.3 * u) + fy * am * 1.8 + .04) * dt; }
+         while (ch.length && ch[0].age >= ch[0].life) ch.shift();
+         next -= dt; if (next <= 0) { next = 2.6 + Math.random() * 1.8; RG.push({ x: EMB.x, y: EMB.y + .01, age: 0, life: 4.2, R1: .05 + Math.random() * .02, ph: Math.random() * 6 }); }
+         for (let i = RG.length - 1; i >= 0; i--) { const g = RG[i]; g.age += dt; if (g.age >= g.life) { RG.splice(i, 1); continue; } const u = g.age / g.life; g.x += (wx * (.5 + u)) * dt; g.y += (wy * (.5 + u) + .05 * (1 - u)) * dt; } },
+       draw(c, k) { strand(c, ch, k, { bk: 5, al: u => .4 * Math.pow(1 - u, 1.3), col: (u, a) => `rgba(${Math.round(185 + 50 * u)},${Math.round(192 + 48 * u)},235,${a.toFixed(3)})`, lw: u => .0008 + .008 * u });
+         for (const g of RG) { const u = g.age / g.life, R = .006 + g.R1 * (1 - Math.pow(1 - u, 2.2)), a = .5 * Math.min(1, u * 8) * Math.pow(1 - u, 1.4), N = 40;
+           for (const [w, aa] of [[.016 + R * .25, .18], [.004 + R * .06, .55]]) { c.strokeStyle = `rgba(232,236,244,${(a * aa).toFixed(3)})`; c.lineWidth = Math.max(.8 / k, w); c.beginPath();
+             for (let i = 0; i <= N; i++) { const q = i / N * 6.283, rr = R * (1 + .08 * Math.sin(q * 3 + g.ph + g.age * 2)); i ? c.lineTo(g.x + Math.cos(q) * rr, g.y + Math.sin(q) * rr * .92) : c.moveTo(g.x + rr, g.y); } c.stroke(); } } } }; } },
+
+ { no: 5, name: '느와르 영화 연기', tag: '분위기', cost: '중간', look: '굵고 진한 연기 + 은은한 빛',
+   desc: '옛날 당구장 영화 장면처럼 진하고 굵은 연기가 천천히 피어올라 다이 위에 낮게 깔려요. 불씨 주변에 주황빛이 은은하게 번지고, 연기가 지나는 자리는 살짝 뿌옇게 돼요.',
+   make() { const P = [], F = []; let acc = 0, facc = 0;
+     return { step(dt, T) { const [wx, wy] = wind(T); acc += 70 * dt; while (acc >= 1) { acc--; P.push({ x: EMB.x, y: EMB.y, age: 0, life: 4.5 + Math.random() * 2, r1: .03 + Math.random() * .03 }); }
+         for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.age += dt; if (p.age >= p.life) { P.splice(i, 1); continue; } const u = p.age / p.life, [cx, cy] = curl(p.x * .7, p.y * .7, T * .6);
+           p.x += (wx * (.3 + 1.1 * u) + cx * (.3 + 1.2 * u)) * dt; p.y += (wy * (.3 + 1.1 * u) + cy * (.3 + 1.2 * u) + .03 * (1 - .6 * u)) * dt; }
+         facc += dt; if (facc > .5) { facc = 0; const q = P[Math.floor(P.length * (.3 + Math.random() * .5))]; if (q) F.push({ x: q.x, y: q.y, age: 0, life: 9 + Math.random() * 4, r1: .14 + Math.random() * .08 }); }
+         for (let i = F.length - 1; i >= 0; i--) { const f = F[i]; f.age += dt; if (f.age >= f.life) { F.splice(i, 1); continue; } f.x += wx * 1.1 * dt; f.y += (wy * 1.1 + .02) * dt; } },
+       draw(c, k, T) { for (const f of F) { const u = f.age / f.life, r = .03 + f.r1 * Math.sqrt(u); c.globalAlpha = .1 * Math.min(1, u * 5) * (1 - u); c.drawImage(SMK, f.x - r, f.y - r, 2 * r, 2 * r); }
+         const gl = c.createRadialGradient(EMB.x, EMB.y, 0, EMB.x, EMB.y, .05); gl.addColorStop(0, `rgba(255,140,60,${(.22 + .06 * Math.sin(T * 5.5)).toFixed(3)})`); gl.addColorStop(1, 'rgba(255,120,40,0)'); c.globalAlpha = 1; c.fillStyle = gl; c.beginPath(); c.arc(EMB.x, EMB.y, .05, 0, 7); c.fill();
+         for (const p of P) { const u = p.age / p.life, r = .004 + p.r1 * Math.pow(u, .6); c.globalAlpha = .2 * Math.min(1, u * 10) * Math.pow(1 - u, 1.6); c.drawImage(SMK, p.x - r, p.y - r, 2 * r, 2 * r); } c.globalAlpha = 1; } }; } },
+];
+
+/* ---------- 화면 ---------- */
+const dpr = Math.min(2, window.devicePixelRatio || 1), cards = [];
+const list = document.getElementById('list');
+for (const S of STYLES) {
+  const el = document.createElement('section'); el.className = 'card';
+  el.innerHTML = `<h2><span class="no">${S.no ? S.no + '번' : '0'}</span>${S.name}<span class="tag">${S.tag}</span></h2><p>${S.desc}</p>
+    <div class="view"><canvas class="big" width="600" height="420" aria-label="${S.name} 확대 화면"></canvas><div class="mini"><canvas aria-label="${S.name} 실제 크기"></canvas>폰 실제 크기</div></div>
+    <div class="meta"><span>모양 <b>${S.look}</b></span><span>폰 부담 <b>${S.cost}</b></span></div>`;
+  list.appendChild(el);
+  const big = el.querySelector('canvas.big'), mini = el.querySelector('.mini canvas'), MK = 122, mw = Math.round((W1 - W0) * MK), mh = Math.round((H1 - H0) * MK);   /* 폰 384px 화면에 다이 전체(3.14m)가 들어가는 배율 */
+  mini.style.width = mw + 'px'; mini.style.height = mh + 'px'; mini.width = mw * dpr; mini.height = mh * dpr;
+  const views = [big, mini].map(cv => { const b = document.createElement('canvas'); return { cv, ctx: cv.getContext('2d'), b, w: 0 }; });
+  cards.push({ S, sim: S.make(), views, el, vis: true });
+}
+function prep(v) { const cw = v.cv === v.cv.parentNode.querySelector('.big') ? Math.round(v.cv.clientWidth * dpr) : v.cv.width; if (v.cv.classList.contains('big')) { if (v.cv.width !== cw) { v.cv.width = cw; v.cv.height = Math.round(cw * 420 / 600); } }
+  if (v.w === v.cv.width) return; v.w = v.cv.width; v.k = v.cv.width / (W1 - W0); v.b.width = v.cv.width; v.b.height = v.cv.height; const g = v.b.getContext('2d'); g.setTransform(v.k, 0, 0, -v.k, -W0 * v.k, H1 * v.k); bg(g); }
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { const c = cards.find(c => c.el === e.target); if (c) c.vis = e.isIntersecting; })) : null;
+cards.forEach(c => io && io.observe(c.el));
+for (let i = 0; i < 80; i++) cards.forEach(c => c.sim.step(0.05, i * 0.05));   /* 처음부터 연기가 차 있게 미리 4초 돌림 */
+let last = 0, T = 4;
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; T += dt;
+  for (const c of cards) { c.sim.step(dt, T); if (!c.vis) continue;
+    for (const v of c.views) { prep(v); const x = v.ctx; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(v.b, 0, 0); x.setTransform(v.k, 0, 0, -v.k, -W0 * v.k, H1 * v.k); c.sim.draw(x, v.k, T); ember(x, T); } } }
+requestAnimationFrame(frame);
+document.querySelectorAll('.bar button').forEach(b => b.onclick = () => { WM = +b.dataset.w; document.querySelectorAll('.bar button').forEach(x => x.classList.toggle('on', x === b)); });
+})();
+</script>
+</body>
+</html>

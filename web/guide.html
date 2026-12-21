@@ -46,12 +46,12 @@ figcaption { font-size: .82rem; color: var(--mut); text-align: center; }
 .flow i { font-style: normal; font-family: var(--num); font-size: 1.4rem; color: var(--brass); line-height: 1.2; text-align: center; }
 .p0 { color: #6aa6ff; } .p1 { color: #5cc07a; } .p2 { color: #b28ce8; }
 nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); background: #10151c; }
-nav button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; background: var(--card); color: var(--fg); }
+nav button { white-space: nowrap; flex: none; font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; background: var(--card); color: var(--fg); }
 nav button.go { background: var(--brass); color: var(--ink); }
 nav button:disabled { opacity: .35; cursor: default; }
 nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
-.dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.dots { flex: 1; min-width: 0; display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
 .dots span.on { background: var(--brass); }
 /* v1.32 폰 가로보기: 위·아래 막대를 얇게, 본문 폭 넓게 / 태블릿·PC: 본문 폭·글자 조금 크게 */
 @media (orientation: landscape) and (max-height: 500px) { header { padding-top: 6px; padding-bottom: 4px; } nav { padding-top: 4px; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); } nav button { padding: 6px 16px; } .inner { max-width: 760px; } }
@@ -60,7 +60,7 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 </style>
 </head>
 <body>
-<header><a href="./">← 메인</a><b>게임 진행 방식</b><span class="count" id="count">1 / 14</span></header>
+<header><a href="./">← 메인</a><b>게임 진행 방식</b><span class="count" id="count">1 / 16</span></header>
 <main class="deck" id="deck" tabindex="0" aria-label="게임 진행 방식 슬라이드 (옆으로 넘기세요)">
 <section class="slide" aria-label="1"><div class="inner">
   <span class="step">탑 당구장 · 게임 진행 방식</span>
@@ -185,7 +185,22 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
 </div></section>
 
 <section class="slide" aria-label="11"><div class="inner">
-  <span class="step">9 · 컴터와 1대1 매치</span>
+  <span class="step">9 · 다이 위 소품 · 쿠폰</span>
+  <h2>☕ 소품 건드리면 '띠용~'</h2>
+  <div class="idea"><p>당구장답게 나무틀 위에 <b class="k">커피 · 녹차 · 담배곽 · 피우던 담배 · 짜장면</b>이 놓여 있어요. 물건은 <b>샷이 시작될 때만</b> 놓이고·치워지고·자리를 옮겨요. 샷 도중엔 그대로 있어요. 몇 개가 나올지는 그때그때 무작위예요.</p></div>
+  <ul><li>내 <b>수구</b>가 쿠션에 맞으면서 물건을 건드리면 <b class="k">'띠용~'</b> 하고 튕겨 나가요.</li>
+    <li>건드리고 <b class="k">득점까지 하면 🎫 스미마셍 쿠폰</b>! (멀티 · 컴터와 1대1)</li>
+    <li>쿠폰은 셋 다 <b>청년회 모임비 쿠폰</b>이에요:
+      <br>🌿 <b>깻잎 쿠폰</b> — 2적구를 깻잎 한 장(0.3mm) 차이로 놓쳤을 때 위로 선물
+      <br>👅 <b>핥았다 쿠폰</b> — 2적구를 0.2mm 이하로 핥고 득점
+      <br>🙇 <b>스미마셍 쿠폰</b> — 소품 건드리고 득점</li>
+    <li><b class="k">같은 종류 10장 = 5천원 공제.</b> 스미마셍은 <b>같은 물건끼리</b> 10장이어야 해요 (커피 5 + 녹차 5는 안 돼요).</li>
+    <li>받은 쿠폰은 메인 <span class="chipx">🗂 아카이브</span>에서 사람별로 볼 수 있어요. 같은 쿠폰은 한 묶음(×장수)으로 보여요.</li>
+    <li>치다 보면 나무틀과 바닥에 <b>초크 자국 · 손자국</b>이 점점 쌓여요. 새 경기를 시작하면 다시 깨끗해져요 🧽</li></ul>
+</div></section>
+
+<section class="slide" aria-label="12"><div class="inner">
+  <span class="step">10 · 컴터와 1대1 매치</span>
   <h2>혼자 연습하기 → 컴터와 1대1</h2>
   <ul><li>이름 버튼에 셋의 <b class="k">단계 · 전적 · 진행 경기</b>가 보여요.</li>
     <li>기록은 <b class="k">서버에 저장</b>돼요. 폰이 바뀌어도 하던 경기를 그대로 이어서 쳐요. (불러오는 동안 당구공이 굴러가요)</li>
@@ -194,8 +209,8 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
     <figure><img src="guide/22_vs_rules.jpg" alt="경기 전에 꼭 읽어주세요 안내창" loading="lazy"><figcaption>경기 전 안내</figcaption></figure></div>
 </div></section>
 
-<section class="slide" aria-label="12"><div class="inner">
-  <span class="step">10 · 컴터와 1대1 매치</span>
+<section class="slide" aria-label="13"><div class="inner">
+  <span class="step">11 · 컴터와 1대1 매치</span>
   <h2>20점 먼저! 이길수록 컴터가 강해져요</h2>
   <ul><li>3쿠션 <b class="k">20점</b> 먼저 내면 승리. 배점은 멀티와 같아요.</li>
     <li>나는 1·2회차, 컴터는 기회 <b>한 번</b>뿐이에요.</li>
@@ -206,8 +221,8 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
   <div class="shots"><figure><img src="guide/23_vs_play.jpg" alt="컴터와 1대1 경기 화면과 위쪽 대결 띠" loading="lazy"><figcaption>대결 띠 · 단계별 다이 색</figcaption></figure></div>
 </div></section>
 
-<section class="slide" aria-label="13"><div class="inner">
-  <span class="step">11 · 컴터와 1대1 매치</span>
+<section class="slide" aria-label="14"><div class="inner">
+  <span class="step">12 · 컴터와 1대1 매치</span>
   <h2>☕ 7~10단계엔 쿠폰 선물</h2>
   <div class="flow">
     <div><i>7</i><span>둥굴레차 1</span></div>
@@ -221,17 +236,34 @@ nav button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px;
   <div class="shots"><figure><img src="guide/24_vs_coupon.jpg" alt="다방커피 쿠폰 고르기 창" loading="lazy"><figcaption>쿠폰 고르기</figcaption></figure></div>
 </div></section>
 
-<section class="slide" aria-label="14"><div class="inner">
-  <span class="step">12 · 다시 보기 · 꿀팁</span>
+<section class="slide" aria-label="15"><div class="inner">
+  <span class="step">13 · PC · 태블릿 · 크롬 설정</span>
+  <h2>🖥 큰 화면에선 다이가 크게 따로!</h2>
+  <ul><li><b>PC나 가로로 둔 태블릿</b>에선 오른쪽에 폰과 같은 화면(조작은 여기서), 왼쪽엔 <b class="k">큰 다이</b>가 크게 보여요 (<b>창분리</b>).</li>
+    <li>화면이 이상하게 꼬였으면 <span class="chipx">화면 레이아웃</span> 메뉴의 <span class="chipx">디폴트 세팅 복원</span>을 누르세요.</li>
+    <li>크롬 확대/축소는 <b>100%</b>로 두는 게 가장 깔끔해요 (Ctrl + 0).</li></ul>
+  <div class="idea"><p>🐢 <b class="k">PC에서 큰 다이가 뚝뚝 끊기면</b> 크롬 설정 하나만 바꿔 주세요. 그래픽카드를 쓰게 되어 훨씬 부드러워져요.</p></div>
+  <div class="flow">
+    <div><i>1</i><span>크롬 주소창에 <span class="chipx">chrome://settings/system</span> 입력</span></div>
+    <div><i>2</i><span><b class="k">가능한 경우 그래픽 가속 사용</b>을 <b>켜기</b></span></div>
+    <div><i>3</i><span>옆에 뜨는 <span class="chipx">다시 시작</span>을 눌러 크롬을 재시작</span></div>
+    <div><i>4</i><span>확인: 주소창에 <span class="chipx">chrome://gpu</span> → 맨 위 <b>Canvas</b> 줄이 <b class="k">Hardware accelerated</b>면 성공!</span></div>
+  </div>
+  <ul><li>그래도 끊기면 크롬을 <b>완전히 껐다가</b> (창을 모두 닫고) 다시 켜 보세요.</li>
+    <li>회사 PC라 설정이 잠겨 있으면 바꿀 수 없을 수 있어요. 폰은 따로 바꿀 것 없어요 📱</li></ul>
+</div></section>
+
+<section class="slide" aria-label="16"><div class="inner">
+  <span class="step">14 · 다시 보기 · 꿀팁</span>
   <h2>썸네일을 한 번, 두 번 눌러 보세요</h2>
   <ul><li><b class="k">한 번</b>: 썸네일 안에서 바로 리플레이</li>
     <li><b class="k">두 번</b>: 큰 당구대 리플레이 + 댓글. <span class="chipx">내가 쳐보기</span>로 그 배치를 직접 쳐볼 수도 있어요 (점수엔 안 남아요)</li></ul>
   <div class="flow">
-    <div><i>🌐</i><span>셋 다 <b>크롬</b>으로 여는 게 좋아요.</span></div>
+    <div><i>🌐</i><span>셋 다 <b>크롬</b>으로 여는 게 좋아요. 화면이 이상하면 새로 고침 한 번!</span></div>
     <div><i>🎱</i><span>조작이 낯설면 <b>혼자 연습하기</b>로 먼저 손을 풀어 보세요. 모든 모드가 같은 엔진이라 감이 똑같아요.</span></div>
     <div><i>🔬</i><span>그 샷 궁금하다면? <b>옵션 → 샷 분석기</b>에 샷 번호(#)를 넣으면 이것저것 분석해 줘요.</span></div>
     <div><i>🎄</i><span>메인 간판을 누르면 뒷면 사진이, 트리를 누르면… 직접 눌러 보세요 😄 트리엔 시간이 지나면 <b>눈이 소복이 쌓여요</b>.</span></div>
-    <div><i>📅</i><span>메인 맨 위 <b>날짜</b>를 누르면 휙 뒤집히며 <b>지금 버전(v2.xx)과 업데이트 날짜</b>가 보여요.</span></div>
+    <div><i>📅</i><span>메인 맨 위 <b>날짜</b>를 누르면 휙 뒤집히며 <b>지금 버전(vN.NN)과 업데이트 날짜</b>가 보여요.</span></div>
   </div>
   <div class="shots"><figure><img src="guide/13_replay.jpg" alt="두 번 눌러 들어간 리플레이 화면" loading="lazy"><figcaption>두 번 누르면 큰 리플레이</figcaption></figure>
     <figure><img src="guide/14_try.jpg" alt="내가 쳐보기 연습 화면" loading="lazy"><figcaption>내가 쳐보기</figcaption></figure></div>

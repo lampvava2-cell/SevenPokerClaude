@@ -861,7 +861,14 @@ const splitUI = (() => { const KEY = 'tb_split', orig = new Map();
     const q = (x, y) => new DOMPoint(x, y).matrixTransform(M);
     const toM = c => { let x = (c.x - fx - fw / 2) * f, y = (c.y - fy - fh / 2) * f; if (ang > 0) [x, y] = [-y, x]; else if (ang < 0) [x, y] = [y, -x]; return [(vw / 2 + x) / d, ((vh - 22 * d) / 2 + y) / d]; };
     placeAt(ob, spot((x, y) => toM(q(x, y)), 0, 0, view.clientWidth, view.clientHeight - 22));
-    placeCb(); }
+    placeCb(); bigRef((x, y) => toM(q(x, y))); }
+  /* v3.56 2회차 참조 삼각형(1회차 조준점)을 큰 다이에도 — 작은 다이와 같은 물리 좌표를 큰 다이 화면 자리로 옮겨 조금 크게 */
+  let rb = null; function bigRef(P) { const a = window.__refAim ? window.__refAim() : null;
+    if (!a) { if (rb) rb.hidden = true; return; }
+    if (!rb) { if (getComputedStyle(view).position === 'static') view.style.position = 'relative'; rb = document.createElement('span'); rb.className = 'refTri big'; rb.setAttribute('aria-hidden', 'true'); rb.title = '1회차';
+      rb.style.cssText = 'width:30px;height:30px;margin:-15px 0 0 -15px';
+      rb.innerHTML = '<svg viewBox="-12 -12 24 24"><polygon points="0,-10 8.66,5 -8.66,5" fill="rgba(255,206,84,.5)" stroke="rgba(255,255,255,.85)" stroke-width="1.6" stroke-linejoin="round"/></svg>'; view.appendChild(rb); }
+    if (rb.parentNode !== view) view.appendChild(rb); const [x, y] = P(a.x, a.y); rb.style.left = (mc.offsetLeft + x) + 'px'; rb.style.top = (mc.offsetTop + y) + 'px'; rb.hidden = false; }
   function spot(P, bx0, by0, bx1, by1) {   // P: 물리 좌표 → 화면 px. 다이아·숫자·쿠션/천을 안 건드리는 원 자리를 구석 대각선 빈틈에서 가까운 순으로 찾음
     const o = P(0, 0), e = P(1, 0), k = Math.hypot(e[0] - o[0], e[1] - o[1]), dm = CUSH + (RAIL - CUSH) / 2, obs = [];
     for (let i = 5; i <= 8; i++) { obs.push([P(i * DL, -dm), 0.013 * k], [P(i * DL, -RAIL - 0.04), 0.03 * k]); }
@@ -1481,14 +1488,16 @@ function refMk(k, par) { if (!refEl[k]) { if (getComputedStyle(par).position ===
     const e = document.createElement('span'); e.className = 'refTri'; e.setAttribute('aria-hidden', 'true'); e.title = '1회차';
     e.innerHTML = '<svg viewBox="-12 -12 24 24"><polygon points="0,-10 8.66,5 -8.66,5" fill="rgba(255,206,84,.5)" stroke="rgba(255,255,255,.85)" stroke-width="1.6" stroke-linejoin="round"/></svg>'; par.appendChild(e); refEl[k] = e; }
   return refEl[k]; }
+function refAimPt() { if (!REF || REF.cx == null) return null; const dx = Math.cos(REF.phi), dy = Math.sin(REF.phi), dm = CUSH + (RAIL - CUSH) / 2;   /* 1회차 조준선이 나무틀 점숫자 줄과 만나는 곳 (물리 좌표) */
+  const tx = dx > 0 ? (L + dm - REF.cx) / dx : dx < 0 ? (-dm - REF.cx) / dx : Infinity, ty = dy > 0 ? (W + dm - REF.cy) / dy : dy < 0 ? (-dm - REF.cy) / dy : Infinity, t = Math.min(tx, ty);
+  return isFinite(t) ? { x: REF.cx + dx * t, y: REF.cy + dy * t } : null; }
+window.__refAim = () => refAimPt();   /* v3.56 창분리 큰 다이도 같은 자리에 삼각형 */
 function refUpd() { if (!REF) { for (const k in refEl) refEl[k].hidden = true; return; }
   const sp = $('spin'); if (sp) { const e = refMk('spin', sp.parentElement), k = sp.clientWidth / 168; e.style.left = sp.offsetLeft + (84 + REF.a * 78) * k + 'px'; e.style.top = sp.offsetTop + (84 - REF.b * 78) * k + 'px'; e.hidden = false; }
   const pw = $('pow'); if (pw) { const e = refMk('pow', pw.parentElement), p = Math.pow(Math.max(0, (REF.V - 0.35) / 7.65), 1 / 1.6); e.style.left = pw.offsetLeft + 11 + (pw.offsetWidth - 22) * Math.min(1, p) + 'px'; e.style.top = pw.offsetTop + pw.offsetHeight / 2 + 'px'; e.hidden = false; }
-  if (M && REF.cx != null) { const dx = Math.cos(REF.phi), dy = Math.sin(REF.phi), dm = CUSH + (RAIL - CUSH) / 2;
-    const tx = dx > 0 ? (L + dm - REF.cx) / dx : dx < 0 ? (-dm - REF.cx) / dx : Infinity, ty = dy > 0 ? (W + dm - REF.cy) / dy : dy < 0 ? (-dm - REF.cy) / dy : Infinity, t = Math.min(tx, ty);
-    const x = REF.cx + dx * t, y = REF.cy + dy * t, e = refMk('aim', cv.parentElement);
+  const rp = refAimPt(); if (M && rp) { const { x, y } = rp, e = refMk('aim', cv.parentElement);
     e.style.left = cv.offsetLeft + (M.a * x + M.c * y + M.e) / dpr + 'px'; e.style.top = cv.offsetTop + (M.b * x + M.d * y + M.f) / dpr + 'px'; e.hidden = false; } }
-window.setRefShot = r => { REF = r && isFinite(r.phi) ? { a: +r.a || 0, b: +r.b || 0, V: +r.V || 0, phi: +r.phi, cx: r.cx, cy: r.cy } : null; refUpd(); };
+window.setRefShot = r => { REF = r && isFinite(r.phi) ? { a: +r.a || 0, b: +r.b || 0, V: +r.V || 0, phi: +r.phi, cx: r.cx, cy: r.cy } : null; refUpd(); if (window.__splPaint) __splPaint(); };
 window.addEventListener('resize', () => setTimeout(refUpd, 60));
 // 당점: 패드를 누른 곳으로 바로 이동하지 않고, 끄는 만큼 천천히 상대 이동(감도 0.5) → 손가락을 떼도 틀어지지 않음
 function setSpin(a, b) { const m = Math.hypot(a, b), lim = 0.9; // 한계(미스큐) 너머까지 움직일 수 있음 if (m > lim) { a *= lim / m; b *= lim / m; }

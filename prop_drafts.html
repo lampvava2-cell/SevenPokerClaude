@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나무틀 소품 디자인 시안</title>
+<style>
+:root{--bg:#0f141a;--card:#161d26;--line:#2a3542;--tx:#e9eef4;--sub:#9aa6b4;--gold:#ffd77a}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 6px;color:var(--gold)} p.lead{color:var(--sub);margin:0 0 14px;font-size:14px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:16px}
+.legend div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--sub)} .legend b{color:var(--tx)}
+section{margin:18px 0 26px} h2{font-size:17px;margin:0 0 8px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:760px){.row{grid-template-columns:repeat(2,1fr)}}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px}
+.cell .t{font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.cell .t span{font-size:12px;color:var(--sub);font-weight:500}
+canvas{width:100%;height:auto;display:block;border-radius:8px}
+.big{background:radial-gradient(circle at 50% 45%,#2f7f4f,#1d5a37)}
+.small{background:#1d5a37}
+button{font:600 13px inherit;padding:7px;border-radius:8px;border:1px solid #3a4654;background:#1f2833;color:var(--tx);cursor:pointer}
+button:active{background:#2b3846}
+</style></head><body><main>
+<h1>🍜 나무틀 소품 디자인 시안</h1>
+<p class="lead">띠용 할 때 다이를 꽉 채울 만큼 커지니까, 크게 봐도 예쁘도록 물건마다 3가지 스타일을 만들어 봤어요. 위쪽 큰 그림이 띠용 때 보이는 크기, 아래 작은 띠는 평소 나무틀 위 실제 크기예요. [띠용 재생]을 누르면 게임과 같은 움직임으로 볼 수 있어요.</p>
+<div class="legend">
+<div><b>0번 현재</b><br>지금 게임에 들어가 있는 그림</div>
+<div><b>A안 사실 디테일</b><br>입체 그림자·광택·질감 (라떼아트, 은박, 코르크 필터 무늬, 짜장 윤기)</div>
+<div><b>B안 카툰</b><br>굵은 테두리 + 두 톤 명암 + 반짝 하이라이트 (만화 느낌)</div>
+<div><b>C안 다방 레트로</b><br>꽃무늬 다방잔·백자 찻잔·옛날 담배곽·囍 중국집 그릇 + 단무지</div>
+</div>
+<div id="rows"></div>
+</main>
+<script>
+const KINDS = [['coffee', '☕ 커피'], ['tea', '🍵 녹차'], ['pack', '🚬 담배곽'], ['cig', '🚬 담배 한 개비'], ['jjajang', '🍜 짜장면']];
+const STY = [['0', '0번 현재'], ['A', 'A안 사실 디테일'], ['B', 'B안 카툰'], ['C', 'C안 다방 레트로']];
+const PACK = [['#c8202a', '#f4f2ec'], ['#1d3f8f', '#f4f2ec'], ['#2f8a4a', '#eef3ea'], ['#e0b020', '#2a2a2a'], ['#7a3fa0', '#f2eef6'], ['#111418', '#d8b45a']];
+const TAU = Math.PI * 2;
+/* 공용 도구 (단위: m, 게임 다이 좌표와 같음) */
+const T = c => ({
+  circ(x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); },
+  ring(x, y, r, w, col) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); },
+  rg(x, y, r0, r1, st) { const g = c.createRadialGradient(x, y, r0, x, y, r1); st.forEach(([o, s]) => g.addColorStop(o, s)); return g; },
+  lg(x0, y0, x1, y1, st) { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, s]) => g.addColorStop(o, s)); return g; },
+  rr(x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); },
+  shadow(f, blur) { c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = blur; c.shadowOffsetX = 0; c.shadowOffsetY = 0; c.translate(0.003, -0.005); c.fillStyle = 'rgba(0,0,0,.35)'; f(); c.restore(); }
+});
+const rnd = s => () => { s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9E3779B9 | 0; return ((s >>> 0) % 100000) / 100000; };
+const OUT = '#1b1208';
+/* 아주 작은 글씨: 캔버스가 1px 밑 글꼴을 무시하므로 크게 쓰고 줄여서 그림 */
+function txt(c, s, x, y, px, wt, fam, col, rot) { c.save(); c.translate(x, y); if (rot) c.rotate(rot); c.scale(0.0001, -0.0001); c.font = `${wt} ${px * 10000}px ${fam}`; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 0, 0); c.restore(); }
+
+/* ===== 0번 현재 (게임 코드 그대로) ===== */
+function cur(c, k, col) { const t = T(c), circ = t.circ, sh = f => { c.save(); c.translate(0.004, -0.006); c.fillStyle = 'rgba(0,0,0,.4)'; f(); c.restore(); };
+  if (k === 'coffee' || k === 'tea') { const r = 0.03; sh(() => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }); circ(0, 0, r, '#f4efe4'); circ(0, 0, r * 0.86, '#d9cfbd');
+    if (k === 'coffee') { circ(0, 0, r * 0.8, '#4a2c17'); circ(0, 0, r * 0.62, '#5b3820'); c.fillStyle = 'rgba(222,180,120,.55)'; c.beginPath(); c.ellipse(-r * 0.15, r * 0.1, r * 0.42, r * 0.28, 0.6, 0, 7); c.fill();
+      c.strokeStyle = '#b5121b'; c.lineWidth = 0.003; c.beginPath(); c.arc(0, 0, r * 0.93, 0.3, 2.2); c.stroke(); }
+    else { circ(0, 0, r * 0.8, '#a9b85a'); circ(0, 0, r * 0.55, '#bccb6c'); c.fillStyle = '#c9b48a'; c.save(); c.translate(r * 0.15, -r * 0.1); c.rotate(0.5); c.fillRect(-r * 0.28, -r * 0.2, r * 0.56, r * 0.4); c.restore();
+      c.strokeStyle = '#efe9da'; c.lineWidth = 0.0008; c.beginPath(); c.moveTo(r * 0.2, -r * 0.05); c.quadraticCurveTo(r * 0.7, r * 0.3, r * 1.05, r * 0.1); c.stroke(); c.fillStyle = '#2f8a4a'; c.fillRect(r * 1.0, r * 0.02, 0.012, 0.009); }
+    c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(-r * 0.35, r * 0.35, r * 0.14, r * 0.06, -0.7, 0, 7); c.fill(); return; }
+  if (k === 'pack') { const w = 0.042, h = 0.066, P = PACK[col % PACK.length]; c.rotate(Math.PI / 2); sh(() => c.fillRect(-w / 2, -h / 2, w, h)); c.fillStyle = P[1]; c.fillRect(-w / 2, -h / 2, w, h);
+    c.fillStyle = P[0]; c.fillRect(-w / 2, -h * 0.5, w, h * 0.42); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(-w * 0.3, -h * 0.25, w * 0.6, h * 0.05);
+    c.fillStyle = '#dcdcd6'; c.fillRect(-w / 2, h * 0.3, w, h * 0.2); for (let q = 0; q < 4; q++) circ(-w * 0.33 + q * w * 0.22, h * 0.4, w * 0.085, '#d98a3c'); return; }
+  if (k === 'cig') { const len = 0.07, d = 0.0068; c.rotate(0.25); sh(() => c.fillRect(-len / 2, -d / 2, len, d)); c.fillStyle = '#d98a3c'; c.fillRect(-len / 2, -d / 2, len * 0.3, d);
+    c.fillStyle = '#f7f5ef'; c.fillRect(-len / 2 + len * 0.3, -d / 2, len * 0.52, d); c.fillStyle = '#9a9a96'; c.fillRect(len * 0.32, -d / 2, len * 0.13, d);
+    const g = c.createRadialGradient(len * 0.46, 0, 0, len * 0.46, 0, d * 1.4); g.addColorStop(0, '#fff2a0'); g.addColorStop(0.35, 'rgba(255,90,26,.9)'); g.addColorStop(1, 'rgba(255,60,0,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(len * 0.46, 0, d * 1.4, 0, 7); c.fill(); return; }
+  if (k === 'jjajang') { const r = 0.05; sh(() => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }); circ(0, 0, r, '#f1ece3'); c.strokeStyle = '#c8282b'; c.lineWidth = 0.003; c.beginPath(); c.arc(0, 0, r * 0.92, 0, 7); c.stroke();
+    circ(0, 0, r * 0.8, '#2a1a0e'); circ(0, 0, r * 0.64, '#3a2412'); c.strokeStyle = 'rgba(214,190,140,.6)'; c.lineWidth = 0.0017;
+    for (let q = 0; q < 8; q++) { const a = q * 0.8; c.beginPath(); c.arc(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2, r * (0.2 + (q % 4) * 0.1), a, a + 2.2); c.stroke(); }
+    c.strokeStyle = '#6fbf5a'; c.lineWidth = 0.0017; for (let q = 0; q < 5; q++) { c.beginPath(); c.moveTo(-r * 0.3 + q * 0.0045, r * 0.22); c.lineTo(-r * 0.12 + q * 0.0045, r * 0.4); c.stroke(); }
+    c.fillStyle = '#e8c48a'; c.save(); c.rotate(0.75); c.fillRect(-r * 1.0, r * 0.18, r * 1.95, 0.0045); c.fillRect(-r * 1.0, r * 0.32, r * 1.98, 0.0045); c.restore(); } }
+
+/* ===== A안 사실 디테일 ===== */
+function heart(c, x, y, s) { c.beginPath(); c.moveTo(x, y - s * 0.55); c.bezierCurveTo(x + s * 1.1, y + s * 0.2, x + s * 0.5, y + s, x, y + s * 0.45); c.bezierCurveTo(x - s * 0.5, y + s, x - s * 1.1, y + s * 0.2, x, y - s * 0.55); c.fill(); }
+function cupA(c, r, liquid) { const t = T(c);
+  t.shadow(() => { c.beginPath(); c.arc(0, 0, r * 1.42, 0, TAU); c.fill(); }, 0.006);
+  c.fillStyle = t.rg(-r * 0.4, r * 0.4, r * 0.2, r * 1.45, [[0, '#ffffff'], [0.7, '#eee8dc'], [1, '#cfc6b4']]); c.beginPath(); c.arc(0, 0, r * 1.4, 0, TAU); c.fill();   // 받침 접시
+  t.ring(0, 0, r * 1.3, 0.0006, 'rgba(150,130,100,.35)'); t.ring(0, 0, r * 1.06, 0.0012, 'rgba(110,95,70,.25)');
+  c.save(); c.rotate(-0.55); c.fillStyle = t.lg(r * 0.9, 0, r * 1.5, 0, [[0, '#e9e2d4'], [0.5, '#fbf8f2'], [1, '#d6ccba']]); t.rr(r * 0.88, -r * 0.17, r * 0.62, r * 0.34, r * 0.17); c.fill();   // 손잡이
+  c.fillStyle = 'rgba(80,60,40,.25)'; t.rr(r * 1.05, -r * 0.07, r * 0.3, r * 0.14, r * 0.07); c.fill(); c.restore();
+  c.fillStyle = t.rg(-r * 0.3, r * 0.3, r * 0.1, r * 1.05, [[0, '#ffffff'], [0.75, '#f1ebdf'], [1, '#c9bfac']]); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();   // 잔 테두리
+  c.fillStyle = t.lg(0, -r, 0, r, [[0, '#cfc4ae'], [1, '#efe8da']]); c.beginPath(); c.arc(0, 0, r * 0.88, 0, TAU); c.fill();   // 잔 안쪽 벽
+  liquid(r * 0.8); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(0, 0, r * 0.95, 1.9, 3.1); c.arc(0, 0, r * 0.9, 3.1, 1.9, true); c.fill(); }   // 테두리 광택
+function A(c, k, col) { const t = T(c);
+  if (k === 'coffee') { cupA(c, 0.03, rl => { c.fillStyle = t.rg(0, 0, rl * 0.2, rl, [[0, '#6a4024'], [0.8, '#4a2a14'], [1, '#2e190b']]); c.beginPath(); c.arc(0, 0, rl, 0, TAU); c.fill();
+      t.ring(0, 0, rl * 0.93, rl * 0.12, 'rgba(196,140,80,.55)'); c.fillStyle = 'rgba(246,232,206,.92)'; heart(c, -rl * 0.05, -rl * 0.1, rl * 0.55);   // 크레마 + 라떼아트 하트
+      c.fillStyle = 'rgba(170,110,60,.8)'; heart(c, -rl * 0.05, -rl * 0.04, rl * 0.28); c.strokeStyle = 'rgba(246,232,206,.9)'; c.lineWidth = rl * 0.05; c.beginPath(); c.moveTo(-rl * 0.05, -rl * 0.75); c.lineTo(-rl * 0.05, rl * 0.25); c.stroke(); });
+    c.save(); c.rotate(2.3); const g = t.lg(0, -0.002, 0, 0.002, [[0, '#8d8f94'], [0.5, '#f2f3f5'], [1, '#7c7e83']]); c.fillStyle = g; t.rr(0.033, -0.0018, 0.022, 0.0036, 0.0018); c.fill(); c.beginPath(); c.ellipse(0.031, 0, 0.0045, 0.0032, 0, 0, TAU); c.fill(); c.restore(); return; }   // 은 스푼
+  if (k === 'tea') { cupA(c, 0.03, rl => { c.fillStyle = t.rg(-rl * 0.2, rl * 0.2, rl * 0.1, rl, [[0, '#d9de8a'], [0.7, '#a9b552'], [1, '#7e8a35']]); c.beginPath(); c.arc(0, 0, rl, 0, TAU); c.fill();
+      const R = rnd(7); for (let q = 0; q < 7; q++) { const a = R() * TAU, d = R() * rl * 0.7; c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.rotate(R() * 3); c.fillStyle = 'rgba(70,95,30,.7)'; c.beginPath(); c.ellipse(0, 0, rl * 0.09, rl * 0.035, 0, 0, TAU); c.fill(); c.restore(); }
+      c.save(); c.translate(rl * 0.12, -rl * 0.15); c.rotate(0.5); c.fillStyle = t.lg(-rl * 0.3, 0, rl * 0.3, 0, [[0, '#d8c79c'], [1, '#bfa978']]); t.rr(-rl * 0.32, -rl * 0.24, rl * 0.64, rl * 0.48, rl * 0.04); c.fill();   // 티백
+      c.strokeStyle = 'rgba(120,100,60,.5)'; c.lineWidth = rl * 0.02; c.setLineDash([rl * 0.05, rl * 0.04]); c.strokeRect(-rl * 0.27, -rl * 0.19, rl * 0.54, rl * 0.38); c.setLineDash([]); c.restore();
+      c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(-rl * 0.4, rl * 0.35, rl * 0.3, rl * 0.1, -0.7, 0, TAU); c.fill(); });
+    c.strokeStyle = '#f3eee2'; c.lineWidth = 0.0007; c.beginPath(); c.moveTo(0.006, -0.004); c.bezierCurveTo(0.02, 0.01, 0.03, 0.004, 0.038, 0.016); c.stroke();   // 티백 실 + 꼬리표
+    c.save(); c.translate(0.041, 0.019); c.rotate(-0.3); c.fillStyle = '#2f8a4a'; t.rr(-0.006, -0.0045, 0.012, 0.009, 0.0012); c.fill(); txt(c, '녹차', 0, 0, 0.0048, 700, 'sans-serif', '#f5f1e4'); c.restore(); return; }
+  if (k === 'pack') { const w = 0.042, h = 0.066, P = PACK[col % PACK.length]; c.rotate(Math.PI / 2);
+    t.shadow(() => c.fillRect(-w / 2, -h / 2, w, h), 0.005);
+    c.fillStyle = t.lg(-w / 2, 0, w / 2, 0, [[0, shade(P[1], -0.12)], [0.15, P[1]], [0.85, P[1]], [1, shade(P[1], -0.16)]]); c.fillRect(-w / 2, -h / 2, w, h);   // 몸통 (옆면 음영)
+    c.fillStyle = t.lg(-w / 2, 0, w / 2, 0, [[0, shade(P[0], -0.2)], [0.2, P[0]], [0.8, P[0]], [1, shade(P[0], -0.25)]]); c.beginPath(); c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2, -h / 2); c.lineTo(w / 2, -h * 0.12); c.quadraticCurveTo(0, -h * 0.02, -w / 2, -h * 0.12); c.closePath(); c.fill();   // 위쪽 띠 (곡선)
+    c.strokeStyle = 'rgba(255,215,120,.85)'; c.lineWidth = 0.0007; c.beginPath(); c.moveTo(-w / 2, -h * 0.1); c.quadraticCurveTo(0, 0, w / 2, -h * 0.1); c.stroke();
+    t.circ(0, -h * 0.29, w * 0.17, 'rgba(255,255,255,.9)'); t.ring(0, -h * 0.29, w * 0.17, 0.0006, 'rgba(200,160,60,.9)');   // 엠블럼
+    c.fillStyle = P[0]; c.beginPath(); for (let q = 0; q < 5; q++) { const a = -Math.PI / 2 + q * TAU / 5, b = a + TAU / 10; c.lineTo(Math.cos(a) * w * 0.12, -h * 0.29 + Math.sin(a) * w * 0.12); c.lineTo(Math.cos(b) * w * 0.05, -h * 0.29 + Math.sin(b) * w * 0.05); } c.fill();
+    c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(-w / 2, h * 0.06, w, 0.0006);   // 뚜껑 접는 선
+    c.fillStyle = t.lg(-w / 2, 0, w / 2, 0, [[0, '#9fa3a8'], [0.3, '#eef0f2'], [0.55, '#b9bdc2'], [0.8, '#f4f5f6'], [1, '#9a9ea3']]); c.fillRect(-w / 2, h * 0.24, w, h * 0.26);   // 은박 안쪽
+    for (let q = 0; q < 5; q++) { const fx = -w * 0.36 + q * w * 0.18, fy = h * 0.38 + (q === 2 ? h * 0.05 : 0); c.fillStyle = t.rg(fx - w * 0.02, fy - w * 0.02, 0, w * 0.085, [[0, '#f0b070'], [1, '#b8692a']]); c.beginPath(); c.arc(fx, fy, w * 0.08, 0, TAU); c.fill();
+      const R = rnd(q + 3); c.fillStyle = 'rgba(120,60,20,.6)'; for (let z = 0; z < 4; z++) { c.beginPath(); c.arc(fx + (R() - 0.5) * w * 0.1, fy + (R() - 0.5) * w * 0.1, w * 0.008, 0, TAU); c.fill(); } }   // 필터 (코르크 점)
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(-w / 2, -h * 0.2); c.lineTo(-w * 0.1, -h / 2); c.lineTo(w * 0.08, -h / 2); c.lineTo(-w / 2, h * 0.05); c.fill();   // 비닐 반사
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 0.0005; c.beginPath(); c.moveTo(-w / 2, -h * 0.05); c.lineTo(w / 2, -h * 0.05); c.stroke(); return; }   // 비닐 뜯는 띠
+  if (k === 'cig') { const len = 0.07, d = 0.0068, fl = len * 0.3, x0 = -len / 2; c.rotate(0.25);
+    t.shadow(() => c.fillRect(-len / 2, -d / 2, len * 0.95, d), 0.003);
+    const cyl = (c0, c1) => t.lg(0, -d / 2, 0, d / 2, [[0, c1], [0.35, c0], [0.6, c0], [1, c1]]);
+    c.fillStyle = cyl('#e0954a', '#a85e22'); t.rr(x0, -d / 2, fl, d, d * 0.2); c.fill();   // 필터 (원통 음영)
+    const R = rnd(11); c.fillStyle = 'rgba(120,55,15,.55)'; for (let q = 0; q < 40; q++) { c.beginPath(); c.arc(x0 + R() * fl * 0.95, (R() - 0.5) * d * 0.8, d * 0.045, 0, TAU); c.fill(); }   // 코르크 무늬
+    c.fillStyle = '#d8b25a'; c.fillRect(x0 + fl - 0.0012, -d / 2, 0.0012, d);   // 금색 띠
+    c.fillStyle = cyl('#fbfaf6', '#cfccc3'); c.fillRect(x0 + fl, -d / 2, len * 0.5, d);   // 흰 종이
+    c.strokeStyle = 'rgba(160,150,130,.45)'; c.lineWidth = 0.00025; c.beginPath(); c.moveTo(x0 + fl, d * 0.18); c.lineTo(x0 + fl + len * 0.5, d * 0.18); c.stroke();   // 종이 이음선
+    const ax = x0 + fl + len * 0.5, al = len * 0.16; c.fillStyle = cyl('#a4a29c', '#5f5d58'); c.beginPath(); c.moveTo(ax, -d / 2); c.lineTo(ax + al, -d * 0.42); c.lineTo(ax + al, d * 0.42); c.lineTo(ax, d / 2); c.fill();   // 재
+    c.strokeStyle = 'rgba(60,58,54,.6)'; c.lineWidth = 0.0003; for (let q = 1; q < 4; q++) { c.beginPath(); c.moveTo(ax + al * q / 4, -d * 0.45); c.lineTo(ax + al * q / 4 + d * 0.15, d * 0.45); c.stroke(); }
+    c.fillStyle = 'rgba(40,30,20,.6)'; c.fillRect(ax - 0.0006, -d / 2, 0.0012, d);   // 탄 경계
+    const ex = ax + al, g = t.rg(ex, 0, 0, d * 1.5, [[0, '#fff6c0'], [0.25, '#ffb040'], [0.5, 'rgba(255,80,20,.8)'], [1, 'rgba(255,50,0,0)']]); c.fillStyle = g; c.beginPath(); c.arc(ex, 0, d * 1.5, 0, TAU); c.fill(); return; }
+  if (k === 'jjajang') { const r = 0.05; t.shadow(() => { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); }, 0.008);
+    c.fillStyle = t.rg(-r * 0.3, r * 0.3, r * 0.3, r * 1.02, [[0, '#ffffff'], [0.8, '#f2ede4'], [1, '#c9c0b0']]); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    meander(c, r * 0.9, r * 0.075, '#c8282b');   // 뇌문 (중국집 그릇 테두리 무늬)
+    c.fillStyle = t.lg(0, -r, 0, r, [[0, '#d8d0c2'], [1, '#f4f0e8']]); c.beginPath(); c.arc(0, 0, r * 0.8, 0, TAU); c.fill();
+    const R = rnd(5); c.lineCap = 'round';
+    for (let q = 0; q < 26; q++) { const a = R() * TAU, d0 = R() * r * 0.55; c.strokeStyle = q % 3 ? '#e8c873' : '#d6ae55'; c.lineWidth = r * 0.045; c.beginPath(); c.arc(Math.cos(a) * d0 * 0.4, Math.sin(a) * d0 * 0.4, r * (0.25 + R() * 0.45), a, a + 0.9 + R()); c.stroke(); }   // 면발
+    c.fillStyle = t.rg(-r * 0.12, r * 0.1, r * 0.05, r * 0.62, [[0, '#4a2a12'], [0.8, '#2a160a'], [1, 'rgba(30,16,6,0)']]); c.beginPath(); c.ellipse(r * 0.02, -r * 0.02, r * 0.7, r * 0.62, 0.4, 0, TAU); c.fill();   // 짜장 소스
+    for (let q = 0; q < 14; q++) { const a = R() * TAU, d0 = R() * r * 0.42; c.save(); c.translate(Math.cos(a) * d0, Math.sin(a) * d0); c.rotate(R() * 3); c.fillStyle = q % 2 ? '#6b3e1c' : '#c9a36a'; c.fillRect(-r * 0.045, -r * 0.035, r * 0.09, r * 0.07); c.restore(); }   // 고기·양파 깍둑
+    c.fillStyle = 'rgba(255,240,210,.55)'; for (let q = 0; q < 6; q++) { c.beginPath(); c.ellipse(-r * 0.2 + R() * r * 0.4, -r * 0.1 + R() * r * 0.3, r * 0.05, r * 0.018, R() * 3, 0, TAU); c.fill(); }   // 윤기
+    for (let q = 0; q < 7; q++) { c.save(); c.translate(-r * 0.22 + q * r * 0.03, r * 0.3); c.rotate(-0.5 + q * 0.06); c.fillStyle = t.lg(0, -r * 0.012, 0, r * 0.012, [[0, '#3e8a2e'], [0.5, '#a6d886'], [1, '#d9f0c0']]); c.fillRect(-r * 0.17, -r * 0.012, r * 0.34, r * 0.024); c.restore(); }   // 오이채
+    c.save(); c.rotate(0.75); for (const yy of [r * 0.2, r * 0.34]) { c.fillStyle = t.lg(0, yy - 0.0025, 0, yy + 0.0025, [[0, '#c99a5a'], [0.5, '#f0d4a0'], [1, '#b6884a']]); c.beginPath(); c.moveTo(-r * 1.02, yy - 0.0022); c.lineTo(r * 0.98, yy - 0.0016); c.lineTo(r * 0.98, yy + 0.0016); c.lineTo(-r * 1.02, yy + 0.0022); c.fill();
+      c.strokeStyle = 'rgba(140,95,45,.35)'; c.lineWidth = 0.00025; c.beginPath(); c.moveTo(-r, yy); c.lineTo(r * 0.95, yy + 0.0003); c.stroke(); } c.restore(); } }   // 나무젓가락 결
+function meander(c, R0, w, col) { c.save(); c.strokeStyle = col; c.lineWidth = w * 0.16; c.lineJoin = 'miter'; const n = 22;
+  for (let i = 0; i < n; i++) { const a = i / n * TAU; c.save(); c.rotate(a); c.translate(R0, 0); c.rotate(Math.PI / 2); const s = w * 0.5;
+    c.beginPath(); c.moveTo(-s, s); c.lineTo(-s, -s); c.lineTo(s, -s); c.lineTo(s, s * 0.5); c.lineTo(-s * 0.4, s * 0.5); c.lineTo(-s * 0.4, -s * 0.3); c.lineTo(s * 0.3, -s * 0.3); c.stroke(); c.restore(); }
+  c.lineWidth = w * 0.1; c.beginPath(); c.arc(0, 0, R0 + w * 0.7, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, R0 - w * 0.7, 0, TAU); c.stroke(); c.restore(); }
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(r)},${f(g)},${f(b)})`; }
+
+/* ===== B안 카툰 ===== */
+function B(c, k, col) { const t = T(c), lw = 0.0016, st = () => { c.strokeStyle = OUT; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); }, disk = (r, f) => { c.fillStyle = f; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); st(); },
+    gloss = (x, y, rx, ry, a) => { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill(); };
+  const sh = f => { c.save(); c.translate(0.003, -0.004); c.fillStyle = 'rgba(0,0,0,.35)'; f(); c.restore(); };
+  if (k === 'coffee' || k === 'tea') { const r = 0.03; sh(() => { c.beginPath(); c.arc(0, 0, r * 1.05, 0, TAU); c.fill(); });
+    c.save(); c.rotate(-0.55); c.fillStyle = '#fff'; t.rr(r * 0.85, -r * 0.18, r * 0.55, r * 0.36, r * 0.18); c.fill(); st(); c.restore();
+    disk(r, '#ffffff'); c.fillStyle = '#e2dccf'; c.beginPath(); c.arc(0, 0, r, 0.6, 2.6); c.arc(0, 0, r * 0.86, 2.6, 0.6, true); c.fill();   // 두 톤 테두리
+    disk(r * 0.8, k === 'coffee' ? '#5a3418' : '#9fbf45');
+    c.fillStyle = k === 'coffee' ? '#7a4a24' : '#c3dc6a'; c.beginPath(); c.arc(-r * 0.08, r * 0.08, r * 0.6, 0, TAU); c.fill();
+    if (k === 'coffee') { c.fillStyle = '#f3e2c2'; heart(c, 0, -r * 0.05, r * 0.36); c.strokeStyle = OUT; c.lineWidth = lw * 0.6; c.stroke(); c.strokeStyle = '#d62f2f'; c.lineWidth = 0.0035; c.beginPath(); c.arc(0, 0, r * 0.93, 0.3, 2.2); c.stroke(); }
+    else { c.save(); c.translate(r * 0.15, -r * 0.1); c.rotate(0.5); c.fillStyle = '#e8d29a'; t.rr(-r * 0.28, -r * 0.2, r * 0.56, r * 0.4, r * 0.05); c.fill(); st(); c.restore();
+      c.strokeStyle = OUT; c.lineWidth = lw * 0.5; c.beginPath(); c.moveTo(r * 0.2, -r * 0.05); c.quadraticCurveTo(r * 0.7, r * 0.3, r * 1.05, r * 0.1); c.stroke(); c.fillStyle = '#3fae5c'; t.rr(r * 1.0, r * 0.0, 0.012, 0.009, 0.002); c.fill(); st(); }
+    gloss(-r * 0.42, r * 0.42, r * 0.16, r * 0.07, -0.7); gloss(-r * 0.62, r * 0.18, r * 0.05, r * 0.04, 0); return; }
+  if (k === 'pack') { const w = 0.042, h = 0.066, P = PACK[col % PACK.length]; c.rotate(Math.PI / 2); sh(() => { t.rr(-w / 2, -h / 2, w, h, 0.003); c.fill(); });
+    c.fillStyle = P[1]; t.rr(-w / 2, -h / 2, w, h, 0.003); c.fill(); st();
+    c.fillStyle = P[0]; c.beginPath(); c.moveTo(-w / 2 + 0.003, -h / 2); c.lineTo(w / 2 - 0.003, -h / 2); c.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 0.003); c.lineTo(w / 2, -h * 0.1); c.lineTo(-w / 2, -h * 0.1); c.lineTo(-w / 2, -h / 2 + 0.003); c.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 0.003, -h / 2); c.fill(); st();
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(w * 0.22, -h / 2 + 0.001, w * 0.26, h * 0.4);   // 그늘 한 톤
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -h * 0.3, w * 0.16, 0, TAU); c.fill(); st(); txt(c, '★', 0, -h * 0.3, 0.009, 900, 'sans-serif', P[0]);
+    c.fillStyle = '#d9dde2'; c.fillRect(-w / 2 + lw / 2, h * 0.26, w - lw, h * 0.24 - lw / 2); c.strokeStyle = OUT; c.lineWidth = lw; c.beginPath(); c.moveTo(-w / 2, h * 0.26); c.lineTo(w / 2, h * 0.26); c.stroke();
+    for (let q = 0; q < 4; q++) { c.fillStyle = '#f0a040'; c.beginPath(); c.arc(-w * 0.33 + q * w * 0.22, h * 0.38, w * 0.085, 0, TAU); c.fill(); c.strokeStyle = OUT; c.lineWidth = lw * 0.7; c.stroke(); }
+    gloss(-w * 0.32, -h * 0.4, w * 0.05, h * 0.04, 0); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(-w * 0.42, -h * 0.32, w * 0.06, h * 0.18); return; }
+  if (k === 'cig') { const len = 0.07, d = 0.0072, x0 = -len / 2; c.rotate(0.25); sh(() => { t.rr(x0, -d / 2, len * 0.95, d, d / 2); c.fill(); });
+    c.fillStyle = '#f0a040'; t.rr(x0, -d / 2, len * 0.3, d, d * 0.3); c.fill(); st(); c.fillStyle = '#c87a28'; c.fillRect(x0 + 0.002, d * 0.05, len * 0.3 - 0.003, d * 0.4);
+    c.fillStyle = '#ffffff'; c.fillRect(x0 + len * 0.3, -d / 2, len * 0.5, d); c.strokeStyle = OUT; c.lineWidth = lw; c.strokeRect(x0 + len * 0.3, -d / 2, len * 0.5, d); c.fillStyle = '#dad6cc'; c.fillRect(x0 + len * 0.3 + lw / 2, d * 0.12, len * 0.5 - lw, d * 0.36);
+    c.fillStyle = '#8f8d88'; c.beginPath(); c.moveTo(x0 + len * 0.8, -d / 2); c.lineTo(x0 + len * 0.95, -d * 0.4); c.lineTo(x0 + len * 0.95, d * 0.4); c.lineTo(x0 + len * 0.8, d / 2); c.closePath(); c.fill(); st();
+    const g = t.rg(x0 + len * 0.95, 0, 0, d * 1.6, [[0, '#fff7b0'], [0.35, '#ff7a20'], [1, 'rgba(255,60,0,0)']]); c.fillStyle = g; c.beginPath(); c.arc(x0 + len * 0.95, 0, d * 1.6, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x0 + len * 0.34, -d * 0.36, len * 0.3, d * 0.16); return; }
+  if (k === 'jjajang') { const r = 0.05; sh(() => { c.beginPath(); c.arc(0, 0, r * 1.02, 0, TAU); c.fill(); }); disk(r, '#ffffff');
+    c.fillStyle = '#e3ddd1'; c.beginPath(); c.arc(0, 0, r, 0.4, 2.8); c.arc(0, 0, r * 0.82, 2.8, 0.4, true); c.fill();
+    c.strokeStyle = '#d62f2f'; c.lineWidth = 0.004; c.beginPath(); c.arc(0, 0, r * 0.91, 0, TAU); c.stroke();
+    disk(r * 0.8, '#f0cf6e'); const R = rnd(9); c.strokeStyle = '#c99a38'; c.lineWidth = 0.0012; for (let q = 0; q < 10; q++) { const a = R() * TAU; c.beginPath(); c.arc(0, 0, r * (0.5 + R() * 0.28), a, a + 0.8); c.stroke(); }
+    c.fillStyle = '#3a2210'; c.beginPath(); for (let q = 0; q <= 12; q++) { const a = q / 12 * TAU, rr = r * (0.5 + 0.07 * Math.sin(q * 2.3)); c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); st();   // 소스 (물결 테두리)
+    c.fillStyle = '#5a3418'; c.beginPath(); c.arc(-r * 0.1, r * 0.08, r * 0.3, 0, TAU); c.fill();
+    for (let q = 0; q < 6; q++) { const a = q * 1.1 + 0.3, d0 = r * 0.28; c.fillStyle = q % 2 ? '#f2e3c0' : '#8a5428'; t.rr(Math.cos(a) * d0 - r * 0.05, Math.sin(a) * d0 - r * 0.04, r * 0.1, r * 0.08, r * 0.02); c.fill(); c.strokeStyle = OUT; c.lineWidth = lw * 0.6; c.stroke(); }
+    for (let q = 0; q < 4; q++) { c.save(); c.translate(-r * 0.15 + q * r * 0.06, r * 0.1); c.rotate(-0.5); c.fillStyle = '#6fd06a'; c.fillRect(-r * 0.15, -r * 0.018, r * 0.3, r * 0.036); c.strokeStyle = OUT; c.lineWidth = lw * 0.5; c.strokeRect(-r * 0.15, -r * 0.018, r * 0.3, r * 0.036); c.restore(); }
+    gloss(-r * 0.2, r * 0.25, r * 0.12, r * 0.04, -0.5); gloss(r * 0.1, -r * 0.2, r * 0.05, r * 0.025, 0.4);
+    c.save(); c.rotate(0.75); for (const yy of [r * 0.18, r * 0.32]) { c.fillStyle = '#f0cf8e'; c.fillRect(-r * 1.0, yy - 0.0024, r * 1.98, 0.0048); c.strokeStyle = OUT; c.lineWidth = lw * 0.7; c.strokeRect(-r * 1.0, yy - 0.0024, r * 1.98, 0.0048); } c.restore();
+    gloss(-r * 0.55, r * 0.6, r * 0.14, r * 0.05, -0.8); } }
+
+/* ===== C안 다방 레트로 ===== */
+function C(c, k, col) { const t = T(c);
+  const saucer = (r, rim) => { t.shadow(() => { c.beginPath(); c.arc(0, 0, r * 1.45, 0, TAU); c.fill(); }, 0.006); c.fillStyle = t.rg(-r * 0.3, r * 0.3, r * 0.2, r * 1.45, [[0, '#fffdf6'], [1, '#e6dccb']]); c.beginPath(); c.arc(0, 0, r * 1.42, 0, TAU); c.fill(); t.ring(0, 0, r * 1.36, 0.0012, rim); };
+  if (k === 'coffee') { const r = 0.03; saucer(r, '#c9a24a');
+    c.save(); c.translate(-r * 0.95, -r * 0.75); c.rotate(0.4); for (const [dx, dy] of [[0, 0], [0.0075, 0.002]]) { c.fillStyle = t.lg(dx, dy, dx + 0.007, dy + 0.007, [[0, '#ffffff'], [1, '#dcd6c8']]); c.fillRect(dx, dy, 0.0068, 0.0068); c.strokeStyle = 'rgba(150,140,120,.6)'; c.lineWidth = 0.0003; c.strokeRect(dx, dy, 0.0068, 0.0068); } c.restore();   // 각설탕 2개
+    c.save(); c.rotate(-0.4); c.fillStyle = '#fbf6ea'; t.rr(r * 0.88, -r * 0.17, r * 0.6, r * 0.34, r * 0.17); c.fill(); c.strokeStyle = '#c9a24a'; c.lineWidth = 0.0009; c.stroke(); c.restore();
+    t.circ(0, 0, r, '#fbf6ea'); t.ring(0, 0, r * 0.985, 0.0014, '#c9a24a');
+    for (let q = 0; q < 8; q++) { const a = q / 8 * TAU; c.save(); c.translate(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92); c.rotate(a); for (let p = 0; p < 5; p++) { c.fillStyle = '#e07a9a'; c.beginPath(); c.ellipse(Math.cos(p * TAU / 5) * 0.0016, Math.sin(p * TAU / 5) * 0.0016, 0.0012, 0.0008, p * TAU / 5, 0, TAU); c.fill(); } t.circ(0, 0, 0.0008, '#f2c94c');
+      c.fillStyle = '#5fa36a'; c.beginPath(); c.ellipse(0.0032, 0.0018, 0.0016, 0.0007, 0.8, 0, TAU); c.fill(); c.restore(); }   // 분홍 꽃무늬 테두리
+    c.fillStyle = t.rg(0, 0, r * 0.1, r * 0.8, [[0, '#7a4a26'], [0.85, '#4a2810'], [1, '#2a1606']]); c.beginPath(); c.arc(0, 0, r * 0.78, 0, TAU); c.fill(); t.ring(0, 0, r * 0.72, r * 0.08, 'rgba(210,160,100,.45)');
+    c.save(); c.rotate(2.5); c.fillStyle = t.lg(0, -0.0015, 0, 0.0015, [[0, '#b08a3a'], [0.5, '#ffe9a0'], [1, '#9a7a30']]); t.rr(0.002, -0.0013, 0.05, 0.0026, 0.0013); c.fill(); c.beginPath(); c.ellipse(0.004, 0, 0.0055, 0.0035, 0, 0, TAU); c.fill(); c.restore();   // 금색 티스푼
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(-r * 0.35, r * 0.3, r * 0.15, r * 0.06, -0.7, 0, TAU); c.fill(); return; }
+  if (k === 'tea') { const r = 0.03; saucer(r, '#4a78a8');
+    t.circ(0, 0, r, '#f8f6ee'); t.ring(0, 0, r * 0.97, 0.0012, '#2f5f95');   // 백자 찻잔 (손잡이 없음)
+    c.strokeStyle = '#2f5f95'; c.lineWidth = 0.0006; for (let q = 0; q < 12; q++) { const a = q / 12 * TAU; c.beginPath(); c.arc(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9, 0.0022, a + 1.6, a + 4.7); c.stroke(); }   // 청화 넝쿨
+    c.fillStyle = t.lg(0, -r * 0.85, 0, r * 0.85, [[0, '#e3e0d4'], [1, '#f8f6ee']]); c.beginPath(); c.arc(0, 0, r * 0.84, 0, TAU); c.fill();
+    c.fillStyle = t.rg(0, 0, r * 0.1, r * 0.76, [[0, '#c8d27a'], [1, '#8c9a3e']]); c.beginPath(); c.arc(0, 0, r * 0.76, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(60,90,30,.65)'; c.save(); c.rotate(0.6); c.beginPath(); c.ellipse(0, 0, r * 0.22, r * 0.08, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(200,220,140,.7)'; c.lineWidth = 0.0003; c.beginPath(); c.moveTo(-r * 0.2, 0); c.lineTo(r * 0.2, 0); c.stroke(); c.restore();   // 찻잎 하나
+    c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(-r * 0.3, r * 0.3, r * 0.2, r * 0.07, -0.7, 0, TAU); c.fill(); return; }
+  if (k === 'pack') { const w = 0.042, h = 0.066, P = PACK[col % PACK.length]; c.rotate(Math.PI / 2); t.shadow(() => c.fillRect(-w / 2, -h / 2, w, h), 0.004);
+    c.fillStyle = '#f1e6cc'; c.fillRect(-w / 2, -h / 2, w, h);   // 크림색 종이
+    c.save(); c.beginPath(); c.rect(-w / 2, -h / 2, w, h * 0.74); c.clip(); for (let q = -6; q < 10; q++) { c.fillStyle = q % 2 ? P[0] : '#c9a24a'; c.beginPath(); const x = -w / 2 + q * 0.006; c.moveTo(x, -h / 2); c.lineTo(x + 0.003, -h / 2); c.lineTo(x + 0.003 + 0.03, h * 0.24); c.lineTo(x + 0.03, h * 0.24); c.fill(); } c.restore();   // 사선 줄무늬
+    c.fillStyle = '#f1e6cc'; t.rr(-w * 0.36, -h * 0.36, w * 0.72, h * 0.32, 0.002); c.fill(); c.strokeStyle = P[0]; c.lineWidth = 0.0009; c.stroke(); c.strokeStyle = '#c9a24a'; c.lineWidth = 0.0004; t.rr(-w * 0.32, -h * 0.33, w * 0.64, h * 0.26, 0.0015); c.stroke();   // 상표 칸
+    txt(c, '塔', 0, -h * 0.225, 0.011, 900, 'serif', P[0]); txt(c, 'TOP · 1985', 0, -h * 0.1, 0.0034, 700, 'serif', '#9a7a30');   // 가상 상표 '탑'
+    c.fillStyle = '#e9e4d6'; c.fillRect(-w / 2, h * 0.24, w, h * 0.26); c.fillStyle = '#c4bda9'; c.fillRect(-w / 2, h * 0.24, w, 0.0008);
+    for (let q = 0; q < 4; q++) { c.fillStyle = '#f8f5ec'; c.beginPath(); c.arc(-w * 0.33 + q * w * 0.22, h * 0.38, w * 0.085, 0, TAU); c.fill(); t.ring(-w * 0.33 + q * w * 0.22, h * 0.38, w * 0.085, 0.0005, '#c9a24a'); }   // 흰 필터 + 금띠
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-w * 0.44, -h * 0.48, w * 0.08, h * 0.7); return; }
+  if (k === 'cig') { const len = 0.07, d = 0.0068, x0 = -len / 2; c.rotate(0.25); t.shadow(() => c.fillRect(x0, -d / 2, len * 0.93, d), 0.003);
+    const cyl = (c0, c1) => t.lg(0, -d / 2, 0, d / 2, [[0, c1], [0.4, c0], [0.6, c0], [1, c1]]);
+    c.fillStyle = cyl('#f8f5ec', '#cfc8b4'); c.fillRect(x0, -d / 2, len * 0.27, d);   // 흰 필터
+    c.fillStyle = cyl('#ffe08a', '#b08a30'); c.fillRect(x0 + len * 0.27, -d / 2, len * 0.025, d); c.fillRect(x0 + len * 0.22, -d / 2, len * 0.008, d);   // 금띠 두 줄
+    c.fillStyle = cyl('#fbfaf6', '#d6d2c6'); c.fillRect(x0 + len * 0.295, -d / 2, len * 0.5, d);
+    txt(c, '塔', x0 + len * 0.42, 0, 0.0045, 700, 'serif', '#c9a24a', -Math.PI / 2);
+    const ax = x0 + len * 0.795; c.fillStyle = cyl('#8f8d88', '#55534e'); c.fillRect(ax, -d * 0.48, len * 0.13, d * 0.96);
+    const g = t.rg(ax + len * 0.13, 0, 0, d * 1.5, [[0, '#fff6c0'], [0.3, '#ff9a30'], [1, 'rgba(255,60,0,0)']]); c.fillStyle = g; c.beginPath(); c.arc(ax + len * 0.13, 0, d * 1.5, 0, TAU); c.fill(); return; }
+  if (k === 'jjajang') { const r = 0.05; t.shadow(() => { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); }, 0.008);
+    c.fillStyle = t.rg(-r * 0.3, r * 0.3, r * 0.3, r, [[0, '#fffdf8'], [1, '#e8e0d0']]); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    t.ring(0, 0, r * 0.97, 0.0016, '#c8282b'); t.ring(0, 0, r * 0.83, 0.0016, '#c8282b');
+    for (let q = 0; q < 4; q++) { const a = q / 4 * TAU + 0.4; txt(c, '囍', Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9, 0.0075, 900, 'serif', '#c8282b', a - Math.PI / 2); }   // 쌍희 글자
+    c.strokeStyle = '#c8282b'; c.lineWidth = 0.0007; for (let q = 0; q < 4; q++) { const a = q / 4 * TAU + 0.4 + TAU / 8; c.beginPath(); for (let s = -3; s <= 3; s++) { const b = a + s * 0.05; c.lineTo(Math.cos(b) * r * (0.9 + (s % 2 ? 0.03 : -0.03)), Math.sin(b) * r * (0.9 + (s % 2 ? 0.03 : -0.03))); } c.stroke(); }   // 물결 장식
+    c.fillStyle = '#e6dfd0'; c.beginPath(); c.arc(0, 0, r * 0.8, 0, TAU); c.fill();
+    const R = rnd(21); c.lineCap = 'round'; for (let q = 0; q < 22; q++) { const a = R() * TAU; c.strokeStyle = q % 2 ? '#ebcf7a' : '#d8b25c'; c.lineWidth = r * 0.04; c.beginPath(); c.arc((R() - 0.5) * r * 0.2, (R() - 0.5) * r * 0.2, r * (0.3 + R() * 0.42), a, a + 1 + R()); c.stroke(); }
+    c.fillStyle = t.rg(0, 0, r * 0.05, r * 0.5, [[0, '#3e2410'], [0.8, '#24130a'], [1, 'rgba(36,19,10,0)']]); c.beginPath(); c.arc(r * 0.04, r * 0.02, r * 0.5, 0, TAU); c.fill();
+    for (let q = 0; q < 10; q++) { const a = R() * TAU, d0 = R() * r * 0.36; c.fillStyle = q % 2 ? '#7a4520' : '#d9c08a'; c.fillRect(Math.cos(a) * d0 - r * 0.035, Math.sin(a) * d0 - r * 0.03, r * 0.07, r * 0.06); }
+    c.fillStyle = 'rgba(255,235,200,.45)'; c.beginPath(); c.ellipse(-r * 0.1, r * 0.12, r * 0.12, r * 0.04, -0.5, 0, TAU); c.fill();
+    t.circ(r * 0.08, r * 0.05, r * 0.08, '#fff6d8'); t.circ(r * 0.08, r * 0.05, r * 0.045, '#f2b733');   // 반숙 계란 (옛날 짜장)
+    c.save(); c.translate(-r * 0.9, -r * 0.85); t.shadow(() => { c.beginPath(); c.arc(0, 0, r * 0.36, 0, TAU); c.fill(); }, 0.004); t.circ(0, 0, r * 0.36, '#f6f2e8'); t.ring(0, 0, r * 0.33, 0.0008, '#c8282b');   // 단무지 접시
+    for (let q = 0; q < 3; q++) { c.save(); c.rotate(q * 0.9 - 0.6); c.translate(r * 0.08, 0); c.fillStyle = t.lg(-r * 0.12, 0, r * 0.12, 0, [[0, '#f3d03a'], [1, '#fbe98a']]); c.beginPath(); c.arc(0, 0, r * 0.13, -Math.PI / 2, Math.PI / 2); c.closePath(); c.fill(); c.restore(); } c.restore();
+    c.save(); c.rotate(0.75); for (const yy of [r * 0.2, r * 0.32]) { c.fillStyle = '#d93a3a'; c.fillRect(-r * 1.02, yy - 0.0022, r * 0.5, 0.0044); c.fillStyle = '#f2e6c8'; c.fillRect(-r * 0.52, yy - 0.002, r * 1.48, 0.004); } c.restore(); } }   // 빨간 손잡이 젓가락
+
+/* ===== 그리기 ===== */
+const FN = { 0: cur, A, B, C };
+function paint(cv, k, s, zoom, a, rot) { const c = cv.getContext('2d'), w = cv.width, h = cv.height; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+  c.globalAlpha = a == null ? 1 : a; c.setTransform(zoom, 0, 0, -zoom, w / 2, h / 2); if (rot) c.rotate(rot); FN[s](c, k, 1); c.globalAlpha = 1; }
+function strip(cv, k, s) { const c = cv.getContext('2d'), w = cv.width, h = cv.height, z = h / 0.125; c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#5a3a1e'; c.fillRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#1d5a37'; c.fillRect(0, h * 0.86, w, h * 0.14); c.fillStyle = '#f5f0e0'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(w * (0.18 + i * 0.32), h * 0.25, 2, 0, TAU); c.fill(); }
+  c.setTransform(z, 0, 0, -z, w / 2, h * 0.5); FN[s](c, k, 1); }
+const rows = document.getElementById('rows');
+KINDS.forEach(([k, nm]) => { const sec = document.createElement('section'); sec.innerHTML = `<h2>${nm}</h2><div class="row"></div>`; const row = sec.querySelector('.row');
+  STY.forEach(([s, sn]) => { const d = document.createElement('div'); d.className = 'cell'; d.innerHTML = `<div class="t">${sn}<span>${s === '0' ? '지금' : '시안'}</span></div><canvas class="big" width="560" height="440"></canvas><canvas class="small" width="560" height="80"></canvas><button type="button">▶ 띠용 재생</button>`;
+    const [big, sm] = d.querySelectorAll('canvas'), Z = k === 'jjajang' ? 3600 : 4600; paint(big, k, s, Z); strip(sm, k, s);
+    d.querySelector('button').onclick = () => { const t0 = performance.now(), base = 440 / 0.125 * 0.42, end = 440 / (k === 'jjajang' ? 0.1 : 0.072) * 1.6;
+      const f = now => { const t = (now - t0) / 1000, u = Math.min(1, Math.max(0, t - 0.12) / 1.13); const sq = t < 0.1 ? 1 + 3.5 * t : t < 0.22 ? 1.35 - 3 * (t - 0.1) : 1;
+        const kk = base + (end - base) * Math.min(1, Math.pow(u / 0.7, 1.1)) + end * 0.45 * Math.max(0, u - 0.7) / 0.3, a = t < 0.45 ? 1 : Math.max(0, Math.pow(1 - (t - 0.45) / 0.8, 1.15));
+        paint(big, k, s, kk * sq, a, 0.5 * u); if (t < 1.5) requestAnimationFrame(f); else setTimeout(() => paint(big, k, s, Z), 300); }; requestAnimationFrame(f); };
+    row.appendChild(d); }); rows.appendChild(sec); });
+</script></body></html>

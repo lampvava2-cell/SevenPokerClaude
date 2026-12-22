@@ -279,10 +279,14 @@ function hofAll_() { var sh = ss_().getSheetByName('hof'); if (!sh) return { ok:
   return { ok: true, hof: sh.getRange(2, 1, n, 9).getValues().filter(function (r) { return String(r[4] || '').trim(); }).map(function (r) {
     return { no: +r[0], mid: String(r[1] || ''), mode: r[2], name: String(r[3] || ''), winner: String(r[4]).trim(), start: t(r[5]), end: t(r[6]), days: +r[7] || 0, prize: String(r[8] || ''), won: won_(r[8]) }; }), cpn: cpnAll_(), memo: memoAll_() }; }
 // v3.13 아카이브 말풍선: 세 사람 캐릭터마다 한마디 (누구나 고쳐 쓸 수 있고, 마지막으로 쓴 사람·시각을 같이 남김)
-function memoAll_() { var o = {}; ['0', '1', '2'].forEach(function (x) { var v = props_().getProperty('MEMO_' + x); if (v) try { o[x] = JSON.parse(v); } catch (e) {} }); return o; }
-function memoSet_(p) { if (!/^[012]$/.test(p.x || '')) return { ok: false, reason: 'bad' };
-  var t = String(p.t || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 80), by = /^[012]$/.test(p.who || '') ? +p.who : -1;
-  if (!t) props_().deleteProperty('MEMO_' + p.x); else props_().setProperty('MEMO_' + p.x, JSON.stringify({ t: t, by: by, at: Date.now() }));
+// v3.82 말풍선은 캐릭터마다 · 쓴 사람마다 하나씩: MEMO_x_w (x = 캐릭터, w = 쓴 사람). 예전 MEMO_x 한 개는 그 쓴 사람(모르면 3김피디) 것으로 보여 줌
+function memoAll_() { var o = {}, pr = props_(); ['0', '1', '2'].forEach(function (x) { var m = {}, v = pr.getProperty('MEMO_' + x);
+    if (v) try { var a = JSON.parse(v); m[a.by >= 0 && a.by <= 2 ? a.by : 2] = a; } catch (e) {}
+    ['0', '1', '2'].forEach(function (w) { var u = pr.getProperty('MEMO_' + x + '_' + w); if (u) try { m[w] = JSON.parse(u); } catch (e) {} }); if (Object.keys(m).length) o[x] = m; }); return o; }
+function memoSet_(p) { if (!/^[012]$/.test(p.x || '') || !/^[012]$/.test(p.who || '')) return { ok: false, reason: 'bad' }; if (p.who === '2' && p.k !== PIN_HASH['2']) return { ok: false, reason: 'who' };
+  var t = String(p.t || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 80), w = +p.who, pr = props_(), old = pr.getProperty('MEMO_' + p.x);
+  if (old) try { var a = JSON.parse(old), ob = a.by >= 0 && a.by <= 2 ? a.by : 2; if (!pr.getProperty('MEMO_' + p.x + '_' + ob)) pr.setProperty('MEMO_' + p.x + '_' + ob, old); pr.deleteProperty('MEMO_' + p.x); } catch (e) {}   // 예전 한 개짜리 → 쓴 사람 칸으로 옮김
+  if (!t) pr.deleteProperty('MEMO_' + p.x + '_' + w); else pr.setProperty('MEMO_' + p.x + '_' + w, JSON.stringify({ t: t, by: w, at: Date.now() }));
   return { ok: true, memo: memoAll_() }; }
 function hofGet_(mid) { var sh = ss_().getSheetByName('hof'); if (!sh || !mid) return { ok: true, hof: null }; var n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, hof: null };
   var rows = sh.getRange(2, 1, n, 9).getValues();

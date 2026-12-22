@@ -452,7 +452,7 @@ function drawDirtCloth() { const lv = Math.round(dirtLevel() * 200) / 200; if (l
    · 다이아(포인트) 사이 빈 칸에만 놓음 → 다이아·숫자를 가리지 않음. 크기는 나무틀 폭 안에 들어가게
    · 나타났다 사라지는 건 샷 수 기준 무작위 구간(소품마다 따로, 없다가 6~45샷 뒤 나타나 5~34샷 머묾). 멀티 = 그 경기 샷 수·경기 id (세 사람 화면이 같음), 연습·컴터와 1대1 = 오늘 이 폰에서 친 샷 수
    · 담배 연기가 바람 따라 휘날림, 짜장면·커피·녹차는 김이 모락모락 (다이 위에 덧그린 투명 캔버스에서 초당 30번 — 다이 그림은 그대로)
-   · 수구가 소품 앞 쿠션(소품 자리 ±16cm)에 닿으면 '띠용' 소리와 함께 소품이 다이 밖으로 튕겨 나감. 그 샷이 득점이면 멀티·컴터와 1대1에서 [스미마셍 쿠폰] (match_app / vs_app 이 발행)
+   · 수구가 소품 앞 쿠션(소품 자리 ±16cm)에 닿으면 '띠용' 소리와 함께 소품이 다이 가운데로 떠오르며 다이를 꽉 채울 만큼 커지다 사라짐(v3.76). 그 샷이 득점이면 멀티·컴터와 1대1에서 [스미마셍 쿠폰] (match_app / vs_app 이 발행)
    · 시뮬레이터·샷 분석기는 소품 없음 */
 /* v3.74 쿠폰은 같은 종류 10장까지 (서버가 아직 안 쓴 쿠폰을 사람별·종류별로 셈 → 10장이면 더 안 줌). 화면은 미리 받아 둔 개수로 '이미 10장'을 알려 줌 */
 window.CPN = (() => { const NM = { kkae: '깻잎쿠폰', hak: '핥았다 쿠폰' }, SMI = { coffee: '커피', tea: '녹차', pack: '담배곽', cig: '담배', jjajang: '짜장면', tang: '탕수육' }; let cnt = null;
@@ -590,10 +590,11 @@ const TBP = (() => {
       if (cig) { const A = (it.s % 2 ? Math.PI / 2 : 0) + (it.rot - 3.14) * 0.08 + 0.25, ch = chains.get(it.id) || (chains.set(it.id, []), chains.get(it.id));   /* 불씨 자리 = 그림과 같은 각도 */
         ch.push({ x: it.x + Math.cos(A) * 0.032, y: it.y + Math.sin(A) * 0.032, age: 0, life: 5.5 + Math.random() * 1.5, jx: (Math.random() - 0.5) * 0.006, jy: (Math.random() - 0.5) * 0.006, ix: -OUT[it.s][0], iy: -OUT[it.s][1] }); }
       else { const rr = (it.kind === 'jjajang' ? 0.032 : 0.018) * Math.sqrt(Math.random()), q = Math.random() * 6.283; parts.push({ x: it.x + Math.cos(q) * rr, y: it.y + Math.sin(q) * rr, vx: (Math.random() - 0.5) * 0.008, vy: (Math.random() - 0.5) * 0.008, age: 0, life: 1.8 + Math.random() * 1.2, r0: 0.008, r1: 0.045 + Math.random() * 0.025, a: it.kind === 'jjajang' ? 0.13 : 0.11, sm: 0 }); } } }
-  /* ---- 띠용: 납작 눌렸다가 → 카메라 쪽으로 튀어 오르며 빙글빙글 → 다이 밖으로 날아가며 작아짐 ---- */
-  function flyPose(fv, now) { const t = (now - fv.t0) / 1000, it = fv.it, o = OUT[it.s], ease = Math.min(1, Math.max(0, t - 0.1) / 1.05), dist = 0.32 * ease * ease;   /* 제자리에서 펄쩍 뛰었다가 점점 빨리 다이 밖으로 */
-    const sx = t < 0.1 ? 1 + 3.5 * t : t < 0.22 ? 1.35 - 3 * (t - 0.1) : 1, sy = t < 0.1 ? 1 - 3.5 * t : t < 0.22 ? 0.65 + 3 * (t - 0.1) : 1, up = t < 0.12 ? 1 : 1 + 1.1 * Math.sin(Math.PI * Math.min(1, (t - 0.12) / 1.0));
-    return { x: it.x + o[0] * dist + -o[1] * fv.sd * ease * 0.3, y: it.y + o[1] * dist + o[0] * fv.sd * ease * 0.3, rot: it.rot + fv.sp * Math.max(0, t - 0.1) * 3, sx: sx * up * (1 - 0.45 * ease), sy: sy * up * (1 - 0.45 * ease), a: t > 1.0 ? Math.max(0, 1 - (t - 1.0) / 0.25) : 1, t }; }
+  /* ---- 띠용: 납작 눌렸다가 → v3.76 제자리에서 다이 가운데로 떠오르며 계속 커져 다이 전체를 꽉 채우고 → 그대로 커지며 사라짐 (밖으로 튀지 않음, 시간은 예전과 같은 1.25초) ---- */
+  function flyPose(fv, now) { const t = (now - fv.t0) / 1000, it = fv.it, u = Math.min(1, Math.max(0, t - 0.12) / 1.13), ease = 1 - Math.pow(1 - u, 2.2);
+    const sx = t < 0.1 ? 1 + 3.5 * t : t < 0.22 ? 1.35 - 3 * (t - 0.1) : 1, sy = t < 0.1 ? 1 - 3.5 * t : t < 0.22 ? 0.65 + 3 * (t - 0.1) : 1;
+    const big = W * 0.8 / (it.kind === 'jjajang' ? 0.05 : 0.036), k = 1 + (big - 1) * Math.min(1, Math.pow(u / 0.7, 1.1)) + big * 0.45 * Math.max(0, u - 0.7) / 0.3;   /* 끝까지 멈추지 않고 커짐: 다이 폭을 꽉 채운 뒤 조금 더 */
+    return { x: it.x + (L / 2 - it.x) * ease, y: it.y + (W / 2 - it.y) * ease, rot: it.rot + fv.sp * 0.25 * u, sx: sx * k, sy: sy * k, a: t < 0.45 ? 1 : Math.max(0, Math.pow(1 - (t - 0.45) / 0.8, 1.15)), t }; }
   /* v3.69 소품 터치 → 그 물건을 비스듬히 내려다본 큰 그림 + 이름을 다이 바닥(천) 가운데에 3.4초 (메시지 창 없이, 다이 위 '띠용' 글씨와 같은 방향) */
   let peek = null;
   function pick(p) { for (const it of cur) { if (gone.has(it.id) || fly.has(it.id)) continue; if (Math.hypot(p.x - it.x, p.y - it.y) < 0.055) { peek = { it, t0: performance.now() }; return true; } } return false; }
@@ -653,7 +654,7 @@ const TBP = (() => {
     Object.assign(pc.style, { left: cv.offsetLeft + 'px', top: cv.offsetTop + 'px', width: cv.clientWidth + 'px', height: cv.clientHeight + 'px' });
     const c = pctx, T = now / 1000, [wx, wy] = wind(T); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pc.width, pc.height); c.setTransform(M); dirty = true;
     for (const it of cur) { if (gone.has(it.id) || fly.has(it.id)) continue; c.save(); c.translate(it.x, it.y); c.rotate(it.kind === 'pack' || it.kind === 'cig' ? (it.s % 2 ? Math.PI / 2 : 0) + (it.rot - 3.14) * 0.08 : it.rot); item(c, it); c.restore(); emit(it, dt, T); }
-    for (const [id, fv] of fly) { const p = flyPose(fv, now); if (p.t > 1.25) { fly.delete(id); gone.add(id); continue; } c.save(); c.globalAlpha = p.a; c.translate(p.x, p.y); c.rotate(p.rot); c.scale(p.sx, p.sy); item(c, fv.it); c.restore();
+    for (const [id, fv] of fly) { const p = flyPose(fv, now); if (p.t > 1.25) { fly.delete(id); gone.add(id); continue; } c.save(); c.globalAlpha = p.a * (p.sx > 3 ? 0.85 : 1); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(p.sx, p.sy); item(c, fv.it); c.restore();
       if (p.t < 0.9) { c.save(); c.globalAlpha = Math.min(1, (0.9 - p.t) * 4); 
         const tx = 0, ty = -(0.035 + p.t * 0.08) * 1000, fs = 46; c.translate(fv.it.x, fv.it.y); c.scale(1, -1); c.rotate(TXA * Math.PI / 2); c.scale(0.001, 0.001);   /* 다이 위 '물리엔진' 각인과 같은 방향 = 지금 보는 큰 화면 기준으로 똑바로 */
         c.font = `900 ${fs}px "Jua","IBM Plex Sans KR",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = fs * 0.22; c.strokeStyle = '#2a1400'; c.fillStyle = '#ffe66b';
@@ -675,7 +676,7 @@ const TBP = (() => {
       + (full.length ? '<small style="color:#ffb98a">' + full.map(x => x.name).join(' · ') + ' — 10장 다 모았어요, 더는 안 나와요</small>' : '');
     d.style.cssText = 'position:fixed;left:50%;top:22%;transform:translate(-50%,-10px) scale(.9);z-index:9999;background:#2a1a10;color:#ffe9b0;border:2px solid #d9a441;border-radius:14px;padding:12px 18px;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 15px/1.35 "IBM Plex Sans KR",sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.55);opacity:0;transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1);pointer-events:none;max-width:86vw;text-align:center';
     document.body.appendChild(d); requestAnimationFrame(() => { d.style.opacity = '1'; d.style.transform = 'translate(-50%,0) scale(1)'; }); setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 400); }, 3600); }
-  return { cur: () => cur.map(x => x.id), pick, hit, toast, hold: on => { hold = !!on; holdT = performance.now(); }, NAME, present, src: () => src() }; })();
+  return { cur: () => cur.map(x => x.id), pick, hit, toast, _boom: () => { refresh(); cur.slice(0, 1).forEach(it => fly.set(it.id, { it, t0: performance.now(), sp: 2, sd: 0 })); return cur.map(x => x.kind); },   /* _boom: 시험용 */ hold: on => { hold = !!on; holdT = performance.now(); }, NAME, present, src: () => src() }; })();
 window.tbPropTaken = res => (res && res.tbTaken) ? res.tbTaken.slice() : [];
 window.tbSmiToast = (l, f) => TBP.toast(l, f);
 window.TBP = TBP;

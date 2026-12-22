@@ -111,7 +111,7 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
   background: radial-gradient(circle at 35% 30%, #b17b1c, #5e3a06); box-shadow: inset 0 1px 0 rgba(255, 230, 160, .6), 0 4px 10px rgba(80, 50, 0, .35); transition: transform .25s; }
 .item.open .arr { transform: rotate(90deg); }
 /* 펼친 내용 (사람 고르기 · 경기 목록) */
-.who { display: grid; gap: 10px; padding: 12px 16px 18px; margin: 0 8px 8px; border-radius: 16px; background: rgba(236, 243, 250, .55); }
+.who { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 16px 18px; margin: 0 8px 8px; border-radius: 16px; background: rgba(236, 243, 250, .55); }
 .who[hidden] { display: none; }
 .who p { margin: 2px 2px 0; color: var(--ink2); font-size: .86rem; }
 .who a { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.06rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 14px rgba(0, 0, 0, .22); }
@@ -127,7 +127,7 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .pin { display: grid; gap: 8px; }
 .pin label { color: var(--ink2); font-size: .86rem; }
 .pinrow { display: flex; gap: 8px; }
-.pin input { flex: 1; min-width: 0; background: #fff; color: var(--ink); border: 1px solid #c8d2de; border-radius: 12px; padding: 12px; font: inherit; font-size: 1.35rem; letter-spacing: .45em; text-align: center; }
+.pin input { flex: 1; min-width: 0; width: 0;   /* v3.84 비밀번호 칸 기본 폭(글자 20칸) 때문에 이름 칸까지 화면 밖으로 밀리던 것 */ background: #fff; color: var(--ink); border: 1px solid #c8d2de; border-radius: 12px; padding: 12px; font: inherit; font-size: 1.35rem; letter-spacing: .45em; text-align: center; }
 .pin button, .chg { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 0 18px; cursor: pointer; background: linear-gradient(180deg, #f2d37f, #c8942f); color: #2a1a02; }
 .err { color: var(--bad); margin: 0; font-size: .86rem; }
 .games { display: grid; gap: 10px; padding: 12px 16px 18px; margin: 0 8px 8px; border-radius: 16px; background: rgba(236, 243, 250, .6); }
@@ -625,7 +625,7 @@ document.querySelectorAll('#opt a[href]').forEach(a => a.addEventListener('click
     el.style.fontSize = ''; for (let f = 14; f > 9 && el.scrollWidth > el.clientWidth; f -= 0.5) el.style.fontSize = f + 'px'; };   // 한 줄에 들어갈 때까지 글자 줄임
   show(); addEventListener('resize', show); document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); });
   /* v2.28 날짜 띠 뒤집기: 뒷면 = 게임 버전 (번호 규칙: 어떤 업데이트든 한 번 반영될 때마다 v2.xx 의 끝자리 +1 — 설계 기록 docs/DESIGN.md 마지막 줄 번호. 올릴 때 make_pages.sh 가 TB_VER 에 넣음) */
-  const TB_VER = 'v3.83', TB_DATE = '12월22일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
+  const TB_VER = 'v3.84', TB_DATE = '12월22일', el = document.getElementById('welcome'); if (!el) return; let busy = false, C = null;
   const whoosh = back => { try { C = C || new (window.AudioContext || window.webkitAudioContext)(); if (C.state === 'suspended') C.resume(); const t = C.currentTime, n = C.sampleRate * 0.28, buf = C.createBuffer(1, n, C.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6); const src = C.createBufferSource(), bp = C.createBiquadFilter(), g = C.createGain(); src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.4;
       bp.frequency.setValueAtTime(back ? 700 : 2600, t); bp.frequency.exponentialRampToValueAtTime(back ? 2600 : 700, t + 0.22); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);

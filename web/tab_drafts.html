@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>탑 당구장 · 탭 꾸미기 시안</title>
+<link id="fav" rel="icon" href="icons/app2-favicon-48.png">
+<style>
+body { margin: 0; background: #0d1116; color: #e8e2d0; font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
+h1 { font-size: 20px; margin: 0 0 4px; color: #ffd98a; } h2 { font-size: 16px; margin: 26px 0 8px; color: #ffd98a; }
+p.note { color: #9aa3ab; margin: 4px 0 12px; font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.card { background: #161d26; border: 1px solid #3a3020; border-radius: 14px; padding: 12px; display: grid; gap: 10px; justify-items: center; }
+.card.on { border-color: #ffd98a; box-shadow: 0 0 0 2px rgba(255,217,138,.35); }
+.card b { color: #ffd98a; } .card small { color: #9aa3ab; text-align: center; font-size: 12px; }
+.big { width: 96px; height: 96px; image-rendering: auto; }
+.tabbar { width: 100%; background: #202124; border-radius: 10px 10px 0 0; padding: 6px 6px 0; box-sizing: border-box; }
+.tab { width: 200px; max-width: 100%; height: 30px; background: #35363a; border-radius: 8px 8px 0 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; box-sizing: border-box; overflow: hidden; }
+.tab canvas { width: 16px; height: 16px; flex: none; }
+.tab span { color: #e8eaed; font: 12px "Segoe UI", system-ui, sans-serif; white-space: pre; overflow: hidden; flex: 1; -webkit-mask-image: linear-gradient(90deg,#000 80%,transparent); mask-image: linear-gradient(90deg,#000 80%,transparent); }
+.tab i { color: #9aa0a6; font-style: normal; font-size: 12px; }
+.task { width: 100%; height: 34px; background: #1c1c1c; display: flex; align-items: center; gap: 8px; padding: 0 10px; box-sizing: border-box; border-bottom: 2px solid #5aa0e6; border-radius: 0 0 6px 6px; }
+.task span { color: #fff; font: 12px "Segoe UI", system-ui, sans-serif; white-space: pre; overflow: hidden; width: 110px; }
+.task .chrome { width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(#ea4335 0 33%, #fbbc05 0 66%, #34a853 0); position: relative; flex: none; }
+.task .chrome::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #4285f4; border: 1.5px solid #fff; }
+button { font: inherit; border-radius: 10px; border: 1px solid #6b5a33; background: #2a2416; color: #ffd98a; padding: 7px 12px; cursor: pointer; }
+button.on { background: #ffd98a; color: #1a1408; font-weight: 700; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.speed { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; color: #9aa3ab; font-size: 13px; }
+</style></head><body><main>
+<h1>🎱 브라우저 탭 꾸미기 시안</h1>
+<p class="note">데스크탑 크롬에서 열면 <b>이 페이지의 실제 탭</b>에 고른 시안이 바로 적용돼요. 위쪽 탭과 아래 작업표시줄 글자를 직접 보세요.<br>작업표시줄 아이콘은 크롬 로고로 고정이라 바꿀 수 없고, 글자만 탭 글자를 그대로 따라가요.</p>
+
+<h2>① 탭 아이콘: 처리 중 공 (흰 공 + 빨간 점 회전)</h2>
+<p class="note">게임에서 "경기 기록을 불러오는 중…" 때 도는 공을 바탕으로 했어요. 실제 탭 크기(16px)는 작아서, 각 카드 위에는 크게 보여 드리고 아래 가짜 탭에는 실제 크기로 넣었어요.</p>
+<div class="grid" id="icons"></div>
+
+<h2>② 탭 글자: [탑 당구장] 왼쪽 → 오른쪽으로 흐르기</h2>
+<p class="note">글자가 오른쪽 끝으로 사라지기 전에 왼쪽에서 같은 글자가 새로 따라 들어와요. 브라우저 탭 글자는 한 글자씩만 옮길 수 있어서 부드럽게 미끄러지지는 않고 한 칸씩 움직여요.</p>
+<div class="grid" id="titles"></div>
+<div class="speed">흐르는 속도: <span class="row" id="spd"></span></div>
+
+<h2>참고</h2>
+<p class="note">· 다른 탭을 보거나 창을 내리면 크롬이 전기를 아끼느라 1초에 1번 정도로 느려져요. 그 탭을 다시 보면 원래 속도로 돌아와요.<br>· 고르신 조합은 연습·컴터 1대1·시뮬레이터·분석기·메인화면 모든 탭에 넣을 수 있어요. 멀티 창도 넣을 수 있는데, 멀티는 서버 배포가 한 번 필요해요.</p>
+</main>
+<script>
+const TAU = Math.PI * 2;
+/* 게임 .gspin 그대로: 흰 공 그라데이션(35%,30%) + 빨간 점(지름 11/42, 왼쪽 위) 이 0.9초에 한 바퀴 */
+function ball(g, s, r, cx, cy, light) { const gr = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, 0, cx, cy, r * 1.15); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#dcdfdb'); gr.addColorStop(1, '#a3aaa5'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); }
+const ICONS = [
+ { k: 'A', name: 'A · 게임 그대로', desc: '로딩 화면의 공을 그대로 축소. 공 전체(반짝이 포함)가 0.9초에 한 바퀴 돌아요.',
+   draw(g, s, t) { const r = s * 0.46, c = s / 2; g.save(); g.translate(c, c); g.rotate(t / 0.9 * TAU); g.translate(-c, -c); ball(g, s, r, c, c); g.fillStyle = '#d6332a'; g.beginPath(); g.arc(c - r * 0.39, c - r * 0.39, r * 0.27, 0, TAU); g.fill(); g.restore(); } },
+ { k: 'B', name: 'B · 빛은 고정, 점만 회전', desc: '반짝이는 왼쪽 위에 그대로 두고 빨간 점만 공 가장자리를 따라 돌아요. 실제 공이 제자리에서 도는 느낌이에요.',
+   draw(g, s, t) { const r = s * 0.46, c = s / 2, a = t / 0.9 * TAU - 2.36; ball(g, s, r, c, c); g.fillStyle = '#d6332a'; g.beginPath(); g.arc(c + Math.cos(a) * r * 0.52, c + Math.sin(a) * r * 0.52, r * 0.3, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(c - r * 0.35, c - r * 0.42, r * 0.17, 0, TAU); g.fill(); } },
+ { k: 'C', name: 'C · 굴러가는 공 (입체)', desc: '빨간 점이 공 앞면을 지나 뒤로 넘어가며 납작해지고 사라졌다가 다시 나타나요. 앞으로 굴러가는 느낌이에요.',
+   draw(g, s, t) { const r = s * 0.46, c = s / 2, a = t / 1.1 * TAU; ball(g, s, r, c, c); const z = Math.cos(a), y = Math.sin(a); if (z > -0.15) { const k = Math.max(0, z); g.fillStyle = `rgba(214,51,42,${Math.min(1, (z + 0.15) * 3)})`; g.beginPath(); g.ellipse(c + r * 0.12, c + y * r * 0.62, r * 0.3, r * 0.3 * (0.25 + 0.75 * k), 0, 0, TAU); g.fill(); } g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(c - r * 0.35, c - r * 0.42, r * 0.16, 0, TAU); g.fill(); } },
+ { k: 'D', name: 'D · 초록 당구천 위 (B + 배경)', desc: '어두운 탭에서도 잘 보이게 초록 당구천 동그라미와 금테 위에 B 공을 얹었어요.',
+   draw(g, s, t) { const c = s / 2; g.fillStyle = '#1f6b3a'; g.beginPath(); g.arc(c, c, s * 0.5, 0, TAU); g.fill(); g.strokeStyle = '#d9b260'; g.lineWidth = s * 0.06; g.beginPath(); g.arc(c, c, s * 0.47, 0, TAU); g.stroke(); const r = s * 0.33, a = t / 0.9 * TAU - 2.36; ball(g, s, r, c, c); g.fillStyle = '#d6332a'; g.beginPath(); g.arc(c + Math.cos(a) * r * 0.5, c + Math.sin(a) * r * 0.5, r * 0.32, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(c - r * 0.35, c - r * 0.42, r * 0.17, 0, TAU); g.fill(); } },
+];
+const NB = '\u00a0';
+const TITLES = [
+ { k: '1', name: '1 · 점으로 이어짐', unit: '탑 당구장' + NB + '·' + NB },
+ { k: '2', name: '2 · 당구공으로 이어짐', unit: '탑 당구장' + NB + '🎱' + NB },
+ { k: '3', name: '3 · 빈칸으로 이어짐', unit: '탑 당구장' + NB + NB + NB + NB },
+ { k: '4', name: '4 · 별로 이어짐', unit: '탑 당구장' + NB + '✦' + NB },
+];
+let selI = 'B', selT = '2', step = 280, off = 0;
+const minis = [], bigs = [], tspans = [];
+function mkCanvas(px, css) { const c = document.createElement('canvas'); c.width = c.height = px; if (css) c.className = css; return c; }
+ICONS.forEach(ic => { const d = document.createElement('div'); d.className = 'card'; d.dataset.k = ic.k;
+  const big = mkCanvas(192, 'big'), mini = mkCanvas(32); d.append(big);
+  const tb = document.createElement('div'); tb.className = 'tabbar'; const tab = document.createElement('div'); tab.className = 'tab'; const sp = document.createElement('span'); sp.textContent = '컴터와 1대1 매치'; const x = document.createElement('i'); x.textContent = '✕'; tab.append(mini, sp, x); tb.append(tab); d.append(tb);
+  d.insertAdjacentHTML('beforeend', `<b>${ic.name}</b><small>${ic.desc}</small>`);
+  const bt = document.createElement('button'); bt.textContent = '이 탭에 적용'; bt.onclick = () => { selI = ic.k; mark(); }; d.append(bt);
+  document.getElementById('icons').append(d); bigs.push([big, ic]); minis.push([mini, ic]); });
+TITLES.forEach(tt => { const d = document.createElement('div'); d.className = 'card'; d.dataset.t = tt.k;
+  const tb = document.createElement('div'); tb.className = 'tabbar'; const tab = document.createElement('div'); tab.className = 'tab'; const ic = mkCanvas(32); const sp = document.createElement('span'); const x = document.createElement('i'); x.textContent = '✕'; tab.append(ic, sp, x); tb.append(tab); d.append(tb);
+  const tk = document.createElement('div'); tk.className = 'task'; tk.innerHTML = '<i class="chrome"></i>'; const ts = document.createElement('span'); tk.append(ts); d.append(tk);
+  d.insertAdjacentHTML('beforeend', `<b>${tt.name}</b><small>위: 크롬 탭 · 아래: 윈도우 작업표시줄</small>`);
+  const bt = document.createElement('button'); bt.textContent = '이 탭에 적용'; bt.onclick = () => { selT = tt.k; mark(); }; d.append(bt);
+  document.getElementById('titles').append(d); tspans.push([sp, ts, tt, ic]); });
+[['느리게', 450], ['보통', 280], ['빠르게', 160]].forEach(([n, ms]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.ms = ms; b.onclick = () => { step = ms; mark(); restartT(); }; document.getElementById('spd').append(b); });
+function mark() { document.querySelectorAll('#icons .card').forEach(d => d.classList.toggle('on', d.dataset.k === selI)); document.querySelectorAll('#titles .card').forEach(d => d.classList.toggle('on', d.dataset.t === selT)); document.querySelectorAll('#spd button').forEach(b => b.classList.toggle('on', +b.dataset.ms === step)); }
+/* 흐르는 글자: 같은 글자를 여러 번 이어 붙인 띠를 한 글자씩 오른쪽으로 → 왼쪽에서 새 글자가 계속 들어옴 */
+function marquee(unit, o) { const u = Array.from(unit), n = u.length, k = ((o % n) + n) % n; const rot = u.slice(n - k).concat(u.slice(0, n - k)); return rot.concat(rot, rot, rot).join(''); }
+let tTimer; function restartT() { clearInterval(tTimer); tTimer = setInterval(() => { off++; tspans.forEach(([sp, ts, tt]) => { const s = marquee(tt.unit, off); sp.textContent = s; ts.textContent = s; }); const cur = TITLES.find(t => t.k === selT); document.title = marquee(cur.unit, off); }, step); }
+const fav = document.getElementById('fav'), fc = mkCanvas(32), fg = fc.getContext('2d');
+let lastFav = 0; const t0 = performance.now();
+function frame(now) { const t = (now - t0) / 1000;
+  bigs.forEach(([c, ic]) => { const g = c.getContext('2d'); g.clearRect(0, 0, 192, 192); ic.draw(g, 192, t); });
+  minis.forEach(([c, ic]) => { const g = c.getContext('2d'); g.clearRect(0, 0, 32, 32); ic.draw(g, 32, t); });
+  const cur = ICONS.find(i => i.k === selI); tspans.forEach(([, , , c]) => { const g = c.getContext('2d'); g.clearRect(0, 0, 32, 32); cur.draw(g, 32, t); });
+  if (now - lastFav > 66) { lastFav = now; fg.clearRect(0, 0, 32, 32); cur.draw(fg, 32, t); fav.href = fc.toDataURL('image/png'); }
+  requestAnimationFrame(frame); }
+/* 탭을 안 보고 있을 때(rAF 멈춤)도 아이콘은 계속 — 크롬이 1초에 1번 정도로 늦춤 */
+setInterval(() => { if (!document.hidden) return; const cur = ICONS.find(i => i.k === selI); fg.clearRect(0, 0, 32, 32); cur.draw(fg, 32, (performance.now() - t0) / 1000); fav.href = fc.toDataURL('image/png'); }, 100);
+mark(); restartT(); requestAnimationFrame(frame);
+</script></body></html>

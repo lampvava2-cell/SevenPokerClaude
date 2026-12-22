@@ -3375,7 +3375,13 @@ function fold(evs) { let m = null, cms = {}, seen = new Set();
   return m; }
 let MT = null, me = 0, view = 'chat', rvItem = null; const expanded = new Set();
 /* v3.42 나무틀 초크 자국: 그 경기에서 친 샷 수 ÷ 200 (경기마다 새 다이) · 무늬는 경기 id 로 정해 세 사람 화면이 같음 */
-Object.defineProperty(window, 'TB_DIRT', { get: () => MT && MT.shots ? Math.min(1, MT.shots.length / 200) : 0, configurable: true });
+/* v3.86 멀티는 몇 주씩 이어지므로 나무틀 지저분함 = 시간·샷 수가 아니라 주판알 진척율: 사람마다 (지금 점수 / 목표, 4구 마무리 3쿠션도 3칸으로 셈),
+   평균 60% + 가장 앞선 사람 40% 를 섞음 → 막판일수록 지저분, 누가 이기면 가득 */
+function dirtProg(m) { if (!m || !m.players) return 0; if (m.winner != null) return 1; const F = m.mode === 'four' && m.fin4 ? 3 : 0;
+  const ps = m.players.map((p, i) => { const t = Math.max(1, +p.target || 1), sc = Math.max(0, Math.min(t, +(m.scores || [])[i] || 0)), fl = F && m.fl && m.fl[i] != null ? Math.max(0, Math.min(F, m.fl[i])) : F;
+    return Math.min(1, (sc + (F - fl)) / (t + F)); }).filter((v, i) => m.solo == null || i === m.solo);
+  if (!ps.length) return 0; return Math.min(1, ps.reduce((a, b) => a + b, 0) / ps.length * 0.6 + Math.max(...ps) * 0.4); }
+Object.defineProperty(window, 'TB_DIRT', { get: () => dirtProg(MT), configurable: true });
 window.tbPropSrc = () => { if (!MT || !MT.shots) return null; const rv = (view === 'rv' || view === 'try') && rvItem && rvItem.k != null, n = rv ? rvItem.k : MT.shots.length, kn = new Set();   /* v3.43 나무틀 소품: 경기 샷 수 기준이라 세 사람 화면이 같음. 건드려서 날아간 소품은 그 샷 기록(pk)에 남겨 다음 샷부터 빠짐 */
   MT.shots.forEach((s, i) => { const k = s.k != null ? s.k : i; if (k < n && s.pk) s.pk.forEach(x => kn.add(x)); }); return { seed: 'M' + MT.id, n, knocked: kn }; };
 Object.defineProperty(window, 'TB_DIRT_SEED', { get: () => MT ? MT.id : '', configurable: true });

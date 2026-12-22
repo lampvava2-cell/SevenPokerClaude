@@ -30,7 +30,8 @@ function doGet(e) {
   if (p.op === 'rules') r = (p.who === '2' && p.k === PIN_HASH['2'] && p.m) ? post_({ type: 'rules', d: { id: 'r' + Date.now().toString(36), mid: p.m, t: Date.now(), rules: 2 } }) : { ok: false, reason: 'who' };   // 진행 중 경기에 2회차 규칙 적용 (3김피디만)
   if (p.op === 'prize') r = prizeAll_();   // v2.43 메인 화면 이름 버튼의 누적우승상금
   if (p.op === 'hofAll') r = hofAll_();   // v2.49 아카이브: 우승 기록 전체 (트로피·쿠폰)
-  if (p.op === 'cpnCnt') r = cpnCnt_();   // v3.74 쿠폰 종류별 개수 (10장 다 모았는지)
+  if (p.op === 'cpnCnt') r = cpnCnt_();
+  if (p.op === 'cpnTrim') r = (p.who === '2' && p.k === PIN_HASH['2']) ? cpnTrim_(+(p.t || 2), String(p.kind || 'smi'), p.go === '1') : { ok: false, reason: 'who' };   // v3.81 3김피디만: 한 사람의 같은 종류 안 쓴 쿠폰을 1장씩만 남김 (go=1 없으면 미리보기)   // v3.74 쿠폰 종류별 개수 (10장 다 모았는지)
   if (p.op === 'memoSet') r = memoSet_(p);   // v3.13 아카이브: 캐릭터 말풍선 멘트 저장
   if (p.op === 'cpnAdd') r = okWho ? cpnAdd_(p) : { ok: false, reason: 'who' };   // v2.53 깻잎 위로 쿠폰 (컴터 1대1)
   if (p.op === 'vsShot') r = okWho ? vsShot_(p) : { ok: false, reason: 'who' };   // v2.91 컴터 1대1: 사람이 친 샷 기록 (컴터 샷 스타일 개선용 자료)
@@ -258,6 +259,16 @@ function cpnAdd_(p) { var who = +p.who, kind = String(p.kind || ''), id = String
   finally { lk.releaseLock(); } }
 // v3.74 쿠폰은 같은 종류 10장까지: 사람별·종류별 아직 안 쓴 쿠폰 수 { cnt: { 0: { '깻잎쿠폰': 3, '스미마셍 쿠폰 · 담배': 10 }, ... } }
 var CPN_MAX = 10;
+// v3.81 쿠폰 개수 맞추기: t번 사람의 kind 쿠폰 중 안 쓴 것을 이름(소품)별로 가장 먼저 받은 1장만 남기고 나머지 줄은 지움. go=false 면 지울 개수만 알려 줌
+function cpnTrim_(t, kind, go) { var nm = ['이디렉', '박도령', '김피디'][t], pre = kind === 'smi' ? CPN_NAME.smi + ' · ' : CPN_NAME[kind]; if (!nm || !pre) return { ok: false, reason: 'arg' };
+  var lk = LockService.getScriptLock(); lk.waitLock(10000);
+  try { var sh = cpnSheet_(), n = sh.getLastRow() - 1; if (n <= 0) return { ok: true, del: 0 }; var v = sh.getRange(2, 1, n, 8).getValues(), seen = {}, rows = [], keep = {};
+    for (var i = 0; i < v.length; i++) { var w = String(v[i][2] || '').trim(), name = String(v[i][3] || ''); if (w !== nm || name.indexOf(pre) !== 0 || /사용/.test(String(v[i][7] || ''))) continue;
+      if (seen[name]) rows.push(i + 2); else { seen[name] = 1; keep[name] = 1; } }
+    var cnt = {}; rows.forEach(function (r) { var k = String(v[r - 2][3]); cnt[k] = (cnt[k] || 0) + 1; });
+    if (go) for (var j = rows.length - 1; j >= 0; j--) sh.deleteRow(rows[j]);
+    return { ok: true, go: !!go, del: rows.length, byName: cnt, kept: Object.keys(keep) }; }
+  finally { lk.releaseLock(); } }
 function cpnCnt_() { var o = { 0: {}, 1: {}, 2: {} }, nm = ['이디렉', '박도령', '김피디'];
   cpnAll_().forEach(function (c) { var w = nm.indexOf(c.winner); if (w < 0 || c.used) return; o[w][c.name] = (o[w][c.name] || 0) + 1; }); return { ok: true, max: CPN_MAX, cnt: o }; }
 function cpnAll_() { var sh = ss_().getSheetByName('coupons'); if (!sh) return []; var n = sh.getLastRow() - 1; if (n <= 0) return [];

@@ -102,12 +102,12 @@ ICONS.push(
 
 const Y = { grp: 'icons3' };
 const IMG = {}; ['m1', 'm2', 'o1', 'o2', 'q1', 'q2'].forEach(k => [256, 32, 16].forEach(n => { const im = new Image(); im.src = `icons/tab/${k}_${n}.png`; IMG[k + n] = im; }));
-const pic = k => function (g, s) { const im = IMG[k + (s >= 64 ? 256 : s >= 32 ? 32 : 16)]; if (im.complete && im.naturalWidth) { g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, s, s); } };
+IMG.o2512 = Object.assign(new Image(), { src: 'icons/tab/o2_512.png' }); const pic = k => function (g, s) { const im = (k === 'o2' && s >= 64 && IMG.o2512.complete && IMG.o2512.naturalWidth) ? IMG.o2512 : IMG[k + (s >= 64 ? 256 : s >= 32 ? 32 : 16)]; if (im.complete && im.naturalWidth) { g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, s, s); } };
 ICONS.push(
  { ...Y, k: 'M', img: 'm1', name: 'M · 근육 얼굴 (얼굴만 크게)', desc: '첫 번째 그림. 이마 글자와 째려보는 눈이 잘 보이게 얼굴만 꽉 차게.', draw: pic('m1') },
  { ...Y, k: 'N', img: 'm2', name: 'N · 근육 얼굴 (넓게)', desc: '첫 번째 그림. 볏과 어깨까지 조금 더 넓게.', draw: pic('m2') },
  { ...Y, k: 'O', img: 'o1', name: 'O · 그림자 제복 (얼굴 크게)', desc: '두 번째 그림. 모자와 빛나는 두 눈이 꽉 차게.', draw: pic('o1') },
- { ...Y, k: 'P', img: 'o2', name: 'P · 그림자 제복 (흰 장갑까지)', desc: '두 번째 그림. 손바닥 내민 흰 장갑까지 넓게.', draw: pic('o2') },
+ { ...Y, k: 'P', img: 'o2', name: 'P · 그림자 제복 (흰 장갑까지) ✅ 선택', desc: '두 번째 그림. 애니 전용 업스케일(Real-ESRGAN)로 다시 키워 장갑 손가락 선·모자 금줄·옷깃 테두리가 또렷해졌어요.', draw: pic('o2') },
  { ...Y, k: 'Q', img: 'q1', name: 'Q · 제복 (모자·주황 깃 크게)', desc: '세 번째 그림. 모자 휘장, 빛나는 눈, 주황 깃이 꽉 차게.', draw: pic('q1') },
  { ...Y, k: 'R', img: 'q2', name: 'R · 제복 (상반신)', desc: '세 번째 그림. 금단추 제복과 완장까지 상반신 전체.', draw: pic('q2') },
 );
@@ -118,7 +118,7 @@ const TITLES = [
  { k: '3', name: '3 · 빈칸으로 이어짐', unit: '탑 당구장' + NB + NB + NB + NB },
  { k: '4', name: '4 · 별로 이어짐', unit: '탑 당구장' + NB + '✦' + NB },
 ];
-let selI = 'B', selT = '2', step = 280, off = 0;
+let selI = 'P', selT = '2', step = 280, off = 0;
 const minis = [], bigs = [], tspans = [];
 function mkCanvas(px, css) { const c = document.createElement('canvas'); c.width = c.height = px; if (css) c.className = css; return c; }
 ICONS.forEach(ic => { const d = document.createElement('div'); d.className = 'card'; d.dataset.k = ic.k;

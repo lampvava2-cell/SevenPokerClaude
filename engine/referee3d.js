@@ -107,4 +107,21 @@ window.Referee3D = (() => {
     g.userData.head = head; const by = breath ? breath.position.y : 0;
     g.userData.tick = t => { if (breath) { breath.position.y = by + Math.sin(t * 1.7) * 0.004; breath.rotation.x = Math.sin(t * 1.7) * 0.01; } };
     return g; }
-  return { KINDS, make }; })();
+  /* v4.08 나무 입간판 심판: 얇은 나무판(두께 2.5cm, 나무 테두리) 앞면에 그림을 붙이고, 뒤에 받침다리로 세움. img = 그림 주소 (세로로 긴 그림 권장)
+     그림 비율에 맞춰 판 크기를 정함 (높이 최대 1.7m, 폭 최대 1.0m). 고개 없음 → 판 전체가 다이 가운데를 봄 */
+  function board(T, img) { const g = new T.Group(), M = (c, r, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: r ?? 0.7 }, o || {}));
+    const WOOD = M(0x9a6a3c, 0.75), EDGE = M(0x6e4524, 0.6), BACK = M(0x8a5c33, 0.85), th = 0.025, lift = 0.06;
+    const add = (geo, mat, x, y, z, par) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || g).add(o); return o; };
+    const fit = (ar) => { const h = Math.min(1.7, 1.0 * ar), w = h / ar; return [w, h]; };
+    const pan = new T.Group(); g.add(pan); pan.rotation.x = -0.07;   // 살짝 뒤로 기댄 입간판
+    let face = null;
+    const build = (ar, tx) => { while (pan.children.length) pan.remove(pan.children[0]); const [w, h] = fit(ar), fr = 0.03;
+      add(new T.BoxGeometry(w + 2 * fr, h + 2 * fr, th), [EDGE, EDGE, EDGE, EDGE, WOOD, BACK], 0, lift + h / 2 + fr, 0, pan);   // 나무판 (+ 둘레 테두리)
+      face = add(new T.PlaneGeometry(w, h), tx ? new T.MeshStandardMaterial({ map: tx, roughness: 0.55 }) : M(0xf4ecd8, 0.8), 0, lift + h / 2 + fr, th / 2 + 0.0015, pan); face.castShadow = false;
+      for (const sx of [-1, 1]) add(new T.BoxGeometry(0.08, 0.05, 0.3), EDGE, sx * w * 0.32, 0.025, -0.04);   // 바닥 받침 둘
+      const leg = add(new T.BoxGeometry(0.06, h * 0.75, 0.02), BACK, 0, lift + h * 0.36, -0.2, pan); leg.rotation.x = 0.42;   // 뒤 받침다리
+      ms.length = 0; g.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => ms.includes(m) || ms.push(m)); }); };
+    const ms = []; g.userData.mats = ms; build(1.6, null);
+    if (img) new T.TextureLoader().load(img, tx => { tx.encoding = T.sRGBEncoding; tx.anisotropy = 8; build(tx.image.height / tx.image.width, tx); g.userData.onMats && g.userData.onMats(ms); });
+    g.userData.head = null; g.userData.tick = null; return g; }
+  return { KINDS, make, board }; })();

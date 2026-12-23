@@ -125,10 +125,10 @@ window.Replay3D = (() => {
       const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: D.colors[f.k][0], transparent: true, opacity: .85 })); G.add(ln); return ln; });
     /* v3.61 심판 (꾸미기 전용, 역할 없음): 레고 · 마인크래프트 · 클래식 신사 중 하나가 열 때마다 무작위로, 다이 건너편 긴 쿠션 쪽 두 곳·왼쪽 짧은 쿠션 쪽 중 한 곳 바닥에 서서 다이 가운데를 봄 */
     V.ref = null;
-    if (window.Referee3D) { const ks = ['lego', 'mc', 'classic'], g = Referee3D.make(THREE, ks[Math.floor(Math.random() * ks.length)]);
+    if (window.Referee3D) { /* v4.08 심판 = 나무 입간판 (그림 셋 중 하나 무작위: 계왕님 · 셀 · 무천도사) */ const g = Referee3D.board(THREE, 'https://lampvava2-cell.github.io/SevenPokerClaude/icons/ref_b' + Math.floor(Math.random() * 3) + '.jpg');
       const spots = [[L * 0.22, W + RAIL + 0.5], [L * 0.78, W + RAIL + 0.5], [-RAIL - 0.5, W * 0.75]]   /* 넓게 보기 카메라(앞쪽 오른편)와 먼 곳에만 → 배경에 보이기 쉬움 */, sp = spots[Math.floor(Math.random() * spots.length)];
       const p = W3(sp[0], sp[1], FLOOR), c = W3(L / 2, W / 2, 0); g.position.copy(p); g.rotation.y = Math.atan2(c.x - p.x, c.z - p.z);
-      const ms = []; g.traverse(o => { if (o.isMesh) ms.push(o.material); }); sc.add(g); V.ref = { g, ms, op: 1, hy: 0 }; } }
+      const ms = g.userData.mats || []; if (!g.userData.mats) g.traverse(o => { if (o.isMesh) ms.push(o.material); }); sc.add(g); V.ref = { g, ms, op: 1, hy: 0 }; } }
   /* v3.61 심판이 공·다이를 가리지 않게: 카메라 → (보는 곳·공 셋·날아가는 공) 시선 중 하나라도 심판 몸(세로 막대 둘레 0.5m) 근처를 지나거나 카메라가 심판 가까이 오면
      빠르게 투명해졌다가 사라짐. 시선이 비면 천천히 다시 나타남. 고개는 수구를 따라 돌아감 */
   function refUpd(ps, fly0, now) { const r = V.ref; if (!r) return; const g = r.g, cam = V.cam.position, b0 = g.position.y, b1 = b0 + 1.85, RR = 0.5;

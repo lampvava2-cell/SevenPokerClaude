@@ -262,6 +262,7 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 addEventListener('contextmenu', e => { const t = e.target; if (t && t.closest && t.closest('input,textarea,[contenteditable]')) return; e.preventDefault(); }, true);
 addEventListener('selectstart', e => { const t = e.target, el = t && (t.nodeType === 1 ? t : t.parentElement); if (el && el.closest && el.closest('input,textarea,[contenteditable]')) return; e.preventDefault(); }, true);</script>
 
+<link rel="icon" type="image/png" sizes="32x32" href="icons/tab/o2_32.png"><link rel="icon" type="image/png" sizes="16x16" href="icons/tab/o2_16.png"><script>/* v3.92 탭 꾸미기: 아이콘 = 그림자 제복(P), 탭 글자 = [탑 당구장 🎱] 이 왼쪽→오른쪽으로 흐름 (사라지기 전에 같은 글자가 왼쪽에서 따라 들어옴) */(()=>{const u=Array.from('탑\u00a0당구장\u00a0🎱\u00a0'),n=u.length;let o=0;const f=()=>{o=(o+1)%n;const r=u.slice(n-o).concat(u.slice(0,n-o));document.title=r.concat(r,r,r).join('')};f();setInterval(f,280)})()</script>
 </head><body>
 <div id="app">
   <div id="view">

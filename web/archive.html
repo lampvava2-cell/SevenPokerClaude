@@ -96,7 +96,7 @@ function hakSvg(c) { return `<svg viewBox="0 0 140 70" aria-hidden="true"><path 
   <path d="M98 8v54" stroke="#c2477a" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="10" y="10" width="84" height="12" rx="2" fill="#c2477a"/>
   <text x="52" y="19" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">핥았다 쿠폰</text>
   <text x="52" y="41" text-anchor="middle" font-size="14" font-weight="900" fill="#8a1f4c">핥았습니다!!!</text><text x="52" y="53" text-anchor="middle" font-size="7.5" font-weight="700" fill="#8a1f4c">${c.gap ? '두께 ' + c.gap.toFixed(2) + 'mm' : '제대로 핥음'}</text>
-  <text x="52" y="62" text-anchor="middle" font-size="6.5" fill="#9a6b7d">10장 = 5천원 공제</text>
+  <text x="52" y="62" text-anchor="middle" font-size="6.5" fill="#9a6b7d">${esc(mmTxt(c, '10장 = 5천원 공제'))}</text>
   <text x="117" y="40" text-anchor="middle" font-size="20">👅</text><text x="117" y="56" text-anchor="middle" font-size="7" font-weight="700" fill="#c2477a">탑 당구장</text>
   ${c.used ? '<g transform="rotate(-14 70 36)"><rect x="34" y="24" width="72" height="24" rx="4" fill="none" stroke="#c0392b" stroke-width="3"/><text x="70" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b">사용 완료</text></g>' : ''}</svg>`; }
 /* v3.43 스미마셍 쿠폰 (나무틀 위 소품을 수구가 건드리고 득점) — 이름 '스미마셍 쿠폰 · 커피'. 같은 소품 10장 = 5천원 공제 (섞어서 10장은 안 됨) */
@@ -112,11 +112,14 @@ function smiSvg(c) { const it = smiItem(c); return `<svg viewBox="0 0 140 70" ar
   <text x="52" y="62" text-anchor="middle" font-size="6.5" fill="#9a7b5d">같은 ${esc(it)} 10장 = 5천원 공제</text>
   ${it === '담배곽' ? SMI_PACK : `<text x="117" y="40" text-anchor="middle" font-size="20">${SMI_IC[it] || '🙇'}</text>`}<text x="117" y="56" text-anchor="middle" font-size="7" font-weight="700" fill="#b5762a">탑 당구장</text>
   ${c.used ? '<g transform="rotate(-14 70 36)"><rect x="34" y="24" width="72" height="24" rx="4" fill="none" stroke="#c0392b" stroke-width="3"/><text x="70" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b">사용 완료</text></g>' : ''}</svg>`; }
+/* v3.99 깻잎·핥았다 쿠폰: 겹쳐 놓은 장마다 몇 mm 차이로 받았는지 모두 (작은 순) */
+const mmList = c => (c.list && c.list.length ? c.list : [{ gap: +c.gap || 0, t: c.t, where: c.where }]).filter(x => x.gap > 0).sort((a, b) => a.gap - b.gap);
+const mmTxt = (c, dflt) => { const L = mmList(c); if (!L.length) return dflt; const v = L.map(x => x.gap.toFixed(2)); return (v.length > 5 ? v.slice(0, 5).join('·') + '…' : v.join('·')) + 'mm'; };
 function kkSvg(c) { if (isSmi(c)) return smiSvg(c); if (isHak(c)) return hakSvg(c); return `<svg viewBox="0 0 140 70" aria-hidden="true"><path d="M6 4h128a2 2 0 0 1 2 2v20a9 9 0 0 0 0 18v20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V44a9 9 0 0 0 0-18V6a2 2 0 0 1 2-2z" fill="#f3fbe8" stroke="#3f8f3a" stroke-width="2"/>
   <path d="M98 8v54" stroke="#3f8f3a" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="10" y="10" width="84" height="12" rx="2" fill="#3f8f3a"/>
   <text x="52" y="19" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">깻잎쿠폰</text>
   <text x="52" y="41" text-anchor="middle" font-size="15" font-weight="900" fill="#2c6b28">깻잎 무제한</text><text x="52" y="52" text-anchor="middle" font-size="7.5" font-weight="700" fill="#2c6b28">드세요!</text>
-  <text x="52" y="62" text-anchor="middle" font-size="6.5" fill="#6b7f5c">${c.gap ? c.gap.toFixed(2) + 'mm 차이' : '깻잎쿠폰'}</text>
+  <text x="52" y="62" text-anchor="middle" font-size="6.5" fill="#6b7f5c">${esc(mmList(c).length > 1 ? mmTxt(c, '') : c.gap ? c.gap.toFixed(2) + 'mm 차이' : '깻잎쿠폰')}</text>
   <path d="M117 20c-9 6-9 17 0 24 9-7 9-18 0-24z" fill="#5aa83f"/><path d="M117 21v24" stroke="#2c6b28" stroke-width="1"/><text x="117" y="56" text-anchor="middle" font-size="7" font-weight="700" fill="#3f8f3a">탑 당구장</text>
   ${c.used ? '<g transform="rotate(-14 70 36)"><rect x="34" y="24" width="72" height="24" rx="4" fill="none" stroke="#c0392b" stroke-width="3"/><text x="70" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b">사용 완료</text></g>' : ''}</svg>`; }
 
@@ -135,7 +138,7 @@ function layout(keep) { const B = $('board'), W = B.clientWidth || 360; const ol
   const own = P.map(p => rows.filter(h => h.winner === p.name));
   const order = [0, 1, 2].sort(() => rnd() - .5), placed = []; let top = 12;
   const free = r => placed.every(q => apart(r, q));
-  const ITEMS = P.map((p, pi) => { const items = []; own[pi].forEach((h, n) => { const hk = h.id || [h.mode, h.no, h.start, n].join('_'); items.push({ kind: 'tr', h, w: 70, h2: 88, key: 'tr' + pi + ':' + hk }); if (h.prize) items.push({ kind: 'cp', h, w: 128, h2: 64, key: 'cp' + pi + ':' + hk }); }); { const grp = {}; CPN.filter(c => c.winner === p.name).forEach(c => { const g = (isSmi(c) ? 's:' + smiItem(c) : isHak(c) ? 'h' : 'k') + (c.used ? 'u' : ''); if (!grp[g]) items.push(grp[g] = { kind: 'kk', h: Object.assign({}, c, { n: 0 }), w: 128, h2: 64, key: 'kk' + pi + ':' + g }); grp[g].h.n++; }); }   /* v3.43 같은 종류 쿠폰은 한 장으로 겹쳐 놓고 '×장수' (쿠폰이 많으면 자리를 못 찾아 캐릭터째 안 보이던 문제도 해결) */
+  const ITEMS = P.map((p, pi) => { const items = []; own[pi].forEach((h, n) => { const hk = h.id || [h.mode, h.no, h.start, n].join('_'); items.push({ kind: 'tr', h, w: 70, h2: 88, key: 'tr' + pi + ':' + hk }); if (h.prize) items.push({ kind: 'cp', h, w: 128, h2: 64, key: 'cp' + pi + ':' + hk }); }); { const grp = {}; CPN.filter(c => c.winner === p.name).forEach(c => { const g = (isSmi(c) ? 's:' + smiItem(c) : isHak(c) ? 'h' : 'k') + (c.used ? 'u' : ''); if (!grp[g]) items.push(grp[g] = { kind: 'kk', h: Object.assign({}, c, { n: 0, list: [] }), w: 128, h2: 64, key: 'kk' + pi + ':' + g }); grp[g].h.n++; grp[g].h.list.push({ gap: +c.gap || 0, t: c.t, where: c.where || '' }); }); }   /* v3.43 같은 종류 쿠폰은 한 장으로 겹쳐 놓고 '×장수' (쿠폰이 많으면 자리를 못 찾아 캐릭터째 안 보이던 문제도 해결) */
     return items; });
   if (keep) { const kp = keepLayout(B, W, ITEMS, old); if (kp) return; }
   order.forEach((pi, k) => { const p = P[pi], items = ITEMS[pi];
@@ -213,9 +216,9 @@ function info(o) { const D = [];
   else if (o.k === 'kk' && isSmi(o.h)) { const c = o.h, it = smiItem(c), n = (smiCount(P[o.pi].name)[it] || 0); $('shT').textContent = '🙇 스미마셍 쿠폰 · ' + it; $('shS').textContent = `${o.pi + 1}${P[o.pi].name}`;
     D.push(['쿠폰', '스미마셍 쿠폰 · ' + it], ['혜택', `같은 소품(${it}) 쿠폰 10장을 모으면 청년회 모임에서 5천원 공제 (다른 소품과 섞어서 10장은 안 돼요)`], ['모은 ' + it, n + '장' + (n >= 10 ? ' → 공제 가능!' : ` (${10 - n}장 더)`)], ['받은 날', dt(c.t)], ['사유', c.why || '-'], ['어디서', c.where || '-']); if (c.used) D.push(['상태', '사용 완료']); }
   else if (o.k === 'kk' && isHak(o.h)) { const c = o.h; $('shT').textContent = '👅 핥았다 쿠폰'; $('shS').textContent = `${o.pi + 1}${P[o.pi].name}`;
-    D.push(['쿠폰', '핥았다 쿠폰'], ...(c.n > 1 ? [['모은 장수', c.n + '장 (아래는 가장 먼저 받은 한 장)']] : []), ['혜택', '핥았다 쿠폰 10장은 청년회 모임에서 5천원 공제 효과 입니다'], ['받은 날', dt(c.t)], ['사유', c.why || '-'], ['어디서', c.where || '-']); if (c.used) D.push(['상태', '사용 완료']); }
+    D.push(['쿠폰', '핥았다 쿠폰'], ...(c.n > 1 ? [['모은 장수', c.n + '장 (받은 날·사유는 가장 먼저 받은 한 장)']] : []), ['혜택', '핥았다 쿠폰 10장은 청년회 모임에서 5천원 공제 효과 입니다'], ['두께 기록', mmList(c).length ? mmList(c).length + '장 · 얇은 순서 (2적구를 핥은 두께)' : '-'], ...mmList(c).map((x, k) => [mmList(c).length > 1 ? (k + 1) + '번째 기록' : '기록', `${x.gap.toFixed(3)}mm${x.t ? ' · ' + dt(x.t) : ''}${x.where ? ' · ' + x.where : ''}`]), ['받은 날', dt(c.t)], ['사유', c.why || '-'], ['어디서', c.where || '-']); if (c.used) D.push(['상태', '사용 완료']); }
   else if (o.k === 'kk') { const c = o.h; $('shT').textContent = '🌿 깻잎쿠폰'; $('shS').textContent = `${o.pi + 1}${P[o.pi].name}`;
-    D.push(['쿠폰', '깻잎쿠폰'], ...(c.n > 1 ? [['모은 장수', c.n + '장 (아래는 가장 먼저 받은 한 장)']] : []), ['혜택1', '청년회 모임 가거든 깻잎 무제한 드세요'], ['혜택2', '깻잎쿠폰 10장은 모임비용 5천원 공제 효력 (9장은 효력 없어요)'], ['받은 날', dt(c.t)], ['사유', c.why || '-'], ['어디서', c.where || '-']); if (c.used) D.push(['상태', '사용 완료']); }
+    D.push(['쿠폰', '깻잎쿠폰'], ...(c.n > 1 ? [['모은 장수', c.n + '장 (받은 날·사유는 가장 먼저 받은 한 장)']] : []), ['혜택1', '청년회 모임 가거든 깻잎 무제한 드세요'], ['혜택2', '깻잎쿠폰 10장은 모임비용 5천원 공제 효력 (9장은 효력 없어요)'], ['차이 기록', mmList(c).length ? mmList(c).length + '장 · 아슬아슬한 순서 (몇 mm 차이로 비껴갔나)' : '-'], ...mmList(c).map((x, k) => [mmList(c).length > 1 ? (k + 1) + '번째 기록' : '기록', `${x.gap.toFixed(3)}mm${x.t ? ' · ' + dt(x.t) : ''}${x.where ? ' · ' + x.where : ''}`]), ['받은 날', dt(c.t)], ['사유', c.why || '-'], ['어디서', c.where || '-']); if (c.used) D.push(['상태', '사용 완료']); }
   else { const h = o.h; $('shT').textContent = o.k === 'tr' ? `🏆 멀티 ${MODE[h.mode] || ''} ${h.no}회 우승` : `🎟 공제 쿠폰 ${h.won > 0 ? fmtWon(h.won) : ''}`; $('shS').textContent = `${o.pi + 1}${P[o.pi].name}` + (h.seed ? ' · (서버 연결 전 임시 기록)' : '');
     D.push(['경기 이름', h.name || '-'], ['종목', MODE[h.mode] || h.mode || '-'], ['기간', h.start ? `${dt(h.start)} ~ ${dt(h.end)}${h.days ? ` (${h.days}일)` : ''}` : '-'], ['상품', h.prize || '-']); if (h.used) D.push(['상태', '사용 완료']); }
   $('shD').innerHTML = D.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join(''); shT0 = performance.now(); $('sheet').hidden = false; try { if (!shBack && !(history.state && history.state.sh)) history.pushState({ sh: 1 }, ''); } catch (e) {} }

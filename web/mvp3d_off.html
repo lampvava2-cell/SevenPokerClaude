@@ -98,7 +98,7 @@ window.Replay3D = (() => {
         else if (!over && z < rt) { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy); if (d < R && d > 0) { const nx = dx / d, ny = dy / d, vn = vx * nx + vy * ny; x = cx + nx * R; y = cy + ny * R; if (vn < 0) { vx -= 1.5 * vn * nx; vy -= 1.5 * vn * ny; } } }
         if (z < zf) { z = zf; if (vz < -0.3) { if (floorT === null) floorT = n * dt; vz = -vz * 0.5; vx *= 0.8; vy *= 0.8; }
           else { vz = 0; const s0 = Math.hypot(vx, vy), s1 = Math.max(0, s0 - 1.6 * dt); if (s0 > 0) { vx *= s1 / s0; vy *= s1 / s0; } if (s1 < 0.01) rest = true; } }
-        const wx = RAIL + ROOM - R; if (x < -wx) { x = -wx; vx = Math.abs(vx) * 0.5; } if (x > L + wx) { x = L + wx; vx = -Math.abs(vx) * 0.5; } if (y < -wx) { y = -wx; vy = Math.abs(vy) * 0.5; } if (y > W + wx) { y = W + wx; vy = -Math.abs(vy) * 0.5; }   // 당구장 벽
+        /* v4.03 벽이 없으니 다이 밖으로 나간 공은 바닥을 굴러 멈춤 (바닥 마찰로 대개 2~3m 안) */
         ang += Math.hypot(vx, vy) * dt / R; }
       return { k, t0: e.t, pts, n: pts.length / 4, T: pts.length / 4 * dt, floorT, ax, q0: e.q || [1, 0, 0, 0] }; }); }
   function flyAt(f, t) { if (!f || t < f.t0) return null; const i = Math.min(f.n - 1, Math.floor((t - f.t0) * 240)) * 4; return { x: f.pts[i], y: f.pts[i + 1], z: f.pts[i + 2], a: f.pts[i + 3] }; }
@@ -139,8 +139,8 @@ window.Replay3D = (() => {
     const rw = RAIL - CUSH, rt = 0.05, rh = 0.16; box(L + 2 * RAIL, rw, rh, L / 2, -CUSH - rw / 2, rt - rh / 2, wood, true); box(L + 2 * RAIL, rw, rh, L / 2, W + CUSH + rw / 2, rt - rh / 2, wood, true);
     box(rw, W + 2 * CUSH, rh, -CUSH - rw / 2, W / 2, rt - rh / 2, wood, true); box(rw, W + 2 * CUSH, rh, L + CUSH + rw / 2, W / 2, rt - rh / 2, wood, true);
     box(L + 2 * RAIL - 0.04, W + 2 * RAIL - 0.04, 0.55, L / 2, W / 2, -0.11 - 0.275, dark);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), std(0x4e3a28, .9)); fl.position.set(L / 2, W / 2, FLOOR);
-    { const wm = std(0x4a3c30, .95), wd = RAIL + ROOM, wh = 2.4, lx = L + 2 * wd, ly = W + 2 * wd; box(lx, 0.04, wh, L / 2, -wd - 0.02, FLOOR + wh / 2, wm); box(lx, 0.04, wh, L / 2, W + wd + 0.02, FLOOR + wh / 2, wm); box(0.04, ly, wh, -wd - 0.02, W / 2, FLOOR + wh / 2, wm); box(0.04, ly, wh, L + wd + 0.02, W / 2, FLOOR + wh / 2, wm); }   /* 당구장 벽 */ fl.receiveShadow = true; G.add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), std(0x4e3a28, .9)); fl.position.set(L / 2, W / 2, FLOOR);
+    /* v4.03 바깥 벽 없앰 (사용자 요청) */ fl.receiveShadow = true; G.add(fl);
     const dmat = new THREE.MeshStandardMaterial({ color: theme.diamond, roughness: .3, metalness: .4 }), dg = new THREE.CylinderGeometry(0.008, 0.008, 0.002, 16), dm = CUSH + rw / 2;
     const dia = (x, y) => { const o = new THREE.Mesh(dg, dmat); o.rotation.x = Math.PI / 2; o.position.set(x, y, rt + 0.001); G.add(o); };
     for (let i = 0; i <= 8; i++) { dia(i * L / 8, -dm); dia(i * L / 8, W + dm); } for (let j = 0; j <= 4; j++) { dia(-dm, j * W / 4); dia(L + dm, j * W / 4); }

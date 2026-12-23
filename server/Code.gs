@@ -61,7 +61,8 @@ function doGet(e) {
   if (dev) pre.dev = true;
   html = '<script>window.__BOOT=' + JSON.stringify(pre) + ';</script>' + html;
   return HtmlService.createHtmlOutput(html)
-    .setTitle('탑 당구장')
+    .setTitle('탑 당구장 🎱')
+    .setFaviconUrl('https://lampvava2-cell.github.io/SevenPokerClaude/icons/tab/o2_32.png')   // v3.92 탭 아이콘 = 그림자 제복 (멀티 창은 구글 틀 안이라 탭 글자 흐르기는 안 됨)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

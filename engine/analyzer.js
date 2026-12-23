@@ -92,7 +92,9 @@ window.tbBackHooks = window.tbBackHooks || []; window.tbBackHooks.push(() => { p
 let LIST = [], CUR = null;   // CUR = { M, S(샷 기록), cms, res(다시 친 결과), cue, cm }
 const err = t => { const e = $('anErr'); e.textContent = t || ''; e.hidden = !t; };
 const selM = () => LIST.find(m => m.id === $('anMatch').value);
-function info() { const m = selM(); $('anInfo').textContent = m ? `${m.mode === 'four' ? '4구' : '3쿠션'} · 샷 ${m.gLast ? `#${m.gFirst > 1 && (m.shots || 0) > m.gLast - m.gFirst + 1 ? 1 : m.gFirst} ~ #${m.gLast} (다른 경기와 번호가 이어져 띄엄띄엄일 수 있어요)` : `#1 ~ #${m.shots || 0}`} · ${when(m.created)} 시작${m.winner != null ? ' · 끝난 경기' : ''}` : ''; const n = $('anNo'); if (m) n.max = m.shots || 1; }
+/* v4.01 경기마다 샷 번호 범위 (목록에도 표시) */
+const shotRng = m => m.gLast ? [m.gFirst > 1 && (m.shots || 0) > m.gLast - m.gFirst + 1 ? 1 : m.gFirst, m.gLast] : [1, m.shots || 0];
+function info() { const m = selM(); $('anInfo').textContent = m ? `${m.mode === 'four' ? '4구' : '3쿠션'} · 샷 ${m.gLast ? `#${shotRng(m)[0]} ~ #${shotRng(m)[1]} (다른 경기와 번호가 이어져 띄엄띄엄일 수 있어요)` : `#1 ~ #${m.shots || 0}`} · ${when(m.created)} 시작${m.winner != null ? ' · 끝난 경기' : ''}` : ''; const n = $('anNo'); if (m) n.max = m.shots || 1; }
 $('anMatch').onchange = () => { info(); err(''); };
 $('anHome').onclick = () => { location.href = './'; };
 $('anNo').addEventListener('keydown', e => { if (e.key === 'Enter') $('anGo').click(); });
@@ -104,7 +106,7 @@ cBack.onclick = () => { if (!CUR || play) return; place(CUR); replay(); };
 busyOn('경기 목록 불러오는 중…', '서버에서 멀티플레이 경기들을 가져와요');
 jp({ op: 'list' }).then(r => { LIST = (r && r.matches || []).filter(m => !m.dev && (m.shots || 0) > 0); busyOn();
   const s = $('anMatch'); if (!LIST.length) { s.innerHTML = '<option>분석할 경기가 없어요</option>'; return; }
-  s.innerHTML = LIST.map(m => `<option value="${aEsc(m.id)}">${aEsc(m.name || '이름 없는 경기')} · ${m.shots}샷${m.winner != null ? ' · 끝' : ''}</option>`).join('');
+  s.innerHTML = LIST.map(m => `<option value="${aEsc(m.id)}">${aEsc(m.name || '이름 없는 경기')} · #${shotRng(m)[0]}~#${shotRng(m)[1]} (${m.shots}샷)${m.winner != null ? ' · 끝' : ''}</option>`).join('');
   const q = new URLSearchParams(location.search); if (q.get('m') && LIST.some(m => m.id === q.get('m'))) s.value = q.get('m');
   info(); if (q.get('n')) { $('anNo').value = q.get('n'); $('anGo').click(); } else $('anNo').focus(); })
   .catch(() => { busyOn(); $('anMatch').innerHTML = '<option>경기 목록을 못 불러왔어요</option>'; err('서버 연결이 안 돼요. 잠시 뒤 새로고침해 주세요.'); });

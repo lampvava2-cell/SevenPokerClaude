@@ -3793,7 +3793,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 저장 ----------
 let DB = {}; try { DB = JSON.parse(localStorage.getItem(VS_KEY) || '{}') || {}; } catch (e) { DB = {}; }
 const saveDB = () => { try { localStorage.setItem(VS_KEY, JSON.stringify(DB)); } catch (e) {} };
-const pl = name => (DB[name] = DB[name] || { level: 1, free: false, matchNo: 0, shotNo: 0, wins: 0, losses: 0, cur: null });
+const pl = name => (DB[name] = DB[name] || { level: 1, free: false, matchNo: 0, shotNo: 0, wins: 0, losses: 0, nt: 0, cur: null });
 let who = null, P = null, G = null;   // 사람 이름 · 그 사람 기록 · 진행 중 경기
 const saveG = () => { if (P) { P.cur = G; P.t = Date.now(); saveDB(); pushSoon(); } };
 // ---------- 서버에 현황 요약 올리기/받기 (멀티게임과 같은 Apps Script 주소, <script> 방식) — 입장 화면에서 세 사람 현황을 보여주려고 ----------
@@ -3802,7 +3802,7 @@ function jsonp(params, ms) { return new Promise((ok, no) => { const cb = '__vs' 
   const end = e => { if (done) return; done = true; clearTimeout(t); delete window[cb]; sc.remove(); if (e) no(e); };
   window[cb] = r => { end(); ok(r); }; sc.onerror = () => end(new Error('load')); const t = setTimeout(() => end(new Error('timeout')), ms || 12000);
   sc.src = MULTI_URL + '?' + new URLSearchParams(Object.assign({}, params, { cb, t: Date.now() })); document.head.appendChild(sc); }); }
-const summ = p => ({ level: p.level, free: !!p.free, matchNo: p.matchNo, shotNo: p.shotNo, wins: p.wins, losses: p.losses, t: p.t || Date.now(), cur: p.cur && !p.cur.winner ? { no: p.cur.no, level: p.cur.level, sc: p.cur.sc } : null });
+const summ = p => ({ level: p.level, free: !!p.free, matchNo: p.matchNo, shotNo: p.shotNo, wins: p.wins, losses: p.losses, nt: p.nt || 0, t: p.t || Date.now(), cur: p.cur && !p.cur.winner ? { no: p.cur.no, level: p.cur.level, sc: p.cur.sc } : null });
 let pushT = 0;
 function pushNow() { clearTimeout(pushT); pushT = 0; if (!P || who == null) return; const i = ME.indexOf(who);
   /* v1.96: 요약이 아니라 전체 기록(진행 중 경기 배치까지)을 서버에 — 다른 기기에서도 이어서 */
@@ -3889,6 +3889,7 @@ body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 #vsTea[hidden]{display:none}
 #vsMute{white-space:nowrap;font-weight:700}#vsMute.off{opacity:.6;text-decoration:line-through}
 #vsTea.has{animation:teaNeon 2.4s ease-in-out infinite;border-color:#ffc94a}
+.vsNt{margin:6px 0 2px;font-weight:900;font-size:17px;color:#ffe27a;text-shadow:0 0 8px rgba(255,210,80,.55)}.vsNt small{font-size:12px;font-weight:600;color:#d9c79a;margin-left:6px}
 @keyframes teaNeon{0%,100%{box-shadow:0 0 0 1px rgba(255,201,74,.55),0 0 6px rgba(255,190,60,.35);text-shadow:0 0 3px rgba(255,214,120,.5)}
 45%{box-shadow:0 0 0 3.5px rgba(255,214,90,.95),0 0 18px rgba(255,190,60,.85),0 0 30px rgba(255,170,40,.4);text-shadow:0 0 8px rgba(255,226,140,.95),0 0 14px rgba(255,180,60,.7);color:#fff3c4}
 55%{box-shadow:0 0 0 1px rgba(255,201,74,.4),0 0 4px rgba(255,190,60,.2);text-shadow:none;color:#d9b062}
@@ -4137,6 +4138,8 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
 // ---------- 경기 끝: 요약 ----------
 const endBox = document.createElement('div'); endBox.className = 'vsBox'; endBox.hidden = true; endBox.setAttribute('role', 'dialog'); endBox.setAttribute('aria-modal', 'true'); endBox.dataset.base = '1';   /* v2.85 뒤로가기로 닫지 않음(→ 그만할까요?) */ document.body.appendChild(endBox);
 function finish() { busyFlag = true; setMode2(); if (window.setRefShot) setRefShot(null); const g = G, won = g.winner === 'h', lv = g.level, mins = Math.max(1, Math.round((Date.now() - g.t0) / 60000));
+  /* v3.96 노템승리: 이번 경기에서 다방커피 쿠폰(결명자차·둥굴레차)을 한 번도 안 쓰고 이김 → 통산 승·패와 따로 셈 */
+  const ntWin = won && !(g.teaUsed > 0); if (ntWin) P.nt = (P.nt || 0) + 1;
   if (won) { P.wins++; if (lv >= 10) P.free = true; P.level = Math.min(10, lv + 1); } else { P.losses++; P.level = lv; }
   P.cur = null; P.t = Date.now(); saveDB(); pushNow(); talk(won ? TALK.say('cpuAfter', { ok: false }) : TALK.say('cpuAfter', { ok: true, pts: 3 }), 'now');
   const row = (k, h, c) => `<span>${k}</span><b>${h}</b><b>${c}</b>`, pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
@@ -4147,7 +4150,7 @@ function finish() { busyFlag = true; setMode2(); if (window.setRefShot) setRefSh
     <div class="vsSum"><span></span><span class="h">나</span><span class="h">컴터</span>
       ${row('점수', g.sc.h, g.sc.c)}${row('친 샷', g.n.h + '번', g.n.c + '번')}${row('득점 샷', `${g.ok.h}번 (${pct(g.ok.h, g.n.h)})`, `${g.ok.c}번 (${pct(g.ok.c, g.n.c)})`)}
       ${row('최고 연속득점', g.best.h + '점', g.best.c + '점')}${row('2·3점 득점', g.big.h + '번', g.big.c + '번')}</div>
-    <p class="sub">키스 ${g.kiss}번 · 약 ${mins}분 · 내 통산 ${P.wins}승 ${P.losses}패</p>
+    ${ntWin ? '<p class="vsNt">🏅 노템승리! <small>쿠폰 없이 이겼어요</small></p>' : ''}<p class="sub">키스 ${g.kiss}번 · 약 ${mins}분 · 내 통산 ${P.wins + P.losses}전 ${P.wins}승 ${P.losses}패 · 🏅노템승리 ${P.nt || 0}</p>
     <div class="vsBtns"><button type="button" id="vsHome">메인메뉴</button><button type="button" class="go" id="vsNext">${won ? '다음 경기' : '다시 도전'}</button></div></div>`;
   endBox.hidden = false; $('vsNext').focus();
   $('vsNext').onclick = () => { endBox.hidden = true; newMatch(P.level); busyFlag = false; start(false); };
@@ -4170,7 +4173,7 @@ const agoTxt = t => { if (!t) return ''; const m = Math.round((Date.now() - t) /
 const prog = n => { const i = ME.indexOf(n), loc = DB[n], sv = SRV[i]; let p = loc, cur = loc && loc.cur && !loc.cur.winner ? { no: loc.cur.no, h: loc.cur.sc.h, c: loc.cur.sc.c } : null;
   if (sv && (!loc || (sv.t || 0) > (loc.t || 0))) { p = sv; cur = sv.cur || null; }
   if (!p || (!p.matchNo && !cur)) return '처음';
-  const l1 = `컴터 ${p.level}단계${p.free ? '(자유)' : ''} · ${p.wins || 0}승 ${p.losses || 0}패`;
+  const nt = p.nt != null ? p.nt : (loc && loc.nt) || 0, l1 = `컴터 ${p.level}단계${p.free ? '(자유)' : ''} · ${(p.wins || 0) + (p.losses || 0)}전 ${p.wins || 0}승 ${p.losses || 0}패 · 🏅노템승리 ${nt}`;
   const l2 = cur ? `${cur.no}경기째 진행 중 ${cur.h}:${cur.c}` : `${p.matchNo}경기 끝냄`;
   return `<span>${esc(l1)}</span><span>${esc(l2)}${p.t ? ' · ' + esc(agoTxt(p.t)) : ''}</span>`; };
 function renderWho() { inBox.querySelectorAll('.vsWho button').forEach(b => { b.querySelector('small').innerHTML = prog(ME[+b.dataset.i]); }); }

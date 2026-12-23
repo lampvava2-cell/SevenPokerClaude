@@ -121,6 +121,12 @@ function kkSvg(c) { if (isSmi(c)) return smiSvg(c); if (isHak(c)) return hakSvg(
   ${c.used ? '<g transform="rotate(-14 70 36)"><rect x="34" y="24" width="72" height="24" rx="4" fill="none" stroke="#c0392b" stroke-width="3"/><text x="70" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#c0392b">사용 완료</text></g>' : ''}</svg>`; }
 
 // ---------- 배치 ----------
+/* v3.98 쿠폰·트로피끼리는 조금 겹쳐도 됨 (가장자리 조금씩 겹침 허용) → 캐릭터 둘레에 옹기종기. 캐릭터 그림은 가장자리만, 말풍선·이름표는 안 가림 */
+function apart(r, q) { const f = q.k === 'bub' ? 0 : q.k === 'av' ? 0.12 : 0.22, g = q.k === 'bub' ? 0 : 0.1, pad = q.k === 'bub' ? 6 : 0;
+  const ax = r.x + r.w * g, aw = r.w * (1 - 2 * g), ay = r.y + r.h * g, ah = r.h * (1 - 2 * g), bx = q.x + q.w * f, bw = q.w * (1 - 2 * f), by = q.y + q.h * f, bh = q.h * (1 - 2 * f);
+  if (q.k !== 'bub' && q.k !== 'av') { return r.x + r.w * 0.86 < q.x + q.w * 0.14 || q.x + q.w * 0.86 < r.x + r.w * 0.14 || r.y + r.h * 0.8 < q.y + q.h * 0.2 || q.y + q.h * 0.8 < r.y + r.h * 0.2; }
+  return ax + aw + pad < bx || bx + bw + pad < ax || ay + ah + pad < by || by + bh + pad < ay; }
+
 let Z = 10, rnd = Math.random;
 /* v3.88 서버 기록이 늦게 도착해 저장본과 다르면 예전엔 전부 새로 흩었음(보는 중·스크롤 시작할 때 화면이 한 번 확 바뀜) → keep: 이미 놓인 것은 그 자리(끌어 옮긴 자리 포함) 그대로, 새로 생긴 것만 주인 근처 빈자리에 */
 function layout(keep) { const B = $('board'), W = B.clientWidth || 360; const old = {}; if (keep) B.querySelectorAll('.it[data-key]').forEach(d => { old[d.dataset.key] = { x: +d.dataset.x, y: +d.dataset.y, rot: +d.dataset.rot || 0 }; }); if (keep && !Object.keys(old).length) keep = false;
@@ -128,7 +134,7 @@ function layout(keep) { const B = $('board'), W = B.clientWidth || 360; const ol
   const rows = (HOF && HOF.length ? HOF : SEED).map(h => Object.assign({}, h, { used: h.won <= 0 && /사용/.test(h.prize || '') }));
   const own = P.map(p => rows.filter(h => h.winner === p.name));
   const order = [0, 1, 2].sort(() => rnd() - .5), placed = []; let top = 12;
-  const free = (r, pad = 8) => placed.every(q => r.x + r.w + pad < q.x || q.x + q.w + pad < r.x || r.y + r.h + pad < q.y || q.y + q.h + pad < r.y);
+  const free = r => placed.every(q => apart(r, q));
   const ITEMS = P.map((p, pi) => { const items = []; own[pi].forEach((h, n) => { const hk = h.id || [h.mode, h.no, h.start, n].join('_'); items.push({ kind: 'tr', h, w: 70, h2: 88, key: 'tr' + pi + ':' + hk }); if (h.prize) items.push({ kind: 'cp', h, w: 128, h2: 64, key: 'cp' + pi + ':' + hk }); }); { const grp = {}; CPN.filter(c => c.winner === p.name).forEach(c => { const g = (isSmi(c) ? 's:' + smiItem(c) : isHak(c) ? 'h' : 'k') + (c.used ? 'u' : ''); if (!grp[g]) items.push(grp[g] = { kind: 'kk', h: Object.assign({}, c, { n: 0 }), w: 128, h2: 64, key: 'kk' + pi + ':' + g }); grp[g].h.n++; }); }   /* v3.43 같은 종류 쿠폰은 한 장으로 겹쳐 놓고 '×장수' (쿠폰이 많으면 자리를 못 찾아 캐릭터째 안 보이던 문제도 해결) */
     return items; });
   if (keep) { const kp = keepLayout(B, W, ITEMS, old); if (kp) return; }
@@ -137,9 +143,9 @@ function layout(keep) { const B = $('board'), W = B.clientWidth || 360; const ol
     for (let tries = 0; tries < 8 && !done; tries++, band += 60) { const save = placed.length, BH = 52;
       const aw = p.w, ah = Math.round(p.w * p.ar), side = k % 2 ? 1 : 0;
       const ax = Math.round(side ? W * (.48 + rnd() * .2) - aw / 2 : W * (.3 + rnd() * .2) - aw / 2), ay = Math.round(top + 10 + rnd() * Math.max(10, Math.min(items.length > 4 ? 150 : 90, band - ah - 36)));
-      const av = { x: Math.max(6, Math.min(W - aw - 6, ax)), y: ay, w: aw, h: ah + 18 + BH, rot: (rnd() - .5) * 8 }; placed.push(av, { x: av.x + aw / 2 - 98, y: ay, w: 196, h: BH }); const out = [{ el: 'av', p, pi, r: av }]; let ok = true;
+      const av = { x: Math.max(6, Math.min(W - aw - 6, ax)), y: ay, w: aw, h: ah + 18 + BH, rot: (rnd() - .5) * 8 }; av.k = 'av'; placed.push(av, { x: av.x + aw / 2 - 98, y: ay, w: 196, h: BH, k: 'bub' }, { x: av.x + aw / 2 - 125, y: av.y + BH + ah - 22, w: 250, h: 46, k: 'bub' }); const out = [{ el: 'av', p, pi, r: av }]; let ok = true;
       for (const it of items) { let got = null; for (let n = 0; n < 700 && !got; n++) { const a = rnd() * Math.PI * 2, rad = 24 + n * .4 + rnd() * 12, cx = av.x + aw / 2 + Math.cos(a) * rad * 1.3, cy = av.y + ah / 2 + Math.sin(a) * rad;
-          const r = { x: Math.round(cx - it.w / 2), y: Math.round(cy + BH - it.h2 / 2), w: it.w, h: it.h2 }; if (r.x < 6 || r.x + r.w > W - 6 || r.y < top + 4 || r.y + r.h > top + band - 4) continue; if (free(r)) got = r; }
+          const r = { x: Math.round(cx - it.w / 2), y: Math.round(cy + BH - it.h2 / 2), w: it.w, h: it.h2 }; if (r.x < 6 || r.x + r.w > W - 6 || r.y < top + 4 || r.y + r.h > top + band - 4 || r.y + r.h / 2 < av.y + BH) continue; if (free(r)) got = r; }
         if (!got) { ok = false; break; } got.rot = (rnd() - .5) * 40; placed.push(got); out.push({ el: it.kind, it, pi, r: got }); }
       if (!ok) { placed.length = save; continue; } done = true; out.forEach(o => draw(B, o)); used = Math.max(...placed.slice(save).map(q => q.y + q.h)) - top + 26;
       if (!items.length) { const nr = { x: av.x + (av.x > W / 2 ? -150 : aw + 14), y: av.y + 30 + BH, w: 140, h: 60 }; nr.x = Math.max(8, Math.min(W - 150, nr.x));
@@ -147,12 +153,12 @@ function layout(keep) { const B = $('board'), W = B.clientWidth || 360; const ol
     top += done ? Math.min(band, Math.max(used, 230)) : band; });
   B.style.height = Math.max(top + 20, innerHeight - 60) + 'px'; links(); }
 /* v3.88 keep 배치: 남아 있는 것은 예전 자리, 새 것만 주인 캐릭터 둘레의 빈자리 (자리를 못 찾으면 false → 전체 새 배치) */
-function keepLayout(B, W, ITEMS, old) { const placed = [], out = [], BH = 52, free = (r, pad = 8) => placed.every(q => r.x + r.w + pad < q.x || q.x + q.w + pad < r.x || r.y + r.h + pad < q.y || q.y + q.h + pad < r.y);
-  for (let pi = 0; pi < 3; pi++) { const o = old['av' + pi]; if (!o) return false; const p = P[pi], aw = p.w, ah = Math.round(p.w * p.ar), av = { x: o.x, y: o.y, w: aw, h: ah + 18 + BH, rot: o.rot }; placed.push(av, { x: av.x + aw / 2 - 98, y: av.y, w: 196, h: BH }); out.push({ el: 'av', p, pi, r: av }); }
+function keepLayout(B, W, ITEMS, old) { const placed = [], out = [], BH = 52, free = r => placed.every(q => apart(r, q));
+  for (let pi = 0; pi < 3; pi++) { const o = old['av' + pi]; if (!o) return false; const p = P[pi], aw = p.w, ah = Math.round(p.w * p.ar), av = { x: o.x, y: o.y, w: aw, h: ah + 18 + BH, rot: o.rot }; av.k = 'av'; placed.push(av, { x: av.x + aw / 2 - 98, y: av.y, w: 196, h: BH, k: 'bub' }, { x: av.x + aw / 2 - 125, y: av.y + BH + ah - 22, w: 250, h: 46, k: 'bub' }); out.push({ el: 'av', p, pi, r: av }); }
   const fresh = []; ITEMS.forEach((items, pi) => items.forEach(it => { const o = old[it.key]; if (o) { const r = { x: o.x, y: o.y, w: it.w, h: it.h2, rot: o.rot }; placed.push(r); out.push({ el: it.kind, it, pi, r }); } else fresh.push([it, pi]); }));
   for (const [it, pi] of fresh) { const av = out[pi].r, aw = av.w, ah = av.h - 18 - BH; let got = null;
     for (let n = 0; n < 900 && !got; n++) { const a = rnd() * Math.PI * 2, rad = 24 + n * .4 + rnd() * 12, cx = av.x + aw / 2 + Math.cos(a) * rad * 1.3, cy = av.y + ah / 2 + Math.sin(a) * rad;
-      const r = { x: Math.round(cx - it.w / 2), y: Math.round(cy + BH - it.h2 / 2), w: it.w, h: it.h2 }; if (r.x < 6 || r.x + r.w > W - 6 || r.y < 4) continue; if (free(r)) got = r; }
+      const r = { x: Math.round(cx - it.w / 2), y: Math.round(cy + BH - it.h2 / 2), w: it.w, h: it.h2 }; if (r.x < 6 || r.x + r.w > W - 6 || r.y < 4 || r.y + r.h / 2 < av.y + BH) continue; if (free(r)) got = r; }
     if (!got) return false; got.rot = (rnd() - .5) * 40; placed.push(got); out.push({ el: it.kind, it, pi, r: got }); }
   out.forEach(o => draw(B, o)); B.style.height = Math.max(Math.max(...placed.map(q => q.y + q.h)) + 40, innerHeight - 60) + 'px'; links(); return true; }
 function draw(B, o) { const d = document.createElement('div'), r = o.r; d.className = 'it ' + o.el; d.dataset.key = o.el === 'av' ? 'av' + o.pi : o.it.key; d.dataset.pi = o.pi; d.style.width = r.w + 'px'; d.dataset.x = r.x; d.dataset.y = r.y; d.dataset.rot = r.rot.toFixed(1);

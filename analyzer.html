@@ -2741,7 +2741,24 @@ window.Referee3D = (() => {
     g.userData.head = head; const by = breath ? breath.position.y : 0;
     g.userData.tick = t => { if (breath) { breath.position.y = by + Math.sin(t * 1.7) * 0.004; breath.rotation.x = Math.sin(t * 1.7) * 0.01; } };
     return g; }
-  return { KINDS, make }; })();
+  /* v4.08 나무 입간판 심판: 얇은 나무판(두께 2.5cm, 나무 테두리) 앞면에 그림을 붙이고, 뒤에 받침다리로 세움. img = 그림 주소 (세로로 긴 그림 권장)
+     그림 비율에 맞춰 판 크기를 정함 (높이 최대 1.7m, 폭 최대 1.0m). 고개 없음 → 판 전체가 다이 가운데를 봄 */
+  function board(T, img) { const g = new T.Group(), M = (c, r, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: r ?? 0.7 }, o || {}));
+    const WOOD = M(0x9a6a3c, 0.75), EDGE = M(0x6e4524, 0.6), BACK = M(0x8a5c33, 0.85), th = 0.025, lift = 0.06;
+    const add = (geo, mat, x, y, z, par) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || g).add(o); return o; };
+    const fit = (ar) => { const h = Math.min(1.7, 1.0 * ar), w = h / ar; return [w, h]; };
+    const pan = new T.Group(); g.add(pan); pan.rotation.x = -0.07;   // 살짝 뒤로 기댄 입간판
+    let face = null;
+    const build = (ar, tx) => { while (pan.children.length) pan.remove(pan.children[0]); const [w, h] = fit(ar), fr = 0.03;
+      add(new T.BoxGeometry(w + 2 * fr, h + 2 * fr, th), [EDGE, EDGE, EDGE, EDGE, WOOD, BACK], 0, lift + h / 2 + fr, 0, pan);   // 나무판 (+ 둘레 테두리)
+      face = add(new T.PlaneGeometry(w, h), tx ? new T.MeshStandardMaterial({ map: tx, roughness: 0.55 }) : M(0xf4ecd8, 0.8), 0, lift + h / 2 + fr, th / 2 + 0.0015, pan); face.castShadow = false;
+      for (const sx of [-1, 1]) add(new T.BoxGeometry(0.08, 0.05, 0.3), EDGE, sx * w * 0.32, 0.025, -0.04);   // 바닥 받침 둘
+      const leg = add(new T.BoxGeometry(0.06, h * 0.75, 0.02), BACK, 0, lift + h * 0.36, -0.2, pan); leg.rotation.x = 0.42;   // 뒤 받침다리
+      ms.length = 0; g.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => ms.includes(m) || ms.push(m)); }); };
+    const ms = []; g.userData.mats = ms; build(1.6, null);
+    if (img) new T.TextureLoader().load(img, tx => { tx.encoding = T.sRGBEncoding; tx.anisotropy = 8; build(tx.image.height / tx.image.width, tx); g.userData.onMats && g.userData.onMats(ms); });
+    g.userData.head = null; g.userData.tick = null; return g; }
+  return { KINDS, make, board }; })();
 /* =====================================================================
    3D 리플레이 (v2.72) — 샷 분석기에서 고른 구간(3D 시작 ~ 3D 끝)을 Three.js 로 다시 보여 줌
    Replay3D.open({ frames, hz, duration, events, colors, names, theme, L, W, R, RAIL, CUSH, s, e, title })
@@ -2869,10 +2886,10 @@ window.Replay3D = (() => {
       const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: D.colors[f.k][0], transparent: true, opacity: .85 })); G.add(ln); return ln; });
     /* v3.61 심판 (꾸미기 전용, 역할 없음): 레고 · 마인크래프트 · 클래식 신사 중 하나가 열 때마다 무작위로, 다이 건너편 긴 쿠션 쪽 두 곳·왼쪽 짧은 쿠션 쪽 중 한 곳 바닥에 서서 다이 가운데를 봄 */
     V.ref = null;
-    if (window.Referee3D) { const ks = ['lego', 'mc', 'classic'], g = Referee3D.make(THREE, ks[Math.floor(Math.random() * ks.length)]);
+    if (window.Referee3D) { /* v4.08 심판 = 나무 입간판 (그림 셋 중 하나 무작위: 계왕님 · 셀 · 무천도사) */ const g = Referee3D.board(THREE, 'https://lampvava2-cell.github.io/SevenPokerClaude/icons/ref_b' + Math.floor(Math.random() * 3) + '.jpg');
       const spots = [[L * 0.22, W + RAIL + 0.5], [L * 0.78, W + RAIL + 0.5], [-RAIL - 0.5, W * 0.75]]   /* 넓게 보기 카메라(앞쪽 오른편)와 먼 곳에만 → 배경에 보이기 쉬움 */, sp = spots[Math.floor(Math.random() * spots.length)];
       const p = W3(sp[0], sp[1], FLOOR), c = W3(L / 2, W / 2, 0); g.position.copy(p); g.rotation.y = Math.atan2(c.x - p.x, c.z - p.z);
-      const ms = []; g.traverse(o => { if (o.isMesh) ms.push(o.material); }); sc.add(g); V.ref = { g, ms, op: 1, hy: 0 }; } }
+      const ms = g.userData.mats || []; if (!g.userData.mats) g.traverse(o => { if (o.isMesh) ms.push(o.material); }); sc.add(g); V.ref = { g, ms, op: 1, hy: 0 }; } }
   /* v3.61 심판이 공·다이를 가리지 않게: 카메라 → (보는 곳·공 셋·날아가는 공) 시선 중 하나라도 심판 몸(세로 막대 둘레 0.5m) 근처를 지나거나 카메라가 심판 가까이 오면
      빠르게 투명해졌다가 사라짐. 시선이 비면 천천히 다시 나타남. 고개는 수구를 따라 돌아감 */
   function refUpd(ps, fly0, now) { const r = V.ref; if (!r) return; const g = r.g, cam = V.cam.position, b0 = g.position.y, b1 = b0 + 1.85, RR = 0.5;

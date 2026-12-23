@@ -32,6 +32,9 @@ button.on { background: #ffd98a; color: #1a1408; font-weight: 700; }
 <h2>① 탭 아이콘: 처리 중 공 (흰 공 + 빨간 점 회전)</h2>
 <p class="note">게임에서 "경기 기록을 불러오는 중…" 때 도는 공을 바탕으로 했어요. 실제 탭 크기(16px)는 작아서, 각 카드 위에는 크게 보여 드리고 아래 가짜 탭에는 실제 크기로 넣었어요.</p>
 <div class="grid" id="icons"></div>
+<h2>①-2 추가 시안: 당구공 말고 다른 그림</h2>
+<p class="note">당구와 상관없는 것도 섞었어요. 탭 아이콘은 16px로 아주 작아서 모양이 단순하고 색이 또렷할수록 잘 보여요.</p>
+<div class="grid" id="icons2"></div>
 
 <h2>② 탭 글자: [탑 당구장] 왼쪽 → 오른쪽으로 흐르기</h2>
 <p class="note">글자가 오른쪽 끝으로 사라지기 전에 왼쪽에서 같은 글자가 새로 따라 들어와요. 브라우저 탭 글자는 한 글자씩만 옮길 수 있어서 부드럽게 미끄러지지는 않고 한 칸씩 움직여요.</p>
@@ -55,6 +58,44 @@ const ICONS = [
  { k: 'D', name: 'D · 초록 당구천 위 (B + 배경)', desc: '어두운 탭에서도 잘 보이게 초록 당구천 동그라미와 금테 위에 B 공을 얹었어요.',
    draw(g, s, t) { const c = s / 2; g.fillStyle = '#1f6b3a'; g.beginPath(); g.arc(c, c, s * 0.5, 0, TAU); g.fill(); g.strokeStyle = '#d9b260'; g.lineWidth = s * 0.06; g.beginPath(); g.arc(c, c, s * 0.47, 0, TAU); g.stroke(); const r = s * 0.33, a = t / 0.9 * TAU - 2.36; ball(g, s, r, c, c); g.fillStyle = '#d6332a'; g.beginPath(); g.arc(c + Math.cos(a) * r * 0.5, c + Math.sin(a) * r * 0.5, r * 0.32, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(c - r * 0.35, c - r * 0.42, r * 0.17, 0, TAU); g.fill(); } },
 ];
+
+const X = { grp: 'icons2' };
+function star(g, cx, cy, R, r, n, a0) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = a0 + i * Math.PI / n, q = i % 2 ? r : R; g.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } g.closePath(); }
+ICONS.push(
+ { ...X, k: 'E', name: 'E · 두근두근 하트', desc: '빨간 하트가 심장처럼 "두근, 두근" 두 번 뛰고 쉬어요.',
+   draw(g, s, t) { const u = t % 1.1, k = 1 + 0.16 * Math.max(0, Math.sin(Math.min(1, u / 0.18) * Math.PI)) + 0.11 * Math.max(0, Math.sin(Math.min(1, Math.max(0, u - 0.24) / 0.18) * Math.PI)); g.save(); g.translate(s / 2, s * 0.53); g.scale(k * s / 32, k * s / 32);
+     g.fillStyle = '#e8344a'; g.beginPath(); g.moveTo(0, 11); g.bezierCurveTo(-16, 1, -13, -13, 0, -6); g.bezierCurveTo(13, -13, 16, 1, 0, 11); g.fill(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-6, -4, 3, 2, -0.6, 0, TAU); g.fill(); g.restore(); } },
+ { ...X, k: 'F', name: 'F · 김 나는 커피잔', desc: '다방커피 잔에서 김이 모락모락 올라가요.',
+   draw(g, s, t) { const k = s / 32; g.save(); g.scale(k, k); g.strokeStyle = 'rgba(230,230,230,.9)'; g.lineWidth = 1.8; g.lineCap = 'round';
+     for (let j = 0; j < 3; j++) { const ph = (t * 0.9 + j / 3) % 1, x = 10 + j * 5.5; g.globalAlpha = Math.sin(ph * Math.PI); g.beginPath(); for (let y = 0; y <= 7; y++) { const yy = 14 - y - ph * 7; g.lineTo(x + Math.sin(y * 0.9 + t * 5 + j) * 1.4, yy); } g.stroke(); } g.globalAlpha = 1;
+     g.fillStyle = '#f4efe6'; g.beginPath(); g.moveTo(5, 15); g.lineTo(25, 15); g.quadraticCurveTo(25, 29, 15, 29); g.quadraticCurveTo(5, 29, 5, 15); g.fill(); g.strokeStyle = '#f4efe6'; g.lineWidth = 2.4; g.beginPath(); g.arc(26, 20, 3.4, -1.3, 1.3); g.stroke();
+     g.fillStyle = '#7a4a22'; g.beginPath(); g.ellipse(15, 16, 9.4, 2, 0, 0, TAU); g.fill(); g.restore(); } },
+ { ...X, k: 'G', name: 'G · 반짝이는 별', desc: '금색 별이 천천히 돌면서 반짝, 작은 별가루가 튀어요.',
+   draw(g, s, t) { const c = s / 2, k = s / 32, p = 0.85 + 0.15 * Math.sin(t * 5); g.fillStyle = '#ffd23f'; star(g, c, c, 14 * k * p, 6 * k * p, 5, -Math.PI / 2 + t * 1.2); g.fill(); g.strokeStyle = '#b8860b'; g.lineWidth = k; g.stroke();
+     for (let j = 0; j < 3; j++) { const ph = (t * 0.8 + j / 3) % 1, a = j * 2.1 + 0.6; g.globalAlpha = 1 - ph; g.fillStyle = '#fff6c0'; star(g, c + Math.cos(a) * (8 + ph * 8) * k, c + Math.sin(a) * (8 + ph * 8) * k, 3 * k, 1 * k, 4, 0); g.fill(); } g.globalAlpha = 1; } },
+ { ...X, k: 'H', name: 'H · 흔들리는 불꽃', desc: '촛불처럼 일렁이는 불꽃이에요. 승부욕 활활.',
+   draw(g, s, t) { const k = s / 32; g.save(); g.scale(k, k); const w = Math.sin(t * 9) * 1.6 + Math.sin(t * 13) * 0.8, h = Math.sin(t * 7) * 1.5;
+     const fl = (sc, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(16, 29); g.bezierCurveTo(16 - 11 * sc, 28, 16 - 10 * sc, 15, 16 + w * sc, 3 + (1 - sc) * 12 - h * sc); g.bezierCurveTo(16 + 10 * sc, 15, 16 + 11 * sc, 28, 16, 29); g.fill(); };
+     fl(1, '#ff6a1a'); fl(0.62, '#ffb627'); fl(0.32, '#fff3b0'); g.restore(); } },
+ { ...X, k: 'I', name: 'I · 윙크하는 얼굴', desc: '노란 얼굴이 웃다가 가끔 한쪽 눈을 찡긋해요.',
+   draw(g, s, t) { const k = s / 32, c = s / 2, u = t % 2.4, wink = u > 1.9 && u < 2.25; g.fillStyle = '#ffcd3c'; g.beginPath(); g.arc(c, c, 14.5 * k, 0, TAU); g.fill(); g.strokeStyle = '#c98a00'; g.lineWidth = k; g.stroke();
+     g.fillStyle = '#3a2a10'; g.beginPath(); g.ellipse(c - 5 * k, c - 3 * k, 1.8 * k, 2.6 * k, 0, 0, TAU); g.fill(); g.strokeStyle = '#3a2a10'; g.lineWidth = 1.8 * k; g.lineCap = 'round';
+     if (wink) { g.beginPath(); g.moveTo(c + 2.8 * k, c - 3 * k); g.quadraticCurveTo(c + 5 * k, c - 5 * k, c + 7.2 * k, c - 3 * k); g.stroke(); } else { g.beginPath(); g.ellipse(c + 5 * k, c - 3 * k, 1.8 * k, 2.6 * k, 0, 0, TAU); g.fill(); }
+     g.beginPath(); g.arc(c, c + 1 * k, 7.5 * k, 0.35, Math.PI - 0.35); g.stroke(); g.fillStyle = 'rgba(255,110,110,.45)'; g.beginPath(); g.arc(c - 9 * k, c + 3 * k, 2.4 * k, 0, TAU); g.arc(c + 9 * k, c + 3 * k, 2.4 * k, 0, TAU); g.fill(); } },
+ { ...X, k: 'J', name: 'J · 모래시계 뒤집기', desc: '모래가 다 떨어지면 휙 뒤집혀서 다시 흘러요. "내 차례 기다리는 중" 느낌.',
+   draw(g, s, t) { const k = s / 32, P = 2.2, u = t % P, run = Math.min(1, u / 1.8), flip = u > 1.8 ? (u - 1.8) / 0.4 : 0; g.save(); g.translate(s / 2, s / 2); g.rotate(flip * Math.PI); g.scale(k, k);
+     g.fillStyle = '#c98a3a'; g.fillRect(-10, -14, 20, 3); g.fillRect(-10, 11, 20, 3); g.strokeStyle = '#dfe7ee'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-8, -11); g.lineTo(8, -11); g.lineTo(1.5, 0); g.lineTo(8, 11); g.lineTo(-8, 11); g.lineTo(-1.5, 0); g.closePath(); g.stroke();
+     g.fillStyle = '#ffc94a'; const top = 1 - run, ty = -1 - 9 * top; if (top > 0.02) { g.beginPath(); g.moveTo(-1.2 - 6.5 * top, ty); g.lineTo(1.2 + 6.5 * top, ty); g.lineTo(1.2, -1); g.lineTo(-1.2, -1); g.closePath(); g.fill(); }
+     const bh = 9 * run; g.beginPath(); g.moveTo(-7.5, 10.5); g.lineTo(7.5, 10.5); g.lineTo(7.5 - 6 * bh / 10.5, 10.5 - bh); g.lineTo(-7.5 + 6 * bh / 10.5, 10.5 - bh); g.closePath(); g.fill(); if (run < 1) g.fillRect(-0.6, -1, 1.2, 11.5 - bh); g.restore(); } },
+ { ...X, k: 'K', name: 'K · 네온 [탑]', desc: '네온 간판처럼 [탑] 글자가 색을 바꾸며 빛나다가 가끔 지직 깜빡여요.',
+   draw(g, s, t) { const k = s / 32, hue = (t * 70) % 360, fl = (t % 3.1) > 2.85 && Math.sin(t * 90) > 0; g.fillStyle = '#14101f'; g.beginPath(); g.roundRect(1 * k, 1 * k, 30 * k, 30 * k, 7 * k); g.fill();
+     g.save(); g.translate(s / 2, s * 0.56); g.font = `900 ${22 * k}px "Malgun Gothic","Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const col = `hsl(${hue},100%,${fl ? 30 : 66}%)`;
+     g.shadowColor = col; g.shadowBlur = fl ? 0 : 6 * k; g.fillStyle = col; g.fillText('탑', 0, 0); g.shadowBlur = 0; g.fillStyle = fl ? col : '#ffffffcc'; g.fillText('탑', 0, 0); g.restore(); } },
+ { ...X, k: 'L', name: 'L · 반짝 왕관', desc: '금색 왕관 보석이 차례로 반짝이고 빛줄기가 지나가요. 우승자 느낌.',
+   draw(g, s, t) { const k = s / 32; g.save(); g.scale(k, k); g.translate(0, Math.sin(t * 3) * 0.8); g.fillStyle = '#f5b400'; g.beginPath(); g.moveTo(4, 24); g.lineTo(3, 10); g.lineTo(10, 16); g.lineTo(16, 6); g.lineTo(22, 16); g.lineTo(29, 10); g.lineTo(28, 24); g.closePath(); g.fill(); g.fillRect(4, 24, 24, 4); g.strokeStyle = '#9a6a00'; g.lineWidth = 1; g.strokeRect(4, 24, 24, 4);
+     [[3, 10, '#ff4d6d'], [16, 6, '#4dd2ff'], [29, 10, '#7dff6a']].forEach(([x, y, c], j) => { const on = Math.floor(t * 3) % 3 === j; g.fillStyle = c; g.beginPath(); g.arc(x, y, on ? 3 : 2.2, 0, TAU); g.fill(); if (on) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 0.8, y - 0.8, 0.9, 0, TAU); g.fill(); } });
+     const sx = ((t * 14) % 46) - 8; g.save(); g.beginPath(); g.moveTo(4, 24); g.lineTo(3, 10); g.lineTo(10, 16); g.lineTo(16, 6); g.lineTo(22, 16); g.lineTo(29, 10); g.lineTo(28, 28); g.lineTo(4, 28); g.closePath(); g.clip(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(sx, 4); g.lineTo(sx + 4, 4); g.lineTo(sx - 4, 30); g.lineTo(sx - 8, 30); g.fill(); g.restore(); g.restore(); } },
+);
 const NB = '\u00a0';
 const TITLES = [
  { k: '1', name: '1 · 점으로 이어짐', unit: '탑 당구장' + NB + '·' + NB },
@@ -70,7 +111,7 @@ ICONS.forEach(ic => { const d = document.createElement('div'); d.className = 'ca
   const tb = document.createElement('div'); tb.className = 'tabbar'; const tab = document.createElement('div'); tab.className = 'tab'; const sp = document.createElement('span'); sp.textContent = '컴터와 1대1 매치'; const x = document.createElement('i'); x.textContent = '✕'; tab.append(mini, sp, x); tb.append(tab); d.append(tb);
   d.insertAdjacentHTML('beforeend', `<b>${ic.name}</b><small>${ic.desc}</small>`);
   const bt = document.createElement('button'); bt.textContent = '이 탭에 적용'; bt.onclick = () => { selI = ic.k; mark(); }; d.append(bt);
-  document.getElementById('icons').append(d); bigs.push([big, ic]); minis.push([mini, ic]); });
+  document.getElementById(ic.grp || 'icons').append(d); bigs.push([big, ic]); minis.push([mini, ic]); });
 TITLES.forEach(tt => { const d = document.createElement('div'); d.className = 'card'; d.dataset.t = tt.k;
   const tb = document.createElement('div'); tb.className = 'tabbar'; const tab = document.createElement('div'); tab.className = 'tab'; const ic = mkCanvas(32); const sp = document.createElement('span'); const x = document.createElement('i'); x.textContent = '✕'; tab.append(ic, sp, x); tb.append(tab); d.append(tb);
   const tk = document.createElement('div'); tk.className = 'task'; tk.innerHTML = '<i class="chrome"></i>'; const ts = document.createElement('span'); tk.append(ts); d.append(tk);
@@ -78,7 +119,7 @@ TITLES.forEach(tt => { const d = document.createElement('div'); d.className = 'c
   const bt = document.createElement('button'); bt.textContent = '이 탭에 적용'; bt.onclick = () => { selT = tt.k; mark(); }; d.append(bt);
   document.getElementById('titles').append(d); tspans.push([sp, ts, tt, ic]); });
 [['느리게', 450], ['보통', 280], ['빠르게', 160]].forEach(([n, ms]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.ms = ms; b.onclick = () => { step = ms; mark(); restartT(); }; document.getElementById('spd').append(b); });
-function mark() { document.querySelectorAll('#icons .card').forEach(d => d.classList.toggle('on', d.dataset.k === selI)); document.querySelectorAll('#titles .card').forEach(d => d.classList.toggle('on', d.dataset.t === selT)); document.querySelectorAll('#spd button').forEach(b => b.classList.toggle('on', +b.dataset.ms === step)); }
+function mark() { document.querySelectorAll('#icons .card, #icons2 .card').forEach(d => d.classList.toggle('on', d.dataset.k === selI)); document.querySelectorAll('#titles .card').forEach(d => d.classList.toggle('on', d.dataset.t === selT)); document.querySelectorAll('#spd button').forEach(b => b.classList.toggle('on', +b.dataset.ms === step)); }
 /* 흐르는 글자: 같은 글자를 여러 번 이어 붙인 띠를 한 글자씩 오른쪽으로 → 왼쪽에서 새 글자가 계속 들어옴 */
 function marquee(unit, o) { const u = Array.from(unit), n = u.length, k = ((o % n) + n) % n; const rot = u.slice(n - k).concat(u.slice(0, n - k)); return rot.concat(rot, rot, rot).join(''); }
 let tTimer; function restartT() { clearInterval(tTimer); tTimer = setInterval(() => { off++; tspans.forEach(([sp, ts, tt]) => { const s = marquee(tt.unit, off); sp.textContent = s; ts.textContent = s; }); const cur = TITLES.find(t => t.k === selT); document.title = marquee(cur.unit, off); }, step); }

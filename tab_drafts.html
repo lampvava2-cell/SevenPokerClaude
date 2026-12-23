@@ -35,6 +35,9 @@ button.on { background: #ffd98a; color: #1a1408; font-weight: 700; }
 <h2>①-2 추가 시안: 당구공 말고 다른 그림</h2>
 <p class="note">당구와 상관없는 것도 섞었어요. 탭 아이콘은 16px로 아주 작아서 모양이 단순하고 색이 또렷할수록 잘 보여요.</p>
 <div class="grid" id="icons2"></div>
+<h2>①-3 올려 주신 그림 그대로 (해상도 4배 개선 + 아이콘 크기로 정리)</h2>
+<p class="note">그림은 바꾸지 않고, AI 업스케일(EDSR)로 해상도를 4배 키운 뒤 정사각형으로 잘라 탭 아이콘 크기(16·32px)에 맞게 다듬었어요. 같은 그림을 얼굴만 크게 / 넓게 두 가지로 잘랐어요. 작은 크기에서 뭉개지지 않게 살짝 선명하게 했어요.</p>
+<div class="grid" id="icons3"></div>
 
 <h2>② 탭 글자: [탑 당구장] 왼쪽 → 오른쪽으로 흐르기</h2>
 <p class="note">글자가 오른쪽 끝으로 사라지기 전에 왼쪽에서 같은 글자가 새로 따라 들어와요. 브라우저 탭 글자는 한 글자씩만 옮길 수 있어서 부드럽게 미끄러지지는 않고 한 칸씩 움직여요.</p>
@@ -96,6 +99,18 @@ ICONS.push(
      [[3, 10, '#ff4d6d'], [16, 6, '#4dd2ff'], [29, 10, '#7dff6a']].forEach(([x, y, c], j) => { const on = Math.floor(t * 3) % 3 === j; g.fillStyle = c; g.beginPath(); g.arc(x, y, on ? 3 : 2.2, 0, TAU); g.fill(); if (on) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 0.8, y - 0.8, 0.9, 0, TAU); g.fill(); } });
      const sx = ((t * 14) % 46) - 8; g.save(); g.beginPath(); g.moveTo(4, 24); g.lineTo(3, 10); g.lineTo(10, 16); g.lineTo(16, 6); g.lineTo(22, 16); g.lineTo(29, 10); g.lineTo(28, 28); g.lineTo(4, 28); g.closePath(); g.clip(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(sx, 4); g.lineTo(sx + 4, 4); g.lineTo(sx - 4, 30); g.lineTo(sx - 8, 30); g.fill(); g.restore(); g.restore(); } },
 );
+
+const Y = { grp: 'icons3' };
+const IMG = {}; ['m1', 'm2', 'o1', 'o2', 'q1', 'q2'].forEach(k => [256, 32, 16].forEach(n => { const im = new Image(); im.src = `icons/tab/${k}_${n}.png`; IMG[k + n] = im; }));
+const pic = k => function (g, s) { const im = IMG[k + (s >= 64 ? 256 : s >= 32 ? 32 : 16)]; if (im.complete && im.naturalWidth) { g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, s, s); } };
+ICONS.push(
+ { ...Y, k: 'M', img: 'm1', name: 'M · 근육 얼굴 (얼굴만 크게)', desc: '첫 번째 그림. 이마 글자와 째려보는 눈이 잘 보이게 얼굴만 꽉 차게.', draw: pic('m1') },
+ { ...Y, k: 'N', img: 'm2', name: 'N · 근육 얼굴 (넓게)', desc: '첫 번째 그림. 볏과 어깨까지 조금 더 넓게.', draw: pic('m2') },
+ { ...Y, k: 'O', img: 'o1', name: 'O · 그림자 제복 (얼굴 크게)', desc: '두 번째 그림. 모자와 빛나는 두 눈이 꽉 차게.', draw: pic('o1') },
+ { ...Y, k: 'P', img: 'o2', name: 'P · 그림자 제복 (흰 장갑까지)', desc: '두 번째 그림. 손바닥 내민 흰 장갑까지 넓게.', draw: pic('o2') },
+ { ...Y, k: 'Q', img: 'q1', name: 'Q · 제복 (모자·주황 깃 크게)', desc: '세 번째 그림. 모자 휘장, 빛나는 눈, 주황 깃이 꽉 차게.', draw: pic('q1') },
+ { ...Y, k: 'R', img: 'q2', name: 'R · 제복 (상반신)', desc: '세 번째 그림. 금단추 제복과 완장까지 상반신 전체.', draw: pic('q2') },
+);
 const NB = '\u00a0';
 const TITLES = [
  { k: '1', name: '1 · 점으로 이어짐', unit: '탑 당구장' + NB + '·' + NB },
@@ -119,7 +134,7 @@ TITLES.forEach(tt => { const d = document.createElement('div'); d.className = 'c
   const bt = document.createElement('button'); bt.textContent = '이 탭에 적용'; bt.onclick = () => { selT = tt.k; mark(); }; d.append(bt);
   document.getElementById('titles').append(d); tspans.push([sp, ts, tt, ic]); });
 [['느리게', 450], ['보통', 280], ['빠르게', 160]].forEach(([n, ms]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.ms = ms; b.onclick = () => { step = ms; mark(); restartT(); }; document.getElementById('spd').append(b); });
-function mark() { document.querySelectorAll('#icons .card, #icons2 .card').forEach(d => d.classList.toggle('on', d.dataset.k === selI)); document.querySelectorAll('#titles .card').forEach(d => d.classList.toggle('on', d.dataset.t === selT)); document.querySelectorAll('#spd button').forEach(b => b.classList.toggle('on', +b.dataset.ms === step)); }
+function mark() { document.querySelectorAll('#icons .card, #icons2 .card, #icons3 .card').forEach(d => d.classList.toggle('on', d.dataset.k === selI)); document.querySelectorAll('#titles .card').forEach(d => d.classList.toggle('on', d.dataset.t === selT)); document.querySelectorAll('#spd button').forEach(b => b.classList.toggle('on', +b.dataset.ms === step)); }
 /* 흐르는 글자: 같은 글자를 여러 번 이어 붙인 띠를 한 글자씩 오른쪽으로 → 왼쪽에서 새 글자가 계속 들어옴 */
 function marquee(unit, o) { const u = Array.from(unit), n = u.length, k = ((o % n) + n) % n; const rot = u.slice(n - k).concat(u.slice(0, n - k)); return rot.concat(rot, rot, rot).join(''); }
 let tTimer; function restartT() { clearInterval(tTimer); tTimer = setInterval(() => { off++; tspans.forEach(([sp, ts, tt]) => { const s = marquee(tt.unit, off); sp.textContent = s; ts.textContent = s; }); const cur = TITLES.find(t => t.k === selT); document.title = marquee(cur.unit, off); }, step); }
@@ -129,9 +144,9 @@ function frame(now) { const t = (now - t0) / 1000;
   bigs.forEach(([c, ic]) => { const g = c.getContext('2d'); g.clearRect(0, 0, 192, 192); ic.draw(g, 192, t); });
   minis.forEach(([c, ic]) => { const g = c.getContext('2d'); g.clearRect(0, 0, 32, 32); ic.draw(g, 32, t); });
   const cur = ICONS.find(i => i.k === selI); tspans.forEach(([, , , c]) => { const g = c.getContext('2d'); g.clearRect(0, 0, 32, 32); cur.draw(g, 32, t); });
-  if (now - lastFav > 66) { lastFav = now; fg.clearRect(0, 0, 32, 32); cur.draw(fg, 32, t); fav.href = fc.toDataURL('image/png'); }
+  if (cur.img) { const h = `icons/tab/${cur.img}_32.png`; if (fav.getAttribute('href') !== h) fav.setAttribute('href', h); } else if (now - lastFav > 66) { lastFav = now; fg.clearRect(0, 0, 32, 32); cur.draw(fg, 32, t); fav.href = fc.toDataURL('image/png'); }
   requestAnimationFrame(frame); }
 /* 탭을 안 보고 있을 때(rAF 멈춤)도 아이콘은 계속 — 크롬이 1초에 1번 정도로 늦춤 */
-setInterval(() => { if (!document.hidden) return; const cur = ICONS.find(i => i.k === selI); fg.clearRect(0, 0, 32, 32); cur.draw(fg, 32, (performance.now() - t0) / 1000); fav.href = fc.toDataURL('image/png'); }, 100);
+setInterval(() => { if (!document.hidden) return; const cur = ICONS.find(i => i.k === selI); if (cur.img) return; fg.clearRect(0, 0, 32, 32); cur.draw(fg, 32, (performance.now() - t0) / 1000); fav.href = fc.toDataURL('image/png'); }, 100);
 mark(); restartT(); requestAnimationFrame(frame);
 </script></body></html>

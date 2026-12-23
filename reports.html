@@ -13,7 +13,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR"
 .band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .band.np{padding-top:0}
 .in{max-width:1080px;margin:0 auto}
-.hero{background:linear-gradient(#0f6a40,#0b4f30);color:#f1f7f2}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#0f6a40,#0b4f30);color:#fff}
+/* v4.00 머리 영역 꾸미기: 만화 그림을 초록 위에 반투명으로 (글씨 쪽은 더 진한 초록으로 덮어 잘 읽히게) */
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:url(icons/reports_hero.jpg) 70% 40%/cover no-repeat;opacity:.55;filter:contrast(1.15)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(6,58,34,.93) 0%,rgba(8,70,40,.82) 45%,rgba(10,90,52,.45) 100%),linear-gradient(0deg,rgba(5,40,24,.55),transparent 45%)}
+.hero h1{color:#fff;text-shadow:0 2px 0 #06301c,0 0 14px rgba(0,0,0,.55)}
+.hero .lead{color:#f4fbf6;font-weight:500;text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.5)}
+.hero a:first-child{color:#ffe08a!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.hero .all{box-shadow:0 4px 14px rgba(0,0,0,.45)}
+@media (max-width:640px){.hero::before{background-position:100% 100%;background-size:auto 100%;opacity:.62}.hero::after{background:linear-gradient(180deg,rgba(6,58,34,.86) 0%,rgba(8,70,40,.74) 55%,rgba(8,70,40,.55) 100%)}}
 h1{font-size:clamp(27px,4.6vw,42px);line-height:1.15;margin:0 0 10px;font-weight:800;word-break:keep-all}
 .lead{font-size:17px;margin:0 0 18px;color:#d5e8db;max-width:64ch;word-break:keep-all}
 .tbl{display:block;width:100%;height:auto}

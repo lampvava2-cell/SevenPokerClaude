@@ -92,9 +92,20 @@ body.split.tb #splitGrip i{width:46px;height:8px}
 #thkHint{grid-column:2;grid-row:1;align-self:center;justify-self:stretch;display:flex;justify-content:space-between;gap:30%;padding:0 8px;font-size:10.5px;line-height:1.2;color:var(--muted);pointer-events:none;white-space:nowrap;opacity:.85}#thkHint i{font-style:normal}
 #thk{width:100%;height:46px;touch-action:none;border-radius:6px;background:#0f141b;border:1px solid var(--line);min-width:0}
 #angBtns button{padding:5px 0}
-#shotRow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4px}
+/* v4.15 둥근 수구 샷 버튼 (오른쪽 아래 두 줄 높이): 수구 그림 · 파란 점 = 당점 · 바깥 테두리 = 힘 게이지. 칠 수 있을 때는 네온 심장박동 */
+#fire{--sh:94px;display:grid;grid-template-columns:minmax(0,1fr) var(--sh);column-gap:8px;row-gap:5px;align-items:end}
+#angBox{grid-column:1;grid-row:1}#shotRow{grid-column:1;grid-row:2;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+#fire #shoot{grid-column:2;grid-row:1/3;align-self:center;position:relative;width:var(--sh);height:var(--sh);padding:0;border:0;border-radius:50%;background:none;-webkit-tap-highlight-color:transparent}
+#fire #shoot.go:disabled{opacity:1}
+#shootCv{display:block;width:100%;height:100%;border-radius:50%;pointer-events:none}
+#fire #shoot:not(:disabled):not(.go){animation:hbS 1.15s ease-out infinite}
+#fire #shoot:not(:disabled):not(.go)::before{content:"";position:absolute;inset:4px;border-radius:50%;box-shadow:0 0 14px 3px rgba(57,255,136,.85),0 0 30px 8px rgba(57,255,136,.35),inset 0 0 8px rgba(57,255,136,.5);animation:hbG 1.15s ease-out infinite;pointer-events:none}
+body.vsCpu #fire #shoot,body.vsWait #fire #shoot,body.vsCpu #fire #shoot::before,body.vsWait #fire #shoot::before{animation:none!important}body.vsCpu #fire #shoot::before,body.vsWait #fire #shoot::before{display:none}
+@keyframes hbS{0%{transform:scale(1)}12%{transform:scale(1.07)}24%{transform:scale(.99)}36%{transform:scale(1.045)}55%,100%{transform:scale(1)}}
+@keyframes hbG{0%{opacity:.25}12%{opacity:1}24%{opacity:.45}36%{opacity:.9}70%,100%{opacity:.25}}
+#shotFx{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none;display:none}
+@media (prefers-reduced-motion:reduce){#fire #shoot,#fire #shoot::before{animation:none!important}}
 #shotRow button{padding:4px 0;font-size:11px;line-height:1.15}
-#shotRow #shoot{font-size:17px}
 #drawer{position:absolute;inset:0 268px 0 0;background:rgba(14,18,24,.97);z-index:6;display:flex;flex-direction:column;padding:8px max(12px,env(safe-area-inset-left,0px));min-height:0}
 #drawer .tab{padding:6px 0}
 .dhead{padding-bottom:6px;border-bottom:1px solid var(--line)}
@@ -147,11 +158,11 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 /* v1.32 태블릿 가로·PC(세로 넉넉): 조작판을 위로 모으고 샷 줄만 맨 아래 — 칸마다 벌어지던 빈 틈 없앰. 아주 넓으면 조작판 폭도 넓힘 */
 /* v3.04 세로로 큰 화면(태블릿 세로 등): 조작판은 폰 폭 정도로 가운데에 모아 짜임새 있게 */
 @media (orientation:portrait) and (min-width:700px){#panel{width:100%;max-width:600px;justify-self:center;box-sizing:border-box;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:12px 12px 0 0}}
-@media (orientation:landscape) and (min-height:600px){#panel{justify-content:flex-start;gap:16px;padding-top:12px}#shotRow{margin-top:auto}}
+@media (orientation:landscape) and (min-height:600px){#panel{justify-content:flex-start;gap:16px;padding-top:12px}#fire{margin-top:auto}}
 @media (min-width:1200px) and (orientation:landscape){#app{grid-template-columns:1fr 320px}}
-@media (orientation:landscape) and (max-height:560px){#panel{overflow-y:auto;overscroll-behavior:contain}#shotRow{position:sticky;bottom:0;z-index:2;background:#161c24;padding-top:3px;box-shadow:0 -6px 8px -4px #161c24}}
-@media (orientation:landscape) and (max-height:390px){#spin{width:60px;height:60px}#spinPad{min-height:36px}#panel{gap:3px;padding-top:4px}#thk{height:38px}#shotRow #shoot{font-size:15px}#angBtns button{padding:3px 0}}
-@media (orientation:landscape) and (max-height:350px){#spin{width:50px;height:50px}#spinPad{min-height:0;padding-top:2px;padding-bottom:2px}#spinPad span{display:none}#spinBtns button{padding:2px 0}#panel{gap:2px;padding-top:3px}#thk{height:32px}#shotRow button{min-height:0;padding-top:4px;padding-bottom:4px}#shotRow #shoot{font-size:14px}}
+@media (orientation:landscape) and (max-height:560px){#panel{overflow-y:auto;overscroll-behavior:contain}#fire{--sh:80px;position:sticky;bottom:0;z-index:2;background:#161c24;padding-top:3px;box-shadow:0 -6px 8px -4px #161c24}}
+@media (orientation:landscape) and (max-height:390px){#spin{width:60px;height:60px}#spinPad{min-height:36px}#panel{gap:3px;padding-top:4px}#thk{height:38px}#fire{--sh:72px}#angBtns button{padding:3px 0}}
+@media (orientation:landscape) and (max-height:350px){#spin{width:50px;height:50px}#spinPad{min-height:0;padding-top:2px;padding-bottom:2px}#spinPad span{display:none}#spinBtns button{padding:2px 0}#panel{gap:2px;padding-top:3px}#thk{height:32px}#shotRow button{min-height:0;padding-top:4px;padding-bottom:4px}#fire{--sh:60px}}
 #thkTxt{font-size:13px;text-align:right}
 #aimModeBtn{border-color:var(--brass);color:var(--fg);background:#2a2618}
 .z-ok{color:var(--fg)} .z-max{color:#e8b04a!important} .z-ext{color:var(--bad)!important}

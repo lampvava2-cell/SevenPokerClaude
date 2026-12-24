@@ -627,7 +627,7 @@ function rvRender() { const it = rvItem, s = it.sum; $('rvHead').textContent = `
   $('rvList').scrollTop = $('rvList').scrollHeight; rvTipRender(it); }
 function openShot(it) { if (play) return; rvItem = it; view = 'rv'; if (window.setRefShot) setRefShot(null); $('tableTalk').hidden = true; /* 바닥 신경전 글은 치는 그 순간에만 — 리플레이엔 안 보임 */ $('chat').hidden = true; document.body.classList.add('match', 'rv'); loadTable(it.before, it.by, it.cue || 0); cueFlash();
   const res = simItem(it); before = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); last = res; $('verdict').textContent = `${pn(it.by)} · ${it.sum.tag} · ${it.sum.name}`; $('verdict').className = 'chip ' + (it.sum.kind === 'ok' ? 'good' : 'bad');
-  rvRender(); resize(); rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res); }); }
+  rvRender(); resize(); rvCountdown(() => { if (view === 'rv' && rvItem === it && !play) startPlay(res, true); }); }
 // 썸네일 두 번 눌러 들어오면 처음 공 배치를 볼 수 있게 2초 카운트다운(2.0 → 0.1) 뒤 리플레이 시작
 let rvCdT = null;
 function rvCdStop() { clearInterval(rvCdT); rvCdT = null; const c = $('rvCount'); if (c) c.hidden = true; if (window.feltText && window.feltText.rv) { window.feltText = null; if (!play) draw(); } }

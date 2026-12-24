@@ -106,7 +106,7 @@ a{color:inherit}
  <h2>한눈에 보는 결론</h2>
  <div class="tips">
   <div><span>①</span><p><b>게임의 파란 점 = 큐팁이 공에 닿는 '한 점'</b>물리엔진은 파란 점 위치를 공 표면의 접점으로 놓고, 그 점에 큐 방향으로 힘을 줍니다. 팁 크기가 0인 아주 가는 큐로 친다고 보는 셈입니다. 팁 중심이 아닙니다.</p></div>
-  <div><span>②</span><p><b>실제 팁 중심은 파란 점보다 약 1.3배 바깥에 있어야 같은 샷</b>둥근 팁은 팁 중심선보다 공 중심 쪽으로 더 가까운 곳에 닿습니다. 팁 둥글기 반지름 10.6mm(보통 팁)이면 닿는 점은 팁 중심 거리의 약 74%입니다. 그래서 현실에서 "팁 중심을 0.4R에" 겨누면 게임 패드로는 약 0.30R입니다.</p></div>
+  <div><span>②</span><p><b>실제 팁 중심은 파란 점보다 약 1.3배 바깥에 있어야 같은 샷</b>둥근 팁은 팁 중심선보다 공 중심 쪽으로 더 가까운 곳에 닿습니다. 팁 둥글기 반지름 10.6mm(보통 팁)이면 닿는 점은 팁 중심 거리의 약 74%입니다. 그래서 현실에서 "팁 중심을 0.4R에" 겨누면 게임 패드로는 약 0.30R입니다. 팁이 닳아 평평하면 테두리가 닿아서 약 0.20R까지 줄어듭니다 (6장).</p></div>
   <div><span>③</span><p><b>위에서 본 등간격 = 회전도 등간격 (게임이 맞게 계산)</b>회전을 만드는 지렛대 길이는 공 표면을 따라 잰 거리가 아니라, 큐 방향에서 본 수직 거리입니다. 게임은 이 수직 거리로 계산하므로 당점을 0.1R씩 옮기면 회전도 똑같이 늘어납니다. 교본이 평면 그림에서 등간격으로 설명하는 것과 같은 방식입니다.</p></div>
   <div><span>④</span><p><b>곡면 때문에 등간격이 아닌 것: 닿는 면의 기울기 → 미스큐</b>공 표면에서 닿는 자리의 기울기는 바깥으로 갈수록 급격히 커집니다. 미스큐는 이 기울기로 결정되는데, 게임은 팁 크기를 빼고 접점 위치만으로 미스큐를 정합니다. 게임 한계 0.62R은 현실 계산(접점 약 0.52R)보다 조금 너그럽습니다.</p></div>
  </div>
@@ -130,7 +130,7 @@ a{color:inherit}
  <p class="sub">팁 끝은 둥근 돔입니다. 공과 돔이 맞닿는 점은 언제나 공 중심과 돔 중심을 이은 선 위에 있습니다. 그래서 큐 중심선(팁 중심)보다 공 중심 쪽으로 들어온 자리에 닿습니다.</p>
  <div class="key"><b>닿는 점 거리 = 팁 중심 거리 × R ÷ (R + 팁 둥글기 반지름)</b>보통 팁(둥글기 반지름 10.6mm)이면 × 0.744 · 더 둥근 팁(9mm)이면 × 0.774 · 납작한 팁(13mm)이면 × 0.703</div>
  <div class="tw"><table id="t2"></table></div>
- <p class="note">팁 지름 12mm 기준으로 "1팁 = 팁 하나 폭 = 12mm = 0.39R" · 게임 패드 값은 실제로 닿는 점과 같은 뜻입니다</p>
+ <p class="note">ⓣ = 팁 끝 둥근 면이 아니라 팁 테두리(모서리)가 닿는 경우 · 팁 지름 12mm 기준으로 "1팁 = 팁 하나 폭 = 12mm = 0.39R" · 게임 패드 값은 실제로 닿는 점과 같은 뜻입니다</p>
  <div class="tips" style="margin-top:14px">
   <div><span>🎱</span><p><b>현실 교본의 '1팁, 2팁'을 게임으로 옮길 때</b>교본에서 팁 중심을 1팁(0.39R) 옆에 두라고 하면, 실제로 닿는 점은 약 0.29R입니다. 게임 패드는 0.29R 근처에 두면 됩니다. 2팁(0.78R)은 닿는 점 약 0.58R로 이미 미스큐 경계 부근입니다.</p></div>
   <div><span>🔵</span><p><b>패드의 파란 점 크기</b>게임 파란 점은 지름이 공 지름의 약 12%(실제 크기로 약 7mm)입니다. 실제 팁(지름 12mm)의 약 60%라 팁보다 작게 그려져 있습니다. 점은 '팁'이 아니라 '접점'을 표시한다고 보면 크기 차이는 문제가 아닙니다.</p></div>
@@ -158,14 +158,32 @@ a{color:inherit}
 </div></section>
 
 <section class="band np"><div class="in">
- <h2>5. 정리와 개선 아이디어</h2>
+ <h2>6. 다른 각도에서 보면 — 팁 테두리가 닿는 경우와 오차 가능성</h2>
+ <p class="sub">앞에서 보면 팁은 공 위에 놓인 지름 12mm 동그라미입니다. 그러나 옆에서 보면 실제로 공에 먼저 닿는 곳은 그 동그라미 가운데가 아닙니다. 공 중심에 가장 가까운 쪽 끝(아래 그림의 빨간 점)입니다. 팁이 닳아 평평해질수록, 당점을 바깥으로 줄수록 이렇게 팁 테두리가 닿습니다.</p>
+ <svg class="tbl" id="front" viewBox="0 0 640 300" role="img" aria-label="앞에서 본 공과 팁: 팁 원, 팁 중심, 실제 닿는 점" style="margin-bottom:12px"></svg>
+ <div class="key"><b>팁 테두리가 닿을 때: 닿는 점 = 팁 중심 거리 − 6mm (팁 반지름)</b>보통 팁(둥글기 10.6mm)은 팁 중심 0.76R까지는 둥근 면이 닿고, 그보다 바깥이면 테두리가 닿습니다. 닳아서 평평한 팁은 팁 중심이 6mm(0.2R)보다 바깥이면 항상 테두리가 닿습니다. 맨 위 그림에서 '닳아서 평평한 팁'을 골라 보세요.</div>
+ <div class="tw"><table id="t4"></table></div>
+ <p class="note">게임 패드 값과 같은 뜻인 '실제 닿는 점'으로 환산한 값 · "팁 중심을 그대로 당점으로 읽으면" = 팁 중심 위치를 게임 패드에 그대로 옮겼을 때 생기는 차이</p>
+ <h2 style="font-size:20px;margin-top:20px">오차가 생길 수 있는 곳</h2>
+ <div class="tips">
+  <div><span>📏</span><p><b>팁 모양에 따라 닿는 점이 크게 달라짐</b>같은 "1팁(0.39R)"이라도 실제 닿는 점은 둥근 팁 약 0.29R, 평평한 팁 약 0.20R입니다. 거의 두 배 차이라 회전량도 그만큼 다릅니다. 팁이 닳아 갈수록 같은 자세로 쳐도 회전이 점점 덜 걸립니다.</p></div>
+  <div><span>👀</span><p><b>보는 각도에 따른 착시</b>큐 위에서 내려다보며 겨누면 팁이 공 표면보다 앞에 떠 있습니다. 그래서 팁이 실제보다 바깥(위·옆)에 닿을 것처럼 보입니다. 눈이 큐 선 위 10cm, 팁이 공에서 1~2cm 떨어져 있으면 착시만으로 1mm 안팎(0.03R) 어긋납니다.</p></div>
+  <div><span>🤏</span><p><b>겨누는 손의 오차</b>1mm 어긋나면 0.033R입니다. 게임 회전비로 0.07 차이, 당점 0.03R 정도의 오차는 실제로 흔합니다. 게임은 누른 값 그대로 정확히 칩니다.</p></div>
+  <div><span>🧽</span><p><b>팁이 눌리면서 닿는 면이 넓어짐</b>세게 칠수록 가죽 팁이 눌려 지름 3~5mm 정도의 작은 원으로 닿습니다. 그 원의 가운데가 위에서 계산한 '닿는 점'이고, 접촉이 퍼진 만큼 회전이 조금 덜 걸리기도 합니다. 게임은 한 점으로 계산합니다.</p></div>
+  <div><span>📐</span><p><b>큐 기울기 · 스트로크 중 흔들림</b>큐를 살짝 세우거나 스트로크 중 큐 끝이 비틀어지면, 큐 방향에 수직인 당점 평면이 같이 돌아갑니다. 앞에서 겨눈 자리와 실제 닿는 자리가 또 달라질 수 있습니다.</p></div>
+ </div>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>7. 정리와 개선 아이디어</h2>
  <div class="tw"><table>
   <tr><th>항목</th><th>게임</th><th>현실</th><th>평가</th></tr>
   <tr><td>패드 점의 뜻</td><td>공에 닿는 한 점</td><td>팁 중심 (교본 기준)</td><td>뜻이 다름 · 약 1.3배 환산</td></tr>
   <tr><td>회전 크기</td><td>수직 거리에 정비례</td><td>수직 거리에 정비례</td><td>✅ 일치</td></tr>
   <tr><td>평면 등간격</td><td>회전 등간격</td><td>회전 등간격</td><td>✅ 일치</td></tr>
   <tr><td>표면 기울기</td><td>계산은 하지만 미스큐엔 안 씀</td><td>미스큐를 결정</td><td>△ 비슷하게 흉내</td></tr>
-  <tr><td>팁 크기·둥글기</td><td>없음 (크기 0)</td><td>지름 11~13mm · 돔</td><td>✕ 빠져 있음</td></tr>
+  <tr><td>팁 크기·둥글기</td><td>없음 (크기 0)</td><td>지름 11~13mm · 돔 (닳으면 평평)</td><td>✕ 빠져 있음</td></tr>
+  <tr><td>팁 테두리 접촉</td><td>없음</td><td>평평한 팁·바깥 당점에서 테두리가 닿음</td><td>✕ 빠져 있음 (닿는 점이 더 안쪽)</td></tr>
   <tr><td>미스큐 한계</td><td>접점 0.62R (16%)</td><td>접점 약 0.52R</td><td>△ 약 0.1R 너그러움</td></tr>
   <tr><td>큐 기울기</td><td>당점 평면이 같이 기욺</td><td>같음</td><td>✅ 일치</td></tr>
  </table></div>
@@ -189,39 +207,57 @@ a{color:inherit}
 </div></section>
 <footer class="band" style="padding-top:0"><div class="in note" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span>🎱 탑 당구장 · 당점 심층 분석 보고서 · 2026.12<br>📚 <a href="https://lampvava2-cell.github.io/SevenPokerClaude/reports.html">보고서 모음 (다른 보고서 보기)</a></span><button type="button" id="dl" data-n="tbg_report_tip.html" style="font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:#0f6a40;color:#fff;cursor:pointer">⬇ 이 보고서 파일로 저장</button></div></footer>
 <script>(() => { const R = 30.75, TIPD = 12, ENG = [[0,0,0,0,3.804],[0.1,0.225,0.1,0,3.737],[0.2,0.45,0.2,0,3.551],[0.3,0.675,0.29,0,3.278],[0.4,0.9,0.37,0,2.96],[0.5,1.125,0.43,0,2.632],[0.6,1.35,0.48,12.7,2.318],[0.62,1.395,0.49,16.4,2.258],[0.7,1.575,0.5,33.6,2.031],[0.8,1.8,0.48,59.3,1.778]];
-  const TIPS = [['더 둥근 팁', 9], ['보통 팁', 10.6], ['납작한 팁', 13]]; let rt = 10.6;
+  const TIPS = [['더 둥근 팁', 9], ['보통 팁', 10.6], ['납작한 팁', 13], ['닳아서 평평한 팁', 0]]; let rt = 10.6;
+  /* 닿는 점: 팁 끝 돔(둥글기 ρ, 0 = 평평)이 먼저 닿으면 공 중심–돔 중심 선 위, 돔 범위를 벗어나면 팁 테두리(지름 12mm 원의 공 중심 쪽 끝)가 닿음 */
+  const W2 = TIPD / 2, cont = (em, rho) => { if (rho > 0) { const s = em / (R + rho); if (s <= W2 / rho) return { c: R * s, rim: false }; } return { c: Math.max(0, em - W2), rim: em > W2 }; };
   const $ = id => document.getElementById(id), deg = x => x * 180 / Math.PI, f2 = x => x.toFixed(2), f1 = x => x.toFixed(1);
   // 표 1: 게임 엔진
   $('t1').innerHTML = '<tr><th>게임 당점</th><th>회전비</th><th>스쿼트</th><th>미스큐 확률</th><th>공 속도</th></tr>' + ENG.map(r => `<tr><td${r[0] === 0.62 ? ' class="c0"' : ''}>${f2(r[0])}R</td><td>${r[1].toFixed(3)}</td><td>${r[2].toFixed(2)}°</td><td>${r[3] ? r[3] + '%' : '—'}</td><td>${r[4].toFixed(2)} m/s</td></tr>`).join('');
   // 표 2: 팁 중심 → 닿는 점
-  const t2 = () => { $('t2').innerHTML = '<tr><th>팁 중심</th><th>팁 단위</th>' + TIPS.map(t => `<th>닿는 점 · ${t[0]}<br>(${t[1]}mm)</th>`).join('') + '</tr>' + [0.2, 0.39, 0.5, 0.6, 0.78].map(e => `<tr><td>${f2(e)}R <small style="font-weight:400">(${f1(e * R)}mm)</small></td><td>${f2(e * R / TIPD)}팁</td>` + TIPS.map(t => `<td${t[1] === rt ? ' class="c0"' : ''}>${f2(e * R / (R + t[1]))}R</td>`).join('') + '</tr>').join(''); };
+  const t2 = () => { $('t2').innerHTML = '<tr><th>팁 중심</th><th>팁 단위</th>' + TIPS.map(t => `<th>닿는 점 · ${t[0]}<br>(${t[1] ? t[1] + 'mm' : '평면'})</th>`).join('') + '</tr>' + [0.2, 0.39, 0.5, 0.6, 0.7, 0.78].map(e => `<tr><td>${f2(e)}R <small style="font-weight:400">(${f1(e * R)}mm)</small></td><td>${f2(e * R / TIPD)}팁</td>` + TIPS.map(t => { const k = cont(e * R, t[1]); return `<td${t[1] === rt ? ' class="c0"' : ''}>${f2(k.c / R)}R${k.rim ? ' ⓣ' : ''}</td>`; }).join('') + '</tr>').join(''); };
+  // 표 4: 팁 모양별 오차
+  $('t4').innerHTML = '<tr><th>팁 중심</th><th>둥근 팁 (10.6mm)</th><th>평평한 팁</th><th>팁 중심을 그대로 당점으로 읽으면</th></tr>' + [0.2, 0.3, 0.39, 0.5, 0.6, 0.7].map(e => { const a = cont(e * R, 10.6), b = cont(e * R, 0);
+    return `<tr><td>${f2(e)}R <small style="font-weight:400">(${f2(e * R / TIPD)}팁)</small></td><td>${f2(a.c / R)}R${a.rim ? ' ⓣ' : ''}</td><td>${f2(b.c / R)}R ⓣ</td><td>${f2(e)}R → ${f2(e - a.c / R)}~${f2(e - b.c / R)}R 더 바깥으로 착각</td></tr>`; }).join('');
   // 표 3: 곡면
   $('t3').innerHTML = '<tr><th>평면 당점</th><th>표면 따라 잰 거리</th><th>늘어난 만큼</th><th>닿는 면 기울기</th><th>늘어난 만큼</th><th>게임 회전비</th></tr>' + [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((a, i, A) => { const s = R * Math.asin(a), t = deg(Math.asin(a)), p = i ? A[i - 1] : 0, sp = R * Math.asin(p), tp = deg(Math.asin(p));
     return `<tr><td>${f1(a)}R</td><td>${f1(s)}mm</td><td>${i ? '+' + f1(s - sp) + 'mm' : '—'}</td><td>${f1(t)}°</td><td>${i ? '+' + f1(t - tp) + '°' : '—'}</td><td>${(2.25 * a).toFixed(3)}</td></tr>`; }).join('');
   // 옆에서 본 그림
   const svg = $('geo'), K = 4.2, cx = 170, cy = 170;
-  const draw = () => { const e = +$('e').value, em = e * R, c = em * R / (R + rt), cf = c / R, phi = Math.asin(Math.min(1, cf)), tcx = cx + Math.sqrt(Math.max(0, (R + rt) ** 2 - em ** 2)) * K, tcy = cy - em * K;
-    const px = cx + R * Math.cos(phi) * K, py = cy - c * K, half = TIPD / 2, ang = Math.asin(Math.min(1, half / rt));
-    const tipPath = `M ${tcx + rt * Math.cos(ang) * K * 0 + (rt * Math.cos(Math.PI - ang)) * K} ${tcy - half * K} A ${rt * K} ${rt * K} 0 0 0 ${tcx + rt * Math.cos(Math.PI - ang) * K} ${tcy + half * K}`;
-    const sx = tcx + rt * Math.cos(Math.PI - ang) * K;
+  const draw = () => { const e = +$('e').value, em = e * R, k = cont(em, rt), c = k.c, cf = c / R, phi = Math.asin(Math.min(1, cf)), half = W2, tcy = cy - em * K;
+    const flat = !(rt > 0), dome = flat ? 0 : rt, ang = flat ? 0 : Math.asin(Math.min(1, half / dome)), sag = flat ? 0 : dome * (1 - Math.cos(ang));
+    /* 팁 앞끝(가운데) x: 닿는 점에서 공 표면과 맞닿도록 */
+    let tipX; if (!k.rim && !flat) tipX = cx + (Math.sqrt(Math.max(0, (R + dome) ** 2 - em ** 2)) - dome) * K; else { const rimY = em - half, sx0 = Math.sqrt(Math.max(0, R * R - Math.max(0, rimY) ** 2)); tipX = cx + (sx0 - sag) * K; }
+    const ex = tipX + sag * K, tipPath = flat ? `M ${tipX} ${tcy - half * K} L ${tipX} ${tcy + half * K}` : `M ${ex} ${tcy - half * K} A ${dome * K} ${dome * K} 0 0 0 ${ex} ${tcy + half * K}`;
+    const px = cx + R * Math.cos(phi) * K, py = cy - c * K;
     svg.innerHTML = `<rect x="0" y="0" width="640" height="345" rx="12" fill="rgba(0,0,0,.18)"/>
       <circle cx="${cx}" cy="${cy}" r="${R * K}" fill="#f4f1e6" stroke="#fff" stroke-width="2"/>
       <line x1="20" y1="${cy}" x2="620" y2="${cy}" stroke="#ffffff55" stroke-dasharray="4 5"/>
-      <rect x="${sx}" y="${tcy - half * K}" width="${620 - sx}" height="${TIPD * K}" fill="#c99a5b"/>
-      <path d="${tipPath} L ${620} ${tcy + half * K} L ${620} ${tcy - half * K} Z" fill="#3a6fc4" opacity=".9"/>
+      <path d="${tipPath} L 620 ${tcy + half * K} L 620 ${tcy - half * K} Z" fill="#3a6fc4" opacity=".92"/>
       <line x1="${cx - 30}" y1="${tcy}" x2="620" y2="${tcy}" stroke="#ffe08a" stroke-width="2" stroke-dasharray="7 5"/>
-      <line x1="${cx}" y1="${cy}" x2="${tcx}" y2="${tcy}" stroke="#ff8a7a" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="#ff8a7a" stroke-width="1.5" stroke-dasharray="3 4"/>
       <line x1="${cx - 60}" y1="${py}" x2="${px}" y2="${py}" stroke="#7fe0a8" stroke-width="2"/>
       <circle cx="${px}" cy="${py}" r="6" fill="#ff4d4d" stroke="#fff" stroke-width="2"/>
       <circle cx="${cx}" cy="${cy}" r="3.5" fill="#333"/>
       <text x="${cx - 62}" y="${tcy - 6}" fill="#ffe08a" font-size="21" font-weight="800" paint-order="stroke" stroke="#0b3a24" stroke-width="5">팁 중심선 ${f2(e)}R</text>
-      <text x="${cx - 62}" y="${py + 18}" fill="#7fe0a8" font-size="21" font-weight="800" paint-order="stroke" stroke="#0b3a24" stroke-width="5">닿는 점 ${f2(cf)}R</text>
-      <text x="620" y="${tcy + half * K + 26}" fill="#fff" font-size="18" text-anchor="end" paint-order="stroke" stroke="#0b3a24" stroke-width="4">팁 (지름 ${TIPD}mm · 둥글기 ${rt}mm)</text>
-      <text x="${cx}" y="${cy + R * K + 24}" fill="#fff" font-size="18" text-anchor="middle">공 (지름 61.5mm) · 옆에서 본 그림</text>`;
+      <text x="${cx - 62}" y="${py + 22}" fill="#7fe0a8" font-size="21" font-weight="800" paint-order="stroke" stroke="#0b3a24" stroke-width="5">닿는 점 ${f2(cf)}R${k.rim ? ' (팁 테두리)' : ''}</text>
+      <text x="620" y="${tcy + half * K + 26}" fill="#fff" font-size="18" text-anchor="end" paint-order="stroke" stroke="#0b3a24" stroke-width="4">팁 (지름 ${TIPD}mm · ${flat ? '평평' : '둥글기 ' + rt + 'mm'})</text>
+      <text x="${cx}" y="${cy + R * K + 24}" fill="#fff" font-size="18" text-anchor="middle">옆에서 본 그림</text>`;
+    /* 앞에서 본 그림 (큐 쪽에서 공을 봄): 팁 원 · 팁 중심 · 실제 닿는 점 */
+    const F = 3.2, fx = 200, fy = 150, fv = $('front');
+    if (fv) fv.innerHTML = `<rect x="0" y="0" width="640" height="300" rx="12" fill="rgba(0,0,0,.18)"/>
+      <circle cx="${fx}" cy="${fy}" r="${R * F}" fill="#f4f1e6" stroke="#fff" stroke-width="2"/><line x1="${fx - R * F}" y1="${fy}" x2="${fx + R * F}" y2="${fy}" stroke="#0003"/><line x1="${fx}" y1="${fy - R * F}" x2="${fx}" y2="${fy + R * F}" stroke="#0003"/>
+      <circle cx="${fx - em * F}" cy="${fy}" r="${half * F}" fill="rgba(58,111,196,.28)" stroke="#2fd3c0" stroke-width="3"/>
+      <circle cx="${fx - em * F}" cy="${fy}" r="4" fill="#ffe08a" stroke="#333" stroke-width="1.5"/>
+      <circle cx="${fx - c * F}" cy="${fy}" r="6" fill="#ff4d4d" stroke="#fff" stroke-width="2"/>
+      <circle cx="${fx}" cy="${fy}" r="3" fill="#333"/>
+      <g font-size="19" font-weight="800" paint-order="stroke" stroke="#0b3a24" stroke-width="5">
+       <text x="380" y="70" fill="#2fd3c0">○ 팁 (지름 12mm)</text><text x="380" y="110" fill="#ffe08a">● 팁 중심 ${f2(e)}R</text><text x="380" y="150" fill="#ff8a8a">● 실제 닿는 점 ${f2(cf)}R</text>
+       <text x="380" y="190" fill="#fff">차이 ${f1(em - c)}mm (${f2(e - cf)}R)</text></g>
+      <text x="${fx}" y="${fy + R * F + 24}" fill="#fff" font-size="17" text-anchor="middle">앞(큐 쪽)에서 본 그림</text>`;
     $('eV').textContent = f2(e) + 'R'; $('k1').textContent = f2(cf) + 'R'; $('k2').textContent = f1(deg(phi)) + '°'; $('k3').textContent = f2(cf) + 'R';
     const mis = deg(phi) > 31 ? ' · <b>미끄러지는 각도(약 31°)를 넘어 미스큐</b>' : deg(phi) > 26 ? ' · 미스큐 경계에 가까움' : '';
-    $('say').innerHTML = `팁 중심을 공 중심에서 <b>${f2(e)}R (${f1(em)}mm · ${f2(em / TIPD)}팁)</b> 옆에 두면, 실제로 닿는 점은 <b>${f2(cf)}R</b> · 게임 패드에선 ${f2(cf)}R 자리와 같은 샷${mis}`; t2(); };
-  $('tips').innerHTML = TIPS.map(t => `<button type="button" class="chip" data-r="${t[1]}" aria-pressed="${t[1] === rt}">${t[0]} ${t[1]}mm</button>`).join('');
+    $('say').innerHTML = `팁 중심을 공 중심에서 <b>${f2(e)}R (${f1(em)}mm · ${f2(em / TIPD)}팁)</b> 옆에 두면, 실제로 닿는 점은 <b>${f2(cf)}R</b>${k.rim ? ' (팁 테두리가 닿음)' : ''} · 게임 패드에선 ${f2(cf)}R 자리와 같은 샷${mis}`; t2(); };
+  $('tips').innerHTML = TIPS.map(t => `<button type="button" class="chip" data-r="${t[1]}" aria-pressed="${t[1] === rt}">${t[0]}${t[1] ? ' ' + t[1] + 'mm' : ''}</button>`).join('');
   $('tips').querySelectorAll('button').forEach(b => b.onclick = () => { rt = +b.dataset.r; $('tips').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   $('e').oninput = draw; draw();
   const dl = $('dl'); if (dl) dl.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['<!doctype html>\n' + document.documentElement.outerHTML], { type: 'text/html' })); a.download = dl.dataset.n; a.click(); };

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>큐 타격 섬광 10종 미리보기 · 탑 당구장</title>
+<title>큐 타격 섬광 2차 시안 · 탑 당구장</title>
 <style>
 :root{--bg:#0d1116;--panel:#161c24;--line:#2f3b4b;--fg:#e9eef4;--muted:#93a1b3;--brass:#d6a54a}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
@@ -23,8 +23,8 @@ input[type=range]{accent-color:#d6a54a;width:110px}
 </style></head><body>
 <div class="in">
  <a href="index.html" style="color:#d5e8db;font-weight:700;text-decoration:none">← 탑 당구장 메인으로</a>
- <h1>💥 큐 타격 섬광 10종 시안</h1>
- <p class="sub">큐가 수구를 치는 순간 번쩍하는 효과예요. 로봇·액션 애니메이션에서 자주 나오는 "타격 순간" 연출 느낌을 참고해 열 가지로 만들었어요. 모두 길이는 0.45초로 같고, 게임에서는 샷마다 무작위로 하나가 나와요. 게임에는 아직 넣지 않았어요.</p>
+ <h1>💥 큐 타격 섬광 2차 시안 10종</h1>
+ <p class="sub">큐가 수구를 치는 순간 번쩍하는 효과예요. 로봇·액션 애니메이션에서 자주 나오는 "타격 순간" 연출 느낌을 참고해 1차 시안보다 훨씬 화려하게, 한 효과에 3~5겹을 겹치고 애니처럼 '번쩍 두 장 → 크게 튀어나옴 → 여운' 박자와 끊어 움직이기(초당 12·24장)를 넣었어요. 모두 0.5초로 같고, 게임에서는 샷마다 무작위로 하나가 나와요. 게임에는 아직 넣지 않았어요.</p>
  <div class="bar">
   <label>힘 <input type="range" id="pw" min="0" max="1" step="0.01" value="0.7"><b id="pwT">70%</b></label>
   <button type="button" class="chip" id="slow" aria-pressed="false">🐢 느리게 (¼배속)</button>
@@ -32,10 +32,10 @@ input[type=range]{accent-color:#d6a54a;width:110px}
  <div class="hero"><canvas id="hero" width="680" height="400"></canvas><div class="nm" id="heroNm"></div></div>
  <p class="sub" style="margin-top:6px">위 큰 화면: 샷마다 무작위로 바뀌어요 (실제 게임처럼). 아래 카드를 누르면 위 큰 화면에서 그 효과만 반복해서 볼 수 있어요. 한 번 더 누르면 다시 무작위.</p>
  <div class="grid" id="grid"></div>
- <p class="sub" style="margin-top:14px">⚠️ 4번 '임팩트 프레임'은 다이 전체가 아주 짧게 흑백으로 바뀌는 강한 연출이라, 눈이 부시면 빼는 걸 추천해요. 마음에 안 드는 번호를 알려 주시면 빼거나 다른 것으로 바꿀게요.</p>
+ <p class="sub" style="margin-top:14px">⚠️ 1번·4번은 다이 전체가 0.04~0.09초 번쩍(흰·검·빨강)하는 강한 연출이에요. 눈이 부시면 빼거나 약하게 할게요. 마음에 안 드는 번호를 알려 주시면 빼거나 다른 것으로 바꿀게요.</p>
 </div>
 <script>(() => {
-const $ = id => document.getElementById(id), TAU = Math.PI * 2, DUR = 0.45, HIT = 0.55, LOOP = 2.1;
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, DUR = 0.5, HIT = 0.55, LOOP = 2.1;
 let pw = 0.7, slow = false, pick = -1;
 $('pw').oninput = e => { pw = +e.target.value; $('pwT').textContent = Math.round(pw * 100) + '%'; };
 $('slow').onclick = () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); };
@@ -44,36 +44,62 @@ const eo = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const glow = (x, X, Y, r, a, c) => { if (r <= 0 || a <= 0) return; const g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.25, `rgba(${c},${a * 0.8})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, TAU); x.fill(); };
 const spike = (x, X, Y, len, w, rot, a, c) => { x.save(); x.translate(X, Y); x.rotate(rot); const g = x.createLinearGradient(-len, 0, len, 0); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.beginPath(); x.moveTo(-len, 0); x.lineTo(0, -w); x.lineTo(len, 0); x.lineTo(0, w); x.closePath(); x.fill(); x.restore(); };
 const star4 = (x, X, Y, s, rot, a, c) => { spike(x, X, Y, s, s * 0.12, rot, a, c); spike(x, X, Y, s, s * 0.12, rot + Math.PI / 2, a, c); glow(x, X, Y, s * 0.35, a, c); };
-/* 효과 10종: (ctx, 타격점 X,Y, 공 반지름 R, 진행 u 0→1, 힘 p, 샷 방향 phi, 씨앗 seed, 캔버스 W,H) */
+/* 2차 시안 10종: (ctx, 타격점 X,Y, 공 반지름 R, 진행 u 0→1, 힘 p, 샷 방향 phi, 씨앗, 캔버스 W,H) · 모두 0.5초 */
+const L = (x, m) => { x.globalCompositeOperation = m; };
+const flash = (x, W, H, a, c) => { if (a <= 0) return; x.fillStyle = `rgba(${c},${a})`; x.fillRect(0, 0, W, H); };
+const step = (u, fps) => Math.floor(u * DUR * fps) / (DUR * fps);   // 애니메이션처럼 끊어서 (초당 12·24장)
+const back = t => { t = Math.min(1, Math.max(0, t)); const c = 2.2; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const starN = (x, X, Y, n, len, w, rot, a, c, ratio = 0.45) => { for (let i = 0; i < n; i++) spike(x, X, Y, len * (i % 2 ? ratio : 1), w * (i % 2 ? 0.6 : 1), rot + i / n * Math.PI, a, c); };
+const prism = (x, X, Y, n, len, w, rot, a) => { [['255,70,90', -0.025], ['90,255,140', 0], ['90,140,255', 0.025]].forEach(([c, d]) => starN(x, X, Y, n, len * (1 + d * 4), w, rot + d, a * 0.8, c)); starN(x, X, Y, n, len * 0.8, w * 0.5, rot, a, '255,255,255'); };
+const ring = (x, X, Y, r, w, a, c, dash, rot) => { if (r <= 0 || w <= 0 || a <= 0) return; x.save(); x.strokeStyle = `rgba(${c},${a})`; x.lineWidth = w; if (dash) { x.setLineDash(dash); x.lineDashOffset = rot || 0; } x.beginPath(); x.arc(X, Y, r, 0, TAU); x.stroke(); x.restore(); };
+const dust = (x, r, X, Y, R, u, n, spread, c) => { for (let i = 0; i < n; i++) { const t = r() * TAU, d = R * spread * (0.3 + r()) * eo(u * 1.2), tw = Math.abs(Math.sin((u * 9 + r() * 6))), s = R * (0.06 + r() * 0.12) * (1 - u); x.fillStyle = `rgba(${c},${tw * (1 - u)})`; x.beginPath(); x.arc(X + Math.cos(t) * d, Y + Math.sin(t) * d, s + 0.5, 0, TAU); x.fill(); if (r() < 0.3) starN(x, X + Math.cos(t) * d, Y + Math.sin(t) * d, 2, s * 7, s * 0.6, 0, tw * (1 - u), c); } };
 const FX = [
- { n: '1 · 십자 섬광', d: '타격점에서 긴 십자 빛줄기가 번쩍. 가장 기본적인 애니 타격 반짝임.', f(x, X, Y, R, u, p, ph) { const a = 1 - u, L = R * (5 + 9 * p) * eo(u * 4);
-   glow(x, X, Y, R * (2 + 2.5 * p) * (1 - u * 0.5), a, '255,230,170'); spike(x, X, Y, L * 1.25, R * 0.28 * a + 0.5, 0, a, '255,220,150'); spike(x, X, Y, L, R * 0.22 * a + 0.5, Math.PI / 2, a, '255,220,150');
-   spike(x, X, Y, L * 0.45, R * 0.14 * a + 0.5, Math.PI / 4, a * 0.8, '255,240,200'); spike(x, X, Y, L * 0.45, R * 0.14 * a + 0.5, -Math.PI / 4, a * 0.8, '255,240,200'); } },
- { n: '2 · 집중선', d: '화면 가장자리에서 타격점으로 모이는 만화 집중선. 순간 긴장감.', f(x, X, Y, R, u, p, ph, sd, W, H) { const r = rnd(sd), a = (u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85) * (0.55 + 0.4 * p), Ro = Math.hypot(W, H), Ri = R * (2.5 + 5 * u);
-   x.fillStyle = `rgba(255,255,255,${a})`; for (let i = 0; i < 46; i++) { const t = r() * TAU, w = 0.012 + r() * 0.03, ri = Ri * (1 + r() * 1.8); x.beginPath(); x.moveTo(X + Math.cos(t - w) * Ro, Y + Math.sin(t - w) * Ro); x.lineTo(X + Math.cos(t) * ri, Y + Math.sin(t) * ri); x.lineTo(X + Math.cos(t + w) * Ro, Y + Math.sin(t + w) * Ro); x.fill(); }
-   glow(x, X, Y, R * (2 + 2 * p), 1 - u, '255,240,210'); } },
- { n: '3 · 충격파 링', d: '하얀 원판이 터진 뒤 2겹 충격파 고리가 퍼져 나감.', f(x, X, Y, R, u, p) { const a = 1 - u;
-   if (u < 0.2) { x.fillStyle = `rgba(255,255,255,${1 - u / 0.2})`; x.beginPath(); x.arc(X, Y, R * (1.4 + 2 * p), 0, TAU); x.fill(); }
-   for (const [k, c, w] of [[1, '255,255,255', 0.5], [0.7, '150,220,255', 0.32], [0.45, '255,210,120', 0.22]]) { x.strokeStyle = `rgba(${c},${a})`; x.lineWidth = R * w * (1 - u * 0.7); x.beginPath(); x.arc(X, Y, R * (1.2 + (5 + 9 * p) * eo(u) * k), 0, TAU); x.stroke(); } } },
- { n: '4 · 임팩트 프레임', d: '다이 전체가 0.1초 흑백 반전되고 톱니 모양 섬광. 가장 강렬한 연출.', f(x, X, Y, R, u, p, ph, sd, W, H) { const r = rnd(sd), burst = (fill, k) => { x.fillStyle = fill; x.beginPath(); for (let i = 0; i < 28; i++) { const t = i / 28 * TAU, q = R * (i % 2 ? 2 + r() * 2 : 5 + r() * 6) * k; x.lineTo(X + Math.cos(t) * q, Y + Math.sin(t) * q); } x.fill(); };
-   if (u < 0.09) { x.fillStyle = 'rgba(0,0,0,.88)'; x.fillRect(0, 0, W, H); burst('#fff', 1 + p); } else if (u < 0.18) { x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(0, 0, W, H); burst('#000', 1.1 + p); } else if (u < 0.24) { x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, 0, W, H); }
-   else glow(x, X, Y, R * (3 + 3 * p), 1 - u, '255,250,240'); } },
- { n: '5 · 빔 스파크', d: '빔 칼끼리 부딪힌 듯 불꽃 줄기가 사방으로 튀어요.', f(x, X, Y, R, u, p, ph, sd) { const r = rnd(sd); x.lineCap = 'round'; glow(x, X, Y, R * (1.8 + 2 * p) * (1 - u), 1 - u, '255,170,220');
-   for (let i = 0; i < 30; i++) { const t = ph + Math.PI + (r() - 0.5) * 4.2, v = R * (6 + r() * 12) * (0.6 + 0.6 * p), d = v * eo(u * 1.4), tl = v * 0.16 * (1 - u), cx = X + Math.cos(t) * d, cy = Y + Math.sin(t) * d, a = (1 - u) * (0.6 + r() * 0.4);
-     x.strokeStyle = `rgba(255,120,200,${a * 0.6})`; x.lineWidth = R * 0.32; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx - Math.cos(t) * tl, cy - Math.sin(t) * tl); x.stroke();
-     x.strokeStyle = `rgba(255,250,230,${a})`; x.lineWidth = R * 0.12; x.stroke(); } } },
- { n: '6 · 렌즈 플레어', d: '카메라 렌즈에 빛이 번진 듯한 가로 빛줄기와 동그란 잔상.', f(x, X, Y, R, u, p, ph, sd, W, H) { const a = u < 0.1 ? u / 0.1 : 1 - (u - 0.1) / 0.9; spike(x, X, Y, W * (0.5 + 0.4 * p), R * 0.35, 0, a, '120,190,255'); spike(x, X, Y, W * 0.3, R * 0.12, 0, a, '255,255,255');
-   glow(x, X, Y, R * (2.5 + 3 * p), a, '150,200,255'); const cx = W / 2, cy = H / 2; [[0.5, 1.6, '120,255,200'], [1.0, 0.8, '255,160,220'], [1.4, 2.6, '120,170,255'], [1.8, 1.1, '255,220,120']].forEach(([k, s, c]) => { const gx = X + (cx - X) * k * 2, gy = Y + (cy - Y) * k * 2; x.fillStyle = `rgba(${c},${a * 0.28})`; x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(gx + Math.cos(i / 6 * TAU) * R * s, gy + Math.sin(i / 6 * TAU) * R * s); x.fill(); }); } },
- { n: '7 · 반짝 별무리', d: '작은 네 갈래 별들이 차례로 반짝반짝 터져요.', f(x, X, Y, R, u, p, ph, sd) { const r = rnd(sd); star4(x, X, Y, R * (4 + 5 * p) * eo(u * 3) * (1 - u), u * 2, 1 - u, '255,230,140');
-   for (let i = 0; i < 8; i++) { const t = r() * TAU, d = R * (2.5 + r() * 5) * (0.7 + 0.5 * p), dl = 0.08 + i * 0.07, v = (u - dl) / 0.35; if (v <= 0 || v >= 1) continue; star4(x, X + Math.cos(t) * d, Y + Math.sin(t) * d, R * (1.2 + r() * 1.6) * Math.sin(v * Math.PI), v, Math.sin(v * Math.PI), i % 2 ? '170,220,255' : '255,220,150'); } } },
- { n: '8 · 만화 폭발 말풍선', d: '톱니 모양 하얀 폭발이 "뻥" 하고 튀어나왔다 사라짐.', f(x, X, Y, R, u, p, ph, sd) { const r = rnd(sd), s = (u < 0.25 ? eo(u / 0.25) * 1.15 : 1.15 - 0.15 * Math.min(1, (u - 0.25) / 0.2)) * (0.7 + 0.6 * p), a = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4, pts = []; for (let i = 0; i < 26; i++) pts.push([i / 26 * TAU + (r() - 0.5) * 0.12, i % 2 ? 1.9 + r() * 0.6 : 3.2 + r() * 1.3]);
-   const sh = (k, fill, line, lw) => { x.beginPath(); pts.forEach(([t, q]) => x.lineTo(X + Math.cos(t) * R * q * s * k, Y + Math.sin(t) * R * q * s * k)); x.closePath(); x.fillStyle = fill; x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = lw; x.lineJoin = 'round'; x.stroke(); } };
-   x.globalAlpha = a; sh(1, '#fff', '#ff6a2a', R * 0.35); sh(0.55, '#ffe14a', null); x.globalAlpha = 1; } },
- { n: '9 · 전기 스파크', d: '타격점에서 파란 전기 줄기가 지지직 갈라져요.', f(x, X, Y, R, u, p, ph, sd) { const fr = Math.floor(u * 14), r = rnd(sd + fr * 977), a = (1 - u) * (fr % 2 ? 0.75 : 1); glow(x, X, Y, R * (2 + 2 * p), a, '120,200,255'); x.lineJoin = 'round'; x.lineCap = 'round';
-   for (let i = 0; i < 6; i++) { let t = i / 6 * TAU + r(), px = X, py = Y; const L = R * (3 + r() * 4) * (0.6 + 0.6 * p) * eo(u * 3), seg = []; seg.push([px, py]); for (let k = 1; k <= 5; k++) { t += (r() - 0.5) * 1.1; px += Math.cos(t) * L / 5; py += Math.sin(t) * L / 5; seg.push([px, py]); }
-     for (const [c, w] of [['80,170,255', 0.45], ['255,255,255', 0.14]]) { x.strokeStyle = `rgba(${c},${a})`; x.lineWidth = R * w; x.beginPath(); seg.forEach(([a1, b1]) => x.lineTo(a1, b1)); x.stroke(); } } } },
- { n: '10 · 색수차 플라즈마', d: '빨강·초록·파랑 고리가 살짝 어긋나며 퍼지는 SF 플라즈마 빛.', f(x, X, Y, R, u, p, ph) { const a = 1 - u, rr = R * (1.5 + (4 + 7 * p) * eo(u)), o = R * 0.5 * (0.3 + u); glow(x, X, Y, R * (2.5 + 2 * p) * (1 - u * 0.6), a, '230,120,255');
-   [['255,60,90', 0], ['60,255,140', 2.1], ['80,120,255', 4.2]].forEach(([c, t]) => { x.strokeStyle = `rgba(${c},${a})`; x.lineWidth = R * 0.4 * (1 - u * 0.6); x.beginPath(); x.arc(X + Math.cos(t + ph) * o, Y + Math.sin(t + ph) * o, rr, 0, TAU); x.stroke(); }); } }];
+ { n: '1 · 컷인 섬광', d: '흰 화면 → 검은 화면 두 장 깜빡, 대각선 컷인 띠가 화면을 가르고 프리즘 8갈래 별이 번쩍.', f(x, X, Y, R, u, p, ph, sd, W, H) { const tt = u * DUR, r = rnd(sd);
+   flash(x, W, H, tt < 0.035 ? 0.92 : 0, '255,255,255'); flash(x, W, H, tt >= 0.035 && tt < 0.075 ? 0.6 : 0, '8,10,20');
+   const bw = R * (0.6 + 2.6 * p) * (tt < 0.1 ? eo(tt / 0.1) : Math.max(0, 1 - (tt - 0.1) / 0.22)); if (bw > 0.3) { x.save(); x.translate(X, Y); x.rotate(-0.38); x.fillStyle = 'rgba(10,14,34,.82)'; x.fillRect(-W * 2, -bw, W * 4, bw * 2); x.fillStyle = '#ffcf4a'; x.fillRect(-W * 2, -bw - R * 0.12, W * 4, R * 0.12); x.fillRect(-W * 2, bw, W * 4, R * 0.12); x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(-W * 2 + ((tt * 9) % 1) * W, -R * 0.03, W * 1.2, R * 0.06); x.restore(); }
+   L(x, 'lighter'); glow(x, X, Y, R * (2.5 + 3 * p) * (1 - u * 0.6), 1 - u, '255,220,150'); prism(x, X, Y, 8, R * (5 + 9 * p) * back(u * 3.5) * (1 - u * 0.7), R * 0.3 * (1 - u) + 0.6, u * 0.6, 1 - u); dust(x, r, X, Y, R, u, 22, 7, '255,235,180'); } },
+ { n: '2 · 작화 충격파', d: '셀 애니처럼 2색 음영의 굵은 충격파 + 뭉게 연기가 초당 12장으로 끊기며 퍼져요.', f(x, X, Y, R, u, p, ph, sd) { const us = step(u, 12), r = rnd(sd), rr = R * (1.4 + (5 + 6 * p) * eo(us)), th = R * (1.3 + 0.6 * p) * (1 - us * 0.85), a = us < 0.7 ? 1 : 1 - (us - 0.7) / 0.3;
+   x.globalAlpha = a; for (let i = 0; i < 12; i++) { const t = i / 12 * TAU + r() * 0.3, d = rr * (0.85 + r() * 0.3), pr = R * (0.7 + r() * 0.9) * (0.5 + us * 0.9), px = X + Math.cos(t) * d, py = Y + Math.sin(t) * d; x.fillStyle = '#2a1e3c'; x.beginPath(); x.arc(px, py, pr + R * 0.12, 0, TAU); x.fill(); x.fillStyle = '#eee6f6'; x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill(); x.fillStyle = '#a79bc4'; x.beginPath(); x.arc(px + pr * 0.3, py + pr * 0.35, pr * 0.72, 0, TAU); x.fill(); }
+   ring(x, X, Y, rr, th + R * 0.3, 1, '50,20,0'); ring(x, X, Y, rr, th, 1, '255,196,40'); ring(x, X, Y, rr - th * 0.25, th * 0.3, 1, '255,255,235');
+   if (us < 0.35) { const k = (1 - us / 0.35); x.fillStyle = '#fff'; x.strokeStyle = '#ff5a1a'; x.lineWidth = R * 0.25; x.beginPath(); for (let i = 0; i < 20; i++) { const t = i / 20 * TAU, q = R * (i % 2 ? 1.3 : 3.2 + r() * 1.2) * (0.7 + p * 0.6) * k; x.lineTo(X + Math.cos(t) * q, Y + Math.sin(t) * q); } x.closePath(); x.fill(); x.stroke(); }
+   x.fillStyle = '#1a1020'; for (let i = 0; i < 10; i++) { const t = r() * TAU, d = R * (2 + r() * 9) * eo(us * 1.3), s = R * (0.2 + r() * 0.3); x.save(); x.translate(X + Math.cos(t) * d, Y + Math.sin(t) * d); x.rotate(us * 8 + i); x.beginPath(); x.moveTo(s, 0); x.lineTo(-s, s * 0.6); x.lineTo(-s * 0.5, -s * 0.7); x.fill(); x.restore(); } x.globalAlpha = 1; } },
+ { n: '3 · 빔 점화', d: '분홍·흰 빔이 샷 방향으로 뻗고, 빔을 감는 고리들이 앞으로 흘러가요. 로봇 애니의 빔 사격 느낌.', f(x, X, Y, R, u, p, ph, sd, W) { const tt = u * DUR, len = W * 1.3 * eo(tt / 0.07), th = R * (0.5 + 0.9 * p) * Math.pow(1 - u, 0.6); L(x, 'lighter');
+   x.save(); x.translate(X, Y); x.rotate(ph); for (const [c, w, b] of [['255,60,160', 2.6, 18], ['255,120,200', 1.4, 6], ['255,255,255', 0.5, 0]]) { x.shadowColor = `rgb(${c})`; x.shadowBlur = b; x.fillStyle = `rgba(${c},${1 - u})`; x.beginPath(); x.moveTo(0, -th * w); x.lineTo(len, -th * w * 0.6); x.lineTo(len, th * w * 0.6); x.lineTo(0, th * w); x.fill(); } x.shadowBlur = 0;
+   for (let i = 0; i < 5; i++) { const d = (((tt * 3.2) + i / 5) % 1) * W * 0.9; x.strokeStyle = `rgba(255,170,230,${(1 - u) * (1 - d / W)})`; x.lineWidth = R * 0.14; x.beginPath(); x.ellipse(d, 0, R * 0.35, th * 3.2 + R * 0.6, 0, 0, TAU); x.stroke(); } x.restore();
+   starN(x, X, Y, 6, R * (4 + 6 * p) * back(u * 4) * (1 - u * 0.6), R * 0.3 * (1 - u) + 0.6, 0.3, 1 - u, '255,120,200'); glow(x, X, Y, R * (3 + 3 * p) * (1 - u * 0.5), 1 - u, '255,90,180');
+   for (let i = 0; i < 3; i++) { const hr = R * (1.5 + (3 + 4 * p) * eo(u * 1.5)) * (1 + i * 0.35); x.strokeStyle = `rgba(255,160,220,${(1 - u) * (0.8 - i * 0.2)})`; x.lineWidth = R * 0.1; x.beginPath(); for (let k = 0; k <= 6; k++) { const t = k / 6 * TAU + i * 0.3 + u; x.lineTo(X + Math.cos(t) * hr, Y + Math.sin(t) * hr); } x.stroke(); } } },
+ { n: '4 · 네거티브 균열', d: '두 장 동안 화면이 붉은 반전색, 검은 금이 쩍 갈라졌다가 하얗게 빛나며 사라져요. 망점(스크린톤) 고리 포함.', f(x, X, Y, R, u, p, ph, sd, W, H) { const tt = u * DUR, r = rnd(sd), neg = tt < 0.09;
+   if (neg) { flash(x, W, H, 0.7, tt < 0.045 ? '200,14,40' : '20,0,8'); }
+   const cracks = []; for (let i = 0; i < 9; i++) { let t = i / 9 * TAU + r() * 0.5, px = X, py = Y; const seg = [[px, py]], Lc = R * (4 + r() * 6) * (0.6 + 0.6 * p); for (let k = 0; k < 6; k++) { t += (r() - 0.5) * 0.9; px += Math.cos(t) * Lc / 6; py += Math.sin(t) * Lc / 6; seg.push([px, py]); } cracks.push(seg); }
+   const grow = eo(tt / 0.06), crack = (c, w) => { x.strokeStyle = c; x.lineWidth = w; x.lineJoin = 'miter'; cracks.forEach(sg => { const n = Math.max(1, Math.floor(sg.length * grow)); x.beginPath(); sg.slice(0, n).forEach(([a1, b1]) => x.lineTo(a1, b1)); x.stroke(); }); };
+   if (neg) { crack('#000', R * 0.32); crack('rgba(255,255,255,.9)', R * 0.07); } else { L(x, 'lighter'); crack(`rgba(255,90,110,${(1 - u) * 0.7})`, R * 0.35 * (1 - u)); crack(`rgba(255,255,255,${1 - u})`, R * 0.1); }
+   L(x, 'lighter'); const hr = R * (2 + (5 + 5 * p) * eo(u)); for (let gy = -hr; gy <= hr; gy += R * 0.55) for (let gx = -hr; gx <= hr; gx += R * 0.55) { const d = Math.hypot(gx, gy); if (d > hr || d < hr * 0.55) continue; const s = R * 0.2 * (d - hr * 0.55) / (hr * 0.45) * (1 - u); x.fillStyle = `rgba(255,255,255,${(1 - u) * 0.8})`; x.beginPath(); x.arc(X + gx, Y + gy, s, 0, TAU); x.fill(); }
+   glow(x, X, Y, R * (2.5 + 2.5 * p), 1 - u, '255,200,210'); } },
+ { n: '5 · 유리 파편', d: '번쩍과 함께 공간이 깨진 듯 빛나는 삼각 파편들이 회전하며 튀어나가요.', f(x, X, Y, R, u, p, ph, sd) { const r = rnd(sd); L(x, 'lighter'); if (u < 0.12) { x.fillStyle = `rgba(255,255,255,${1 - u / 0.12})`; x.beginPath(); x.arc(X, Y, R * (2 + 2 * p), 0, TAU); x.fill(); }
+   for (let i = 0; i < 18; i++) { const t = r() * TAU, v = R * (4 + r() * 9) * (0.6 + 0.6 * p), d = R + v * eo(u * 1.3), s = R * (0.7 + r() * 1.6) * (1 - u * 0.5), rot = r() * 6 + u * (r() - 0.5) * 14, a = (1 - u) * (0.6 + 0.4 * Math.abs(Math.sin(u * 20 + i)));
+     x.save(); x.translate(X + Math.cos(t) * d, Y + Math.sin(t) * d); x.rotate(rot); const g = x.createLinearGradient(-s, -s, s, s); g.addColorStop(0, `rgba(190,240,255,${a * 0.75})`); g.addColorStop(0.5, `rgba(120,160,255,${a * 0.2})`); g.addColorStop(1, `rgba(255,190,240,${a * 0.6})`); x.fillStyle = g; x.beginPath(); x.moveTo(0, -s); x.lineTo(s * 0.8, s * 0.5); x.lineTo(-s * 0.6, s * 0.7); x.closePath(); x.fill(); x.strokeStyle = `rgba(255,255,255,${a})`; x.lineWidth = R * 0.08; x.stroke(); x.restore(); }
+   starN(x, X, Y, 4, R * (4 + 5 * p) * back(u * 4) * (1 - u), R * 0.25 + 0.5, 0.78, 1 - u, '200,230,255'); } },
+ { n: '6 · 프리즘 헤일로', d: '무지개빛으로 번지는 6갈래 별, 가로 렌즈 줄기, 서로 반대로 도는 점선 고리 3겹.', f(x, X, Y, R, u, p, ph, sd, W) { const r = rnd(sd), a = 1 - u; L(x, 'lighter'); spike(x, X, Y, W * (0.45 + 0.35 * p), R * 0.22, 0, a * (u < 0.08 ? u / 0.08 : 1), '110,170,255');
+   prism(x, X, Y, 6, R * (5 + 8 * p) * back(u * 3) * (1 - u * 0.6), R * 0.32 * (1 - u) + 0.6, -u * 0.8, a); glow(x, X, Y, R * (2.5 + 3 * p) * (1 - u * 0.5), a, '190,170,255');
+   [[1, [R * 0.9, R * 0.5], 1], [1.45, [R * 0.25, R * 0.4], -1.6], [1.9, [R * 2, R * 0.6, R * 0.3, R * 0.6], 0.8]].forEach(([k, ds, sp], i) => ring(x, X, Y, R * (1.5 + (2.6 + 3 * p) * eo(u * 1.6)) * k, R * (0.16 - i * 0.03), a * 0.9, i === 1 ? '255,200,120' : '160,220,255', ds, u * 40 * sp * R));
+   dust(x, r, X, Y, R, u, 16, 8, '220,230,255'); } },
+ { n: '7 · 락온 HUD', d: '로봇 조종석 화면처럼 조준 꺾쇠가 착 붙고, 눈금 고리가 돌다가 섬광과 함께 튕겨 나가요.', f(x, X, Y, R, u, p, ph, sd, W, H) { const tt = u * DUR, C = '90,240,255', a = u < 0.75 ? 1 : 1 - (u - 0.75) / 0.25, fl = Math.floor(tt * 30) % 2 ? 1 : 0.55;
+   const g = tt < 0.08 ? R * (6 - 4 * eo(tt / 0.08)) : R * (2 + (tt - 0.08) * 30 * (0.5 + p)); x.strokeStyle = `rgba(${C},${a * fl})`; x.lineWidth = R * 0.16; x.lineCap = 'square'; for (let i = 0; i < 4; i++) { const sx = i % 2 ? 1 : -1, sy = i < 2 ? -1 : 1; x.beginPath(); x.moveTo(X + sx * g, Y + sy * (g - R)); x.lineTo(X + sx * g, Y + sy * g); x.lineTo(X + sx * (g - R), Y + sy * g); x.stroke(); }
+   const rr = R * (2.6 + 0.6 * p); x.save(); x.translate(X, Y); x.rotate(u * 3); for (let i = 0; i < 48; i++) { const t = i / 48 * TAU, l = i % 6 ? R * 0.25 : R * 0.6; x.strokeStyle = `rgba(${C},${a * 0.9})`; x.lineWidth = R * 0.06; x.beginPath(); x.moveTo(Math.cos(t) * rr, Math.sin(t) * rr); x.lineTo(Math.cos(t) * (rr + l), Math.sin(t) * (rr + l)); x.stroke(); } x.restore();
+   ring(x, X, Y, rr * 1.35, R * 0.1, a * 0.8, C, [R * 2.5, R * 0.8], -u * 60 * R); x.fillStyle = `rgba(${C},${a * 0.5})`; x.fillRect(0, Y - R * 0.04 + Math.sin(tt * 18) * R * 3, W, R * 0.08);
+   x.fillStyle = `rgba(${C},${a})`; for (let i = 0; i < 6; i++) x.fillRect(X + rr + R * 0.8, Y - rr + i * R * 0.42, R * (0.6 + ((i * 7 + Math.floor(tt * 20)) % 5) * 0.35), R * 0.18);
+   L(x, 'lighter'); if (tt > 0.06) { const v = (tt - 0.06) / (DUR - 0.06); starN(x, X, Y, 4, R * (4 + 6 * p) * back(v * 4) * (1 - v), R * 0.25 * (1 - v) + 0.5, 0.78, 1 - v, C); glow(x, X, Y, R * (2.5 + 2 * p) * (1 - v * 0.5), (1 - v), C); ring(x, X, Y, R * (1.5 + 8 * eo(v)), R * 0.3 * (1 - v), 1 - v, '255,255,255'); } } },
+ { n: '8 · 스피드 스매시', d: '샷 방향으로 흐르는 평행 속도선과, 초당 24장으로 크게·작게 깜빡이는 타격 별.', f(x, X, Y, R, u, p, ph, sd, W) { const r = rnd(sd), tt = u * DUR, a = 1 - u, fl = Math.floor(tt * 24) % 2; L(x, 'lighter');
+   x.save(); x.translate(X, Y); x.rotate(ph); for (let i = 0; i < 34; i++) { const o = (r() - 0.5) * R * 12, ln = R * (4 + r() * 10), sp = R * (40 + r() * 50) * (0.6 + p), px = -R * 3 + ((tt * sp + r() * W) % (W * 1.4)) - W * 0.4, w = R * (0.04 + r() * 0.12); const g = x.createLinearGradient(px - ln, 0, px, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,255,${a * 0.85})`); x.fillStyle = g; x.beginPath(); x.moveTo(px - ln, o); x.lineTo(px, o - w); x.lineTo(px, o + w); x.fill(); } x.restore();
+   starN(x, X, Y, 4, R * (4.5 + 7 * p) * (fl ? 1 : 0.62) * back(u * 5) * (1 - u * 0.5), R * 0.35 * (1 - u) + 0.6, ph, a, '255,230,140', 0.35); glow(x, X, Y, R * (3 + 2 * p) * (fl ? 1 : 0.8), a, '255,200,90'); dust(x, r, X, Y, R, u, 14, 6, '255,220,150'); } },
+ { n: '9 · 먹물 일섬', d: '붓으로 휘두른 듯 검은 먹물 튀김 + 금빛 선, 가운데 흰 섬광. 일본풍 붓 터치.', f(x, X, Y, R, u, p, ph, sd) { const r = rnd(sd), s = (0.7 + 0.6 * p) * back(u * 5), a = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4; x.globalAlpha = a * 0.92;
+   x.fillStyle = '#0b0a12'; x.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * TAU, q = R * (2 + Math.sin(t * 5 + sd) * 0.4 + Math.sin(t * 11 + sd * 2) * 0.25 + r() * 0.4) * s; x.lineTo(X + Math.cos(t) * q, Y + Math.sin(t) * q); } x.fill();
+   for (let i = 0; i < 11; i++) { const t = r() * TAU, l = R * (3 + r() * 6) * s, w = R * (0.25 + r() * 0.45) * s; x.save(); x.translate(X, Y); x.rotate(t); x.beginPath(); x.moveTo(R * 1.5 * s, -w); x.quadraticCurveTo(l * 0.7, -w * 0.3, l, 0); x.quadraticCurveTo(l * 0.7, w * 0.3, R * 1.5 * s, w); x.fill(); x.beginPath(); x.arc(l + R * 0.7 * s, 0, w * 0.6, 0, TAU); x.fill(); x.restore(); }
+   x.globalAlpha = a; x.strokeStyle = '#ffcf4a'; x.lineWidth = R * 0.14; x.lineCap = 'round'; x.save(); x.translate(X, Y); x.rotate(-0.5); x.beginPath(); x.moveTo(-R * 6 * s, R * 0.3); x.quadraticCurveTo(0, -R * 1.4 * s, R * 6.5 * s, -R * 0.2); x.stroke(); x.lineWidth = R * 0.06; x.beginPath(); x.moveTo(-R * 4 * s, R * 1.2); x.quadraticCurveTo(0, -R * 0.2, R * 5 * s, R * 0.8); x.stroke(); x.restore(); x.globalAlpha = 1;
+   L(x, 'lighter'); glow(x, X, Y, R * (2 + 1.5 * p) * (1 - u * 0.5), 1 - u, '255,240,220'); starN(x, X, Y, 4, R * (3 + 3 * p) * (1 - u), R * 0.2 + 0.5, -0.5, 1 - u, '255,230,170'); } },
+ { n: '10 · 벚꽃 섬광', d: '분홍빛 번쩍 뒤 꽃잎들이 팔랑이며 흩날려요. 화사한 마무리.', f(x, X, Y, R, u, p, ph, sd) { const r = rnd(sd); L(x, 'lighter'); glow(x, X, Y, R * (3 + 3 * p) * (1 - u * 0.4), 1 - u, '255,150,200'); ring(x, X, Y, R * (1.5 + 7 * eo(u)), R * 0.25 * (1 - u), 1 - u, '255,200,230'); starN(x, X, Y, 4, R * (4 + 5 * p) * back(u * 4) * (1 - u), R * 0.25 + 0.5, 0.2, 1 - u, '255,190,220'); L(x, 'source-over');
+   for (let i = 0; i < 22; i++) { const t = r() * TAU, v = R * (3 + r() * 8) * (0.6 + 0.6 * p), d = R * 0.8 + v * eo(u * 1.1), s = R * (0.5 + r() * 0.45), rot = r() * 6 + u * (r() - 0.5) * 10, fl = Math.cos(u * 14 + i), a = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
+     x.save(); x.translate(X + Math.cos(t) * d, Y + Math.sin(t) * d + u * u * R * 1.5); x.rotate(rot); x.scale(fl, 1); const g = x.createLinearGradient(0, -s, 0, s); g.addColorStop(0, `rgba(255,240,246,${a})`); g.addColorStop(1, `rgba(255,120,170,${a})`); x.fillStyle = g; x.beginPath(); x.moveTo(0, s); x.quadraticCurveTo(s * 0.9, 0, s * 0.25, -s); x.lineTo(0, -s * 0.7); x.lineTo(-s * 0.25, -s); x.quadraticCurveTo(-s * 0.9, 0, 0, s); x.fill(); x.restore(); } } }];
 /* 장면: 다이 일부 + 큐 + 수구 + 1적구 */
 function scene(cv, idx, t, seed) { const x = cv.getContext('2d'), W = cv.width, H = cv.height, R = W * 0.022, bx = W * 0.32, by = H * 0.56, ph = -0.2, ox = W * 0.78, oy = H * 0.36;
   x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#4a2c12'; x.fillRect(0, 0, W, H); const g = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.6); g.addColorStop(0, '#1f6fb0'); g.addColorStop(1, '#134a7a'); x.fillStyle = g; x.fillRect(W * 0.03, H * 0.05, W * 0.94, H * 0.9);
@@ -82,7 +108,7 @@ function scene(cv, idx, t, seed) { const x = cv.getContext('2d'), W = cv.width, 
   ball(ox, oy, '#ff5a4a', '#8a120c'); ball(cx, cy, '#f4f4f4', '#a8adb4');
   let gap; if (t < 0.25) gap = R * 0.6; else if (t < 0.42) gap = R * (0.6 + 2.4 * (t - 0.25) / 0.17); else if (t < HIT) gap = R * 3 * (1 - (t - 0.42) / (HIT - 0.42)); else gap = Math.min(R * 0.4, (t - HIT) * R * 8);
   const tx = bx - Math.cos(ph) * (R + gap), ty = by - Math.sin(ph) * (R + gap); x.lineCap = 'round'; x.strokeStyle = '#d9b27a'; x.lineWidth = R * 0.55; x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx - Math.cos(ph) * W, ty - Math.sin(ph) * W); x.stroke(); x.strokeStyle = '#3a6fd0'; x.lineWidth = R * 0.5; x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx - Math.cos(ph) * R * 0.5, ty - Math.sin(ph) * R * 0.5); x.stroke();
-  const u = (t - HIT) / DUR; if (u >= 0 && u < 1 && idx >= 0) { const HX = bx - Math.cos(ph) * R, HY = by - Math.sin(ph) * R; x.save(); x.globalCompositeOperation = idx === 3 || idx === 7 ? 'source-over' : 'lighter'; FX[idx].f(x, HX, HY, R, u, pw, ph, seed, W, H); x.restore(); } }
+  const u = (t - HIT) / DUR; if (u >= 0 && u < 1 && idx >= 0) { const HX = bx - Math.cos(ph) * R, HY = by - Math.sin(ph) * R; x.save(); FX[idx].f(x, HX, HY, R, u, pw, ph, seed, W, H); x.restore(); } }
 const grid = $('grid'), cards = [];
 FX.forEach((e, i) => { const c = document.createElement('div'); c.className = 'card'; c.innerHTML = `<canvas width="510" height="300"></canvas><h2>${e.n}</h2><p>${e.d}</p>`; c.onclick = () => { pick = pick === i ? -1 : i; cards.forEach((k, j) => k.el.classList.toggle('sel', j === pick)); window.scrollTo({ top: 0, behavior: 'smooth' }); }; grid.appendChild(c); cards.push({ el: c, cv: c.querySelector('canvas'), off: i * 0.17 }); });
 let T = 0, last = performance.now(), heroIdx = 0, heroLoop = -1, seeds = FX.map((_, i) => 11 + i * 131);
@@ -90,6 +116,6 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (n
   const n = Math.floor(T / LOOP); if (n !== heroLoop) { heroLoop = n; heroIdx = pick >= 0 ? pick : (() => { let k; do k = Math.floor(Math.random() * FX.length); while (k === heroIdx && FX.length > 1); return k; })(); seeds[heroIdx] = 1 + Math.floor(Math.random() * 1e6); $('heroNm').textContent = FX[heroIdx].n + (pick >= 0 ? ' (반복)' : ' (무작위)'); }
   scene($('hero'), heroIdx, T % LOOP, seeds[heroIdx]); cards.forEach((c, i) => { const vis = c.el.getBoundingClientRect(); if (vis.bottom < 0 || vis.top > innerHeight) return; scene(c.cv, i, (T + c.off) % LOOP, 11 + i * 131); }); }
 requestAnimationFrame(frame);
-window.__shot = (i, t) => { cards.forEach((c, j) => scene(c.cv, j, t, 11 + j * 131)); };
+window.__one = (cv, i, t) => scene(cv, i, t, 11 + i * 131); window.__shot = (i, t) => { cards.forEach((c, j) => scene(c.cv, j, t, 11 + j * 131)); };
 })();</script>
 </body></html>

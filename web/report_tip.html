@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:title" content="당점, 게임과 현실은 어떻게 다른가 · 탑 당구장">
+<meta property="og:description" content="게임 당점 패드의 점은 팁 중심일까 닿는 점일까? 팁 크기와 공의 곡면 때문에 생기는 차이를 물리엔진 코드와 계산으로 비교.">
+<meta name="description" content="게임 당점 패드의 점은 팁 중심일까 닿는 점일까? 팁 크기와 공의 곡면 때문에 생기는 차이를 물리엔진 코드와 계산으로 비교.">
+<title>당점, 게임과 현실은 어떻게 다른가 · 탑 당구장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>:root{color-scheme:light dark;--bg:light-dark(#f5f6f2,#0f1311);--card:light-dark(#fff,#171c19);--ink:light-dark(#17201a,#e8eee9);--dim:light-dark(#5a675e,#9aa89f);--line:light-dark(#dde3dd,#2a322d);--hi:light-dark(#fff4d6,#2c2611);--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band.np{padding-top:0}
+.in{max-width:1080px;margin:0 auto}
+.hero{background:linear-gradient(#0f6a40,#0b4f30);color:#f1f7f2}
+h1{font-size:clamp(27px,4.6vw,42px);line-height:1.15;margin:0 0 10px;font-weight:800;word-break:keep-all}
+.lead{font-size:17px;margin:0 0 18px;color:#d5e8db;max-width:64ch;word-break:keep-all}
+.tbl{display:block;width:100%;height:auto}
+.ctl{display:grid;gap:6px;margin-top:14px;background:rgba(0,0,0,.18);border-radius:14px;padding:12px 14px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row label{font-weight:700;white-space:nowrap;min-width:3.6em}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--gold);height:44px}
+.pw{font-weight:800;font-size:20px;min-width:4.2em;text-align:right}
+.say{font-size:16px;color:#fff;word-break:keep-all;margin:4px 0 0}.say b{color:var(--gold)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid #ffffff66;background:transparent;color:#fff;cursor:pointer}
+.chip[aria-pressed=true]{background:#ffffff26;border-color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h2{font-size:clamp(22px,3.2vw,29px);line-height:1.25;margin:0 0 8px;word-break:keep-all}
+.sub{color:var(--dim);margin:0 0 16px;max-width:70ch;word-break:keep-all}
+.key{background:var(--hi);border-radius:14px;padding:14px 16px;margin:0 0 18px;word-break:keep-all}
+.key b{display:block;font-size:17px;margin-bottom:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+figure.card{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+figure.card figcaption{font-weight:800;font-size:18px;margin-bottom:6px}
+figure.card figcaption small{font-weight:600;font-size:14px;color:var(--dim);margin-left:6px}
+figure.card p{margin:8px 2px 2px;font-size:15.5px;word-break:keep-all}
+.tag{display:inline-block;font-weight:800;padding:1px 9px;border-radius:99px;font-size:14px;background:var(--hi)}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--dim);font-weight:700}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:800}
+td.c0{background:var(--hi);font-weight:800}
+.stop{color:var(--dim);font-size:13px}
+.tips{display:grid;gap:10px}
+.tips div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:start}
+.tips span{font-size:24px;line-height:1.2}
+.tips p{margin:0;font-size:16px;word-break:keep-all}.tips p b{display:block;font-size:17px}
+.note{font-size:13px;color:var(--dim)}
+.fact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.fact div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.fact b{display:block;font-size:22px}.fact span{font-size:13px;color:var(--dim)}
+ul.c{padding-left:1.2em;margin:6px 0;font-size:14px;color:var(--dim)}
+a{color:inherit}
+
+.flow{display:grid;gap:10px;counter-reset:f}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:start}
+.flow i{font-style:normal;font-weight:800;font-size:22px;color:#0f6a40;text-align:center;line-height:1.3}
+.flow p{margin:0;font-size:16px;word-break:keep-all}.flow p b{display:block;font-size:17px}
+.flow small{display:block;color:var(--dim);font-size:14px;margin-top:2px}
+.stk{display:flex;height:34px;border-radius:8px;overflow:hidden;gap:2px;background:var(--card)}
+.stk i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:14px}
+.leg span{display:inline-flex;align-items:center;gap:6px}.leg s{width:14px;height:14px;border-radius:4px;display:inline-block;text-decoration:none}
+.lvbars{display:grid;gap:6px;margin-top:6px}
+.lvb{display:grid;grid-template-columns:3.6em minmax(0,1fr) 4.6em;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.lvb .tr{position:relative;height:20px;background:var(--line);border-radius:6px;overflow:hidden}
+.lvb .tr i{position:absolute;inset:0 auto 0 0;background:#0f6a40;border-radius:6px}
+.lvb .tr s{position:absolute;top:0;bottom:0;width:2px;background:#f2b632;text-decoration:none}
+.lvb.on b{color:#0f6a40}.lvb span{text-align:right}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.big3 div{background:rgba(0,0,0,.18);border-radius:12px;padding:10px;text-align:center;color:#fff}
+.big3 b{display:block;font-size:24px}.big3 span{font-size:13px;color:#d5e8db}
+.cmp{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.cmp figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.cmp figcaption{font-weight:800;font-size:17px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.cmp figcaption small{font-weight:600;color:var(--dim);font-size:13px}
+.cb{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:4px 8px;align-items:center;font-size:13px;margin-bottom:6px}
+.cb>b{font-weight:700;font-size:13px;word-break:keep-all}
+.cb .bs{display:grid;gap:2px}
+.cb .bs div{display:grid;grid-template-columns:minmax(0,1fr) 2.8em;gap:6px;align-items:center}
+.cb .bs i{display:block;height:7px;border-radius:0 4px 4px 0;min-width:1px}
+.cb .bs span{font-variant-numeric:tabular-nums;color:var(--dim);font-size:12px;text-align:right}
+.ck{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:0 0 12px}.ck span{display:inline-flex;align-items:center;gap:6px}.ck s{width:14px;height:8px;border-radius:3px;display:inline-block;text-decoration:none}
+.tip{position:fixed;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 4px 14px #0004;z-index:9}
+</style></head><body>
+<section class="band hero"><div class="in">
+ <a href="https://lampvava2-cell.github.io/SevenPokerClaude/reports.html" style="display:inline-flex;align-items:center;min-height:44px;color:#ffe08a;font-weight:700;text-decoration:none">← 보고서 모음</a>
+ <h1>🎯 당점, 게임과 현실은 어떻게 다른가</h1>
+ <p class="lead">게임 당점 패드의 파란 점은 큐팁 중심일까, 공에 닿는 한 점일까? 공이 둥글어서 생기는 차이, 팁 크기 때문에 생기는 차이를 게임 물리엔진 코드와 실제 계산으로 하나씩 따져 봤습니다.</p>
+ <div class="ctl">
+  <div class="row"><label for="e">팁 중심</label><input id="e" type="range" min="0" max="0.85" step="0.01" value="0.40"><span class="pw" id="eV">0.40R</span></div>
+  <div class="row"><label>팁 둥글기</label><div class="chips" id="tips"></div></div>
+  <svg class="tbl" id="geo" viewBox="0 0 640 345" role="img" aria-label="옆에서 본 큐팁과 공: 팁 중심선, 실제 닿는 점, 게임 당점"></svg>
+  <p class="say" id="say"></p>
+  <div class="big3"><div><b id="k1">-</b><span>실제 닿는 점 (공 중심에서)</span></div><div><b id="k2">-</b><span>닿는 면이 기운 각도</span></div><div><b id="k3">-</b><span>게임 패드로 옮기면</span></div></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>한눈에 보는 결론</h2>
+ <div class="tips">
+  <div><span>①</span><p><b>게임의 파란 점 = 큐팁이 공에 닿는 '한 점'</b>물리엔진은 파란 점 위치를 공 표면의 접점으로 놓고, 그 점에 큐 방향으로 힘을 줍니다. 팁 크기가 0인 아주 가는 큐로 친다고 보는 셈입니다. 팁 중심이 아닙니다.</p></div>
+  <div><span>②</span><p><b>실제 팁 중심은 파란 점보다 약 1.3배 바깥에 있어야 같은 샷</b>둥근 팁은 팁 중심선보다 공 중심 쪽으로 더 가까운 곳에 닿습니다. 팁 둥글기 반지름 10.6mm(보통 팁)이면 닿는 점은 팁 중심 거리의 약 74%입니다. 그래서 현실에서 "팁 중심을 0.4R에" 겨누면 게임 패드로는 약 0.30R입니다.</p></div>
+  <div><span>③</span><p><b>위에서 본 등간격 = 회전도 등간격 (게임이 맞게 계산)</b>회전을 만드는 지렛대 길이는 공 표면을 따라 잰 거리가 아니라, 큐 방향에서 본 수직 거리입니다. 게임은 이 수직 거리로 계산하므로 당점을 0.1R씩 옮기면 회전도 똑같이 늘어납니다. 교본이 평면 그림에서 등간격으로 설명하는 것과 같은 방식입니다.</p></div>
+  <div><span>④</span><p><b>곡면 때문에 등간격이 아닌 것: 닿는 면의 기울기 → 미스큐</b>공 표면에서 닿는 자리의 기울기는 바깥으로 갈수록 급격히 커집니다. 미스큐는 이 기울기로 결정되는데, 게임은 팁 크기를 빼고 접점 위치만으로 미스큐를 정합니다. 게임 한계 0.62R은 현실 계산(접점 약 0.52R)보다 조금 너그럽습니다.</p></div>
+ </div>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>1. 게임은 당점을 어떻게 계산하나</h2>
+ <p class="sub">engine/physics3d.js 의 큐 타격(strike) 계산을 그대로 옮겼습니다.</p>
+ <div class="flow">
+  <div><i>1</i><p><b>당점 (a, b)</b>a = 좌우, b = 상하. 공 반지름(R = 30.75mm)에 대한 비율입니다. 큐 방향에 수직인 평면에서 잽니다. 큐를 세우면(기울기) 이 평면도 같이 기울어집니다.</p></div>
+  <div><i>2</i><p><b>공 표면의 접점</b>그 평면 위치에서 큐 쪽으로 공 표면까지 내려가 닿는 점을 접점으로 잡습니다. 깊이 = R·√(1 − a² − b²). <small>즉 패드의 점은 공 표면의 실제 접촉점을 앞에서 본 위치입니다.</small></p></div>
+  <div><i>3</i><p><b>큐 방향 충격</b>그 접점에 큐 방향으로 충격을 줍니다. 회전 = 접점 × 충격이므로 회전 크기는 a, b(수직 거리)에 정비례합니다. 여기에 회전 전달 효율 0.9를 곱합니다.</p></div>
+  <div><i>4</i><p><b>스쿼트 · 미스큐</b>좌우 당점에 따라 수구가 반대쪽으로 살짝 밀려 나갑니다(스쿼트). 미스큐 확률은 접점이 중심에서 얼마나 먼지(√(a²+b²))와 힘으로 정합니다. 0.5R부터 생기기 시작하고, 0.62R(빨간 점선)에서 약 16%입니다.</p></div>
+ </div>
+ <div class="tw" style="margin-top:14px"><table id="t1"></table></div>
+ <p class="note">게임 물리엔진을 그대로 돌린 값 · 큐 속도 3 m/s, 기울기 0°, 보통 스트로크 · 회전비 = 회전으로 생긴 공 표면 속도 ÷ 공 진행 속도</p>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>2. 팁 중심과 실제 닿는 점</h2>
+ <p class="sub">팁 끝은 둥근 돔입니다. 공과 돔이 맞닿는 점은 언제나 공 중심과 돔 중심을 이은 선 위에 있습니다. 그래서 큐 중심선(팁 중심)보다 공 중심 쪽으로 들어온 자리에 닿습니다.</p>
+ <div class="key"><b>닿는 점 거리 = 팁 중심 거리 × R ÷ (R + 팁 둥글기 반지름)</b>보통 팁(둥글기 반지름 10.6mm)이면 × 0.744 · 더 둥근 팁(9mm)이면 × 0.774 · 납작한 팁(13mm)이면 × 0.703</div>
+ <div class="tw"><table id="t2"></table></div>
+ <p class="note">팁 지름 12mm 기준으로 "1팁 = 팁 하나 폭 = 12mm = 0.39R" · 게임 패드 값은 실제로 닿는 점과 같은 뜻입니다</p>
+ <div class="tips" style="margin-top:14px">
+  <div><span>🎱</span><p><b>현실 교본의 '1팁, 2팁'을 게임으로 옮길 때</b>교본에서 팁 중심을 1팁(0.39R) 옆에 두라고 하면, 실제로 닿는 점은 약 0.29R입니다. 게임 패드는 0.29R 근처에 두면 됩니다. 2팁(0.78R)은 닿는 점 약 0.58R로 이미 미스큐 경계 부근입니다.</p></div>
+  <div><span>🔵</span><p><b>패드의 파란 점 크기</b>게임 파란 점은 지름이 공 지름의 약 12%(실제 크기로 약 7mm)입니다. 실제 팁(지름 12mm)의 약 60%라 팁보다 작게 그려져 있습니다. 점은 '팁'이 아니라 '접점'을 표시한다고 보면 크기 차이는 문제가 아닙니다.</p></div>
+ </div>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>3. 공이 둥글어서 생기는 차이</h2>
+ <p class="sub">앞(큐 방향)에서 본 평면에서 당점을 0.1R씩 똑같이 옮겨도, 공 표면을 따라 잰 거리와 닿는 면의 기울기는 바깥으로 갈수록 크게 벌어집니다.</p>
+ <div class="tw"><table id="t3"></table></div>
+ <div class="tips" style="margin-top:14px">
+  <div><span>✅</span><p><b>회전 · 스쿼트는 평면 등간격이 맞습니다</b>회전을 만드는 것은 큐 방향 힘과 공 중심 사이의 수직 거리(지렛대)입니다. 표면을 따라 잰 거리는 회전량과 상관없습니다. 그래서 게임 표의 회전비가 0.1R마다 정확히 0.225씩 늘어납니다.</p></div>
+  <div><span>⚠️</span><p><b>표면 기울기는 등간격이 아닙니다 → 미스큐</b>0.1R 옮길 때 기울기는 가운데에서 약 6°씩 늘지만, 0.5R→0.6R에서는 7°, 0.7R→0.8R에서는 9°나 늘어납니다. 팁이 미끄러지는 미스큐는 이 기울기가 팁·공 사이 마찰 한계(초크 바른 팁 약 31°)를 넘을 때 생깁니다. 그래서 바깥으로 갈수록 위험이 갑자기 커집니다.</p></div>
+  <div><span>📐</span><p><b>큐를 세웠을 때</b>게임은 당점 평면을 큐 방향에 맞춰 같이 기울입니다. 큐를 세우면 '위'로 겨눈 당점도 큐 기준으로 잽니다. 현실에서 큐를 세우고 공 정면 그림 기준으로 당점을 잡으면, 게임보다 실제 접점이 약간 위로 갑니다. 기울기 5° 이하에서는 차이가 1% 미만입니다.</p></div>
+ </div>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>4. 미스큐 한계 비교</h2>
+ <div class="grid2">
+  <figure class="card"><figcaption>🎮 게임 <small>접점 위치 기준</small></figcaption><p>0.50R부터 미스큐 확률이 생기기 시작 · <b>0.62R에서 약 16%</b> · 0.8R 약 59% (큐 속도 3 m/s). 힘이 셀수록 위험 구간이 안쪽으로 넓어집니다. 팁 크기는 계산에 없습니다.</p></figure>
+  <figure class="card"><figcaption>🎱 현실 계산 <small>닿는 면 기울기 기준</small></figcaption><p>초크 바른 팁의 마찰 계수 약 0.6 → 미끄러지는 기울기 약 31° → <b>닿는 점 약 0.52R</b>. 팁 중심으로는 보통 팁 약 0.69R, 납작한 팁 약 0.73R입니다. 마찰 계수(초크 상태)에 따라 ±0.05R 정도 달라집니다.</p></figure>
+ </div>
+ <p class="note" style="margin-top:10px">게임 패드 값은 '닿는 점'이므로, 같은 기준(닿는 점)으로 보면 게임은 현실보다 약 0.1R 너그럽습니다 (0.62R vs 0.52R). 팁 중심 기준으로 보는 현실 감각(약 0.69R)과는 비슷한 범위입니다.</p>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2>5. 정리와 개선 아이디어</h2>
+ <div class="tw"><table>
+  <tr><th>항목</th><th>게임</th><th>현실</th><th>평가</th></tr>
+  <tr><td>패드 점의 뜻</td><td>공에 닿는 한 점</td><td>팁 중심 (교본 기준)</td><td>뜻이 다름 · 약 1.3배 환산</td></tr>
+  <tr><td>회전 크기</td><td>수직 거리에 정비례</td><td>수직 거리에 정비례</td><td>✅ 일치</td></tr>
+  <tr><td>평면 등간격</td><td>회전 등간격</td><td>회전 등간격</td><td>✅ 일치</td></tr>
+  <tr><td>표면 기울기</td><td>계산은 하지만 미스큐엔 안 씀</td><td>미스큐를 결정</td><td>△ 비슷하게 흉내</td></tr>
+  <tr><td>팁 크기·둥글기</td><td>없음 (크기 0)</td><td>지름 11~13mm · 돔</td><td>✕ 빠져 있음</td></tr>
+  <tr><td>미스큐 한계</td><td>접점 0.62R (16%)</td><td>접점 약 0.52R</td><td>△ 약 0.1R 너그러움</td></tr>
+  <tr><td>큐 기울기</td><td>당점 평면이 같이 기욺</td><td>같음</td><td>✅ 일치</td></tr>
+ </table></div>
+ <div class="tips" style="margin-top:14px">
+  <div><span>💡</span><p><b>아이디어 1 · 패드에 '실제 팁' 테두리 그리기</b>파란 점(닿는 점) 바깥쪽에 실제 팁 크기(12mm) 원을 팁 중심 위치(× 1.34)에 반투명으로 함께 그립니다. 현실 교본처럼 팁 위치로 감을 잡을 수 있습니다. 물리 계산은 그대로라 공 움직임은 안 바뀝니다.</p></div>
+  <div><span>💡</span><p><b>아이디어 2 · 당점 글자에 두 값 함께</b>"닿는 점 0.30R · 팁 중심 0.40R (1팁)"처럼 표시합니다.</p></div>
+  <div><span>🔧</span><p><b>아이디어 3 · 미스큐를 기울기·팁 둥글기로</b>미스큐 한계를 닿는 면 기울기(약 31°)로 바꾸면 현실에 더 가깝습니다. 한계가 0.62R → 약 0.52R로 안쪽으로 들어와 지금보다 어려워집니다. 공 움직임이 바뀌므로 물리 리비전이 올라갑니다.</p></div>
+ </div>
+ <p class="note" style="margin-top:12px">이 보고서는 아이디어만 정리했고, 게임 계산은 바꾸지 않았습니다 (물리 Rev.9 그대로).</p>
+</div></section>
+
+<section class="band np"><div class="in">
+ <h2 style="font-size:20px">계산 조건 · 한계</h2>
+ <ul class="c">
+  <li>공 지름 61.5mm (R = 30.75mm), 팁 지름 12mm, 팁 둥글기 반지름 9 / 10.6 / 13mm 세 가지</li>
+  <li>회전비·스쿼트·미스큐 확률은 탑 당구장 물리엔진(Rev.9)의 큐 타격 계산을 그대로 돌린 값</li>
+  <li>'닿는 점' 계산은 팁과 공을 단단한 구로 본 기하 계산 · 실제 팁은 눌리면서 닿는 면이 넓어지므로 닿는 점은 한 점이 아니라 작은 원이고, 그 중심이 위 계산 값입니다</li>
+  <li>현실에서 회전을 만드는 지렛대가 큐 중심선인지 닿는 점인지는 팁 마찰·큐 휘어짐까지 따져야 해서 연구마다 설명이 조금씩 다릅니다. 이 보고서는 게임과 같은 "닿는 점에 큐 방향 힘" 모델로 비교했습니다</li>
+  <li>미스큐 마찰 한계(약 0.6, 31°)는 초크 바른 가죽 팁의 대략적인 값입니다</li>
+ </ul>
+</div></section>
+<footer class="band" style="padding-top:0"><div class="in note" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span>🎱 탑 당구장 · 당점 심층 분석 보고서 · 2026.12<br>📚 <a href="https://lampvava2-cell.github.io/SevenPokerClaude/reports.html">보고서 모음 (다른 보고서 보기)</a></span><button type="button" id="dl" data-n="tbg_report_tip.html" style="font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:#0f6a40;color:#fff;cursor:pointer">⬇ 이 보고서 파일로 저장</button></div></footer>
+<script>(() => { const R = 30.75, TIPD = 12, ENG = [[0,0,0,0,3.804],[0.1,0.225,0.1,0,3.737],[0.2,0.45,0.2,0,3.551],[0.3,0.675,0.29,0,3.278],[0.4,0.9,0.37,0,2.96],[0.5,1.125,0.43,0,2.632],[0.6,1.35,0.48,12.7,2.318],[0.62,1.395,0.49,16.4,2.258],[0.7,1.575,0.5,33.6,2.031],[0.8,1.8,0.48,59.3,1.778]];
+  const TIPS = [['더 둥근 팁', 9], ['보통 팁', 10.6], ['납작한 팁', 13]]; let rt = 10.6;
+  const $ = id => document.getElementById(id), deg = x => x * 180 / Math.PI, f2 = x => x.toFixed(2), f1 = x => x.toFixed(1);
+  // 표 1: 게임 엔진
+  $('t1').innerHTML = '<tr><th>게임 당점</th><th>회전비</th><th>스쿼트</th><th>미스큐 확률</th><th>공 속도</th></tr>' + ENG.map(r => `<tr><td${r[0] === 0.62 ? ' class="c0"' : ''}>${f2(r[0])}R</td><td>${r[1].toFixed(3)}</td><td>${r[2].toFixed(2)}°</td><td>${r[3] ? r[3] + '%' : '—'}</td><td>${r[4].toFixed(2)} m/s</td></tr>`).join('');
+  // 표 2: 팁 중심 → 닿는 점
+  const t2 = () => { $('t2').innerHTML = '<tr><th>팁 중심</th><th>팁 단위</th>' + TIPS.map(t => `<th>닿는 점 · ${t[0]}<br>(${t[1]}mm)</th>`).join('') + '</tr>' + [0.2, 0.39, 0.5, 0.6, 0.78].map(e => `<tr><td>${f2(e)}R <small style="font-weight:400">(${f1(e * R)}mm)</small></td><td>${f2(e * R / TIPD)}팁</td>` + TIPS.map(t => `<td${t[1] === rt ? ' class="c0"' : ''}>${f2(e * R / (R + t[1]))}R</td>`).join('') + '</tr>').join(''); };
+  // 표 3: 곡면
+  $('t3').innerHTML = '<tr><th>평면 당점</th><th>표면 따라 잰 거리</th><th>늘어난 만큼</th><th>닿는 면 기울기</th><th>늘어난 만큼</th><th>게임 회전비</th></tr>' + [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((a, i, A) => { const s = R * Math.asin(a), t = deg(Math.asin(a)), p = i ? A[i - 1] : 0, sp = R * Math.asin(p), tp = deg(Math.asin(p));
+    return `<tr><td>${f1(a)}R</td><td>${f1(s)}mm</td><td>${i ? '+' + f1(s - sp) + 'mm' : '—'}</td><td>${f1(t)}°</td><td>${i ? '+' + f1(t - tp) + '°' : '—'}</td><td>${(2.25 * a).toFixed(3)}</td></tr>`; }).join('');
+  // 옆에서 본 그림
+  const svg = $('geo'), K = 4.2, cx = 170, cy = 170;
+  const draw = () => { const e = +$('e').value, em = e * R, c = em * R / (R + rt), cf = c / R, phi = Math.asin(Math.min(1, cf)), tcx = cx + Math.sqrt(Math.max(0, (R + rt) ** 2 - em ** 2)) * K, tcy = cy - em * K;
+    const px = cx + R * Math.cos(phi) * K, py = cy - c * K, half = TIPD / 2, ang = Math.asin(Math.min(1, half / rt));
+    const tipPath = `M ${tcx + rt * Math.cos(ang) * K * 0 + (rt * Math.cos(Math.PI - ang)) * K} ${tcy - half * K} A ${rt * K} ${rt * K} 0 0 0 ${tcx + rt * Math.cos(Math.PI - ang) * K} ${tcy + half * K}`;
+    const sx = tcx + rt * Math.cos(Math.PI - ang) * K;
+    svg.innerHTML = `<rect x="0" y="0" width="640" height="345" rx="12" fill="rgba(0,0,0,.18)"/>
+      <circle cx="${cx}" cy="${cy}" r="${R * K}" fill="#f4f1e6" stroke="#fff" stroke-width="2"/>
+      <line x1="20" y1="${cy}" x2="620" y2="${cy}" stroke="#ffffff55" stroke-dasharray="4 5"/>
+      <rect x="${sx}" y="${tcy - half * K}" width="${620 - sx}" height="${TIPD * K}" fill="#c99a5b"/>
+      <path d="${tipPath} L ${620} ${tcy + half * K} L ${620} ${tcy - half * K} Z" fill="#3a6fc4" opacity=".9"/>
+      <line x1="${cx - 30}" y1="${tcy}" x2="620" y2="${tcy}" stroke="#ffe08a" stroke-width="2" stroke-dasharray="7 5"/>
+      <line x1="${cx}" y1="${cy}" x2="${tcx}" y2="${tcy}" stroke="#ff8a7a" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <line x1="${cx - 60}" y1="${py}" x2="${px}" y2="${py}" stroke="#7fe0a8" stroke-width="2"/>
+      <circle cx="${px}" cy="${py}" r="6" fill="#ff4d4d" stroke="#fff" stroke-width="2"/>
+      <circle cx="${cx}" cy="${cy}" r="3.5" fill="#333"/>
+      <text x="${cx - 62}" y="${tcy - 6}" fill="#ffe08a" font-size="21" font-weight="800" paint-order="stroke" stroke="#0b3a24" stroke-width="5">팁 중심선 ${f2(e)}R</text>
+      <text x="${cx - 62}" y="${py + 18}" fill="#7fe0a8" font-size="21" font-weight="800" paint-order="stroke" stroke="#0b3a24" stroke-width="5">닿는 점 ${f2(cf)}R</text>
+      <text x="620" y="${tcy + half * K + 26}" fill="#fff" font-size="18" text-anchor="end" paint-order="stroke" stroke="#0b3a24" stroke-width="4">팁 (지름 ${TIPD}mm · 둥글기 ${rt}mm)</text>
+      <text x="${cx}" y="${cy + R * K + 24}" fill="#fff" font-size="18" text-anchor="middle">공 (지름 61.5mm) · 옆에서 본 그림</text>`;
+    $('eV').textContent = f2(e) + 'R'; $('k1').textContent = f2(cf) + 'R'; $('k2').textContent = f1(deg(phi)) + '°'; $('k3').textContent = f2(cf) + 'R';
+    const mis = deg(phi) > 31 ? ' · <b>미끄러지는 각도(약 31°)를 넘어 미스큐</b>' : deg(phi) > 26 ? ' · 미스큐 경계에 가까움' : '';
+    $('say').innerHTML = `팁 중심을 공 중심에서 <b>${f2(e)}R (${f1(em)}mm · ${f2(em / TIPD)}팁)</b> 옆에 두면, 실제로 닿는 점은 <b>${f2(cf)}R</b> · 게임 패드에선 ${f2(cf)}R 자리와 같은 샷${mis}`; t2(); };
+  $('tips').innerHTML = TIPS.map(t => `<button type="button" class="chip" data-r="${t[1]}" aria-pressed="${t[1] === rt}">${t[0]} ${t[1]}mm</button>`).join('');
+  $('tips').querySelectorAll('button').forEach(b => b.onclick = () => { rt = +b.dataset.r; $('tips').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  $('e').oninput = draw; draw();
+  const dl = $('dl'); if (dl) dl.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['<!doctype html>\n' + document.documentElement.outerHTML], { type: 'text/html' })); a.download = dl.dataset.n; a.click(); };
+})();
+</script></body></html>

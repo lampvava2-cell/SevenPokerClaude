@@ -16,6 +16,8 @@ REPORTS = [
   ('이동거리_보고서_원본.html', '이동거리_결과.json', 'report_dist.html', '힘별 수구 이동거리', '힘 50%면 몇 m를 갈까? 힘을 두 배로 주면 두 배로 갈까? 힘 조절 감을 잡는 거리표.', '📏'),
   ('컴터_보고서_원본.html', '컴터_결과.json', 'report_cpu.html', '컴터는 어떻게 치는가', '컴터와 1대1 매치의 컴터는 무엇을 보고 어떻게 샷을 고를까? 미리 쳐 보기·여섯 가지 성향·단계별 비율과 실측 득점률.', '🖥'),
 ]
+# v4.12 따로 만든 단독 보고서 (원본 조각 없이 web/ 에 바로 있음): (파일, 제목, 설명, 아이콘)
+PREBUILT = [('report_tip.html', '당점, 게임과 현실은 어떻게 다른가', '파란 점은 팁 중심일까, 공에 닿는 한 점일까? 팁 크기와 공의 곡면 때문에 생기는 차이를 물리엔진 코드와 계산으로 비교.', '🎯')]
 CSS = open(os.path.join(H, '보고서_공통.css')).read(); JS = open(os.path.join(H, '보고서_공통.js')).read()
 DL_JS = ("<script>document.getElementById('dl').onclick=function(){var n=this.dataset.n;function go(t){var u=URL.createObjectURL(new Blob([t],{type:'text/html'})),x=document.createElement('a');x.href=u;x.download=n;document.body.appendChild(x);x.click();setTimeout(function(){URL.revokeObjectURL(u);x.remove()},2000)}"
          "fetch(location.href).then(function(r){if(!r.ok)throw 0;return r.text()}).then(go).catch(function(){go('<!doctype html>\\n'+document.documentElement.outerHTML)})};</script>\n")
@@ -44,10 +46,19 @@ for src, dfile, name, title, desc, ic in REPORTS:
   print(name, os.path.getsize(os.path.join(WEB, name)))
 # 보고서 모음
 cards = ''.join(f'''<article><div class="ic">{ic}</div><div><h2>{html.escape(t)}</h2><p>{html.escape(ds)}</p>
-<div class="bt"><a class="go" href="{n}">열어 보기</a><a class="dl" href="{n}" download="tbg_{n}">⬇ 다운로드</a></div></div></article>''' for _, _, n, t, ds, ic in REPORTS)
+<div class="bt"><a class="go" href="{n}">열어 보기</a><a class="dl" href="{n}" download="tbg_{n}">⬇ 다운로드</a></div></div></article>''' for _, _, n, t, ds, ic in REPORTS + [(None, None) + p for p in PREBUILT])
 idx = head('탑 당구장 보고서 모음', '게임 물리엔진을 직접 돌려 얻은 플레이어용 당구 보고서 모음. 모두 다운로드할 수 있어요.') + f'''<title>보고서 모음 · 탑 당구장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>{CSS}
+.hero{{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#0f6a40,#0b4f30);color:#fff}}
+/* v4.00 머리 영역 꾸미기: 만화 그림을 초록 위에 반투명으로 (글씨 쪽은 더 진한 초록으로 덮어 잘 읽히게) */
+.hero::before{{content:"";position:absolute;inset:0;z-index:-2;background:url(icons/reports_hero.jpg) 70% 40%/cover no-repeat;opacity:.55;filter:contrast(1.15)}}
+.hero::after{{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(6,58,34,.93) 0%,rgba(8,70,40,.82) 45%,rgba(10,90,52,.45) 100%),linear-gradient(0deg,rgba(5,40,24,.55),transparent 45%)}}
+.hero h1{{color:#fff;text-shadow:0 2px 0 #06301c,0 0 14px rgba(0,0,0,.55)}}
+.hero .lead{{color:#f4fbf6;font-weight:500;text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.5)}}
+.hero a:first-child{{color:#ffe08a!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}}
+.hero .all{{box-shadow:0 4px 14px rgba(0,0,0,.45)}}
+@media (max-width:640px){{.hero::before{{background-position:100% 100%;background-size:auto 100%;opacity:.62}}.hero::after{{background:linear-gradient(180deg,rgba(6,58,34,.86) 0%,rgba(8,70,40,.74) 55%,rgba(8,70,40,.55) 100%)}}}}
 .list{{display:grid;gap:12px}}
 article{{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:12px}}
 article .ic{{font-size:30px;line-height:1.1}}
@@ -70,5 +81,5 @@ article p{{margin:0 0 10px;color:var(--dim);font-size:15px;word-break:keep-all}}
 '''
 open(os.path.join(WEB, 'reports.html'), 'w').write(idx)
 with zipfile.ZipFile(os.path.join(WEB, 'reports_all.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
-  for _, _, n, t, _, _ in REPORTS: z.write(os.path.join(WEB, n), f'탑당구장_보고서/{t}.html')
+  for _, _, n, t, _, _ in REPORTS + [(None, None) + p for p in PREBUILT]: z.write(os.path.join(WEB, n), f'탑당구장_보고서/{t}.html')
 print('reports.html, reports_all.zip', os.path.getsize(os.path.join(WEB, 'reports_all.zip')))

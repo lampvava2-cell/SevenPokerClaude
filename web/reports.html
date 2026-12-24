@@ -4,7 +4,7 @@
 <meta property="og:title" content="탑 당구장 보고서 모음 · 탑 당구장">
 <meta property="og:description" content="게임 물리엔진을 직접 돌려 얻은 플레이어용 당구 보고서 모음. 모두 다운로드할 수 있어요.">
 <meta name="description" content="게임 물리엔진을 직접 돌려 얻은 플레이어용 당구 보고서 모음. 모두 다운로드할 수 있어요.">
-<title>보고서 모음 · 탑 당구장</title><link rel="icon" type="image/png" sizes="32x32" href="icons/tab/db_32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/tab/db_16.png?v=2"><script>/* v4.06 탭 글자: 고정 [탑 당구장 🟠] (탭 제목엔 그림을 못 넣어 주황 공과 가장 비슷한 이모지) */document.title='탑 당구장 🟠'</script>
+<title>보고서 모음 · 탑 당구장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>:root{color-scheme:light dark;--bg:light-dark(#f5f6f2,#0f1311);--card:light-dark(#fff,#171c19);--ink:light-dark(#17201a,#e8eee9);--dim:light-dark(#5a675e,#9aa89f);--line:light-dark(#dde3dd,#2a322d);--hi:light-dark(#fff4d6,#2c2611);--gold:#f2b632}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -13,15 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR"
 .band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .band.np{padding-top:0}
 .in{max-width:1080px;margin:0 auto}
-.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#0f6a40,#0b4f30);color:#fff}
-/* v4.00 머리 영역 꾸미기: 만화 그림을 초록 위에 반투명으로 (글씨 쪽은 더 진한 초록으로 덮어 잘 읽히게) */
-.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:url(icons/reports_hero.jpg) 70% 40%/cover no-repeat;opacity:.55;filter:contrast(1.15)}
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(6,58,34,.93) 0%,rgba(8,70,40,.82) 45%,rgba(10,90,52,.45) 100%),linear-gradient(0deg,rgba(5,40,24,.55),transparent 45%)}
-.hero h1{color:#fff;text-shadow:0 2px 0 #06301c,0 0 14px rgba(0,0,0,.55)}
-.hero .lead{color:#f4fbf6;font-weight:500;text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.5)}
-.hero a:first-child{color:#ffe08a!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.hero .all{box-shadow:0 4px 14px rgba(0,0,0,.45)}
-@media (max-width:640px){.hero::before{background-position:100% 100%;background-size:auto 100%;opacity:.62}.hero::after{background:linear-gradient(180deg,rgba(6,58,34,.86) 0%,rgba(8,70,40,.74) 55%,rgba(8,70,40,.55) 100%)}}
+.hero{background:linear-gradient(#0f6a40,#0b4f30);color:#f1f7f2}
 h1{font-size:clamp(27px,4.6vw,42px);line-height:1.15;margin:0 0 10px;font-weight:800;word-break:keep-all}
 .lead{font-size:17px;margin:0 0 18px;color:#d5e8db;max-width:64ch;word-break:keep-all}
 .tbl{display:block;width:100%;height:auto}
@@ -67,6 +59,15 @@ td.c0{background:var(--hi);font-weight:800}
 ul.c{padding-left:1.2em;margin:6px 0;font-size:14px;color:var(--dim)}
 a{color:inherit}
 
+.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#0f6a40,#0b4f30);color:#fff}
+/* v4.00 머리 영역 꾸미기: 만화 그림을 초록 위에 반투명으로 (글씨 쪽은 더 진한 초록으로 덮어 잘 읽히게) */
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:url(icons/reports_hero.jpg) 70% 40%/cover no-repeat;opacity:.55;filter:contrast(1.15)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(6,58,34,.93) 0%,rgba(8,70,40,.82) 45%,rgba(10,90,52,.45) 100%),linear-gradient(0deg,rgba(5,40,24,.55),transparent 45%)}
+.hero h1{color:#fff;text-shadow:0 2px 0 #06301c,0 0 14px rgba(0,0,0,.55)}
+.hero .lead{color:#f4fbf6;font-weight:500;text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.5)}
+.hero a:first-child{color:#ffe08a!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.hero .all{box-shadow:0 4px 14px rgba(0,0,0,.45)}
+@media (max-width:640px){.hero::before{background-position:100% 100%;background-size:auto 100%;opacity:.62}.hero::after{background:linear-gradient(180deg,rgba(6,58,34,.86) 0%,rgba(8,70,40,.74) 55%,rgba(8,70,40,.55) 100%)}}
 .list{display:grid;gap:12px}
 article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:12px}
 article .ic{font-size:30px;line-height:1.1}
@@ -89,6 +90,7 @@ article p{margin:0 0 10px;color:var(--dim);font-size:15px;word-break:keep-all}
 <div class="bt"><a class="go" href="report_thick.html">열어 보기</a><a class="dl" href="report_thick.html" download="tbg_report_thick.html">⬇ 다운로드</a></div></div></article><article><div class="ic">↕️</div><div><h2>상하 당점, 밀기와 끌기</h2><p>하단을 줘도 안 끌리는 이유는? 당점·힘·스트로크별로 수구가 몇 개 따라가고 끌려오는지 한 장에.</p>
 <div class="bt"><a class="go" href="report_draw.html">열어 보기</a><a class="dl" href="report_draw.html" download="tbg_report_draw.html">⬇ 다운로드</a></div></div></article><article><div class="ic">📏</div><div><h2>힘별 수구 이동거리</h2><p>힘 50%면 몇 m를 갈까? 힘을 두 배로 주면 두 배로 갈까? 힘 조절 감을 잡는 거리표.</p>
 <div class="bt"><a class="go" href="report_dist.html">열어 보기</a><a class="dl" href="report_dist.html" download="tbg_report_dist.html">⬇ 다운로드</a></div></div></article><article><div class="ic">🖥</div><div><h2>컴터는 어떻게 치는가</h2><p>컴터와 1대1 매치의 컴터는 무엇을 보고 어떻게 샷을 고를까? 미리 쳐 보기·여섯 가지 성향·단계별 비율과 실측 득점률.</p>
-<div class="bt"><a class="go" href="report_cpu.html">열어 보기</a><a class="dl" href="report_cpu.html" download="tbg_report_cpu.html">⬇ 다운로드</a></div></div></article></div></section>
+<div class="bt"><a class="go" href="report_cpu.html">열어 보기</a><a class="dl" href="report_cpu.html" download="tbg_report_cpu.html">⬇ 다운로드</a></div></div></article><article><div class="ic">🎯</div><div><h2>당점, 게임과 현실은 어떻게 다른가</h2><p>파란 점은 팁 중심일까, 공에 닿는 한 점일까? 팁 크기와 공의 곡면 때문에 생기는 차이를 물리엔진 코드와 계산으로 비교.</p>
+<div class="bt"><a class="go" href="report_tip.html">열어 보기</a><a class="dl" href="report_tip.html" download="tbg_report_tip.html">⬇ 다운로드</a></div></div></article></div></section>
 <footer class="band np"><div class="in note">🎱 탑 당구장 · 2026.12 · 폰에서 받은 파일은 파일 앱 → 다운로드 → 파일 누르고 크롬으로 여세요.</div></footer>
 </body></html>

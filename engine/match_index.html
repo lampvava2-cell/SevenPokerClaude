@@ -2675,7 +2675,7 @@ const SFX = (() => { const TAU = Math.PI * 2, R1 = (a, b) => a + Math.random() *
   /* v4.16 세기 단계: 표준강도(힘 60%) 이상 = 지금 그대로(힘에 비례) · 그보다 약하면 3단계로 시각만 약하게 (시간은 모든 세기 같음)
      0~20% → 0.4배 · 20~40% → 0.6배 · 40~60% → 0.8배 (모양은 표준강도 기준) */
   const STD_P = 0.6, tierM = p => p >= STD_P ? 1 : p < 0.2 ? 0.4 : p < 0.4 ? 0.6 : 0.8; let MM = 1;
-  const ease = t => t < 0.8 ? 1.06 * Math.pow(t / 0.8, 2.2) : 1.06 - 0.06 * Math.sin((t - 0.8) / 0.2 * Math.PI / 2);   // 점점 빨라지며 치고 올라가 살짝 넘쳤다가 제자리
+  const ease = t => Math.pow(t, 3.2);   // v4.19 처음엔 천천히, 끝으로 갈수록 빠르게 (끝에서 가장 빠르게 박힘, 넘침 없음)
   F.gauge = () => { const s = F.cur; if (armed && !s) return 0; if (!s) return st.power; const t = s.p.sk ? s.p.sk.t : SK_HIT; return t < SK_BACK ? Math.min(1, s.pw * Math.max(0, ease(t / SK_BACK))) : s.pw; };
   F.arm = () => { if (!on()) return; armed = true; $('shoot').classList.add('go'); drawShootBtn(0); };
   F.disarm = () => { armed = false; $('shoot').classList.remove('go'); };

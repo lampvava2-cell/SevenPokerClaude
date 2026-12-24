@@ -2188,7 +2188,7 @@ function stepPlay(dt) { const p = play, res = p.res; if (!p.sk || stepStrike(p, 
   if (res.orbitHit && !p.orbDone && p.t >= res.orbitHit.t) { p.orbDone = true; orbitSnd(); }   // v1.45 둥글레차 궤도가 2적구에 닿는 순간 '뾰롱'
   { let sum = 0; for (let k = 0; k < fa.length / 8; k++) { const o = k * 8; if (fa[o + 7] < 0.5) sum += Math.hypot(fb[o] - fa[o], fb[o + 1] - fa[o + 1]) * hz; } rollSound(sum * Math.min(1, p.speed)); }
   $('live').textContent = liveInfo(res, Math.min(p.t, res.duration));
-  drawShake(pos);
+  draw(pos);   // v4.21 큐가 수구에 닿을 때 다이 흔들림(drawShake) 없앰
   if (p.t >= res.duration) { rollSound(0); play = null; res._played = true; try { TBP.hold(false); } catch (e) {}
     if (p.replay) { balls = p.replay; $('live').hidden = true; showResult(res); buildPos(); ui(); draw(); return; }
     balls = res.balls.map(b => Object.assign({}, b, { q: b.q.slice(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, still: true, air: false, z: R })); respotOff(res); $('live').hidden = true; showResult(res); if (window.onShotEnd) window.onShotEnd(res); buildPos(); ui(); draw(); } }

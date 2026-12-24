@@ -1319,7 +1319,7 @@ function shoot(byBtn) { if (play || st.edit) return; if (window.canShoot && !win
   maybeSkid(shot); maybeDust(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; res.byShoot = true; $('busy').hidden = true; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res);
-    if (last) prev = last; last = res; startPlay(res, true); if (!play.sk) snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); if (byBtn) SFX.start(play); else SFX.disarm(); }, 20); }   // v4.15 타격 소리는 큐가 수구에 닿는 순간(stepStrike)
+    res.human = !!byBtn; if (last) prev = last; last = res; startPlay(res, true); play.human = res.human; if (!play.sk) snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); if (byBtn) SFX.start(play); else SFX.disarm(); }, 20); }   // v4.15 타격 소리는 큐가 수구에 닿는 순간(stepStrike)
 // 눈에 보이는 움직임이 끝나는 시점: 이후 모든 공이 최종 위치에서 2mm 이내
 function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
   const nb = f[0].length / 8; for (let i = n; i >= 0; i--) for (let k = 0; k < nb; k++) if (Math.hypot(f[i][k * 8] - fin[k * 8], f[i][k * 8 + 1] - fin[k * 8 + 1]) > 0.002) return Math.min(res.duration, (i + 1) / params.recordHz);
@@ -1336,7 +1336,7 @@ function ballStops(res) { const f = res.frames, n = f.length - 1, hz = params.re
 function startPlay(res, strike) { $('offmsg').hidden = true; $('bouncemsg').hidden = true; $('shotname').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0, sk: strike && res.shot && FX_MODE() ? { t: 0, hit: false } : null }; $('live').hidden = false; ui(); }
 $('shoot').onclick = () => { if (play || st.edit || !$('busy').hidden || (window.canShoot && !window.canShoot())) return; SFX.arm(); shoot(true); };
 /* v4.14 [리플레이]는 다시 보기만: 끝나면 누르기 전 공 자리로 되돌리고, 샷 끝 처리(onShotEnd: 점수·차례·샷 기록·쿠폰)는 부르지 않음 — 예전엔 컴터 1대1에서 점수가 또 오르고 샷 기록이 한 번 더 쌓였음 */
-$('replay').onclick = () => { if (!last || play) return; const keep = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); startPlay(last, true); play.replay = keep; };
+$('replay').onclick = () => { if (!last || play) return; const keep = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); startPlay(last, true); play.replay = keep; play.human = !!last.human; };
 $('retry').onclick = () => { if (!before || play) return; balls = before.map(b => Object.assign({}, b, { q: b.q.slice() })); if (last) st.phi = last.shot.phi; buildPos(); ui(); draw(); };
 function liveInfo(res, t) { const hz = params.recordHz, i = Math.min(res.frames.length - 2, Math.max(0, Math.floor(t * hz))), f0 = res.frames[i], f1 = res.frames[i + 1];
   const v = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]) * hz;
@@ -1355,16 +1355,16 @@ function liveInfo(res, t) { const hz = params.recordHz, i = Math.min(res.frames.
 const SK_BACK = 0.25, SK_HOLD = 0.08, SK_FWD = 0.07, SK_HIT = SK_BACK + SK_HOLD + SK_FWD, SK_FX = 0.45, SK_CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const skPow = res => Math.pow(Math.max(0, Math.min(1, (res.shot.V - 0.35) / 7.65)), 1 / 1.6);   // 화면의 힘 % 와 같은 값(0~1)
 const IS_PHONE = (() => { try { const ua = navigator.userAgent, mob = navigator.userAgentData ? navigator.userAgentData.mobile : /Mobi|iPhone|iPod/.test(ua); return !!mob && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })();
-const buzz = v => { if (!IS_PHONE) return; try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
+const buzz = v => { if (!IS_PHONE || !st.vib) return;   /* v4.18 '접촉 진동' 끄면 샷 연출 진동까지 모두 없음 */ try { if (navigator.vibrate) navigator.vibrate(v); } catch (e) {} };
 try { st.fx = localStorage.getItem('tb_fx') !== '0'; st.vib = localStorage.getItem('tb_vib') !== '0'; } catch (e) { st.fx = st.vib = true; }
 /* v4.16 멀티(IS_MATCH 는 이 파일 뒤에 정해짐)·컴터 1대1만 연출 버전. 연습·시뮬레이터·분석기는 v4.14 + 오른쪽 아래 둥근 샷 버튼만 (심장박동·게이지 연출·큐 타격 장면·대폭발·진동 없음) */
 const FX_MODE = () => !!(window.IS_MATCH || window.VS_MODE) && !window.SIM_MODE && !window.ANA_MODE;
-setTimeout(() => { if (FX_MODE()) { document.body.classList.add('fxOn');
+setTimeout(() => { if (FX_MODE()) { document.body.classList.add('fxOn'); document.body.classList.toggle('fxOff', !st.fx);
     const mk = (id, key, on, off, ls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.id = id; const sync = () => { b.textContent = st[key] ? on : off; b.setAttribute('aria-pressed', st[key]); }; sync();
-      b.onclick = () => { st[key] = !st[key]; sync(); try { localStorage.setItem(ls, st[key] ? '1' : '0'); } catch (e) {} if (key === 'vib' && st.vib) buzz(15); }; const sb = $('soundBtn'); if (sb) sb.after(b); };
+      b.onclick = () => { st[key] = !st[key]; sync(); try { localStorage.setItem(ls, st[key] ? '1' : '0'); } catch (e) {} if (key === 'vib' && st.vib) buzz(15); if (key === 'fx') document.body.classList.toggle('fxOff', !st.fx); }; const sb = $('soundBtn'); if (sb) sb.after(b); };
     mk('fxBtn', 'fx', '✨ 샷 효과 켜짐', '✨ 샷 효과 꺼짐', 'tb_fx'); mk('vibBtn', 'vib', IS_PHONE ? '📳 접촉 진동 켜짐' : '📳 접촉 진동 켜짐 (폰만)', IS_PHONE ? '📳 접촉 진동 꺼짐' : '📳 접촉 진동 꺼짐 (폰만)', 'tb_vib'); return; }
   }, 0);
-let lastTouch = 0; function touchBuzz() { if (!FX_MODE() || !st.vib || !IS_PHONE || window.ANA_MODE || !play || play.speed > 1.01 && play.replay) return; const n = performance.now(); if (n - lastTouch < 45) return; lastTouch = n; buzz(15); }
+let lastTouch = 0; function touchBuzz() { if (!FX_MODE() || !st.vib || !IS_PHONE || window.ANA_MODE || !play || !play.human || play.speed > 1.01 && play.replay) return; const n = performance.now(); if (n - lastTouch < 45) return; lastTouch = n; buzz(15); }
 /* 샷 버튼 그림 (g = 게이지 값 0~1, 없으면 지금 힘) */
 function drawShootBtn(g) { const el = $('shootCv'); if (!el || !el.isConnected) return; const x = el.getContext('2d'), s = 288, c = s / 2, rO = 128, r = 108, T = -Math.PI / 2, TAU = Math.PI * 2, inv = v => Math.pow(Math.max(0, (v - 0.35) / 7.65), 1 / 1.6);
   if (g == null) g = window.__sfxGauge ? window.__sfxGauge() : st.power; x.clearRect(0, 0, s, s); x.fillStyle = '#060b10'; x.beginPath(); x.arc(c, c, 143, 0, 7); x.fill(); x.lineWidth = 18; x.strokeStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.arc(c, c, rO, 0, 7); x.stroke();

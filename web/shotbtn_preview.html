@@ -24,7 +24,7 @@ input[type=range]{accent-color:#d6a54a;width:110px}
 <div class="in">
  <a href="index.html" style="color:#d5e8db;font-weight:700;text-decoration:none">← 탑 당구장 메인으로</a>
  <h1>🎱 샷 버튼 꾸미기 미리보기</h1>
- <p class="sub">게임에는 아직 넣지 않았어요. 글자는 [쳐라]로 바꿨고, 공과 힘 게이지 모두 입체감과 표면 광택을 높였어요. 세 가지 디자인 중 마음에 드는 것을 골라 주세요. 큰 그림은 확대해서 본 것이고, 오른쪽은 실제 게임 크기입니다.</p>
+ <p class="sub">게임에는 아직 넣지 않았어요. 글자는 [쳐라]로 바꿨고, 공과 힘 게이지 모두 입체감과 표면 광택을 높였어요. 밝고 캐주얼한 느낌으로 세 가지(D·E·F)를 만들었어요. 마음에 드는 것을 골라 주세요. 큰 그림은 확대해서 본 것이고, 오른쪽은 실제 게임 크기입니다.</p>
  <div class="bar">
   <label>힘 <input type="range" id="pw" min="0" max="1" step="0.01" value="0.6"><b id="pwT">60%</b></label>
   <span id="cols"></span>
@@ -35,34 +35,37 @@ input[type=range]{accent-color:#d6a54a;width:110px}
 </div>
 <script>(() => {
 const $ = id => document.getElementById(id), TAU = Math.PI * 2, T0 = -Math.PI / 2;
-const BALLS = [['흰 공', '#ffffff', '#c9ccd0', '#8e9399'], ['주황 공', '#ffb070', '#e0661c', '#7a2c06'], ['노란 공', '#fff1a0', '#e8b820', '#7a5a00'], ['빨간 공', '#ff8a7a', '#d0281c', '#5e0a06']];
+const BALLS = [['흰 공', '#ffffff', '#eef1f5', '#b9c2ce'], ['주황 공', '#ffd2a1', '#ff8a2a', '#d9520a'], ['노란 공', '#fff6c2', '#ffd23a', '#d89a00'], ['빨간 공', '#ffb3a8', '#ff4d3d', '#c41f14']];
 let bi = 1, pw = 0.6, sa = 0, sb = 0, spinOn = false;
 $('cols').innerHTML = BALLS.map((b, i) => `<button type="button" class="chip" data-i="${i}" aria-pressed="${i === bi}">${b[0]}</button>`).join(' ');
 $('cols').querySelectorAll('button').forEach(b => b.onclick = () => { bi = +b.dataset.i; $('cols').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
 $('pw').oninput = e => { pw = +e.target.value; $('pwT').textContent = Math.round(pw * 100) + '%'; draw(); };
 $('spinBtn').onclick = () => { spinOn = !spinOn; $('spinBtn').setAttribute('aria-pressed', spinOn); };
-const ZC = [[0, 0.56, ['#5dffa8', '#1fbf68', '#0b5c30']], [0.56, 0.82, ['#ffe58a', '#e8b030', '#7a5208']], [0.82, 1, ['#ff9a9a', '#e2384a', '#6e0a16']]];
+const ZC = [[0, 0.56, ['#c8ffe9', '#3ee6a8', '#16a873']], [0.56, 0.82, ['#fff4b8', '#ffd23a', '#e09a00']], [0.82, 1, ['#ffd0d0', '#ff6b6b', '#d83a4a']]];
 /* 공통: 입체 공 (진한 그림자 → 바탕색 → 밝은 면 → 날카로운 광택 + 아래쪽 반사광) */
 function ball(x, c, r, col, glossK) { const [_, hi, mid, lo] = col;
   x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = r * 0.18; x.shadowOffsetY = r * 0.06; x.fillStyle = mid; x.beginPath(); x.arc(c, c, r, 0, TAU); x.fill(); x.restore();
-  let g = x.createRadialGradient(c - r * 0.35, c - r * 0.4, r * 0.05, c, c, r * 1.02); g.addColorStop(0, hi); g.addColorStop(0.45, mid); g.addColorStop(0.85, lo); g.addColorStop(1, '#000'); x.fillStyle = g; x.beginPath(); x.arc(c, c, r, 0, TAU); x.fill();
+  let g = x.createRadialGradient(c - r * 0.35, c - r * 0.4, r * 0.05, c, c, r * 1.02); g.addColorStop(0, hi); g.addColorStop(0.45, mid); g.addColorStop(0.88, lo); g.addColorStop(1, lo); x.fillStyle = g; x.beginPath(); x.arc(c, c, r, 0, TAU); x.fill();
   g = x.createRadialGradient(c + r * 0.15, c + r * 0.55, 0, c + r * 0.15, c + r * 0.55, r * 0.55); g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(c, c, r, 0, TAU); x.fill();   // 아래쪽 반사광
   x.save(); x.beginPath(); x.arc(c, c, r, 0, TAU); x.clip(); x.translate(c - r * 0.34, c - r * 0.42); x.rotate(-0.6); g = x.createRadialGradient(0, 0, 0, 0, 0, r * 0.32); g.addColorStop(0, `rgba(255,255,255,${0.95 * glossK})`); g.addColorStop(0.35, `rgba(255,255,255,${0.6 * glossK})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.scale(1.5, 0.85); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r * 0.32, 0, TAU); x.fill(); x.restore();   // 큰 광택
   x.fillStyle = `rgba(255,255,255,${glossK})`; x.beginPath(); x.ellipse(c - r * 0.38, c - r * 0.46, r * 0.09, r * 0.055, -0.6, 0, TAU); x.fill();   // 날카로운 점 광택
-  x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = r * 0.025; x.beginPath(); x.arc(c, c, r * 0.985, Math.PI * 0.15, Math.PI * 0.85); x.stroke(); }   // 아래 테두리 림 라이트
+  x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = r * 0.03; x.beginPath(); x.arc(c, c, r * 0.97, Math.PI * 0.15, Math.PI * 0.85); x.stroke();   // 아래 테두리 림 라이트
+  if (ball.line) { x.strokeStyle = ball.line; x.lineWidth = r * 0.06; x.beginPath(); x.arc(c, c, r, 0, TAU); x.stroke(); } }
 /* 글자 [쳐라]: 공 표면에 새긴 듯 (아래 밝은 선 + 위 그림자) */
-function word(x, c, r, dark) { x.save(); x.font = `900 ${r * 0.52}px 'Noto Sans KR',system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; const y = c + r * 0.42;
-  x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText('쳐라', c, y + r * 0.025); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillText('쳐라', c, y - r * 0.02); x.fillStyle = dark; x.fillText('쳐라', c, y); x.restore(); }
+/* 스티커 글자: 흰 글자 + 진한 외곽선 + 아래 그림자 */
+function word(x, c, r, ink, fill) { x.save(); x.font = `900 ${r * 0.5}px 'Noto Sans KR',system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; const y = c + r * 0.44;
+  x.fillStyle = 'rgba(0,0,0,.28)'; x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = r * 0.16; x.strokeText('쳐라', c, y + r * 0.05); x.strokeStyle = ink; x.lineWidth = r * 0.14; x.strokeText('쳐라', c, y); x.fillStyle = fill; x.fillText('쳐라', c, y);
+  x.save(); x.beginPath(); x.rect(0, y - r * 0.3, c * 2, r * 0.27); x.clip(); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText('쳐라', c, y); x.restore(); x.restore(); }
 /* 당점 점: 파란 유리구슬 */
 function dot(x, c, r) { const px = c + sa * r, py = c - sb * r, d = r * 0.13; x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = d * 0.6; x.shadowOffsetY = d * 0.2; x.fillStyle = '#0d3f86'; x.beginPath(); x.arc(px, py, d, 0, TAU); x.fill(); x.restore();
   const g = x.createRadialGradient(px - d * 0.35, py - d * 0.4, d * 0.05, px, py, d); g.addColorStop(0, '#9fd0ff'); g.addColorStop(0.5, '#2a72d8'); g.addColorStop(1, '#0a2a66'); x.fillStyle = g; x.beginPath(); x.arc(px, py, d, 0, TAU); x.fill();
   x.strokeStyle = '#fff'; x.lineWidth = d * 0.22; x.beginPath(); x.arc(px, py, d, 0, TAU); x.stroke(); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(px - d * 0.35, py - d * 0.4, d * 0.28, d * 0.18, -0.6, 0, TAU); x.fill(); }
 /* 입체 튜브 게이지: 홈(트랙) + 색 튜브(어두운 가장자리 → 밝은 가운데) + 위쪽 광택 줄 */
-function gauge(x, c, R, w, g, style) { x.lineCap = 'butt';
-  x.save(); x.lineWidth = w * 1.2; x.strokeStyle = 'rgba(0,0,0,.65)'; x.beginPath(); x.arc(c, c, R, 0, TAU); x.stroke();   // 홈
+function gauge(x, c, R, w, g, style) { x.lineCap = style.round ? 'round' : 'butt';
+  x.save(); x.lineCap = 'butt'; x.lineWidth = w * 1.2; x.strokeStyle = style.track || 'rgba(0,0,0,.65)'; x.beginPath(); x.arc(c, c, R, 0, TAU); x.stroke();   // 홈
   const tg = x.createLinearGradient(0, c - R, 0, c + R); tg.addColorStop(0, 'rgba(255,255,255,.05)'); tg.addColorStop(1, 'rgba(255,255,255,.14)'); x.lineWidth = w; x.strokeStyle = tg; x.beginPath(); x.arc(c, c, R, 0, TAU); x.stroke(); x.restore();
   for (const [a, b, col] of ZC) { const e = Math.min(b, g); if (e <= a) continue; const A0 = T0 + a * TAU, A1 = T0 + e * TAU;
-    x.save(); if (style.glow) { x.shadowColor = col[1]; x.shadowBlur = w * 0.9; } x.strokeStyle = col[2]; x.lineWidth = w; x.beginPath(); x.arc(c, c, R, A0, A1); x.stroke(); x.restore();
+    x.save(); if (style.glow) { x.shadowColor = col[1]; x.shadowBlur = w * 0.9; } if (style.ink) { x.strokeStyle = style.ink; x.lineWidth = w * 1.18; x.beginPath(); x.arc(c, c, R, A0, A1); x.stroke(); } x.strokeStyle = col[2]; x.lineWidth = w; x.beginPath(); x.arc(c, c, R, A0, A1); x.stroke(); x.restore();
     x.strokeStyle = col[1]; x.lineWidth = w * 0.72; x.beginPath(); x.arc(c, c, R, A0, A1); x.stroke();
     x.strokeStyle = col[0]; x.lineWidth = w * 0.32; x.beginPath(); x.arc(c, c, R - w * 0.08, A0, A1); x.stroke();
     x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = w * 0.1; x.beginPath(); x.arc(c, c, R - w * 0.22, A0, A1); x.stroke(); }   // 광택 줄
@@ -72,16 +75,21 @@ function gauge(x, c, R, w, g, style) { x.lineCap = 'butt';
 function bezel(x, c, Ro, Ri, kind) { const g = x.createLinearGradient(0, c - Ro, 0, c + Ro);
   if (kind === 'chrome') { g.addColorStop(0, '#f4f7fa'); g.addColorStop(0.25, '#9aa3ad'); g.addColorStop(0.5, '#3c434b'); g.addColorStop(0.62, '#c9d0d8'); g.addColorStop(1, '#4a5058'); }
   else if (kind === 'piano') { g.addColorStop(0, '#5a6270'); g.addColorStop(0.18, '#15191f'); g.addColorStop(0.8, '#05070a'); g.addColorStop(1, '#2a3038'); }
+  else if (kind === 'candy') { g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#ffe3ef'); g.addColorStop(1, '#ff9ec7'); }
+  else if (kind === 'sky') { g.addColorStop(0, '#e9fbff'); g.addColorStop(0.45, '#7fd8ff'); g.addColorStop(1, '#2a8fe0'); }
+  else if (kind === 'sun') { g.addColorStop(0, '#fffbe0'); g.addColorStop(0.45, '#ffd84a'); g.addColorStop(1, '#ff9e1a'); }
   else { g.addColorStop(0, '#fff0b8'); g.addColorStop(0.22, '#e3b04a'); g.addColorStop(0.5, '#7a4e12'); g.addColorStop(0.65, '#f0c766'); g.addColorStop(1, '#6a420c'); }
   x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = Ro * 0.08; x.shadowOffsetY = Ro * 0.03; x.fillStyle = g; x.beginPath(); x.arc(c, c, Ro, 0, TAU); x.fill(); x.restore();
-  const h = x.createLinearGradient(0, c - Ri, 0, c + Ri); h.addColorStop(0, '#000'); h.addColorStop(1, '#1a2028'); x.fillStyle = h; x.beginPath(); x.arc(c, c, Ri, 0, TAU); x.fill();   // 안쪽 오목한 홈
-  x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 1.5; x.beginPath(); x.arc(c, c, Ri - 0.75, Math.PI * 0.1, Math.PI * 0.9); x.stroke(); }
+  const h = x.createLinearGradient(0, c - Ri, 0, c + Ri); h.addColorStop(0, bezel.in0 || '#000'); h.addColorStop(1, bezel.in1 || '#1a2028'); x.fillStyle = h; x.beginPath(); x.arc(c, c, Ri, 0, TAU); x.fill();   // 안쪽 오목한 홈
+  x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 1.5; x.beginPath(); x.arc(c, c, Ri - 0.75, Math.PI * 0.1, Math.PI * 0.9); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(c - Ro * 0.45, c - Ro * 0.72, Ro * 0.2, Ro * 0.07, -0.55, 0, TAU); x.fill();   // 테두리 광택
+  if (bezel.ink) { x.strokeStyle = bezel.ink; x.lineWidth = Ro * 0.035; x.beginPath(); x.arc(c, c, Ro - Ro * 0.018, 0, TAU); x.stroke(); } }
 const VAR = [
- { t: 'A · 크롬 테두리 + 유리 튜브 게이지', d: '은색 크롬 테두리에, 게이지는 속이 빛나는 유리관처럼 보여요. 깔끔하고 고급스러운 느낌이에요.', bez: 'chrome', glow: false, gloss: 1 },
- { t: 'B · 피아노 블랙 + 네온 튜브 게이지', d: '반짝이는 검은 피아노 테두리에, 게이지가 은은한 네온빛을 내요. 지금 게임의 네온 효과와 잘 어울려요.', bez: 'piano', glow: true, gloss: 1 },
- { t: 'C · 황금 테두리 + 보석 게이지', d: '황동·금색 테두리에, 게이지는 보석처럼 반짝여요. 게임의 금색 버튼들과 잘 어울려요.', bez: 'gold', glow: false, gloss: 1 }];
+ { t: 'D · 캔디 팝', d: '하얀 플라스틱에 분홍 사탕 테두리, 둥근 게이지 끝. 장난감처럼 밝고 귀여운 느낌이에요.', bez: 'candy', in0: '#c45f8e', in1: '#f2a6c8', track: 'rgba(120,30,70,.35)', round: true, ink: null, gloss: 1, wordInk: '#3a1a2a', wordFill: '#fff' },
+ { t: 'E · 하늘 젤리', d: '하늘색 젤리 테두리에, 게이지는 말랑한 젤리처럼 통통하게 빛나요. 시원하고 상큼한 느낌이에요.', bez: 'sky', in0: '#2a86cc', in1: '#7cc8f4', track: 'rgba(10,50,100,.35)', round: true, glow: true, gloss: 1, wordInk: '#0b2a55', wordFill: '#fff' },
+ { t: 'F · 햇살 만화', d: '노란 햇살 테두리에 굵은 만화 외곽선. 공·게이지·글자 모두 만화 스티커처럼 또렷해요.', bez: 'sun', in0: '#d08a14', in1: '#ffcf5a', track: 'rgba(90,45,0,.32)', round: true, ink: '#2a1a08', line: '#2a1a08', bezInk: '#2a1a08', gloss: 1, wordInk: '#2a1a08', wordFill: '#fff' }];
 function render(cv, v) { const x = cv.getContext('2d'), S = cv.width, c = S / 2, Ro = S * 0.5 - 1, Ri = S * 0.465, R = S * 0.405, w = S * 0.085, r = S * 0.33; x.clearRect(0, 0, S, S);
-  bezel(x, c, Ro, Ri, v.bez); gauge(x, c, R, w, pw, v); ball(x, c, r, BALLS[bi], v.gloss); word(x, c, r, bi === 0 ? '#1b2430' : '#2a0e02'); dot(x, c, r); }
+  bezel.in0 = v.in0; bezel.in1 = v.in1; bezel.ink = v.bezInk; ball.line = v.line; bezel(x, c, Ro, Ri, v.bez); gauge(x, c, R, w, pw, v); ball(x, c, r, BALLS[bi], v.gloss); word(x, c, r, v.wordInk, v.wordFill); dot(x, c, r); }
 const list = $('list'), cvs = [];
 VAR.forEach(v => { const s = document.createElement('section'); s.className = 'v'; s.innerHTML = `<h2>${v.t}</h2><p>${v.d}</p><div class="row"><canvas class="big" width="400" height="400"></canvas><div class="mock"><div><div class="b"><i></i><i></i><i></i><i></i></div><div class="b2"><i></i><i></i></div></div><canvas class="real" width="288" height="288"></canvas></div></div><div class="cap">왼쪽: 확대 · 오른쪽: 실제 게임 크기 (각도 버튼·리플레이 옆)</div>`;
   list.appendChild(s); cvs.push([s.querySelector('.big'), v], [s.querySelector('.real'), v]); });

@@ -2153,24 +2153,25 @@ const SFX = (() => { const TAU = Math.PI * 2, R1 = (a, b) => a + Math.random() *
         else { const bw = (34 + 80 * pw) * (1 - v) * MM, top = cy * (1 - Math.min(1, (0.45 + 0.75 * pw) * (0.5 + 0.5 * MM))), gr = x.createLinearGradient(0, cy, 0, top); gr.addColorStop(0, `rgba(255,200,245,${(1 - v) * MM})`); gr.addColorStop(1, `rgba(176,107,255,${(1 - v) * 0.4 * MM})`); x.fillStyle = gr; x.fillRect(cx - bw / 2, top, bw, cy - top); x.fillStyle = `rgba(255,255,255,${(1 - v) * 0.8 * MM})`; x.fillRect(cx - bw / 7, top, bw / 3.5, cy - top); glow(cx, cy, BR * (2.4 + 3.5 * pw), (1 - v) * 0.9, c3[2]); }
         for (const n of s.n) { const f = u / n.l; if (f >= 1) continue; const d = BR + n.v * (0.5 + 0.5 * MM) * (1 - Math.exp(-3 * u)) / 3, l = 4 + n.v * 0.045 * (1 - f), dx = Math.cos(n.a), dy = Math.sin(n.a), gy = 90 * u * u; line([[cx + dx * d, cy + dy * d + gy], [cx + dx * (d + l), cy + dy * (d + l) + gy]], n.c, n.w * (1 - f * 0.6), 1 - f); } } }
     x.globalCompositeOperation = 'source-over'; };
-  window.__sfxGauge = F.gauge; return F; })();
+  F.BOOM = BOOM; window.__sfxGauge = F.gauge; return F; })();
 // 돌려주는 값: 공이 굴러가도 되면 true
+/* v4.17 공 출발(k.go): 대폭발이 화면을 가리는 동안은 공이 서 있다가, 대폭발이 끝난 뒤 출발 (미스큐·효과 없는 샷은 바로) */
 function stepStrike(p, dt) { const k = p.sk, pw = skPow(p.res); k.t += dt;
-  if (!k.hit && k.t >= SK_HIT) { k.hit = true; k.t = SK_HIT; snd(p.res.strike && p.res.strike.miscue ? 'miscue' : 'cue', p.res.shot.V); if (SFX.cur && SFX.cur.p === p) SFX.hit(pw, !!(p.res.strike && p.res.strike.miscue)); }
-  if (k.hit && k.t >= SK_HIT + SK_FX) p.sk = null;
-  return k.hit && k.t >= SK_HIT + 0.03 + 0.08 * pw; }
+  if (!k.hit && k.t >= SK_HIT) { const bad = !!(p.res.strike && p.res.strike.miscue), fx = SFX.cur && SFX.cur.p === p; k.hit = true; k.t = SK_HIT; k.go = SK_HIT + (fx && !bad ? SFX.BOOM : 0.03 + 0.08 * pw); snd(bad ? 'miscue' : 'cue', p.res.shot.V); if (fx) SFX.hit(pw, bad); }
+  if (k.hit && k.t >= k.go + SK_FX) p.sk = null;
+  return k.hit && k.t >= k.go; }
 function drawStrikeCue() { const res = play.res, k = play.sk, pw = skPow(res), f = res.frames[0], at = { x: f[0], y: f[1] }, g0 = R + 0.015 + pw * 0.12, gB = g0 + 0.05 + pw * 0.16; let g, al = 1;
   if (k.t < SK_BACK) { const u = k.t / SK_BACK; g = g0 + (gB - g0) * (1 - (1 - u) * (1 - u)); }
   else if (k.t < SK_BACK + SK_HOLD) g = gB;
   else if (!k.hit) { const u = Math.min(1, (k.t - SK_BACK - SK_HOLD) / SK_FWD); g = gB + (R - gB) * u * u; }
-  else { const u = Math.max(0, k.t - SK_HIT - 0.03 - 0.08 * pw) / 0.22; if (u >= 1) return; g = R - (0.02 + 0.06 * pw) * Math.min(1, u * 2.5); al = 1 - u; }
+  else { const u = Math.max(0, k.t - k.go) / 0.22; if (u >= 1) return; g = R - (0.02 + 0.06 * pw) * Math.min(1, u * 2.5); al = 1 - u; }
   ctx.save(); ctx.globalAlpha = al; drawCue(g, res.shot.phi, at); ctx.restore(); }
-function drawStrikeFx() { const res = play.res, k = play.sk; if (!k.hit) return; const pw = skPow(res), u = Math.min(1, (k.t - SK_HIT) / SK_FX), bad = res.strike && res.strike.miscue, C = bad ? '255,120,90' : '255,207,74', f = res.frames[0], x = f[0], y = f[1], e = 1 - Math.pow(1 - u, 3), A = (1 - u) * (0.25 + 0.75 * pw);
+function drawStrikeFx() { const res = play.res, k = play.sk; if (!k.hit || k.t < k.go) return; const pw = skPow(res), u = Math.min(1, (k.t - k.go) / SK_FX), bad = res.strike && res.strike.miscue, C = bad ? '255,120,90' : '255,207,74', f = res.frames[0], x = f[0], y = f[1], e = 1 - Math.pow(1 - u, 3), A = (1 - u) * (0.25 + 0.75 * pw);
   ctx.save(); ctx.lineCap = 'round';
   for (const [m, a] of [[1, 1], [0.62, 0.5]]) { ctx.strokeStyle = `rgba(${C},${A * a})`; ctx.lineWidth = (0.004 + 0.016 * pw) * (1 - u * 0.7); ctx.beginPath(); ctx.arc(x, y, R + (0.05 + 0.3 * pw) * e * m, 0, 7); ctx.stroke(); }
   if (u < 0.35) { const v = 1 - u / 0.35, q = R * (1.6 + 2.4 * pw), g = ctx.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, `rgba(255,255,255,${v * (0.3 + 0.6 * pw)})`); g.addColorStop(1, `rgba(${C},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, q, 0, 7); ctx.fill(); }
   ctx.restore(); }
-function drawShake(pos) { const k = play && play.sk, u = k && k.hit ? (k.t - SK_HIT) / 0.22 : 1, pw = k ? skPow(play.res) : 0;
+function drawShake(pos) { const k = play && play.sk, u = k && k.hit && k.t >= k.go ? (k.t - k.go) / 0.22 : 1, pw = k ? skPow(play.res) : 0;
   if (u >= 1 || SK_CALM || pw < 0.4) return draw(pos); const a = 0.016 * pw * pw * (1 - u), ph = play.res.shot.phi, s = Math.cos(u * 16) * a; ctx.save(); ctx.translate(Math.cos(ph) * s, Math.sin(ph) * s); draw(pos); ctx.restore(); }
 function stepPlay(dt) { const p = play, res = p.res; if (!p.sk || stepStrike(p, dt)) p.t += dt * p.speed;
   const hz = params.recordHz, fi = Math.min(res.frames.length - 1, p.t * hz), a = Math.floor(fi), b = Math.min(res.frames.length - 1, a + 1), u = fi - a, fa = res.frames[a], fb = res.frames[b];

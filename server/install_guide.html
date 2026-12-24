@@ -72,7 +72,8 @@ function doGet(e) {
   if (p.op === 'cpnTrim') r = (p.who === '2' &amp;&amp; p.k === PIN_HASH['2']) ? cpnTrim_(+(p.t || 2), String(p.kind || 'smi'), p.go === '1') : { ok: false, reason: 'who' };   // v3.81 3김피디만: 한 사람의 같은 종류 안 쓴 쿠폰을 1장씩만 남김 (go=1 없으면 미리보기)   // v3.74 쿠폰 종류별 개수 (10장 다 모았는지)
   if (p.op === 'memoSet') r = memoSet_(p);   // v3.13 아카이브: 캐릭터 말풍선 멘트 저장
   if (p.op === 'cpnAdd') r = okWho ? cpnAdd_(p) : { ok: false, reason: 'who' };   // v2.53 깻잎 위로 쿠폰 (컴터 1대1)
-  if (p.op === 'vsShot') r = okWho ? vsShot_(p) : { ok: false, reason: 'who' };   // v2.91 컴터 1대1: 사람이 친 샷 기록 (컴터 샷 스타일 개선용 자료)
+  if (p.op === 'vsShot') r = okWho ? vsShot_(p) : { ok: false, reason: 'who' };
+  if (p.op === 'vsShotSolo') r = vsShot_(p, true);   // v4.11 독립판(TopBilliardsCPU) 김피디 연습 샷도 같은 vs_shots 탭에 (샷 기록만 받음, 쿠폰·전적 등은 안 받음)   // v2.91 컴터 1대1: 사람이 친 샷 기록 (컴터 샷 스타일 개선용 자료)
   if (p.op === 'tunes') r = { ok: true, tunes: tunesList_() };   // 당구엔진 시뮬레이터: 저장된 튜닝버전 목록
   if (p.op === 'tuneSave') r = tuneSave_(p);
   if (p.op === 'tuneDel') r = tuneDel_(p.id);
@@ -277,13 +278,14 @@ var CPN_NAME = { kkae: '깻잎쿠폰', hak: '핥았다 쿠폰', smi: '스미마�
 var SMI_ITEM = { coffee: '커피', tea: '녹차', pack: '담배곽', cig: '담배', jjajang: '짜장면', tang: '탕수육' };   // v2.96 핥았다 쿠폰: 득점 샷에서 2적구 두께 0.2mm 이하   // v2.94 이름 바꿈 (예전 줄은 '청년회 모임에서 깻잎 무제한 드세요, 쿠폰')
 // v2.91 컴터 1대1 사람 샷 기록 — 'vs_shots' 탭에 한 줄씩 (게임 화면에는 안 쓰임, 나중에 컴터 샷 스타일 개선 자료). 마지막 칸 '기록'에 배치·샷 설정·결과 전체 JSON
 function vsShotSheet_() { var ss = ss_(), sh = ss.getSheetByName('vs_shots'); if (!sh) { sh = ss.insertSheet('vs_shots'); sh.appendRow(['ID', '시각', '사람', '단계', '경기', '샷번호', '회차', '성공', '점수', '샷이름', '세기V', '당점a', '당점b', '기울기', '스트로크', '기록(JSON)']); } return sh; }
-function vsShot_(p) { var raw = String(p.d || ''); if (raw.length &gt; 6000) return { ok: false, reason: 'bad' }; var d; try { d = JSON.parse(raw); } catch (e) { return { ok: false, reason: 'bad' }; }
+function vsShot_(p, solo) { var raw = String(p.d || ''); if (raw.length &gt; 6000) return { ok: false, reason: 'bad' }; var d; try { d = JSON.parse(raw); } catch (e) { return { ok: false, reason: 'bad' }; }
+  if (solo &amp;&amp; d &amp;&amp; d.id) { d.who = 2; d.src = 'solo'; d.id = 'S' + String(d.id).slice(0, 58); raw = JSON.stringify(d); p = { who: '2' }; }   // 독립판 = 김피디 한 사람
   var who = +p.who, id = String((d &amp;&amp; d.id) || '').slice(0, 60); if (!d || !id || !d.shot || +d.who !== who) return { ok: false, reason: 'bad' };
   var lk = LockService.getScriptLock(); lk.waitLock(10000);
   try { var sh = vsShotSheet_(), n = sh.getLastRow() - 1, k = Math.min(n, 500), ids = k &gt; 0 ? sh.getRange(n - k + 2, 1, k, 1).getValues() : [];
     for (var i = 0; i &lt; ids.length; i++) if (String(ids[i][0]) === id) return { ok: true, dup: true };
     var s1 = d.shot, rs = d.res || {};
-    sh.appendRow([id, new Date(+d.t || Date.now()), ['이디렉', '박도령', '김피디'][who], +d.lv || '', +d.mn || '', +d.sn || '', +d.ch || '', rs.ok ? 'O' : 'X', +rs.pts || 0, String(rs.name || '').slice(0, 40), +s1.V || 0, +s1.a || 0, +s1.b || 0, Math.round((+s1.elev || 0) * 1800 / Math.PI) / 10, String(s1.stroke || '').slice(0, 20), raw]);
+    sh.appendRow([id, new Date(+d.t || Date.now()), ['이디렉', '박도령', '김피디'][who] + (solo ? ' (독립판)' : ''), +d.lv || '', +d.mn || '', +d.sn || '', +d.ch || '', rs.ok ? 'O' : 'X', +rs.pts || 0, String(rs.name || '').slice(0, 40), +s1.V || 0, +s1.a || 0, +s1.b || 0, Math.round((+s1.elev || 0) * 1800 / Math.PI) / 10, String(s1.stroke || '').slice(0, 20), raw]);
     return { ok: true }; }
   finally { lk.releaseLock(); } }
 function cpnSheet_() { var ss = ss_(), sh = ss.getSheetByName('coupons'); if (!sh) { sh = ss.insertSheet('coupons'); sh.appendRow(['ID', '발행', '받은 사람', '쿠폰', '사유', '어디서', '차이(mm)', '상태']); } return sh; }

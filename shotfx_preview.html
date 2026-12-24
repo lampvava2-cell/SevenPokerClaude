@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>샷 효과 미리보기 · 탑 당구장</title>
+<meta name="theme-color" content="#0b2a1c">
+<style>
+:root{--bg:#071a11;--card:#0d2a1b;--line:#23503a;--ink:#eef7f0;--dim:#a9c7b4;--gold:#ffcf4a;--grn:#39ff88;--pink:#ff4fd8;--blue:#4fc3ff}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
+.in{max-width:760px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-left))}
+h1{font-size:20px;margin:6px 0 2px}.sub{color:var(--dim);margin:0 0 10px;font-size:14px;word-break:keep-all}
+.opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#0a2216;border:1px solid var(--line);border-radius:12px;padding:8px}
+.opt b{font-size:13px;color:var(--dim);margin-right:2px}
+.chip{font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:#0f2f20;color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--grn);background:#0e3a24;box-shadow:0 0 10px rgba(57,255,136,.35)}
+.dev{font-size:13px;color:var(--dim);margin:6px 2px 10px;word-break:keep-all}.dev b{color:var(--gold)}
+#tbl{display:block;width:100%;aspect-ratio:2.12/1.2;border-radius:12px;background:#3b2414;touch-action:none}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:center;margin-top:10px;background:#0a2216;border:1px solid var(--line);border-radius:14px;padding:10px}
+.row{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}.row b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:#39ff88;height:32px}
+.kinds{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.kinds .chip{min-height:36px;padding:0 10px;font-size:13px}
+#shoot{position:relative;width:112px;height:112px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;touch-action:manipulation}
+#shoot canvas{display:block;width:100%;height:100%;pointer-events:none}
+#shoot.idle::before{content:"";position:absolute;inset:6px;border-radius:50%;box-shadow:0 0 18px 4px rgba(57,255,136,.7);animation:pl 1.5s ease-in-out infinite;pointer-events:none}
+@keyframes pl{0%,100%{opacity:.25}50%{opacity:1}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.log{font-size:13px;color:var(--dim);margin-top:8px;min-height:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.card h2{font-size:16px;margin:0 0 6px}.card ol,.card ul{margin:0;padding-left:20px}.card li{margin:3px 0;word-break:keep-all}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+@media (prefers-reduced-motion:reduce){#shoot.idle::before{animation:none}}
+</style></head><body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="in">
+ <a href="index.html" style="color:#d5e8db;font-weight:700;text-decoration:none">← 탑 당구장 메인으로</a>
+ <h1>✨ 샷 버튼 효과 · 접촉 진동 미리보기</h1>
+ <p class="sub">게임에는 아직 적용 전입니다. 오른쪽 아래 둥근 샷 버튼을 눌러 보세요. 누르는 순간 힘 게이지가 0에서 차오르고, 끝에서 예비 스파크가 튄 뒤 큐가 수구에 닿는 순간 네온 효과가 터집니다.</p>
+ <div class="opt" role="group" aria-label="추가옵션 모음 (미리보기)"><b>⚙ 추가옵션 모음</b>
+  <button type="button" class="chip" id="oFx" aria-pressed="true">✨ 샷 효과 켜짐</button>
+  <button type="button" class="chip" id="oVib" aria-pressed="true">📳 접촉 진동 켜짐</button>
+  <button type="button" class="chip" id="oSnd" aria-pressed="true">🔊 소리 켜짐</button>
+ </div>
+ <p class="dev" id="dev"></p>
+ <canvas id="tbl" aria-label="당구대 미리보기"></canvas>
+ <div class="panel">
+  <div>
+   <div class="row"><span>힘</span><b id="pTxt">60%</b></div>
+   <input type="range" id="pw" min="0.05" max="1" step="0.01" value="0.6" aria-label="힘">
+   <div class="row" style="margin-top:2px"><span>효과: 본게임은 🎲 무작위 (연달아 같은 것 안 나옴) · 아래 세 개는 미리보기용 고정</span></div>
+   <div class="kinds" id="kinds"><button type="button" class="chip" data-k="-1" aria-pressed="true">🎲 무작위</button><button type="button" class="chip" data-k="0" aria-pressed="false">💥 네온 폭발</button><button type="button" class="chip" data-k="1" aria-pressed="false">🔆 기 모아 쏘기</button><button type="button" class="chip" data-k="2" aria-pressed="false">⚡ 번개</button></div>
+  </div>
+  <button type="button" id="shoot" class="idle" aria-label="샷"><canvas id="btn" width="288" height="288"></canvas></button>
+ </div>
+ <div class="log" id="log">수구(흰 공)가 다른 공이나 쿠션에 닿을 때마다 📳 표시와 함께 짧게 진동합니다.</div>
+ <div class="card"><h2>⏱ 한 번 칠 때의 흐름 (약 0.4초 뒤 공 출발)</h2><ol>
+  <li><b>0~0.25초 · 게이지 차오름</b> — 누르는 순간 힘 테두리가 0으로 비었다가 지정한 힘까지 점점 빨라지며 확 치고 올라갑니다. 살짝 넘쳤다가 제자리에 박히고, 그동안 큐가 뒤로 빠집니다.</li>
+  <li><b>0.25~0.37초 · 예비 스파크</b> — 게이지 끝에서 불꽃이 튀고 작은 전기가 지직거립니다. 버튼이 한 번 움찔하고 '지직' 소리가 나는 사이 큐가 앞으로 나갑니다.</li>
+  <li><b>0.37초 · 큐가 수구에 닿음 → 대폭발</b> — 세 가지 효과 중 하나가 화면 전체로 터지고, 세게 칠수록 크고 길게 갑니다. 미스큐면 터지지 않고 빨간 고리만 보입니다.</li>
+  <li><b>공이 구르는 동안</b> — 수구가 공이나 쿠션에 닿을 때마다 짧게 진동합니다 (스마트폰만).</li></ol></div>
+ <div class="card"><h2>🎨 네온 색</h2><ul>
+  <li><span class="sw" style="background:#ffcf4a;box-shadow:0 0 8px #ffcf4a"></span><span class="sw" style="background:#39ff88;box-shadow:0 0 8px #39ff88"></span><b>네온 폭발</b> — 네온 골드와 네온 그린. 본게임의 초록·황동 테마를 네온으로 살렸어요.</li>
+  <li><span class="sw" style="background:#ff4fd8;box-shadow:0 0 8px #ff4fd8"></span><span class="sw" style="background:#b06bff;box-shadow:0 0 8px #b06bff"></span><b>기 모아 쏘기</b> — 네온 핑크와 보라. 빛줄기가 모였다가 위로 쏩니다.</li>
+  <li><span class="sw" style="background:#4fc3ff;box-shadow:0 0 8px #4fc3ff"></span><span class="sw" style="background:#e8fbff;box-shadow:0 0 8px #e8fbff"></span><b>번개</b> — 네온 블루와 흰빛. 화면 가장자리까지 뻗고 화면이 번쩍입니다.</li>
+  <li><span class="sw" style="background:#fff3c4;box-shadow:0 0 8px #ffcf4a"></span><b>예비 스파크</b> — 공통으로 흰 금빛이고, 효과마다 끝 색이 조금씩 섞입니다.</li></ul></div>
+ <div class="card"><h2>📳 접촉 진동 규칙 (게임 적용 시)</h2><ul>
+  <li>수구가 공에 닿거나 쿠션(다이)에 닿을 때마다 15ms로 약하고 짧게 진동합니다. 너무 붙어서 겹치면 한 번으로 칩니다.</li>
+  <li><b>스마트폰에서만</b> 작동합니다. 데스크탑과 태블릿에서는 진동하지 않습니다.</li>
+  <li>상단 <b>추가옵션 모음 → 📳 접촉 진동</b>으로 켜고 끕니다. 기본은 켜짐이에요.</li>
+  <li>아이폰은 브라우저가 진동을 지원하지 않아 작동하지 않습니다.</li></ul></div>
+ <p class="dev" style="margin-top:14px">🎱 탑 당구장 · 미리보기 · 게임 계산(물리 Rev.9)은 그대로이고 화면 효과만 바뀝니다.</p>
+</div>
+<script>(() => {
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, R1 = (a, b) => a + Math.random() * (b - a);
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 스마트폰 판별: 모바일 기기 + 손가락 입력 + 짧은 변 600px 미만 (태블릿·데스크탑 제외) */
+const IS_PHONE = (() => { const ua = navigator.userAgent, mob = navigator.userAgentData ? navigator.userAgentData.mobile : /Mobi|iPhone|iPod/.test(ua); return !!mob && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600; })();
+const CAN_VIB = IS_PHONE && 'vibrate' in navigator;
+$('dev').innerHTML = IS_PHONE ? (CAN_VIB ? '이 기기: <b>스마트폰</b> → 진동 작동' : '이 기기: <b>스마트폰</b>, 그런데 브라우저가 진동을 지원하지 않아요 (아이폰 등)') : '이 기기: <b>데스크탑·태블릿</b> → 진동 안 함 (당구대에 📳 표시만 나와요)';
+const O = { fx: true, vib: true, snd: true };
+const tog = (id, k, on, off) => { const b = $(id); b.onclick = () => { O[k] = !O[k]; b.setAttribute('aria-pressed', O[k]); b.textContent = O[k] ? on : off; }; };
+tog('oFx', 'fx', '✨ 샷 효과 켜짐', '✨ 샷 효과 꺼짐'); tog('oVib', 'vib', '📳 접촉 진동 켜짐', '📳 접촉 진동 꺼짐'); tog('oSnd', 'snd', '🔊 소리 켜짐', '🔊 소리 꺼짐');
+const buzz = v => { if (!CAN_VIB) return; try { navigator.vibrate(v); } catch (e) {} };
+let force = -1; $('kinds').querySelectorAll('button').forEach(b => b.onclick = () => { force = +b.dataset.k; $('kinds').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+let pw = 0.6; $('pw').oninput = e => { pw = +e.target.value; $('pTxt').textContent = Math.round(pw * 100) + '%'; };
+/* ---- 소리 ---- */
+let AC = null; const ac = () => { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (AC && AC.state === 'suspended') AC.resume(); return AC; };
+const osc = (T, f0, f1, len, g, type) => { const C = AC, o = C.createOscillator(), a = C.createGain(); o.type = type; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(f1, T + len); a.gain.setValueAtTime(0.0001, T); a.gain.linearRampToValueAtTime(g, T + 0.006); a.gain.exponentialRampToValueAtTime(0.0001, T + len); o.connect(a).connect(C.destination); o.start(T); o.stop(T + len + 0.02); };
+const noise = (T, len, g, type, f, q) => { const C = AC, n = Math.ceil(C.sampleRate * len), bf = C.createBuffer(1, n, C.sampleRate), d = bf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = C.createBufferSource(), fl = C.createBiquadFilter(), a = C.createGain(); s.buffer = bf; fl.type = type; fl.frequency.value = f; fl.Q.value = q; a.gain.value = g; s.connect(fl).connect(a).connect(C.destination); s.start(T); };
+const snd = fn => { if (!O.snd || !ac()) return; try { fn(AC.currentTime + 0.005); } catch (e) {} };
+/* ---- 당구대 (화면용 간단 계산: 실제 게임은 물리엔진 그대로) ---- */
+const tv = $('tbl'), tx = tv.getContext('2d'), L = 2.84, Wd = 1.42, RB = 0.03075, RAIL = 0.1;
+let TS = 1, TD = 1; const tsize = () => { TD = Math.min(2, devicePixelRatio || 1); const w = tv.clientWidth; tv.width = Math.round(w * TD); tv.height = Math.round(w * (Wd + 2 * RAIL) / (L + 2 * RAIL) * TD); TS = tv.width / (L + 2 * RAIL); };
+const START = [[0.75, 0.55], [2.0, 0.95], [2.15, 0.42]], COL = [['#ffffff', '#c9ccd0'], ['#ffd94a', '#b8901a'], ['#ff5a4a', '#a3201a']];
+let B = START.map(p => ({ x: p[0], y: p[1], vx: 0, vy: 0 })), aim = Math.atan2(START[2][1] - START[0][1], START[2][0] - START[0][0]), pops = [], lastBuzz = 0, contacts = 0;
+const reset = () => { B = START.map(p => ({ x: p[0], y: p[1], vx: 0, vy: 0 })); aim = Math.atan2(START[2][1] - START[0][1], START[2][0] - START[0][0]) + R1(-0.12, 0.12); };
+const contact = (x, y) => { contacts++; pops.push({ x, y, t: 0 }); if (!O.vib) return; const n = performance.now(); if (n - lastBuzz < 45) return; lastBuzz = n; buzz(15); };
+const stepBalls = dt => { const sub = 8, h = dt / sub; for (let s = 0; s < sub; s++) { for (const b of B) { const v = Math.hypot(b.vx, b.vy); if (v > 0) { const nv = Math.max(0, v - 0.32 * h); b.vx *= nv / v; b.vy *= nv / v; } b.x += b.vx * h; b.y += b.vy * h; }
+  B.forEach((b, i) => { let hit = false; if (b.x < RB && b.vx < 0) { b.x = RB; b.vx = -b.vx * 0.78; hit = true; } if (b.x > L - RB && b.vx > 0) { b.x = L - RB; b.vx = -b.vx * 0.78; hit = true; } if (b.y < RB && b.vy < 0) { b.y = RB; b.vy = -b.vy * 0.78; hit = true; } if (b.y > Wd - RB && b.vy > 0) { b.y = Wd - RB; b.vy = -b.vy * 0.78; hit = true; } if (hit && i === 0) contact(b.x, b.y); });
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const a = B[i], c = B[j], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d < 2 * RB && d > 0) { const nx = dx / d, ny = dy / d, rv = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny; const ov = (2 * RB - d) / 2; a.x -= nx * ov; a.y -= ny * ov; c.x += nx * ov; c.y += ny * ov; if (rv > 0) { const k = rv * 0.96; a.vx -= k * nx; a.vy -= k * ny; c.vx += k * nx; c.vy += k * ny; if (i === 0) contact(a.x + nx * RB, a.y + ny * RB); } } } } };
+const P = (x, y) => [(x + RAIL) * TS, (Wd - y + RAIL) * TS];
+const drawTable = cueOff => { const w = tv.width, h = tv.height; tx.fillStyle = '#5a3418'; tx.fillRect(0, 0, w, h); tx.fillStyle = '#1f7a45'; tx.fillRect(RAIL * TS * 0.55, RAIL * TS * 0.55, w - RAIL * TS * 1.1, h - RAIL * TS * 1.1); tx.fillStyle = '#23874d'; tx.fillRect(RAIL * TS, RAIL * TS, L * TS, Wd * TS);
+  tx.fillStyle = '#f3e6c0'; for (let i = 1; i < 8; i++) { const [a] = P(L * i / 8, 0); tx.beginPath(); tx.arc(a, RAIL * TS * 0.28, 2.2 * TD, 0, TAU); tx.fill(); tx.beginPath(); tx.arc(a, h - RAIL * TS * 0.28, 2.2 * TD, 0, TAU); tx.fill(); } for (let i = 1; i < 4; i++) { const [, b] = P(0, Wd * i / 4); tx.beginPath(); tx.arc(RAIL * TS * 0.28, b, 2.2 * TD, 0, TAU); tx.fill(); tx.beginPath(); tx.arc(w - RAIL * TS * 0.28, b, 2.2 * TD, 0, TAU); tx.fill(); }
+  B.forEach((b, i) => { const [x, y] = P(b.x, b.y), r = RB * TS, g = tx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, COL[i][0]); g.addColorStop(1, COL[i][1]); tx.fillStyle = g; tx.beginPath(); tx.arc(x, y, r, 0, TAU); tx.fill(); });
+  if (cueOff != null) { const c = B[0], dx = Math.cos(aim), dy = Math.sin(aim), g = RB + 0.012 + cueOff, [x0, y0] = P(c.x - dx * g, c.y - dy * g), [x1, y1] = P(c.x - dx * (g + 1.1), c.y - dy * (g + 1.1)); const lg = tx.createLinearGradient(x0, y0, x1, y1); lg.addColorStop(0, '#e9eef2'); lg.addColorStop(0.02, '#d9b77a'); lg.addColorStop(0.62, '#a8763c'); lg.addColorStop(0.64, '#2a1a10'); lg.addColorStop(1, '#1a100a'); tx.strokeStyle = lg; tx.lineCap = 'round'; tx.lineWidth = 0.022 * TS; tx.beginPath(); tx.moveTo(x0, y0); tx.lineTo(x1, y1); tx.stroke(); }
+  pops = pops.filter(p => p.t < 0.6); for (const p of pops) { const [x, y] = P(p.x, p.y), v = p.t / 0.6; tx.strokeStyle = `rgba(57,255,136,${1 - v})`; tx.lineWidth = 3 * TD * (1 - v); tx.beginPath(); tx.arc(x, y, RB * TS * (1.2 + 2.5 * v), 0, TAU); tx.stroke(); tx.globalAlpha = 1 - v; tx.font = `${Math.round(18 * TD)}px sans-serif`; tx.textAlign = 'center'; tx.fillText('📳', x, y - RB * TS * 2 - v * 14 * TD); tx.globalAlpha = 1; } };
+/* ---- 샷 버튼 그림: 수구 · 파란 점(당점) · 바깥 테두리 = 힘 게이지 ---- */
+const bc = $('btn').getContext('2d'), S = 288, C0 = S / 2, RO = 128, RI = 108, T0 = -Math.PI / 2, SPIN = [0.28, 0.22];
+const gaugeCol = f => f < 0.5 ? '#39ff88' : f < 0.8 ? '#ffcf4a' : '#ff5a6e';
+const drawBtn = (g, kick) => { const x = bc; x.clearRect(0, 0, S, S); x.save(); x.translate(C0, C0); x.scale(kick, kick); x.translate(-C0, -C0);
+  x.fillStyle = '#04140c'; x.beginPath(); x.arc(C0, C0, 142, 0, TAU); x.fill(); x.lineWidth = 18; x.strokeStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.arc(C0, C0, RO, 0, TAU); x.stroke();
+  /* 게이지: 구간별 색 + 네온 번짐 */ x.lineCap = 'butt'; for (const [a, b] of [[0, 0.5], [0.5, 0.8], [0.8, 1]]) { const e = Math.min(b, g); if (e <= a) continue; x.strokeStyle = gaugeCol(a); x.shadowColor = gaugeCol(a); x.shadowBlur = 18; x.lineWidth = 18; x.beginPath(); x.arc(C0, C0, RO, T0 + a * TAU, T0 + e * TAU); x.stroke(); }
+  x.shadowBlur = 0; if (g > 0.01) { const a = T0 + Math.min(1, g) * TAU, hx = C0 + Math.cos(a) * RO, hy = C0 + Math.sin(a) * RO, hg = x.createRadialGradient(hx, hy, 0, hx, hy, 26); hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(0.4, 'rgba(255,240,180,.55)'); hg.addColorStop(1, 'rgba(255,207,74,0)'); x.fillStyle = hg; x.beginPath(); x.arc(hx, hy, 26, 0, TAU); x.fill(); }
+  const bg = x.createRadialGradient(C0 - 34, C0 - 40, 10, C0, C0, RI); bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#c4c8cc'); x.fillStyle = bg; x.beginPath(); x.arc(C0, C0, RI, 0, TAU); x.fill();
+  x.fillStyle = '#0b2a1c'; x.font = "800 68px system-ui,sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('샷', C0, C0 + 52);
+  x.fillStyle = '#1d5aa6'; x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(C0 + SPIN[0] * RI, C0 - SPIN[1] * RI, 14, 0, TAU); x.fill(); x.stroke(); x.restore(); };
+/* ---- 화면 전체 효과 캔버스 ---- */
+const fv = $('fx'), fx = fv.getContext('2d'); let FW = 0, FH = 0, FD = 1; const fsize = () => { FD = Math.min(1.5, devicePixelRatio || 1); FW = innerWidth; FH = innerHeight; fv.width = Math.round(FW * FD); fv.height = Math.round(FH * FD); };
+const glow = (cx, cy, r, a, c) => { if (r <= 0) return; const g = fx.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.3, `rgba(${c},${a * 0.65})`); g.addColorStop(1, `rgba(${c},0)`); fx.fillStyle = g; fx.fillRect(cx - r, cy - r, r * 2, r * 2); };
+/* 네온 선: 넓고 옅은 번짐 + 색 선 + 흰 심 (shadowBlur 없이 가볍게) */
+const neonLine = (pts, col, w, a) => { fx.beginPath(); pts.forEach((q, i) => i ? fx.lineTo(q[0], q[1]) : fx.moveTo(q[0], q[1])); fx.strokeStyle = col; fx.globalAlpha = a * 0.22; fx.lineWidth = w * 4; fx.stroke(); fx.globalAlpha = a; fx.lineWidth = w; fx.stroke(); fx.strokeStyle = '#fff'; fx.lineWidth = w * 0.35; fx.stroke(); fx.globalAlpha = 1; };
+const ring = (cx, cy, r, w, a, col) => { fx.globalAlpha = a; fx.strokeStyle = col; fx.shadowColor = col; fx.shadowBlur = 22; fx.lineWidth = w; fx.beginPath(); fx.arc(cx, cy, r, 0, TAU); fx.stroke(); fx.shadowBlur = 0; fx.strokeStyle = 'rgba(255,255,255,.85)'; fx.lineWidth = w * 0.3; fx.stroke(); fx.globalAlpha = 1; };
+const jag = (x0, y0, x1, y1, j) => { const n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0) / 28)), P2 = [[x0, y0]]; for (let i = 1; i < n; i++) { const f = i / n; P2.push([x0 + (x1 - x0) * f + R1(-j, j), y0 + (y1 - y0) * f + R1(-j, j)]); } P2.push([x1, y1]); return P2; };
+const KC = [['#ffcf4a', '#39ff88', '255,207,74'], ['#ff4fd8', '#b06bff', '255,79,216'], ['#4fc3ff', '#e8fbff', '79,195,255']];
+const FILL = 0.25, HOLD = 0.05, FWD = 0.07, HIT = FILL + HOLD + FWD, LIFE = 1.2;
+let shot = null, prevK = -1;
+/* 게이지 차오름: 점점 빨라지며 치고 올라가 살짝 넘쳤다가(1.06) 제자리에 박힘 */
+const easeBack = t => t < 0.8 ? 1.06 * Math.pow(t / 0.8, 2.2) : 1.06 - 0.06 * Math.sin((t - 0.8) / 0.2 * Math.PI / 2);
+const shootBtn = $('shoot');
+shootBtn.addEventListener('pointerdown', () => { if (!shot) buzz(10); });
+shootBtn.onclick = () => { if (shot || B.some(b => Math.hypot(b.vx, b.vy) > 0)) return; ac(); reset(); contacts = 0;
+  let k = force >= 0 ? force : Math.floor(Math.random() * 3); if (force < 0 && k === prevK) k = (k + 1 + Math.floor(Math.random() * 2)) % 3; prevK = k;
+  const q = shootBtn.getBoundingClientRect(); shot = { t: 0, k, p: pw, cx: q.left + q.width / 2, cy: q.top + q.height / 2, sc: q.width / S, sparks: [], inn: [], n: [], bolts: [], boltT: 0, reached: false, hit: false, fx: O.fx && !CALM };
+  shot.far = Math.hypot(Math.max(shot.cx, FW - shot.cx), Math.max(shot.cy, FH - shot.cy));
+  if (k === 1) for (let i = 0; i < 60; i++) shot.inn.push({ a: R1(0, TAU), r: R1(110, 320), d: R1(0, 0.1) });
+  if (k !== 2) for (let i = 0, n = 40 + 110 * pw; i < n; i++) shot.n.push({ a: R1(0, TAU), v: R1(0.25, 0.5 + 0.9 * pw) * shot.far * 2.2, l: R1(0.4, 1.05), w: R1(1.5, 3.6), c: Math.random() < 0.25 ? '#fff' : Math.random() < 0.55 ? KC[k][0] : KC[k][1] });
+  shootBtn.classList.remove('idle'); $('log').textContent = ['💥 네온 폭발', '🔆 기 모아 쏘기', '⚡ 번개'][k] + ' · 힘 ' + Math.round(pw * 100) + '%';
+  snd(T => osc(T, 180, 900 + 900 * pw, FILL, 0.08 + 0.1 * pw, 'sawtooth')); };
+/* 예비 스파크: 게이지 끝 한 점에서 튀는 불꽃 + 지직 전기 */
+const tipXY = g => { const a = T0 + g * TAU; return [shot.cx + Math.cos(a) * RO * shot.sc, shot.cy + Math.sin(a) * RO * shot.sc, a]; };
+const sparkBurst = (n, sp) => { const [x, y, a] = tipXY(Math.min(1, shot.p)); for (let i = 0; i < n; i++) { const d = a + Math.PI / 2 + R1(-1.4, 1.4) + (Math.random() < 0.5 ? 0 : Math.PI * 0.35), v = R1(120, 420) * sp; shot.sparks.push({ x, y, vx: Math.cos(d) * v, vy: Math.sin(d) * v, life: R1(0.18, 0.45), t: 0, c: Math.random() < 0.5 ? '#fff3c4' : Math.random() < 0.6 ? '#ffcf4a' : KC[shot.k][0] }); } };
+const strike = () => { const s = shot; s.hit = true; const v = 0.6 + 4.6 * s.p; B[0].vx = Math.cos(aim) * v; B[0].vy = Math.sin(aim) * v;
+  if (!s.fx) return; const r = Math.round; buzz(s.k === 1 ? r(45 + 75 * s.p) : s.k === 2 ? [r(20 + 25 * s.p), 30, 10, 45, r(18 * s.p + 6), 25, 8] : r(25 + 55 * s.p));
+  try { shootBtn.animate([{ transform: 'scale(.82)' }, { transform: `scale(${1.06 + 0.12 * s.p})`, offset: 0.3 }, { transform: 'scale(.97)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); if (s.p > 0.4) { const a = (s.k === 1 ? 5 : 3) * s.p; document.querySelector('.panel').animate([{ transform: 'none' }, { transform: `translate(${-a}px,${a}px)` }, { transform: `translate(${a * 0.7}px,${-a * 0.6}px)` }, { transform: 'none' }], { duration: 180 }); } } catch (e) {}
+  snd(T => { const g = 0.25 + 0.55 * s.p; noise(T, 0.05, 0.5, 'highpass', 2500, 0.7);
+    if (s.k === 0) { osc(T, 150, 45, 0.26, g, 'sine'); noise(T, 0.14, g * 0.35, 'highpass', 3000, 0.8); }
+    if (s.k === 1) { osc(T, 110, 28, 0.6, g * 1.1, 'sine'); noise(T, 0.45, g * 0.45, 'lowpass', 900, 0.7); }
+    if (s.k === 2) { for (let i = 0; i < 10; i++) noise(T + i * 0.035 + R1(0, 0.02), 0.03, g * 0.7 * (1 - i / 11), 'bandpass', R1(1500, 6000), 3); osc(T, 95, 50, 0.45, g * 0.4, 'sawtooth'); noise(T + 0.04, 0.5, g * 0.35, 'lowpass', 500, 0.7); } }); };
+const storm = s => { s.bolts = []; const n = Math.round(3 + 7 * s.p), B2 = RO * s.sc;
+  for (let i = 0; i < n; i++) { const e = (i / n + R1(0, 0.08)) * (2 * FH + 2 * FW * 0.9), m = 12; let ex, ey; if (e < FH) { ex = -m; ey = FH - e; } else if (e < FH + FW) { ex = e - FH; ey = -m; } else if (e < 2 * FH + FW) { ex = FW + m; ey = e - FH - FW; } else { ex = 2 * FH + 2 * FW - e; ey = FH + m; }
+    const a = Math.atan2(ey - s.cy, ex - s.cx), P2 = jag(s.cx + Math.cos(a) * B2, s.cy + Math.sin(a) * B2, ex, ey, 15); s.bolts.push({ P: P2, w: 2.4 + 2 * s.p }); for (let f = 0; f < 1 + Math.round(2 * s.p); f++) { const [bx, by] = P2[Math.floor(R1(0.25, 0.8) * (P2.length - 1))], b = a + R1(-0.9, 0.9), d = R1(60, 190); s.bolts.push({ P: jag(bx, by, bx + Math.cos(b) * d, by + Math.sin(b) * d, 10), w: 1.4 }); } } };
+const drawFx = dt => { const s = shot; fx.setTransform(FD, 0, 0, FD, 0, 0); fx.clearRect(0, 0, FW, FH); if (!s || !s.fx) return; fx.lineCap = 'round'; fx.lineJoin = 'round'; fx.globalCompositeOperation = 'lighter'; const t = s.t, { cx, cy, p, k } = s, BR = RO * s.sc, c3 = KC[k];
+  if (t < HIT) { const g = Math.min(1, t / HIT);   // 모으기 (게이지 차는 동안)
+    if (k === 0) glow(cx, cy, BR * (1 + 0.5 * g), g * 0.35, c3[2]);
+    if (k === 1) { for (const n of s.inn) { const f = Math.min(1, Math.max(0, (t - n.d) / (HIT - n.d))); if (f <= 0 || f >= 1) continue; const r = n.r * (1 - f * f), a = n.a + f * 1.6; neonLine([[cx + Math.cos(a) * r, cy + Math.sin(a) * r], [cx + Math.cos(a - 0.12) * (r + 18), cy + Math.sin(a - 0.12) * (r + 18)]], Math.random() < 0.5 ? c3[0] : c3[1], 2.5, 0.3 + 0.7 * f); } glow(cx, cy, BR * (0.6 + 1.1 * g), g * 0.5, c3[2]); }
+    if (k === 2) for (let i = 0, n = 1 + Math.round(5 * g); i < n; i++) { const a = R1(0, TAU), b = a + R1(0.5, 1.3); neonLine(jag(cx + Math.cos(a) * BR, cy + Math.sin(a) * BR, cx + Math.cos(b) * BR, cy + Math.sin(b) * BR, 7), c3[0], 2, 0.9); } }
+  /* 예비 스파크 (게이지 끝) */
+  if (s.reached && t < HIT + 0.05) { const [x, y] = tipXY(Math.min(1, p)); glow(x, y, 26 + 30 * p, 0.9, '255,220,140'); for (let i = 0; i < 2 + Math.round(2 * p); i++) { const a = R1(0, TAU), d = R1(14, 30 + 26 * p); neonLine(jag(x, y, x + Math.cos(a) * d, y + Math.sin(a) * d, 5), Math.random() < 0.5 ? '#fff3c4' : c3[0], 1.6, R1(0.6, 1)); } }
+  s.sparks = s.sparks.filter(q => q.t < q.life); for (const q of s.sparks) { q.t += dt; q.vy += 600 * dt; const ox = q.x, oy = q.y; q.x += q.vx * dt; q.y += q.vy * dt; const f = q.t / q.life; neonLine([[ox, oy], [q.x, q.y]], q.c, 2.4 * (1 - f) + 0.6, 1 - f); }
+  if (s.hit) { const u = t - HIT;   // 대폭발
+    if (k === 2) { const v = u / 0.85; if (v < 1) { const fl = Math.max(u < 0.13 ? 1 - u / 0.13 : 0, u > 0.34 && u < 0.46 ? (1 - (u - 0.34) / 0.12) * 0.45 : 0) * (0.25 + 0.4 * p); if (fl > 0) { fx.fillStyle = `rgba(120,200,255,${fl})`; fx.fillRect(0, 0, FW, FH); } s.boltT -= dt; if (s.boltT <= 0) { s.boltT = 0.07; storm(s); } const a = (1 - v) * (0.75 + 0.25 * Math.random()); for (const b of s.bolts) neonLine(b.P, c3[0], b.w, a); glow(cx, cy, BR * (2 + p), (1 - v) * 0.7, c3[2]); } }
+    else { const e3 = v => 1 - Math.pow(1 - v, 3);
+      if (k === 0) { if (u < 0.22) glow(cx, cy, BR * (2.4 + 3 * p), (1 - u / 0.22) * 0.9, c3[2]); for (let i = 0; i < 3; i++) { const v = (u - i * 0.1) / 0.85; if (v > 0 && v < 1) ring(cx, cy, BR + s.far * (0.3 + 0.75 * p) * e3(v), (10 - 2 * i) * (1 - v), (1 - v) * 0.95, i === 1 ? c3[1] : c3[0]); } }
+      else { const v = u / 0.65; if (v < 1) { const bw = (34 + 80 * p) * (1 - v), top = cy * (1 - Math.min(1, 0.45 + 0.75 * p)), gr = fx.createLinearGradient(0, cy, 0, top); gr.addColorStop(0, `rgba(255,200,245,${1 - v})`); gr.addColorStop(1, `rgba(176,107,255,${(1 - v) * 0.4})`); fx.shadowColor = c3[0]; fx.shadowBlur = 30; fx.fillStyle = gr; fx.fillRect(cx - bw / 2, top, bw, cy - top); fx.shadowBlur = 0; fx.fillStyle = `rgba(255,255,255,${(1 - v) * 0.8})`; fx.fillRect(cx - bw / 7, top, bw / 3.5, cy - top); glow(cx, cy, BR * (2.4 + 3.5 * p), (1 - v) * 0.9, c3[2]); } }
+      for (const n of s.n) { const f = u / n.l; if (f >= 1) continue; const d = BR + n.v * (1 - Math.exp(-3 * u)) / 3, l = 4 + n.v * 0.045 * (1 - f), dx = Math.cos(n.a), dy = Math.sin(n.a), gy = 90 * u * u; neonLine([[cx + dx * d, cy + dy * d + gy], [cx + dx * (d + l), cy + dy * (d + l) + gy]], n.c, n.w * (1 - f * 0.6), 1 - f); } } }
+  fx.globalCompositeOperation = 'source-over'; };
+/* ---- 프레임 ---- */
+let lt = performance.now(); const frame = now => { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - lt) / 1000) * (window.__slow || 1); lt = now; let g = pw, kick = 1, cueOff = 0.015 + pw * 0.1;
+  if (shot) { const s = shot; s.t += dt;
+    if (s.t < FILL) { g = s.p * Math.max(0, easeBack(s.t / FILL)); cueOff = 0.015 + s.p * 0.12 * (s.t / FILL); }
+    else { g = s.p; if (!s.reached) { s.reached = true; if (s.fx) { sparkBurst(16 + Math.round(30 * s.p), 0.7 + 0.6 * s.p); buzz([6, 18, 6]); snd(T => { for (let i = 0; i < 4; i++) noise(T + i * 0.025, 0.02, 0.18 + 0.2 * s.p, 'highpass', 5000, 1); }); } }
+      if (s.t < FILL + HOLD) { kick = 1 + 0.06 * Math.sin((s.t - FILL) / HOLD * Math.PI); cueOff = 0.015 + s.p * 0.12; if (s.fx && Math.random() < 0.6) sparkBurst(2, 0.6); }
+      else if (s.t < HIT) { cueOff = (0.015 + s.p * 0.12) * (1 - (s.t - FILL - HOLD) / FWD); if (s.fx) sparkBurst(1, 0.5); }
+      else { cueOff = null; if (!s.hit) strike(); } }
+    if (s.hit && s.t > HIT + LIFE && !s.sparks.length) { shot = null; shootBtn.classList.add('idle'); } }
+  const moving = B.some(b => Math.hypot(b.vx, b.vy) > 0); if (moving) stepBalls(dt); else if (shot && shot.hit && contacts >= 0 && !shot.logged) { shot.logged = true; $('log').textContent += ` · 수구 접촉 ${contacts}번${O.vib ? (CAN_VIB ? ' (진동 ' + contacts + '번)' : ' (이 기기는 진동 안 함)') : ' (진동 꺼짐)'}`; }
+  for (const q of pops) q.t += dt; drawBtn(Math.min(1, g), kick); drawTable(shot && shot.hit ? (moving ? null : cueOff) : cueOff); drawFx(dt); };
+const rs = () => { tsize(); fsize(); }; addEventListener('resize', rs); rs(); requestAnimationFrame(frame);
+window.__shotTest = (k, p) => { force = k; pw = p; shootBtn.onclick(); };
+})();</script>
+</body></html>

@@ -1973,11 +1973,11 @@ const TBP = (() => {
       else { el(25, -54, 38, 12, '#c9b48a'); c.strokeStyle = '#efe9da'; c.lineWidth = 3; c.beginPath(); c.moveTo(25, -60); c.quadraticCurveTo(110, -110, 128, -58); c.quadraticCurveTo(140, 0, 150, 30); c.stroke();
         c.fillStyle = '#2f8a4a'; c.fillRect(132, 30, 44, 36); c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(140, 40, 28, 5); c.fillRect(140, 50, 20, 5); }   /* 티백 줄·꼬리표 */
       c.globalAlpha *= 0.55; el(-62, -66, 26, 7, '#ffffff'); c.globalAlpha /= 0.55; steam(-10, -95, 3, 45); return; }
-    if (k === 'pack') { const P = ['#1f3a78', '#ffffff'], FL = [-110, -110], FR = [90, -110], BR = [90, 190], BL = [-110, 190], d = [62, -46], ad = (a, b) => [a[0] + b[0], a[1] + b[1]], poly = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); };
+    if (k === 'pack') { const P = ['#1f3a78', '#ffffff'], FL = [-110, -110], FR = [90, -110], BR = [90, 190], BL = [-110, 190], d = [30, -22], ad =   /* v4.40 두께 절반 (실제 담배곽처럼 얇게) */ (a, b) => [a[0] + b[0], a[1] + b[1]], poly = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); };
       shadow(200, 190); const FLd = ad(FL, d), FRd = ad(FR, d);
       poly([FLd, FRd, ad(FRd, [-8, -150]), ad(FLd, [-8, -150])], '#eef0f3'); poly([FLd, FRd, ad(FRd, [-8, -150]), ad(FLd, [-8, -150])], 'rgba(0,0,0,.18)');   /* 뒤로 젖힌 뚜껑 */
       poly([FL, FR, FRd, FLd], '#d8d6cf');   /* 은박 */
-      for (let q = 0; q < 3; q++) { const x = -58 + q * 50 + 28, y = -110 - 23; c.fillStyle = '#ecd6a4'; c.fillRect(x - 17, y - 70, 34, 70); c.fillStyle = 'rgba(150,110,50,.3)'; for (let z = 0; z < 6; z++) c.fillRect(x - 12 + (z * 13) % 24, y - 62 + z * 10, 4, 4); el(x, y - 70, 17, 6, '#f4e6c4'); }
+      for (let q = 0; q < 3; q++) { const x = -58 + q * 50 + d[0] * 0.45, y = -110 + d[1] * 0.5; c.fillStyle = '#ecd6a4'; c.fillRect(x - 17, y - 70, 34, 70); c.fillStyle = 'rgba(150,110,50,.3)'; for (let z = 0; z < 6; z++) c.fillRect(x - 12 + (z * 13) % 24, y - 62 + z * 10, 4, 4); el(x, y - 70, 17, 6, '#f4e6c4'); }
       poly([FL, FR, BR, BL], P[1]); poly([[-110, -10], [90, -10], [90, 80], [-110, 80]], P[0]); poly([[-110, -10], [90, -10], [90, 6], [-110, 6]], '#2f5aa8');   /* v3.80 흰 몸통 + 남색 띠 */
       poly([[-110, -22], [90, -22], [90, -17], [-110, -17]], '#9aa3ad'); poly([[-110, 87], [90, 87], [90, 92], [-110, 92]], '#9aa3ad');
       c.fillStyle = '#ffffff'; c.font = '900 36px "IBM Plex Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('디스플러스', -10, 40);

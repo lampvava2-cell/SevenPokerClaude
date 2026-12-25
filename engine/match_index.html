@@ -1570,7 +1570,7 @@ function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0
   engraveRev(TH); drawChalks();
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
-  drawSkids(); drawDust(); if (window.feltText) window.feltText(); if (window.finText) window.finText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
+  drawSkids(); drawDust(); if (window.feltText) window.feltText(); if (!window.VS_MODE && typeof poseDraw === 'function') poseDraw(); if (window.finText) window.finText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
   const gsOff = !play && pTea === 'ginseng';   // v1.66 우롱차: 치기 전엔 예상 경로·지난 궤적 숨김 (치는 동안 궤적은 보임) · 기본 가이드라인은 그대로(v1.67)
   { const el = $('pathBtn'); if (el) el.classList.toggle('gsOff', pTea === 'ginseng'); }
   /* v2.47 궤적은 공이 굴러가는 동안만 — 샷이 끝나고 다음 샷 준비 상태가 되면 지움 (이전 샷 겹쳐 보기도 없앰) */
@@ -2677,6 +2677,79 @@ var DIAL = null;
   const g = document.createElement('canvas'); g.width = g.height = 288; const x = g.getContext('2d'); let sd = 7; const q = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // 선반으로 깎은 동심원 결 (한 번만 그려 둠)
   x.fillStyle = '#b9bec4'; x.beginPath(); x.arc(144, 144, 94, 0, 7); x.fill(); for (let k = 94; k > 1; k -= 0.9) { const v = q(); x.strokeStyle = v < 0.5 ? `rgba(255,255,255,${0.05 + v * 0.12})` : `rgba(0,0,0,${0.03 + (v - 0.5) * 0.12})`; x.lineWidth = 0.9; x.beginPath(); x.arc(144, 144, k, 0, 7); x.stroke(); }
   D.grooves = g; })();
+/* ---------- v4.38 기울기 스케치 (독립판 v1.22 그대로): 기울기 칸을 움직이면 다이 천 위에 그 각도로 조준하는 당구선수를 분필 스케치로 (3~75° 를 10단계로) ---------- */
+const POSE = (() => {
+  const NAMES = ['기본 자세', '살짝 들기', '조금 세우기', '비스듬히 세우기', '찍어치기 준비', '찍어치기', '깊은 찍어치기', '마세 준비', '마세', '곧추세운 마세'], N = 10, E0 = 3, E1 = 75;
+  const stepOf = e => Math.max(0, Math.min(N - 1, Math.floor((e - E0) / ((E1 - E0) / N)))), rep = i => 5 + i * 70 / 9;   // 그 단계를 대표하는 큐 각도
+  /* 자세 뼈대 (m, 공 = 0,0 · 바닥 = -0.83 · 선수는 왼쪽에서 오른쪽을 봄) — 각도별 기준 자세 7개 사이를 이어 10단계를 만듦 */
+  const KA = [5, 20, 40, 44, 51, 60, 75], K = {
+    hip: [[-1.22, .08], [-1.15, .10], [-1.0, .12], [-.97, .12], [-.95, .13], [-.84, .14], [-.70, .15]], sh: [[-.80, .36], [-.80, .46], [-.76, .55], [-.75, .57], [-.88, .60], [-.76, .63], [-.63, .64]],
+    head: [[-.575, .31], [-.59, .47], [-.59, .76], [-.59, .81], [-.87, .875], [-.71, .915], [-.55, .92]], tilt: [.12, .2, .32, .36, .4, .5, .62], el: [[-1.09, .43], [-1.06, .64], [-.98, .74], [-.92, .74], [-.78, .66], [-.63, .69], [-.44, .70]],
+    grip: [1.12, 1.08, .98, .96, .92, .88, .82], br: [.24, .25, .26, .25, .235, .22, .19], ff: [-.82, -.75, -.65, -.63, -.62, -.56, -.5], fb: [-1.42, -1.32, -1.13, -1.1, -1.08, -.98, -.82], heel: [0, 0, 0, 0, 0, .02, .07] };
+  const mix = (arr, d) => { let j = 0; while (j < KA.length - 2 && d > KA[j + 1]) j++; const u = Math.max(0, Math.min(1, (d - KA[j]) / (KA[j + 1] - KA[j]))), a = arr[j], b = arr[j + 1]; return Array.isArray(a) ? a.map((v, q) => v + (b[q] - v) * u) : a + (b - a) * u; };
+  const X0 = 1.66, Y1 = 1.46, S = 420, PW = Math.round(2.3 * S), PH = Math.round(2.36 * S), INK = '#f6f9fc';
+  function make(i) { const cvs = document.createElement('canvas'); cvs.width = PW; cvs.height = PH; const c = cvs.getContext('2d'); c.scale(S, -S); c.translate(X0, -Y1); c.lineCap = c.lineJoin = 'round';
+    let z = 77 + i * 13; const rnd = () => { z = Math.imul(z ^ (z >>> 15), 2246822519) + 0x9E3779B9 | 0; return ((z >>> 0) % 100000) / 100000; }, jt = a => (rnd() - .5) * a;
+    const deg = rep(i), th = deg * Math.PI / 180, on = d => [-Math.cos(th) * d, Math.sin(th) * d], P = {}; for (const k in K) P[k] = mix(K[k], deg);
+    const line = (pts, w, col) => { c.strokeStyle = col || INK; for (let q = 0; q < 2; q++) { c.globalAlpha = q ? .45 : 1; c.lineWidth = w * (q ? .6 : 1); c.beginPath(); pts.forEach((p, n) => { const x = p[0] + jt(q ? .012 : .004), y = p[1] + jt(q ? .012 : .004); n ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); } c.globalAlpha = 1; };
+    /* 두 원을 잇는 굵기 있는 팔다리 */
+    const limb = ([a, b, r1, r2]) => { const t = Math.atan2(b[1] - a[1], b[0] - a[0]), h = Math.PI / 2; c.beginPath(); c.arc(a[0], a[1], r1, t + h, t + 3 * h); c.arc(b[0], b[1], r2, t - h, t + h); c.closePath(); };
+    const group = (L2, fill, hatch) => { c.strokeStyle = INK; c.lineWidth = .018; for (const l of L2) { limb(l); c.stroke(); } c.fillStyle = fill; for (const l of L2) { limb(l); c.fill(); }
+      if (hatch) { for (const l of L2) { c.save(); limb(l); c.clip(); c.strokeStyle = hatch; c.lineWidth = .005; const [a, b, r1] = l, len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 2 * r1, t = Math.atan2(b[1] - a[1], b[0] - a[0]); c.translate(a[0], a[1]); c.rotate(t);
+        for (let x = -r1; x < len; x += .022) { c.beginPath(); c.moveTo(x + jt(.008), -r1 * 1.1); c.lineTo(x + .05 + jt(.01), -r1 * .05 + jt(.03)); c.stroke(); } c.restore(); } }
+      c.strokeStyle = INK; c.lineWidth = .004; c.globalAlpha = .5; for (const l of L2) { const o = [l[0].map(v => v + jt(.012)), l[1].map(v => v + jt(.012)), l[2], l[3]]; const t = Math.atan2(o[1][1] - o[0][1], o[1][0] - o[0][0]) + Math.PI / 2; for (const s of [1, -1]) { c.beginPath(); c.moveTo(o[0][0] + Math.cos(t) * o[2] * s, o[0][1] + Math.sin(t) * o[2] * s); c.lineTo(o[1][0] + Math.cos(t) * o[3] * s, o[1][1] + Math.sin(t) * o[3] * s); c.stroke(); } } c.globalAlpha = 1; };
+    const ik = (a, b, l1, l2, s) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.hypot(dx, dy), l1 + l2 - .002), u = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - u * u)) * s, D = Math.hypot(dx, dy); return [a[0] + dx / D * u - dy / D * h, a[1] + dy / D * u + dx / D * h]; };
+    const PANT = '#2b323c', PANT2 = '#1f252d', SHIRT = '#dfe5eb', SHIRT2 = '#aab2bd', VEST = '#3a4350', SKIN = '#c9d0d8', HAIR = '#1b2027', FY = -.83;
+    // 바닥
+    line([[-1.62, FY], [.6, FY]], .006); c.strokeStyle = 'rgba(246,249,252,.35)'; c.lineWidth = .005; for (let x = -1.55; x < .5; x += .05) { c.beginPath(); c.moveTo(x, FY - .01); c.lineTo(x - .05 + jt(.02), FY - .05 + jt(.01)); c.stroke(); }
+    const leg = (foot, heel, f1, f2) => { const an = [foot, FY + .075 + heel], h = [P.hip[0], P.hip[1]], kn = ik(h, an, .475, .475, 1); group([[h, kn, .098, .066], [kn, an, .066, .046]], f1, f2);
+      c.beginPath(); c.moveTo(an[0] - .055, FY + heel * 1.1); c.lineTo(an[0] - .05, an[1] + .01); c.quadraticCurveTo(an[0] + .05, an[1] + .02, an[0] + .1, FY + .045); c.quadraticCurveTo(an[0] + .19, FY + .04, an[0] + .19, FY); c.closePath(); c.fillStyle = HAIR; c.fill(); c.strokeStyle = INK; c.lineWidth = .009; c.stroke(); };
+    leg(P.ff, 0, PANT2, 'rgba(246,249,252,.22)');
+    // 다이 (옆모습)
+    const tx = -.37; c.fillStyle = '#29303a'; c.beginPath(); c.moveTo(tx, -.005); c.lineTo(.6, -.005); c.lineTo(.6, -.2); c.lineTo(tx + .03, -.2); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-.12, -.2); c.lineTo(-.1, FY); c.lineTo(.08, FY); c.lineTo(.1, -.2); c.closePath(); c.fill();
+    line([[.6, -.035], [tx + .11, -.035], [tx + .1, -.003], [tx, -.005], [tx + .005, -.13], [tx + .03, -.2], [.6, -.2]], .011); line([[tx + .005, -.1], [.6, -.1]], .005); line([[-.12, -.2], [-.1, FY], [.08, FY], [.1, -.2]], .009);
+    c.strokeStyle = 'rgba(246,249,252,.28)'; c.lineWidth = .005; for (let x = tx + .05; x < .58; x += .035) { c.beginPath(); c.moveTo(x, -.11 + jt(.01)); c.lineTo(x - .03, -.19 + jt(.01)); c.stroke(); }
+    // 받치는 팔 (먼 쪽)
+    const bh = on(P.br), s2 = [P.sh[0] + .09, P.sh[1] - .035], wr = [bh[0] - .075, bh[1] - .005 + Math.min(.02, bh[1] * .1)], e2 = ik(s2, wr, .3, .275, -1);
+    group([[s2, e2, .062, .046], [e2, wr, .046, .032]], SHIRT2, 'rgba(30,36,44,.35)');
+    leg(P.fb, P.heel, PANT, 'rgba(246,249,252,.28)');
+    // 몸통 (셔츠 + 조끼)
+    const mid = [(P.hip[0] + P.sh[0]) / 2 - .02 * Math.sin(th), (P.hip[1] + P.sh[1]) / 2 + .025 * Math.cos(th)], nk = [P.head[0] - .05 - .035 * P.tilt, P.head[1] - .055];
+    group([[P.sh, nk, .055, .046]], SKIN); group([[P.hip, mid, .1, .112], [mid, P.sh, .112, .105]], VEST, 'rgba(246,249,252,.25)');
+    { const u = [P.sh[0] - P.hip[0], P.sh[1] - P.hip[1]], l = Math.hypot(...u), e = [u[0] / l, u[1] / l], n = [e[1], -e[0]], at = (a, b) => [P.hip[0] + e[0] * a + n[0] * b, P.hip[1] + e[1] * a + n[1] * b]; line([at(-.03, -.1), at(-.015, .1)], .012); line([at(-.005, -.1), at(.01, .1)], .006); }
+    // 머리 (오른쪽을 보는 옆얼굴, tilt 만큼 숙임)
+    c.save(); c.translate(P.head[0], P.head[1]); c.rotate(-P.tilt); c.scale(1.08, 1.08);
+    c.beginPath(); c.moveTo(.055, .1); c.bezierCurveTo(.085, .08, .088, .05, .084, .03); c.lineTo(.116, -.012); c.quadraticCurveTo(.112, -.024, .09, -.024); c.lineTo(.094, -.042); c.lineTo(.086, -.052); c.lineTo(.09, -.066); c.bezierCurveTo(.092, -.1, .06, -.112, .035, -.1); c.bezierCurveTo(-.01, -.085, -.03, -.05, -.035, -.02); c.lineTo(-.06, .06); c.closePath(); c.fillStyle = SKIN; c.fill(); c.strokeStyle = INK; c.lineWidth = .009; c.stroke();
+    c.beginPath(); c.moveTo(.09, .058); c.bezierCurveTo(.1, .13, .02, .15, -.03, .135); c.bezierCurveTo(-.11, .115, -.125, .02, -.085, -.055); c.bezierCurveTo(-.06, -.06, -.04, -.05, -.036, -.02); c.bezierCurveTo(-.02, .02, .0, .0, .008, .035); c.bezierCurveTo(.03, .07, .06, .05, .09, .058); c.closePath(); c.fillStyle = HAIR; c.fill(); c.lineWidth = .008; c.stroke();
+    c.strokeStyle = 'rgba(246,249,252,.5)'; c.lineWidth = .004; for (let q = 0; q < 6; q++) { c.beginPath(); c.moveTo(.06 - q * .024, .125 - q * .006); c.quadraticCurveTo(-.03 - q * .01, .09 - q * .015, -.07, .02 - q * .012); c.stroke(); }
+    c.strokeStyle = '#1b2027'; c.lineWidth = .008; c.beginPath(); c.moveTo(.05, .03); c.lineTo(.08, .034); c.stroke(); c.lineWidth = .007; c.beginPath(); c.moveTo(.056, .008); c.lineTo(.078, .01); c.stroke(); c.lineWidth = .006; c.beginPath(); c.moveTo(.068, -.056); c.lineTo(.086, -.053); c.stroke();   /* 눈썹·눈·입 */
+    c.fillStyle = SKIN; c.beginPath(); c.ellipse(-.012, -.004, .015, .024, .15, 0, 7); c.fill(); c.lineWidth = .006; c.stroke(); c.restore();
+    { const b = [nk[0] + .045, nk[1] - .05]; c.save(); c.translate(b[0], b[1]); c.rotate(-P.tilt - .3); c.fillStyle = HAIR; c.strokeStyle = INK; c.lineWidth = .007; c.beginPath(); c.moveTo(0, 0); c.lineTo(.03, .028); c.lineTo(.03, -.028); c.lineTo(0, 0); c.lineTo(-.03, .028); c.lineTo(-.03, -.028); c.closePath(); c.fill(); c.stroke(); c.restore(); }   /* 나비넥타이 */
+    // 받치는 손 (다이를 짚은 손가락)
+    const fg = []; for (let q = 0; q < 3; q++) fg.push([[bh[0] - .03 + q * .012, bh[1] - .012], [bh[0] - .075 + q * .055, -.028], .014, .01]); group([[wr, [bh[0] - .012, bh[1] - .012], .03, .024], ...fg], SKIN);
+    // 큐
+    const a = on(.025), b = on(1.42), nx = Math.sin(th), ny = Math.cos(th), quad = (d0, d1, w0, w1, col) => { const p = on(d0), q = on(d1); c.beginPath(); c.moveTo(p[0] + nx * w0, p[1] + ny * w0); c.lineTo(q[0] + nx * w1, q[1] + ny * w1); c.lineTo(q[0] - nx * w1, q[1] - ny * w1); c.lineTo(p[0] - nx * w0, p[1] - ny * w0); c.closePath(); c.fillStyle = col; c.fill(); };
+    c.strokeStyle = INK; c.lineWidth = .036; c.beginPath(); c.moveTo(...on(.8)); c.lineTo(...b); c.stroke(); c.lineWidth = .026; c.beginPath(); c.moveTo(...a); c.lineTo(...on(.85)); c.stroke(); quad(.03, .72, .006, .009, '#d9c39a'); quad(.72, 1.42, .009, .014, '#4a3524'); quad(1.0, 1.25, .011, .013, '#15191f'); quad(.72, .75, .01, .01, '#f6f9fc');
+    // 손가락 고리 + 치는 팔 (가까운 쪽)
+    group([[[bh[0] - .02, bh[1] + .02], [bh[0] + .016, bh[1] - .012], .011, .01]], SKIN);
+    const g = on(P.grip); group([[P.sh, P.el, .078, .056], [P.el, [P.el[0] + (g[0] - P.el[0]) * .88, P.el[1] + (g[1] - P.el[1]) * .88], .056, .036]], SHIRT, 'rgba(40,48,58,.4)');
+    c.save(); c.translate(g[0], g[1]); c.rotate(-th); group([[[-.028, .004], [.028, .004], .032, .03]], SKIN); c.strokeStyle = '#4a525e'; c.lineWidth = .006; for (let q = 0; q < 3; q++) { c.beginPath(); c.moveTo(-.018 + q * .018, .02); c.lineTo(-.02 + q * .018, -.02); c.stroke(); } c.restore();
+    // 공 + 각도 표시
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(.03, .008, .042, 0, 7); c.fill(); c.strokeStyle = '#2b323c'; c.lineWidth = .006; c.beginPath(); c.arc(.03, .008, .032, -1.5, .4); c.stroke();
+    c.strokeStyle = '#2ff5c4'; c.lineWidth = .012; c.setLineDash([.03, .025]); c.beginPath(); c.moveTo(-.1, 0); c.lineTo(-.62, 0); c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(0, 0, .56, Math.PI - th, Math.PI); c.stroke();
+    return cvs; }
+  return { NAMES, N, stepOf, rep, make, W: PW / S, H: PH / S };
+})();
+let poseT = -1e9, pose0 = 0, poseI = -1, posePrev = null, poseCv = null, poseX = 0, poseRAF = 0;
+function poseTick() { poseRAF = 0; if (!poseCv) return; if (play) { poseCv = posePrev = null; poseI = -1; return; } if (performance.now() - poseT > 3300) { poseCv = posePrev = null; poseI = -1; draw(); return; } draw(); poseRAF = requestAnimationFrame(poseTick); }   /* 손을 떼고 2.7초 뒤 0.6초 동안 사라짐 */
+$('elev').addEventListener('input', () => { if (play) return; const now = performance.now(), i = POSE.stepOf(st.elev); if (!poseCv) pose0 = now; poseT = now; if (i !== poseI) { posePrev = poseCv; poseCv = POSE.make(i); poseI = i; poseX = now; } if (!poseRAF) poseRAF = requestAnimationFrame(poseTick); });
+function poseDraw() { if (!poseCv || play || !M) return false; const now = performance.now(), a = Math.min(1, (now - pose0) / 180) * Math.max(0, Math.min(1, (3300 - (now - poseT)) / 600)); if (a <= 0) return true;
+  const tall = TXA % 2 === 1, sw = tall ? W : L, sh = tall ? L : W, f = Math.min(sw * 0.94 / POSE.W, sh * 0.97 / POSE.H), w = POSE.W * f, h = POSE.H * f, x = tall ? -w / 2 : -w / 2 - 0.3, y = tall ? -h / 2 - 0.22 : -h / 2, u = Math.min(1, (now - poseX) / 160);
+  ctx.save(); ctx.translate(L / 2, W / 2); ctx.scale(1, -1); ctx.rotate(TXA * Math.PI / 2);
+  if (posePrev && u < 1) { ctx.globalAlpha = a * 0.82 * (1 - u); ctx.drawImage(posePrev, x, y, w, h); } else posePrev = null; ctx.globalAlpha = a * 0.82 * (posePrev ? u : 1); ctx.drawImage(poseCv, x, y, w, h);
+  ctx.translate(tall ? 0 : 0.88, tall ? y + h + 0.17 : 0); ctx.scale(0.001, 0.001); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = a * 0.85; const T = (s, yy, px, col) => { ctx.font = `800 ${px}px 'IBM Plex Sans KR', system-ui, sans-serif`; ctx.fillStyle = col; ctx.fillText(s, 0, yy, 900); };
+  T(`기울기 ${st.elev}°`, -120, 130, '#ffffff'); T(POSE.NAMES[poseI], 25, 100, '#2ff5c4'); T(`${poseI + 1} / ${POSE.N} 단계`, 145, 78, 'rgba(255,255,255,.75)'); ctx.restore(); return true; }
+
 /* v4.34 샷 버튼 = 정렬 링 10종 (레이저·버니어·레이더). 내 차례가 이어지는 동안 같은 시안 → 상대 차례를 거쳐 다시 내 차례가 오면 다른 시안(무작위)
    흩어진 링이 게이지 동안 바깥부터 딸깍딸깍 맞춰짐 → 스파크 때 정렬 완료 → 대폭발 때 시안별 동작 → 큐 뒤로·앞으로 → 섬광 뒤 원래 흩어진 자리로 */
 var RING = (() => { const TAU = Math.PI * 2, D2R = Math.PI / 180, cl = v => Math.max(0, Math.min(1, v)), eoq = v => 1 - Math.pow(1 - cl(v), 4), iq = v => cl(v) * cl(v), io = v => { v = cl(v); return v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; }, lin = (t, a, b) => cl((t - a) / (b - a));

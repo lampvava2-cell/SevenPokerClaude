@@ -559,6 +559,7 @@ window.skidLive = shot => { if (!MT) return; const k = MT.shots.length, s = make
 function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); syncDust(); view = 'play'; if (window.setRefShot) setRefShot(multiRef()); $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); setTimeout(() => chanceBadge(true), 120); }
 $('goPlay').onclick = enterPlay;
+window.tbTurnKey = () => { if (!MT || !MT.shots) return null; let i = MT.shots.length - 1; while (i >= 0 && MT.shots[i].by === me) i--; return MT.id + ':' + i; };   // v4.34 샷 버튼 시안: 남이 친 마지막 샷이 바뀌면(= 내 차례가 새로 옴) 다른 시안
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
   const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn, tk = MT.tea && MT.tea.by === MT.turn ? MT.tea.kind : null;

@@ -339,7 +339,7 @@ async function cpuTurn() { const id = ++runId; busyFlag = false; if (window.setR
 // 차례 넘김: 배치는 수구를 바꾸기 '전' 기준으로 읽어야 공 색이 제자리에 남음 (공은 그대로, 수구 역할만 다른 공으로)
 // v2.50 참조 삼각형용: 방금 친 샷의 당점·세기·조준 방향 + 그때 수구 위치
 const refOf = res => { const s1 = res.shot, c = res.before && res.before[0]; return s1 && c ? { a: s1.a, b: s1.b, V: s1.V, phi: s1.phi, cx: c.x, cy: c.y } : null; };
-async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; G.chance = 1; G.ref = null; if (window.setRefShot) setRefShot(null); G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
+async function endTurnTo(next) { G.lay = layoutNow(); G.turn = next; if (next === 'h') window.__tbTurnN = (window.__tbTurnN || 0) + 1;   /* v4.34 샷 버튼 시안 바꿈 */ G.chance = 1; G.ref = null; if (window.setRefShot) setRefShot(null); G.run = 0; G.cue ^= 1; saveG(); applyLayout(G.lay, G.cue); busyFlag = false;
   if (next === 'c') cpuTurn(); else humanTurn(true, true); }
 window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; busyFlag = true; setMode2();
   const j = judge(res), off = res.events.some(e => e.type === 'offtable'), tea = res.shot && res.shot.tea, ok = (j.ok || !!res.orbitHit) && !off, pts = !ok ? 0 : j.ok ? points3(res) : 1,   /* 쿠폰은 기술지원만: 배점 혜택 없음 (둥굴레 궤도 득점은 기본 1점) */ kiss = TALK.kiss(res.events) > 0, by = G.turn;

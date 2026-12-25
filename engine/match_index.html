@@ -2606,7 +2606,7 @@ function drawTeaGuide() { const key = teaKey(), fresh = teaG && teaG.key === key
   ctx.restore(); }
 // 초크(boost)·다방커피(tg: v1.03~ 다방커피 샷 표시) 샷: 미스큐 0% + 공이 바닥에 붙음(glue)
 const simParams = shot => shot && (shot.boost || shot.tg) ? Object.assign({}, params, { noMiscue: true, glue: true }) : params;
-function shoot(byBtn) { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; audioInit(); try { TBP.hold(true); tbDirtShot(); } catch (e) {}
+function shoot(byBtn) { if (play || st.edit) return; if (window.canShoot && !window.canShoot()) return; if (byBtn) RING.turn(); audioInit(); try { TBP.hold(true); tbDirtShot(); } catch (e) {}
   before = balls.map(b => Object.assign({}, b, { q: b.q.slice() }));
   const shot = { phi: st.phi, V: cueSpeed(st.power), a: st.a, b: st.b, elev: st.elev * Math.PI / 180, stroke: st.stroke, roll: Math.random() };
   if (window.shotBoost && window.shotBoost()) shot.boost = 1;
@@ -2677,38 +2677,72 @@ var DIAL = null;
   const g = document.createElement('canvas'); g.width = g.height = 288; const x = g.getContext('2d'); let sd = 7; const q = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // 선반으로 깎은 동심원 결 (한 번만 그려 둠)
   x.fillStyle = '#b9bec4'; x.beginPath(); x.arc(144, 144, 94, 0, 7); x.fill(); for (let k = 94; k > 1; k -= 0.9) { const v = q(); x.strokeStyle = v < 0.5 ? `rgba(255,255,255,${0.05 + v * 0.12})` : `rgba(0,0,0,${0.03 + (v - 0.5) * 0.12})`; x.lineWidth = 0.9; x.beginPath(); x.arc(144, 144, k, 0, 7); x.stroke(); }
   D.grooves = g; })();
-/* 샷 단계별 버튼 움직임: p = 눌린 깊이(0 제자리 · 1 끝까지, 음수 = 튀어오름) · rot = 다이얼 회전 · tx,ty = 기울기(도) · fl = 큐팁 섬광 */
-function dialState() { const z = { p: 0, rot: 0, tx: 0, ty: 0, fl: 0 }, k = play && play.sk; if (!k || !play.human) return z;
-  const t = k.t, F1 = SK_BACK, F2 = SK_BACK + SK_SPARK, F3 = skFill(k), P = F3 + SK_PULL, H = skHit(k), sm = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, eo = v => 1 - Math.pow(1 - Math.max(0, Math.min(1, v)), 3), PI = Math.PI;
-  if (k.hit || t >= H) { const u = Math.max(0, t - H); z.p = Math.exp(-u * 9) * Math.cos(u * 17); z.fl = Math.max(0, 1 - u / 0.2); return z; }   // 4. 큐팁 섬광: 철컥 → 살짝 튀어올랐다 제자리
-  if (F3 > 0 && t < F1) { const u = t / F1; z.p = 0.7 * sm(u); z.rot = 0.33 * PI * u * u; return z; }   // 1. 게이지 차오름: 눌리며 볼륨처럼 돌아감
-  if (F3 > 0 && t < F2) { z.p = 0.7 + 0.035 * Math.sin(t * 130); z.rot = 0.33 * PI; return z; }   // 예비 스파크: 눌린 채 부르르
-  if (F3 > 0 && t < F3) { const u = (t - F2) / (F3 - F2), a = 9 * (1 - u) * sm(u * 6); z.p = u < 0.07 ? 0.7 + 0.3 * sm(u / 0.07) : 1 - 0.12 * sm((u - 0.07) / 0.3); z.rot = 0.33 * PI + 3.67 * PI * eo(u); z.tx = a * Math.cos(u * 26); z.ty = a * Math.sin(u * 26); return z; }   // 2. 대폭발: 쾅 박히고 두 바퀴 회전 + 팽이처럼 흔들림
-  if (t < P) { const u = (t - F3) / SK_PULL; z.p = (F3 > 0 ? 0.88 : 0) - (F3 > 0 ? 0.6 : 0.2) * sm(u); z.rot = -0.3 * sm(u); return z; }   // 3. 큐 뒤로: 버튼이 떠오르며 살짝 되감김
-  const u = (t - P) / SK_FWD; z.p = (F3 > 0 ? 0.28 : -0.2) + (F3 > 0 ? 0.72 : 1.2) * u * u; z.rot = -0.3 * (1 - u); return z; }   // 큐 앞으로: 쾅 눌림
+/* v4.34 샷 버튼 = 정렬 링 10종 (레이저·버니어·레이더). 내 차례가 이어지는 동안 같은 시안 → 상대 차례를 거쳐 다시 내 차례가 오면 다른 시안(무작위)
+   흩어진 링이 게이지 동안 바깥부터 딸깍딸깍 맞춰짐 → 스파크 때 정렬 완료 → 대폭발 때 시안별 동작 → 큐 뒤로·앞으로 → 섬광 뒤 원래 흩어진 자리로 */
+var RING = (() => { const TAU = Math.PI * 2, D2R = Math.PI / 180, cl = v => Math.max(0, Math.min(1, v)), eoq = v => 1 - Math.pow(1 - cl(v), 4), iq = v => cl(v) * cl(v), io = v => { v = cl(v); return v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; }, lin = (t, a, b) => cl((t - a) / (b - a));
+  const clicks = (t, a, b, n, tr = 0.03) => { if (t <= a) return 0; const seg = (b - a) / n, k = Math.min(n - 1, Math.floor((t - a) / seg)); return Math.min(1, (k + eoq((t - a - k * seg) / tr)) / n); }, ret = u => Math.exp(-u * 16) * (1 + u * 16);
+  const pol = (c, r, a) => [c + Math.cos(a) * r, c + Math.sin(a) * r], MAT = { silver: ['#d3d8de', '#6b7178'], black: ['#2e333a', '#121418'], dark: ['#4a5058', '#1c2025'], steel: ['#a9b0b8', '#40464d'] }, lightOn = m => m === 'black' || m === 'dark';
+  function annulus(x, c, r0, r1, m) { const [c0, c1] = MAT[m], gr = x.createLinearGradient(0, c - r0, 0, c + r0); gr.addColorStop(0, c0); gr.addColorStop(1, c1); x.fillStyle = gr; x.beginPath(); x.arc(c, c, r0, 0, TAU); x.arc(c, c, r1, 0, TAU, true); x.fill('evenodd'); x.strokeStyle = '#000'; x.lineWidth = 1.4; x.beginPath(); x.arc(c, c, r1, 0, TAU); x.stroke(); }
+  const DECO = {
+    ticks(x, c, r0, r1, a, m) { x.strokeStyle = lightOn(m) ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.5)'; x.lineWidth = 1.1; x.beginPath(); for (let i = 0; i < 36; i++) { const q = a + i / 36 * TAU, l = i % 4 ? 4 : 8; x.moveTo(...pol(c, r1 + 2, q)); x.lineTo(...pol(c, r1 + 2 + l, q)); } x.stroke(); },
+    vernier(x, c, r0, r1, a, m) { x.strokeStyle = lightOn(m) ? 'rgba(255,255,255,.65)' : 'rgba(0,0,0,.6)'; for (const big of [0, 1]) { x.lineWidth = big ? 1.4 : 0.8; x.beginPath(); for (let i = 0; i < 60; i++) { if (!(i % 5) !== !!big) continue; const q = a + i / 60 * TAU, l = (r0 - r1) * (big ? 0.7 : 0.35); x.moveTo(...pol(c, r0 - 1, q)); x.lineTo(...pol(c, r0 - 1 - l, q)); } x.stroke(); } },
+    dots(x, c, r0, r1, a) { x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); for (let i = 0; i < 24; i++) { const [X, Y] = pol(c, (r0 + r1) / 2, a + i / 24 * TAU); x.moveTo(X + 1.6, Y); x.arc(X, Y, 1.6, 0, TAU); } x.fill(); },
+    plain() {} };
+  function marker(x, c, r0, r1, a, on, shape) { const q = -Math.PI / 2 + a, w = r0 - r1; x.save(); x.translate(...pol(c, (r0 + r1) / 2, q)); x.rotate(q + Math.PI / 2); const C = on ? '#39ff88' : '#ff4a3a'; if (on) { x.shadowColor = C; x.shadowBlur = 10; } x.fillStyle = C;
+    if (shape === 'dot') { x.beginPath(); x.arc(0, 0, w * 0.26, 0, TAU); x.fill(); } else if (shape === 'bar') x.fillRect(-1.6, -w / 2 + 1, 3.2, w - 2); else if (shape === 'notch') { x.fillStyle = '#05070a'; x.shadowBlur = 0; x.fillRect(-3.5, -w / 2, 7, w); if (on) { x.fillStyle = C; x.shadowBlur = 8; x.fillRect(-1.5, -w / 2, 3, w); } } else { x.beginPath(); x.moveTo(0, -w / 2 + 1); x.lineTo(4, w / 2 - 2); x.lineTo(-4, w / 2 - 2); x.closePath(); x.fill(); } x.restore(); }
+  const V = [   // 이름은 미리보기(rings2_preview.html) 번호와 같음
+    { n: '레이저 버니어', rings: [[116, 100, 'black', 'vernier'], [100, 86, 'silver', 'vernier'], [86, 76, 'black', 'vernier']], mk: 'notch', R0: [60, -48, 84], fine: 8, laser: 1, trail: true, boom: (k, u) => TAU * clicks(u, 0.05, 0.9, 24, 0.012) },
+    { n: '레이더 록온', rings: [[116, 102, 'black', 'ticks'], [102, 88, 'black', 'dots'], [88, 76, 'black', 'ticks']], mk: 'notch', R0: [90, -120, 200], laser: 1, sweep: true, blips: true, boom: () => 0 },
+    { n: '3중 레이저', rings: [[116, 102, 'dark', 'ticks'], [102, 88, 'steel', 'plain'], [88, 76, 'dark', 'ticks']], mk: 'notch', mkN: 3, R0: [50, -40, 70], laser: 3, charge: true, boom: (k, u) => TAU / 3 * clicks(u, 0.05, 0.85, 3, 0.05) },
+    { n: '버니어 레이더', rings: [[116, 100, 'black', 'vernier'], [100, 86, 'black', 'vernier'], [86, 76, 'black', 'vernier']], mk: 'bar', R0: [70, -55, 95], fine: 8, sweep: true, boom: () => 0 },
+    { n: '스캔 빔', rings: [[116, 102, 'dark', 'ticks'], [102, 88, 'steel', 'ticks'], [88, 76, 'dark', 'ticks']], mk: 'notch', R0: [120, -150, 70], laser: 1, lsw: true, swTurns: 1, boom: () => 0 },
+    { n: '레이저 충전', rings: [[116, 102, 'steel', 'ticks'], [102, 88, 'dark', 'vernier'], [88, 76, 'steel', 'ticks']], mk: 'notch', R0: [110, -130, 170], laser: 1, charge: true, boom: () => 0 },
+    { n: '레이저 각인', rings: [[116, 102, 'dark', 'ticks'], [102, 88, 'black', 'plain'], [88, 76, 'dark', 'ticks']], mk: 'notch', R0: [140, -100, 60], laser: 1, trail: true, boom: (k, u) => TAU * io(u) },
+    { n: '레이더 블립', rings: [[116, 102, 'black', 'ticks'], [102, 88, 'black', 'dots'], [88, 76, 'black', 'ticks']], mk: 'dot', R0: [150, -80, 230], sweep: true, blips: true, boom: () => 0 },
+    { n: '십자 레이저', rings: [[116, 100, 'silver', 'vernier'], [100, 86, 'black', 'vernier'], [86, 76, 'silver', 'vernier']], mk: 'notch', mkN: 4, R0: [35, -30, 40], fine: 6, laser: 4, boom: (k, u) => Math.PI / 2 * clicks(u, 0.1, 0.7, 2, 0.05) },
+    { n: '4·5·7 합체', rings: [[116, 100, 'black', 'vernier'], [100, 86, 'silver', 'vernier'], [86, 76, 'black', 'vernier']], mk: 'notch', R0: [65, -50, 90], fine: 8, sweep: true, laser: 1, charge: true, boom: (k, u) => TAU * clicks(u, 0.05, 0.9, 24, 0.012) }];
+  let cur = -1, key = null; try { const o = JSON.parse(sessionStorage.getItem('tb_ring')); if (o && o.d >= 0 && o.d < V.length) { cur = o.d; key = o.k; } } catch (e) {}
+  if (cur < 0) cur = Math.floor(Math.random() * V.length);
+  const R = { V, get cur() { return cur; } };
+  /* 차례 열쇠: 멀티 = 마지막 '남의 샷' 번호 (tbTurnKey, match_app) · 컴터 1대1 = 내 차례가 돌아온 횟수 (__tbTurnN, vs_app). 열쇠가 바뀌면 지금과 다른 시안 */
+  R.turn = () => { const k = window.tbTurnKey ? window.tbTurnKey() : 'v' + (window.__tbTurnN || 0); if (k == null || k === key) return; if (key !== null) { let n; do n = Math.floor(Math.random() * V.length); while (n === cur); cur = n; } key = k; try { sessionStorage.setItem('tb_ring', JSON.stringify({ d: cur, k })); } catch (e) {} };
+  R.set = i => { cur = ((i % V.length) + V.length) % V.length; };   // 테스트용
+  R.state = k => { const v = V[cur], R0 = v.R0.map(a => a * D2R), s = { p: 0, ang: R0.slice(), al: [0, 0, 0], fl: 0, lz: 0, sw: -Math.PI / 2, ch: 0, bm: 0 }; if (!k) return s;
+    const t = k.t, F1 = SK_BACK, F2 = SK_BACK + SK_SPARK, F3 = skFill(k), P = F3 + SK_PULL, H = skHit(k), boom = F3 > F2 + 0.01, sw = v.sweep || v.lsw;
+    const end = boom ? v.rings.map((_, i) => v.boom(i, 1)) : [0, 0, 0];
+    if (k.hit || t >= H) { const u = Math.max(0, t - H); s.p = ret(u); s.fl = cl(1 - u / 0.2); if (F3 <= 0) return s; const e = end.map(a => Math.atan2(Math.sin(a), Math.cos(a)));
+      s.ang = R0.map((r, i) => e[i] + (r - e[i]) * clicks(u, 0.08 + i * 0.05, 0.2 + i * 0.05, 2, 0.03)); s.al = R0.map(() => u < 0.08 ? 1 : 0); return s; }
+    if (F3 <= 0) { if (t < P) s.p = -0.2 * eoq(t / SK_PULL); else s.p = -0.2 + 1.2 * iq((t - P) / SK_FWD); return s; }   // 게이지 없는 샷: 큐 동작만
+    if (t < F1) { const seg = F1 / 3, n = v.fine || 3; s.p = 0.2 * eoq(t / 0.05); s.ang = R0.map((r, i) => r * (1 - clicks(t, i * seg, (i + 1) * seg - 0.005, n, n > 4 ? 0.012 : 0.025))); s.al = R0.map((r, i) => t >= (i + 1) * seg - 0.005 ? 1 : 0);
+      if (sw) s.sw = -Math.PI / 2 + TAU * (t / F1); if (v.lsw) s.lz = eoq(t / 0.04); return s; }
+    s.al = [1, 1, 1];
+    if (t < F2) { s.p = 0.2; s.ang = [0, 0, 0]; s.lz = eoq((t - F1) / 0.08); return s; }
+    if (boom && t < F3) { const u = (t - F2) / (F3 - F2); s.p = 0.2 + 0.7 * eoq((t - F2) / 0.05); s.ang = v.rings.map((_, i) => v.boom(i, u)); s.lz = 1 - 0.6 * lin(t, F3 - 0.2, F3); if (sw) s.sw = -Math.PI / 2 + (v.swTurns || 2) * TAU * io(u); s.ch = clicks(u, 0.1, 0.7, 3, 0.03); s.bm = 1; return s; }
+    s.ang = end.slice(); s.lz = 0.4 * (1 - lin(t, F3, P)); s.ch = boom ? 1 : 0; const p0 = boom ? 0.9 : 0.2;
+    if (t < P) s.p = p0 - (p0 - 0.25) * eoq((t - F3) / SK_PULL); else s.p = 0.25 + 0.75 * iq((t - P) / SK_FWD); return s; };
+  R.draw = (x, c, g, s) => { const v = V[cur]; x.fillStyle = '#05070a'; x.beginPath(); x.arc(c, c, 119, 0, TAU); x.fill();
+    if (v.sweep) { x.save(); x.beginPath(); x.arc(c, c, 118, 0, TAU); x.clip(); }
+    v.rings.forEach(([r0, r1, m, deco], k) => { annulus(x, c, r0, r1, m); DECO[deco](x, c, r0, r1, s.ang[k], m); for (let j = 0; j < (v.mkN || 1); j++) marker(x, c, r0, r1, s.ang[k] + j * TAU / (v.mkN || 1), s.al[k] > 0, v.mk); });
+    if (v.sweep) { const gr = x.createConicGradient(s.sw - 0.9, c, c); gr.addColorStop(0, 'rgba(57,255,136,0)'); gr.addColorStop(0.142, 'rgba(57,255,136,.45)'); gr.addColorStop(0.143, 'rgba(57,255,136,0)'); gr.addColorStop(1, 'rgba(57,255,136,0)'); x.fillStyle = gr; x.beginPath(); x.arc(c, c, 118, 0, TAU); x.arc(c, c, 76, 0, TAU, true); x.fill('evenodd'); x.strokeStyle = 'rgba(160,255,200,.9)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(...pol(c, 76, s.sw)); x.lineTo(...pol(c, 118, s.sw)); x.stroke(); x.restore(); }
+    if (v.sweep && v.fine) { x.save(); x.shadowColor = '#39ff88'; x.shadowBlur = 6; x.lineWidth = 1.4; for (let i = 0; i < 90; i++) { const q = i / 90 * TAU - Math.PI / 2, d = (((s.sw - q) % TAU) + TAU) % TAU, b = Math.exp(-d * 2.2); if (b < 0.05) continue; x.strokeStyle = `rgba(120,255,170,${b})`; x.beginPath(); x.moveTo(...pol(c, 117, q)); x.lineTo(...pol(c, 110, q)); x.stroke(); } x.restore(); }
+    if (v.blips) { x.save(); x.shadowColor = '#39ff88'; x.shadowBlur = 10; [[0.7, 110], [1.9, 95], [2.6, 108], [3.5, 82], [4.4, 97], [5.4, 112], [6.0, 84]].forEach(([a, r]) => { const d = (((s.sw - a) % TAU) + TAU) % TAU, b = Math.exp(-d * 1.6); if (b < 0.03) return; x.fillStyle = `rgba(170,255,200,${b})`; x.beginPath(); x.arc(...pol(c, r, a), 2.6, 0, TAU); x.fill(); }); x.restore(); }
+    if (v.laser && s.lz > 0) { const base = v.lsw ? s.sw : -Math.PI / 2 + s.ang[0], w = v.charge ? 1 + 1.3 * s.ch : 1; x.save(); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+      if (v.trail && s.bm && Math.abs(s.ang[0]) > 0.01) { x.strokeStyle = `rgba(255,60,80,${0.75 * s.lz})`; x.shadowColor = '#ff3050'; x.shadowBlur = 10; x.lineWidth = 3; x.beginPath(); x.arc(c, c, 95, -Math.PI / 2, base, s.ang[0] < 0); x.stroke(); }
+      for (let i = 0; i < v.laser; i++) { const q = base + i * TAU / v.laser; for (const [lw, cc] of [[7 * w, '255,60,80'], [2.5 * w, '255,235,235']]) { x.strokeStyle = `rgba(${cc},${s.lz})`; x.lineWidth = lw; x.shadowColor = '#ff3050'; x.shadowBlur = 12 * w; x.beginPath(); x.moveTo(...pol(c, 136, q)); x.lineTo(...pol(c, 78, q)); x.stroke(); } } x.restore(); }
+    // 가운데 단추: 깎은 결 + 게이지 따라 도는 결 반사 + 붓글씨 (글자는 늘 바로 선 채)
+    const rf = 74 * (1 - 0.05 * Math.max(0, s.p)), r = rf - 2; x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 10 * (1 - Math.max(0, s.p)) + 2; x.shadowOffsetY = 5 * (1 - Math.max(0, s.p)); x.fillStyle = '#7d838a'; x.beginPath(); x.arc(c, c, rf, 0, TAU); x.fill(); x.restore();
+    x.save(); x.beginPath(); x.arc(c, c, r, 0, TAU); x.clip(); if (DIAL && DIAL.grooves) { const k = r / 94; x.drawImage(DIAL.grooves, c - 144 * k, c - 144 * k, 288 * k, 288 * k); } const ang = -0.5 + g * 1.9;
+    let gr = x.createConicGradient(ang, c, c); [[0, .55], [.12, .05], [.25, .35], [.37, 0], [.5, .55], [.62, .05], [.75, .35], [.87, 0], [1, .55]].forEach(([q, a]) => gr.addColorStop(q, `rgba(255,255,255,${a})`)); x.fillStyle = gr; x.fillRect(c - r, c - r, 2 * r, 2 * r);
+    if (DIAL && DIAL.ink) { const G = r * 1.4; [[DIAL.lite, 1.2, 1.6], [DIAL.dark, -0.9, -1.2], [DIAL.ink, 0, 0]].forEach(([im, ox, oy]) => x.drawImage(im, c - G / 2 + ox, c - G / 2 + oy, G, G)); }
+    if (s.fl > 0) { gr = x.createRadialGradient(c, c, 0, c, c, r); gr.addColorStop(0, `rgba(255,255,255,${0.9 * s.fl})`); gr.addColorStop(1, `rgba(255,250,220,${0.2 * s.fl})`); x.fillStyle = gr; x.fillRect(c - r, c - r, 2 * r, 2 * r); }
+    x.restore(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.2; x.beginPath(); x.arc(c, c, r - 0.6, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); };
+  return R; })();
 function drawShootBtn(g) { const el = $('shootCv'); if (!el || !el.isConnected) return; const x = el.getContext('2d'), s = 288, c = s / 2, rO = 128, T = -Math.PI / 2, TAU = Math.PI * 2, inv = v => Math.pow(Math.max(0, (v - 0.35) / 7.65), 1 / 1.6);
-  if (g == null) g = window.__sfxGauge ? window.__sfxGauge() : st.power; const z = dialState(), p = z.p, pp = Math.max(0, p);
-  const tf = Math.abs(p) + Math.abs(z.tx) + Math.abs(z.ty) > 0.002 ? `perspective(420px) translateZ(${(-p * 34).toFixed(1)}px) rotateX(${z.tx.toFixed(2)}deg) rotateY(${z.ty.toFixed(2)}deg)` : ''; if (el.style.transform !== tf) el.style.transform = tf;
+  if (g == null) g = window.__sfxGauge ? window.__sfxGauge() : st.power; if (!play && (!window.canShoot || window.canShoot())) RING.turn();
+  const S = RING.state(play && play.sk && play.human ? play.sk : null), p = S.p, tf = Math.abs(p) > 0.002 ? `perspective(420px) translateZ(${(-p * 30).toFixed(1)}px)` : ''; if (el.style.transform !== tf) el.style.transform = tf;
   x.clearRect(0, 0, s, s); x.fillStyle = '#060b10'; x.beginPath(); x.arc(c, c, 143, 0, 7); x.fill(); x.lineWidth = 18; x.strokeStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.arc(c, c, rO, 0, 7); x.stroke();
-  const p1 = inv(ZONES.speed[0]), p2 = inv(ZONES.speed[1]), Z = [[0, p1, '#39ff88', '57,255,136'], [p1, p2, '#ffcf4a', '255,207,74'], [p2, 1, '#ff5a6e', '255,90,110']]; x.save(); for (const [a, b, col] of Z) { const e = Math.min(b, g); if (e > a) { x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = 16; x.beginPath(); x.arc(c, c, rO, T + a * TAU, T + e * TAU); x.stroke(); } } x.restore();
-  // 다이얼이 박힌 홈: 깊이 눌릴수록 안쪽 그늘이 짙어짐
-  const well = x.createRadialGradient(c, c, 100, c, c, 118); well.addColorStop(0, `rgba(0,0,0,${0.5 + 0.45 * pp})`); well.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = well; x.beginPath(); x.arc(c, c, 118, 0, 7); x.fill();
-  const r0 = 110 * (1 - 0.03 * pp), r1 = 94 * (1 - 0.03 * pp), ang = -0.5 + g * 1.9 - z.tx * 0.02;   // 게이지 따라 빛 반사가 도는 각도
-  // 모따기 면 (위 밝음 → 아래 어두움) + 그림자(눌리면 작아짐)
-  x.save(); x.shadowColor = 'rgba(0,0,0,.75)'; x.shadowBlur = 14 * (1 - 0.8 * pp) + 2; x.shadowOffsetY = 6 * (1 - pp) + z.tx * 0.3; x.shadowOffsetX = -z.ty * 0.3; x.fillStyle = '#7d838a'; x.beginPath(); x.arc(c, c, r0, 0, 7); x.fill(); x.restore();
-  let gr = x.createLinearGradient(c - r0 * 0.5, c - r0, c + r0 * 0.5, c + r0); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, '#d3d8de'); gr.addColorStop(0.55, '#6c727a'); gr.addColorStop(0.8, '#9aa1a9'); gr.addColorStop(1, '#3a3f45'); x.fillStyle = gr; x.beginPath(); x.arc(c, c, r0, 0, 7); x.arc(c, c, r1, 0, 7, true); x.fill();
-  gr = x.createConicGradient(-Math.PI * 0.75 + ang * 0.35, c, c); [[0, .7], [.08, 0], [.42, 0], [.5, .35], [.58, 0], [.92, 0], [1, .7]].forEach(([q, a]) => gr.addColorStop(q, `rgba(255,255,255,${a})`)); x.fillStyle = gr; x.beginPath(); x.arc(c, c, r0, 0, 7); x.arc(c, c, r1, 0, 7, true); x.fill();
-  x.save(); x.globalCompositeOperation = 'screen'; for (const [a, b, , rgb] of Z) { const e = Math.min(b, g); if (e > a) { x.strokeStyle = `rgba(${rgb},.5)`; x.lineWidth = r0 - r1; x.beginPath(); x.arc(c, c, (r0 + r1) / 2, T + a * TAU, T + e * TAU); x.stroke(); x.strokeStyle = `rgba(${rgb},.16)`; x.lineWidth = 10; x.beginPath(); x.arc(c, c, r1 - 5, T + a * TAU, T + e * TAU); x.stroke(); } } x.restore();   // 게이지 색이 모따기 면에 비침
-  x.lineWidth = 1.4; x.strokeStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(c, c, r0 - 0.7, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(c, c, r1, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(c, c, r1, Math.PI * 0.1, Math.PI * 0.9); x.stroke();
-  // 윗면: 깎은 결 + 게이지 따라 도는 결 반사
-  x.save(); x.beginPath(); x.arc(c, c, r1, 0, 7); x.clip(); if (DIAL && DIAL.grooves) { const k = r1 / 94; x.drawImage(DIAL.grooves, c - 144 * k, c - 144 * k, 288 * k, 288 * k); }
-  gr = x.createConicGradient(ang, c, c); [[0, .55], [.12, .05], [.25, .35], [.37, 0], [.5, .55], [.62, .05], [.75, .35], [.87, 0], [1, .55]].forEach(([q, a]) => gr.addColorStop(q, `rgba(255,255,255,${a})`)); x.fillStyle = gr; x.fillRect(0, 0, s, s);
-  gr = x.createConicGradient(ang, c, c); [[0, 0], [.18, .28], [.32, 0], [.5, 0], [.68, .3], [.82, 0], [1, 0]].forEach(([q, a]) => gr.addColorStop(q, `rgba(20,24,30,${a})`)); x.fillStyle = gr; x.fillRect(0, 0, s, s);
-  if (pp > 0) { gr = x.createRadialGradient(c, c, r1 * 0.6, c, c, r1); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${0.35 * pp})`); x.fillStyle = gr; x.fillRect(0, 0, s, s); }
-  // 붓글씨 '打': 새긴 듯 (빛 방향은 화면 기준으로 고정, 글자는 다이얼과 함께 회전)
-  if (DIAL && DIAL.ink) { const G = 128 * (r1 / 94), dr = (im, ox, oy) => { x.save(); x.translate(c + ox, c + oy); x.rotate(z.rot); x.drawImage(im, -G / 2, -G / 2, G, G); x.restore(); }; dr(DIAL.lite, 1.4, 1.8); dr(DIAL.dark, -1, -1.3); dr(DIAL.ink, 0, 0); }
-  if (z.fl > 0) { gr = x.createRadialGradient(c, c, 0, c, c, r1); gr.addColorStop(0, `rgba(255,255,255,${0.85 * z.fl})`); gr.addColorStop(0.6, `rgba(255,250,220,${0.4 * z.fl})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, s, s); }
-  x.restore(); }
+  const p1 = inv(ZONES.speed[0]), p2 = inv(ZONES.speed[1]), Z = [[0, p1, '#39ff88'], [p1, p2, '#ffcf4a'], [p2, 1, '#ff5a6e']]; x.save(); for (const [a, b, col] of Z) { const e = Math.min(b, g); if (e > a) { x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = 16; x.beginPath(); x.arc(c, c, rO, T + a * TAU, T + e * TAU); x.stroke(); } } x.restore();
+  RING.draw(x, c, g, S); }
 const SFX = (() => { const TAU = Math.PI * 2, R1 = (a, b) => a + Math.random() * (b - a), BOOM = 0.9, KC = [['#ffcf4a', '#39ff88', '255,207,74'], ['#ff4fd8', '#b06bff', '255,79,216'], ['#4fc3ff', '#e8fbff', '79,195,255']];
   let cv2 = null, x, W2 = 0, H2 = 0, D2 = 1, prevK = -1, armed = false; const F = { cur: null };
   const size = () => { D2 = Math.min(1.5, window.devicePixelRatio || 1); W2 = innerWidth; H2 = innerHeight; cv2.width = Math.round(W2 * D2); cv2.height = Math.round(H2 * D2); };
@@ -3950,6 +3984,7 @@ window.skidLive = shot => { if (!MT) return; const k = MT.shots.length, s = make
 function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkids(); syncDust(); view = 'play'; if (window.setRefShot) setRefShot(multiRef()); $('chat').hidden = true; document.body.classList.add('match'); document.body.classList.remove('rv');
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); setTimeout(() => chanceBadge(true), 120); }
 $('goPlay').onclick = enterPlay;
+window.tbTurnKey = () => { if (!MT || !MT.shots) return null; let i = MT.shots.length - 1; while (i >= 0 && MT.shots[i].by === me) i--; return MT.id + ':' + i; };   // v4.34 샷 버튼 시안: 남이 친 마지막 샷이 바뀌면(= 내 차례가 새로 옴) 다른 시안
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 window.onShotEnd = res => { if (!res.fresh || view !== 'play' || !MT) return; res.fresh = false;
   const sum = scoreShot(res), chance = MT.chance || 1, bst = MT.boost === MT.turn, tk = MT.tea && MT.tea.by === MT.turn ? MT.tea.kind : null;

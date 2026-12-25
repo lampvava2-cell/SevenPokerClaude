@@ -433,7 +433,7 @@ function post_(req) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var d = req.d || {}, type = req.type, c = cache_();
-    if (['match', 'shot', 'comment', 'rules', 'chalk', 'tea'].indexOf(type) &lt; 0) return { ok: false, reason: 'type' };
+    if (['match', 'shot', 'comment', 'rules', 'chalk', 'tea', 'pend'].indexOf(type) &lt; 0) return { ok: false, reason: 'type' };   // v4.35 pend = 친 샷의 입력값 (결과 전, 차례는 그대로)
     if (c.get('ID_' + d.id)) return { ok: true, dup: true };              // 재전송된 같은 글·샷은 한 번만
     var json = JSON.stringify(d); if (json.length &gt; 45000) return { ok: false, reason: 'too-big' };
     var f, notify = null;
@@ -452,6 +452,7 @@ function post_(req) {
       if (type === 'rules') { if ((f.m.rules || 1) &gt;= 2) return { ok: false, reason: 'already' }; f.m.rules = 2; f.m.chance = 1; }   // 지금부터 기회 2번 (지난 기록은 그대로)
       if (type === 'chalk') { var cr = chalkUse_(f.m, d); if (cr) return { ok: false, reason: cr }; }
       if (type === 'tea') { var tr = teaUse_(f.m, d); if (tr) return { ok: false, reason: tr }; }
+      if (type === 'pend' &amp;&amp; (d.k !== f.m.shots || d.by !== f.m.turn)) return { ok: false, reason: 'stale' };
       if (type === 'shot') {
         if (d.k !== f.m.shots || f.m.winner != null) return { ok: false, reason: 'stale' };
         var by = d.by, mm = f.m, ok = d.sum &amp;&amp; d.sum.kind === 'ok', two = (mm.rules || 1) &gt;= 2;

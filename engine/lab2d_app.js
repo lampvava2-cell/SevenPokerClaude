@@ -1319,7 +1319,7 @@ function shoot(byBtn) { if (play || st.edit) return; if (window.canShoot && !win
   maybeSkid(shot); maybeDust(shot);
   $('busy').hidden = false;
   setTimeout(() => { const t0 = performance.now(); const res = BP.simulate(simParams(shot), before, shot); res.calcMs = performance.now() - t0; res.shot = shot; res.before = before.map(b => ({ x: b.x, y: b.y })); res.mode = mode; res.settleT = settleTime(res); res.ballStop = ballStops(res); res.hopT = firstHop(res); res.aimDia = st.aimDia; res.fresh = true; res.byShoot = true; $('busy').hidden = true; if (shot.tea === 'orbit') res.orbitHit = orbitHit(res);
-    res.human = !!byBtn; if (last) prev = last; last = res; startPlay(res, true); play.human = res.human; if (!play.sk) snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); if (byBtn) SFX.start(play); else SFX.disarm(); }, 20); }   // v4.15 타격 소리는 큐가 수구에 닿는 순간(stepStrike)
+    res.human = !!byBtn; if (last) prev = last; last = res; if (byBtn && window.onShotStart) try { window.onShotStart(res); } catch (e) {} startPlay(res, true); play.human = res.human; if (!play.sk) snd(res.strike && res.strike.miscue ? 'miscue' : 'cue', shot.V); if (byBtn) SFX.start(play); else SFX.disarm(); }, 20); }   // v4.15 타격 소리는 큐가 수구에 닿는 순간(stepStrike)
 // 눈에 보이는 움직임이 끝나는 시점: 이후 모든 공이 최종 위치에서 2mm 이내
 function settleTime(res) { const f = res.frames, n = f.length - 1, fin = f[n];
   const nb = f[0].length / 8; for (let i = n; i >= 0; i--) for (let k = 0; k < nb; k++) if (Math.hypot(f[i][k * 8] - fin[k * 8], f[i][k * 8 + 1] - fin[k * 8 + 1]) > 0.002) return Math.min(res.duration, (i + 1) / params.recordHz);
@@ -1553,6 +1553,8 @@ function drawStrikeFx() { const res = play.res, k = play.sk; if (!k.hit || k.t <
   ctx.restore(); }
 function drawShake(pos) { const k = play && play.sk, u = k && k.hit && k.t >= k.go ? (k.t - k.go) / 0.22 : 1, pw = k ? skPow(play.res) : 0;
   if (u >= 1 || SK_CALM || pw < 0.4) return draw(pos); const a = 0.016 * pw * pw * (1 - u), ph = play.res.shot.phi, s = Math.cos(u * 16) * a; ctx.save(); ctx.translate(Math.cos(ph) * s, Math.sin(ph) * s); draw(pos); ctx.restore(); }
+/* v4.35 남은 공 전개를 즉시 끝냄 (멀티: 샷 도중 화면을 떠나면 그 자리에서 결과 확정 → onShotEnd 로 서버 기록) */
+window.tbFinishNow = () => { const p = play; if (!p || p.replay || !p.res || !p.res.fresh) return false; const res = p.res; while (p.evi < res.events.length) { const e = res.events[p.evi++]; if (e.type === 'cushion' && e.i === 0) try { TBP.hit(res, e); } catch (er) {} } p.sk = null; try { SFX.stop(); } catch (e) {} p.t = res.duration; stepPlay(0); return true; };
 function stepPlay(dt) { const p = play, res = p.res; if (!p.sk || stepStrike(p, dt)) p.t += dt * p.speed;
   const hz = params.recordHz, fi = Math.min(res.frames.length - 1, p.t * hz), a = Math.floor(fi), b = Math.min(res.frames.length - 1, a + 1), u = fi - a, fa = res.frames[a], fb = res.frames[b];
   const pos = Array.from({ length: fa.length / 8 }, (_, k) => k).map(k => { const o = k * 8, src = u < 0.5 ? fa : fb; return [fa[o] + (fb[o] - fa[o]) * u, fa[o + 1] + (fb[o + 1] - fa[o + 1]) * u, fa[o + 2] + (fb[o + 2] - fa[o + 2]) * u, fa[o + 7], [src[o + 3], src[o + 4], src[o + 5], src[o + 6]]]; });

@@ -120,6 +120,17 @@ h1 { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 3rem; let
 .who a small { margin-left: auto; font-weight: 500; opacity: .9; font-size: .8rem; }
 .who a .wNm { display: grid; gap: 1px; line-height: 1.2; }
 .who a .wPrz { font-style: normal; font-size: .74rem; font-weight: 700; color: rgba(255, 255, 255, .72); }   /* v2.43 누적우승상금 */
+/* v4.36 멀티 '칠 차례' 표시: 왼쪽 빨간 화살표가 띠용 튀어나와 콕콕 가리킴 + 버튼 테두리 금빛 숨쉬기 + '칠 차례' 꼬리표 */
+.who a { position: relative; }
+.who a .tArr { position: absolute; left: -15px; top: 50%; width: 26px; height: 22px; margin-top: -11px; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); transform-origin: 100% 50%; animation: tPop .7s cubic-bezier(.2, 1.6, .4, 1) both, tPoke 2.4s ease-in-out .9s infinite; }
+.who a .tArr svg { display: block; width: 100%; height: 100%; }
+.who a .tTag { font-style: normal; font-size: .72rem; font-weight: 800; color: #3a2400; background: linear-gradient(180deg, #ffe58a, #f2b630); border-radius: 99px; padding: 1px 8px; justify-self: start; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); animation: tTagIn .5s cubic-bezier(.2, 1.6, .4, 1) .25s both; }
+.who a.turn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 14px rgba(0, 0, 0, .22), 0 0 0 2px #ffd65a; animation: tGlow 2.4s ease-in-out infinite; }
+@keyframes tPop { 0% { transform: translateX(-26px) scale(.2); opacity: 0; } 55% { transform: translateX(4px) scale(1.25, .85); opacity: 1; } 75% { transform: translateX(-2px) scale(.92, 1.08); } 100% { transform: none; opacity: 1; } }
+@keyframes tPoke { 0%, 70%, 100% { transform: none; } 78% { transform: translateX(-6px); } 86% { transform: translateX(3px) scaleX(1.12); } 93% { transform: translateX(-1px); } }
+@keyframes tTagIn { 0% { transform: scale(0); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes tGlow { 0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 14px rgba(0, 0, 0, .22), 0 0 0 2px #ffd65a, 0 0 6px 1px rgba(255, 214, 90, .35); } 50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 14px rgba(0, 0, 0, .22), 0 0 0 2px #ffe58a, 0 0 18px 5px rgba(255, 214, 90, .6); } }
+@media (prefers-reduced-motion: reduce) { .who a .tArr, .who a .tTag, .who a.turn { animation: none; } }
 .who a .wPrz.on { color: #ffe79a; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
 .who a.mine { box-shadow: inset 0 0 0 2px #ffd36b, 0 6px 14px rgba(0, 0, 0, .22); }
 .p0 { background: linear-gradient(135deg, #3b8cf0, #1a4e9c); } .p1 { background: linear-gradient(135deg, #39b061, #17622f); } .p2 { background: linear-gradient(135deg, #9466db, #4c2b86); }
@@ -424,7 +435,8 @@ $('pinBox').addEventListener('submit', async e => { e.preventDefault(); const h 
 function choose(i, k) { who = i; key = k; store.set('shotchat_main_who', String(i)); if (k) store.set('shotchat_main_k', k);
   document.querySelectorAll('.who a').forEach(a => a.classList.toggle('mine', +a.dataset.i === i));
   $('whoList').hidden = true; $('games').hidden = false; $('meLine').innerHTML = `나: <b class="p${i}">${NAMES[i]}</b>`; $('newGame').href = enterUrl('&new=1'); loadGames(); notiRender(); }
-$('chgWho').onclick = () => { $('games').hidden = true; $('whoList').hidden = false; $('pinBox').hidden = true; };
+$('chgWho').onclick = () => { $('games').hidden = true; $('whoList').hidden = false; $('pinBox').hidden = true; turnRe(); };
+function turnRe() { try { const c = JSON.parse(localStorage.getItem(LIST_KEY) || 'null'); if (c && c.ms) turnShow(c.ms, true); } catch (e) {} }   // 이름 목록이 다시 보일 때 화살표 띠용 다시
 // 경기 목록: 지난번에 받은 목록을 바로 보여주고(폰에 저장), 서버에서 최신 목록을 받아 바꿈. 서버가 늦으면 자동으로 3번까지 다시 시도
 const LIST_KEY = 'tb_list_cache_v1';
 function gamesHtml(ms) { ms = ms.filter(m => !m.dev);   // 개발자모드 시험 방은 실제 목록에 안 보임
@@ -446,7 +458,7 @@ async function loadGames0() { const box = $('gList'), my = ++listReq; let cached
   else box.innerHTML = '<div class="loadrow"><span class="spin"></span>경기 목록을 불러오는 중…</div>';
   for (let tryN = 1; tryN <= 3; tryN++) {
     try { const r = await getList(); if (my !== listReq) return; const ms = r.matches || [];
-      box.innerHTML = gamesHtml(ms); try { localStorage.setItem(LIST_KEY, JSON.stringify({ t: Date.now(), ms })); } catch (e) {} return; }
+      box.innerHTML = gamesHtml(ms); try { localStorage.setItem(LIST_KEY, JSON.stringify({ t: Date.now(), ms })); } catch (e) {} if (window.turnShow) turnShow(ms); return; }
     catch (e) { if (my !== listReq) return; if (e && e.message === 'old-server') break;
       if (tryN < 3) { const msg = `서버가 느려서 다시 시도하는 중… (${tryN + 1}/3)`;
         if (cached && cached.ms) box.querySelector('.lnote').innerHTML = '<span class="spin"></span>' + msg + ' · 아래는 ' + ago(cached.t) + ' 목록';
@@ -468,6 +480,17 @@ function przShow(P) { if (!P) return; document.querySelectorAll('.who a[data-i]'
   e.textContent = `누적우승상금${fmtWon(v)}`; e.classList.toggle('on', v > 0); e.hidden = false; }); }
 try { przShow(JSON.parse(store.get(PRZ_KEY) || 'null')); } catch (e) {}
 jsonp({ op: 'prize' }).then(r => { if (r && r.prize) { store.set(PRZ_KEY, JSON.stringify(r.prize)); przShow(r.prize); } }).catch(() => {});
+// v4.36 멀티 '칠 차례' 표시: 진행 중인 경기(개발자 시험 방 제외)에서 지금 칠 차례인 사람 버튼에 화살표 · 경기 목록 캐시로 바로 보여 주고 서버 목록으로 새로 고침
+const ARR_SVG = '<svg viewBox="0 0 26 22" aria-hidden="true"><path d="M1 7h12V1l12 10-12 10v-6H1z" fill="#e8222a" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+let turnCnt = null;
+function turnShow(ms, re) { if (!ms) return; const n = [0, 0, 0]; ms.forEach(m => { if (!m || m.dev || m.hidden || m.winner != null || !(m.turn >= 0 && m.turn <= 2)) return; n[m.turn]++; });
+  const key = n.join(','); if (key === turnCnt && !re) return; turnCnt = key;
+  document.querySelectorAll('.who a[data-i]').forEach(a => { const i = +a.dataset.i, on = n[i] > 0; a.classList.toggle('turn', on); a.querySelectorAll('.tArr,.tTag').forEach(e => e.remove());
+    if (!on) return; const ar = document.createElement('span'); ar.className = 'tArr'; ar.innerHTML = ARR_SVG; a.prepend(ar);
+    const tg = document.createElement('em'); tg.className = 'tTag'; tg.textContent = '🎱 칠 차례' + (n[i] > 1 ? ` · 경기 ${n[i]}개` : ''); a.querySelector('.wNm').appendChild(tg); }); }
+const turnLoad = () => getList().then(r => { const ms = r.matches || []; try { localStorage.setItem(LIST_KEY, JSON.stringify({ t: Date.now(), ms })); } catch (e) {} turnShow(ms); }).catch(() => {});
+try { const c = JSON.parse(localStorage.getItem(LIST_KEY) || 'null'); if (c && c.ms) turnShow(c.ms); } catch (e) {}
+turnLoad();
 // ---- '내 차례' 폰 알림 (웹 푸시): 이 폰의 알림 주소를 서버에 '이 사람 것'으로 등록 ----
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const swReady = canPush ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready) : null;
@@ -499,7 +522,7 @@ function getList() { return new Promise((ok, no) => { const cb = '__list' + Date
   sc.src = MULTI_URL + '?op=list&cb=' + cb + '&t=' + Date.now(); document.head.appendChild(sc); }); }
 const toggle = id => { const it = document.getElementById(id), b = it.querySelector('button'), open = !it.classList.contains('open');
   it.classList.toggle('open', open); b.setAttribute('aria-expanded', open); $(b.getAttribute('aria-controls')).hidden = !open;
-  if (id === 'multi') { $('games').hidden = true; if (open && who != null) { $('whoList').hidden = true; $('games').hidden = false; loadGames(); notiRender(); } } };
+  if (id === 'multi') { if (open) { turnRe(); turnLoad(); } $('games').hidden = true; if (open && who != null) { $('whoList').hidden = true; $('games').hidden = false; loadGames(); notiRender(); } } };
 // ---- 크롬 고정: 안드로이드에서 크롬이 아닌 브라우저로 열면 안내 + '크롬으로 열기'(크롬을 지정해 다시 열기). 아이콘 만들기는 크롬에서만 ----
 (() => { const ua = navigator.userAgent, android = /Android/i.test(ua);
   const chrome = /Chrome\/\d+/.test(ua) && !/SamsungBrowser|EdgA|OPR|Whale|NAVER|KAKAOTALK|DaumApps|Instagram|FBAN|FBAV|Line\/|; wv\)|Version\/[\d.]+ Chrome/i.test(ua);

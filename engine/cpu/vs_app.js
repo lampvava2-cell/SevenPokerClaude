@@ -285,7 +285,7 @@ function applyLayout(lay, cue) { if (mode !== 'three') setMode('three'); const c
   COLORS = permL(MODES.three.colors, cue); NAMES = permL(MODES.three.names, cue); DOTCOL = permL(DOTS.three, cue); traceCache = null;
   balls = cm.map(c => BP.makeBall(IDS3[c], lay[c][0], lay[c][1], params)); last = prev = before = null; aimAt(2); buildPos(); ui(); draw(); }
 function layoutNow() { const cm = cuePerm(G.cue), lay = [null, null, null]; balls.forEach((b, k) => { lay[cm[k]] = [b.x, b.y]; }); return lay; }
-function resetAim() { st.a = 0; st.b = 0; st.elev = 5; st.power = 0.6; const e = $('elev'), pw = $('pow'); if (e) e.value = 5; if (pw) pw.value = Math.round(st.power * 1000);
+function resetAim() { st.a = 0; st.b = 0; tbElevApply(); st.power = 0.6; const pw = $('pow');   /* v4.44 기울기는 원복 안 함 */ if (pw) pw.value = Math.round(st.power * 1000);
   const nb = document.querySelector('#strokeSeg button[data-s="normal"]'); if (nb && st.stroke !== 'normal') nb.click(); st.stroke = 'normal'; aimAt(2); drawSpin(); ui(); draw(); }
 
 // ---------- 컴터 두뇌: 일꾼(Worker)에서 생각 — 생각하는 동안 화면이 멈추지 않게. 안 되면 화면 쪽에서 직접 ----------
@@ -319,7 +319,7 @@ async function start(resume) { const id = ++runId; pTea = null; if (!G.cp) { G.c
 // 명대사: 컴터가 득점 실패한 뒤 사람 차례로 넘어갈 때 (섞은 주머니에서 하나씩, 다 쓰면 다시 섞음)
 let quoteBag = [];
 function nextQuote() { if (typeof QUOTES === 'undefined' || !QUOTES.length) return null; if (!quoteBag.length) { quoteBag = QUOTES.map((q, i) => i); for (let i = quoteBag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [quoteBag[i], quoteBag[j]] = [quoteBag[j], quoteBag[i]]; } } return QUOTES[quoteBag.pop()]; }
-function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); if (first) resetAim(); if (window.setRefShot) setRefShot(G.chance === 2 ? G.ref : null);   /* v2.52 실패 뒤 같은 배치로 다시 칠 때(2회차)만 1회차 참조 삼각형 */
+function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); tbElevApply();   /* v4.44 컴터 샷(5°) 뒤에도 내 기울기로 */ if (first) resetAim(); if (window.setRefShot) setRefShot(G.chance === 2 ? G.ref : null);   /* v2.52 실패 뒤 같은 배치로 다시 칠 때(2회차)만 1회차 참조 삼각형 */
   if (afterCpuMiss) { const q = nextQuote(); if (q) { talk(q[0], '', q[1]); showBadge(`내 차례 · 수구 ${CUE_NM[G.cue]}`, 'ok', 1300); return; } }
   showBadge(G.chance === 2 ? '2회차 — 같은 배치 마지막 기회' : first ? `내 차례 · 수구 ${CUE_NM[G.cue]}` : '1회차', G.chance === 2 ? 'c2' : 'ok', 1300);
   if (Math.random() < (first ? 0.9 : 0.55)) setTimeout(() => talk(TALK.say('humanPre', { spice: G.level / 10 })), first ? 900 : 300); }

@@ -1713,7 +1713,11 @@ document.querySelectorAll('#spinBtns button[data-da]').forEach(b => { let t1, t2
   b.addEventListener('pointerdown', e => { e.preventDefault(); go(); t1 = setTimeout(() => { t2 = setInterval(go, 70); }, 350); });
   const stop = () => { clearTimeout(t1); clearInterval(t2); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, stop)); });
 $('spinReset').onclick = () => { setSpin(0, 0); };
-$('elev').oninput = e => { st.elev = +e.target.value; ui(); };
+/* v4.44 큐 기울기는 내가 바꾼 값 그대로 유지 (샷·차례가 바뀌어도 5°로 원복 안 함) — 이 기기에 저장, 모든 모드(연습·시뮬레이터·컴터 1대1·멀티) 공통 */
+const ELEV_K = 'tb_elev'; window.tbElev = () => { try { const v = +localStorage.getItem(ELEV_K); return v >= 0 && v <= 90 && localStorage.getItem(ELEV_K) != null ? v : 5; } catch (e) { return 5; } };
+window.tbElevApply = () => { st.elev = tbElev(); const e = $('elev'); if (e) e.value = st.elev; };
+tbElevApply();
+$('elev').oninput = e => { st.elev = +e.target.value; try { localStorage.setItem(ELEV_K, String(st.elev)); } catch (x) {} ui(); };
 $('pow').oninput = e => { st.power = e.target.value / 1000; ui(); draw(); };
 document.querySelectorAll('#strokeSeg button').forEach(b => b.onclick = () => { st.stroke = b.dataset.s; document.querySelectorAll('#strokeSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); ui(); draw(); });
 document.querySelectorAll('#angBtns button').forEach(b => { let t1, t2; const go = () => { if (play) return; st.phi += parseFloat(b.dataset.d) * Math.PI / 180; ui(); draw(); };

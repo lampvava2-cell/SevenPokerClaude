@@ -434,7 +434,7 @@ function post_(req) {
   } finally { lock.releaseLock(); }
   // 차례가 넘어가면 다음 사람에게 '내 차례' 알림 — v2.26: 게임을 보고 있든 꺼져 있든 늘 보냄 (김피디 결정)
   if (notify != null) { try { pushTo_(notify); } catch (e) {} }
-  // v3.23 재알림 시계: 첫 알림 시각부터 · v3.24 샷을 칠 때마다 다시 1시간 (다음 샷 번호를 칠 때까지 알림)
+  // v3.23 재알림 시계: 첫 알림 시각부터 · v3.24 샷을 칠 때마다 다시 4시간 (다음 샷 번호를 칠 때까지 알림, v4.46 예전 1시간)
   if (notify != null || type === 'shot') { try { if (!f.m.dev && f.m.winner == null) props_().setProperty('RMD_' + mid, JSON.stringify({ w: f.m.turn, t: Date.now() })); } catch (e) {} }
   return res;
 }
@@ -463,20 +463,20 @@ function unsubscribe_(endpoint) {
     if (nl.length !== list.length) props_().setProperty(key, JSON.stringify(nl)); }
   return { ok: true };
 }
-/* v3.23 '내 차례' 재알림: 첫 알림 뒤에도 아직 안 쳤으면 1시간마다 다시 알림 (모든 멀티 경기 공통)
+/* v3.23 '내 차례' 재알림: 첫 알림 뒤에도 아직 안 쳤으면 4시간마다 다시 알림 (v4.46, 예전 1시간) (모든 멀티 경기 공통)
    - 경기마다 RMD_<경기ID> = { w: 차례인 사람, t: 마지막 알림 시각 } — 차례가 바뀌면 새로 시작
    - v3.24 그 사람이 게임을 보고 있든 말든 상관없이, 그 샷을 칠 때까지 계속 (처음 알림과 같은 규칙)
    - 한 사람에게 여러 경기가 밀려 있어도 한 번에 알림 1개
    - 언제 확인하나: ① 시간 트리거 remindTick (10분마다 — Apps Script 편집기 '트리거'에서 한 번 추가) ② 누가 서버를 부를 때 덤으로 (5분에 한 번까지) */
-var RMD_GAP_ = 3600000;
+var RMD_GAP_ = 4 * 3600000;   // v4.46 재알림 주기 4시간 (김피디 결정, 예전 1시간)
 function remindTick() { remind_(); }
 function remind_() { var c = cache_(); if (c.get('RMD_CK')) return; c.put('RMD_CK', '1', 240);
   var lock = LockService.getScriptLock(); if (!lock.tryLock(3000)) return; var due = {};
   try { var P = props_(), all = P.getProperties(), now = Date.now(), open = {};
     listMatches_().forEach(function (m) { if (m.dev || m.winner != null || m.turn == null) return; var k = 'RMD_' + m.id, r = null; open[k] = 1;
       try { r = JSON.parse(all[k] || 'null'); } catch (e) {}
-      if (!r || r.w !== m.turn) { P.setProperty(k, JSON.stringify({ w: m.turn, t: now })); return; }   // 처음 보거나 차례가 바뀜 → 지금부터 1시간
-      if (now - r.t < RMD_GAP_ - 90000) return;                                                        // 1시간 안 됨 (트리거 오차 1분 반 허용)
+      if (!r || r.w !== m.turn) { P.setProperty(k, JSON.stringify({ w: m.turn, t: now })); return; }   // 처음 보거나 차례가 바뀜 → 지금부터 4시간
+      if (now - r.t < RMD_GAP_ - 90000) return;                                                        // 4시간 안 됨 (트리거 오차 1분 반 허용)
       r.t = now; P.setProperty(k, JSON.stringify(r)); due[m.turn] = 1; });   // v3.24 게임을 보고 있든 말든 칠 때까지 계속
     Object.keys(all).forEach(function (k) { if (/^RMD_/.test(k) && !open[k]) P.deleteProperty(k); });   // 끝났거나 지운 경기
   } finally { lock.releaseLock(); }

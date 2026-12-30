@@ -457,7 +457,25 @@ function showRules(i) { const n = ME[i], p = DB[n], lv = p ? p.level : 1, resume
   $('vsRuleBack').onclick = () => { ruleBox.hidden = true; $('vsPin').hidden = true; inBox.hidden = false; }; }
 function enter(i) { who = ME[i]; P = pl(who); inBox.hidden = true; try { localStorage.setItem('vs_cpu_who', String(i)); } catch (e) {}
   if (P.cur && !P.cur.winner) { G = P.cur; start(true); } else { newMatch(P.level); start(false); } pushNow(); }
-inBox.querySelectorAll('.vsWho button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!srvReady) { const s = $('vsWhoNote'); if (s) { s.hidden = false; s.textContent = '서버 기록 불러오는 중이에요 — 잠깐만 기다려 주세요'; } return; } if (i === 2) { $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; } showRules(i); });
-$('vsPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('vsPinIn').value.trim()); if (h === PIN_HASH) showRules(2); else { $('vsPinErr').hidden = false; $('vsPinIn').value = ''; $('vsPinIn').focus(); } });
+/* v4.48 이름 잘못 누름 확인: 이 기기에서 그동안 누가 들어갔는지 세어 두고(tb_dev_who, 메인·컴터 1대1 공통), 이 기기에서 한 번도 안 들어간 이름을 누르면서 다른 사람이 이미 2번 넘게 쓴 기기면 "○○님 맞습니까?" 한 번 물음. 평소 쓰던 이름이면 묻지 않음 · 3김피디는 비밀번호가 있어 안 물음 */
+const WG = (() => { const K = 'tb_dev_who', N = ['1이디렉', '2박도령', '3김피디'];
+  const get = () => { try { const o = JSON.parse(localStorage.getItem(K) || 'null'); if (o && typeof o === 'object') return o; } catch (e) {} const o = {};
+    for (const k of ['shotchat_main_who', 'vs_cpu_who', 'tb_who']) { try { const v = localStorage.getItem(k); if (/^[012]$/.test(v || '')) o[v] = (o[v] || 0) + 2; } catch (e) {} } return o; };
+  const put = o => { try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) {} };
+  const ok = i => { const o = get(); o[i] = (o[i] || 0) + 1; put(o); };
+  const sus = i => { const o = get(), other = Math.max(0, ...[0, 1, 2].filter(j => j !== i).map(j => o[j] || 0)); return !(o[i] > 0) && other >= 2; };
+  function ask(i, go) { if (!sus(i)) { ok(i); go(); return; }
+    const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    const col = ['#2f6fc0', '#2f9a5c', '#8a56c4'][i];
+    d.innerHTML = '<div style="background:#1b222c;color:#eef2f6;border-radius:18px;padding:22px 20px 18px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.6);font:500 15px/1.5 \'IBM Plex Sans KR\',sans-serif">'
+      + '<div style="font-size:30px;line-height:1">🤔</div><p style="margin:10px 0 4px;font-size:19px;font-weight:800"><b style="color:#fff;background:' + col + ';border-radius:10px;padding:2px 10px">' + N[i] + '</b> 님 맞습니까?</p>'
+      + '<p style="margin:6px 0 16px;font-size:13px;opacity:.75">이 기기에서는 처음 들어가는 이름이에요</p>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" data-a="0" style="padding:12px 0;border-radius:12px;border:1px solid #3a4654;background:#262f3b;color:#e9eef4;font:700 15px inherit">아니요</button><button type="button" data-a="1" style="padding:12px 0;border-radius:12px;border:0;background:linear-gradient(180deg,#f5d77a,#d9a441);color:#2a1a00;font:800 15px inherit">네, 맞아요</button></div></div>';
+    const close = () => d.remove(); d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { close(); if (b.dataset.a === '1') { ok(i); go(); } } else if (e.target === d) close(); });
+    document.body.appendChild(d); d.querySelector('[data-a="1"]').focus(); }
+  return { ask, ok, sus }; })();
+inBox.querySelectorAll('.vsWho button').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (!srvReady) { const s = $('vsWhoNote'); if (s) { s.hidden = false; s.textContent = '서버 기록 불러오는 중이에요 — 잠깐만 기다려 주세요'; } return; } if (i === 2) { $('vsPin').hidden = false; $('vsPinErr').hidden = true; $('vsPinIn').value = ''; $('vsPinIn').focus(); return; } WG.ask(i, () => showRules(i)); });
+$('vsPin').addEventListener('submit', async e => { e.preventDefault(); const h = await sha256('shotchat-pin:' + $('vsPinIn').value.trim()); if (h === PIN_HASH) { WG.ok(2); showRules(2); } else { $('vsPinErr').hidden = false; $('vsPinIn').value = ''; $('vsPinIn').focus(); } });
 $('vsBack').onclick = () => location.replace('./');
 })();

@@ -307,6 +307,8 @@ function think(m) { return new Promise((ok, no) => {
 // ---------- 경기 진행 ----------
 let busyFlag = false, cpuShooting = false, runId = 0;
 window.canShoot = () => !!G && !G.winner && !busyFlag && (G.turn === 'h' || cpuShooting);
+window.tbGateMy = () => !!G && !G.winner && G.turn === 'h' && inBox.hidden;   /* v4.50 샷버튼버전2: 내 차례 동안 기믹 유지·셔터 (독립판 humanTurn·cpuTurn 의 gatePick·gateShut) */
+window.tbGateKey = () => 'v' + (window.__tbTurnN || 0);
 const setMode2 = () => { document.body.classList.toggle('vsCpu', !!G && G.turn === 'c' && !G.winner); document.body.classList.toggle('vsWait', busyFlag); };
 const pickCpuAv = () => CPU_LIST.length ? Math.floor(Math.random() * CPU_LIST.length) : null;
 function newMatch(level) { P.matchNo++; const bb = breakBalls(true);

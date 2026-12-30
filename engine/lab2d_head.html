@@ -110,6 +110,24 @@ body.vsCpu #fire #shoot,body.vsWait #fire #shoot,body.vsCpu #fire #shoot::before
 #shotFx{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none;display:none}
 @media (prefers-reduced-motion:reduce){#fire #shoot,#fire #shoot::before{animation:none!important}}
 #shotRow button{padding:4px 0;font-size:11px;line-height:1.15}
+/* v4.50 샷버튼버전2 (독립판 기믹 그대로): 오른쪽 절반 칸 전체가 샷 버튼 · 버전1의 숨쉬는 빛·심장박동 없음 */
+#shoot .dent{display:none}
+body.gateOn *{pointer-events:none!important}
+body.sbV2 #shootZone{display:none}
+body.sbV2 #fire #shoot{grid-column:2;grid-row:1/3;align-self:stretch;justify-self:stretch;position:relative;width:auto;height:auto;min-width:0;min-height:var(--sh);margin:-2px -5px -2px 0;padding:0;border:0;border-radius:0;background:none;touch-action:manipulation;transform-origin:75% 50%;-webkit-tap-highlight-color:transparent;animation:none!important}
+body.sbV2 #fire #shoot:disabled{opacity:1}
+body.sbV2 #shootCv{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:9px;pointer-events:none;will-change:auto;box-shadow:0 0 0 1px #000,0 0 0 2px rgba(var(--gc,61,245,250),.28)}
+body.sbV2 #shoot::after{content:"";position:absolute;inset:-2px;border-radius:11px;pointer-events:none;opacity:0;border:3px solid #fff;box-shadow:0 0 10px 3px #fff,0 0 26px 9px rgba(var(--gc,61,245,250),.95),0 0 60px 20px rgba(var(--gc,61,245,250),.5),inset 0 0 16px 4px rgba(var(--gc,61,245,250),.85)}
+body.sbV2 #fire #shoot::before,body.sbV2.fxOn:not(.fxOff) #fire #shoot:not(:disabled):not(.go)::before{content:"";position:absolute;inset:0;border-radius:9px;background:#030406;box-shadow:inset 0 0 0 1px #000,inset 0 -2px 0 rgba(170,178,198,.35);animation:none!important;display:block}
+body.sbV2 #shoot .dent{display:block;position:absolute;inset:0;border-radius:9px;pointer-events:none;opacity:0;box-shadow:inset 0 14px 20px 2px rgba(0,0,0,.92),inset 0 0 14px 5px rgba(0,0,0,.8),inset 0 -3px 4px rgba(190,200,220,.35)}
+@keyframes dentCv{0%{transform:none;filter:none}14%{transform:translateY(2.5%) scale(.905);filter:brightness(.62)}42%{transform:translateY(2.2%) scale(.915);filter:brightness(.7)}78%{transform:translateY(-.4%) scale(1.012);filter:brightness(1.1)}100%{transform:none;filter:none}}
+@keyframes dentSh{0%{opacity:0}14%,42%{opacity:1}78%,100%{opacity:0}}
+body.sbV2 #fire #shoot.dented #shootCv{animation:dentCv .42s ease-out}body.sbV2 #shoot.dented .dent{animation:dentSh .42s ease-out}
+@media (prefers-reduced-motion:reduce){body.sbV2 #fire #shoot.dented #shootCv{animation:none}}
+body.sbV2 #shoot.tapped{z-index:3}body.sbV2 #shoot.tapped::after{animation:tapF .4s ease-out}
+@keyframes tapF{0%{opacity:1}30%{opacity:1}100%{opacity:0}}
+body.sbV2 #fire #shoot:active:not(:disabled) #shootCv{transform:scale(.985)!important;filter:brightness(1.12);transition:none}
+
 #drawer{position:absolute;inset:0 268px 0 0;background:rgba(14,18,24,.97);z-index:6;display:flex;flex-direction:column;padding:8px max(12px,env(safe-area-inset-left,0px));min-height:0}
 #drawer .tab{padding:6px 0}
 .dhead{padding-bottom:6px;border-bottom:1px solid var(--line)}

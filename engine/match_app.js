@@ -563,6 +563,8 @@ function enterPlay() { if (MT.winner != null || MT.turn !== me) return; syncSkid
   lockPlay(false); applyOpts(); loadTable(MT.layout, MT.turn, curCue()); resetShotSetup(); cueFlash(); turnChip(); $('verdict').textContent = '내 차례 · 샷을 치세요'; $('verdict').className = 'chip'; resize(); setTimeout(renderTalk, 80); setTimeout(() => chanceBadge(true), 120); }
 $('goPlay').onclick = enterPlay;
 window.tbTurnKey = () => { if (!MT || !MT.shots) return null; let i = MT.shots.length - 1; while (i >= 0 && MT.shots[i].by === me) i--; return MT.id + ':' + i; };   // v4.34 샷 버튼 시안: 남이 친 마지막 샷이 바뀌면(= 내 차례가 새로 옴) 다른 시안
+window.tbGateMy = () => view === 'try' || (view === 'play' && !!MT && MT.winner == null && MT.turn === me);   /* v4.50 샷버튼버전2: 내 차례 동안 기믹 유지·셔터 */
+window.tbGateKey = () => view === 'try' ? 'try' : (window.tbTurnKey() || 'x');
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 /* v4.35 득점 표시 문구(차·초크·2회차) — 샷 끝 처리와 자동 마감이 같이 씀 */
 function tagSum(sum) {

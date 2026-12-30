@@ -94,9 +94,11 @@ body.split.tb #splitGrip i{width:46px;height:8px}
 #thk{width:100%;height:46px;touch-action:none;border-radius:6px;background:#0f141b;border:1px solid var(--line);min-width:0}
 #angBtns button{padding:5px 0}
 /* v4.15 둥근 수구 샷 버튼 (오른쪽 아래 두 줄 높이): 수구 그림 · 파란 점 = 당점 · 바깥 테두리 = 힘 게이지. 칠 수 있을 때는 네온 심장박동 */
-#fire{--sh:94px;display:grid;grid-template-columns:minmax(0,1fr) var(--sh);column-gap:8px;row-gap:5px;align-items:end}
+#fire{--sh:94px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:8px;row-gap:5px;align-items:end}
 #angBox{grid-column:1;grid-row:1}#shotRow{grid-column:1;grid-row:2;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
-#fire #shoot{grid-column:2;grid-row:1/3;align-self:center;position:relative;width:var(--sh);height:var(--sh);padding:0;border:0;border-radius:50%;background:none;-webkit-tap-highlight-color:transparent}
+#shootZone{grid-column:2;grid-row:1/3;align-self:stretch;min-height:var(--sh);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}   /* v4.47 오른쪽 절반 전체가 샷 버튼 (빈 곳 눌러도 샷) */
+#fire #shoot.zp:not(:disabled) #shootCv{transform:perspective(420px) translateZ(-22px)!important;transition:transform .06s}
+#fire #shoot{grid-column:2;grid-row:1/3;align-self:center;justify-self:end;position:relative;width:var(--sh);height:var(--sh);padding:0;border:0;border-radius:50%;background:none;-webkit-tap-highlight-color:transparent}
 #fire #shoot.go:disabled{opacity:1}
 #shootCv{display:block;width:100%;height:100%;border-radius:50%;pointer-events:none;will-change:transform}
 #fire #shoot:active:not(:disabled) #shootCv{transform:perspective(420px) translateZ(-22px)!important;transition:transform .06s}
@@ -157,6 +159,7 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 #menu .chip{padding:5px 10px}
 .elevRow{display:grid;grid-template-columns:auto 1fr 34px;gap:8px;align-items:center}
 .elevRow .num{text-align:right}
+#panel #angBox .row>#angTxt{white-space:normal;text-align:right;font-size:13px;line-height:1.2;overflow:visible}   /* v4.47 각도 칸이 왼쪽 절반으로 좁아져 '오른쪽 단 2.44 · 10.97°' 가 잘리지 않게 (필요하면 두 줄) */
 #menu .chip[aria-pressed="true"]{border-color:var(--brass);color:var(--brass)}
 /* v1.32 태블릿 가로·PC(세로 넉넉): 조작판을 위로 모으고 샷 줄만 맨 아래 — 칸마다 벌어지던 빈 틈 없앰. 아주 넓으면 조작판 폭도 넓힘 */
 /* v3.04 세로로 큰 화면(태블릿 세로 등): 조작판은 폰 폭 정도로 가운데에 모아 짜임새 있게 */
@@ -312,6 +315,7 @@ addEventListener('selectstart', e => { const t = e.target, el = t && (t.nodeType
       <div class="thkrow"><button type="button" class="sm" data-k="-1" aria-label="두께 왼쪽으로">‹</button><canvas id="thk" width="400" height="96" aria-label="두께 조절: 좌우로 끌기"></canvas><span id="thkHint" aria-hidden="true"><i>여기를 문질러</i><i>두께조정</i></span><button type="button" class="sm" data-k="1" aria-label="두께 오른쪽으로">›</button></div></div>
     <div id="fire"><div id="angBox"><div class="row"><span class="lbl">각도</span><span class="num" id="angTxt"></span></div>
       <div class="g4" id="angBtns"><button type="button" data-d="-1">◀◀</button><button type="button" data-d="-0.05">◀</button><button type="button" data-d="0.05">▶</button><button type="button" data-d="1">▶▶</button></div></div>
+    <div id="shootZone" aria-hidden="true"></div>
     <button id="shoot" type="button" aria-label="샷"><canvas id="shootCv" width="288" height="288" aria-hidden="true"></canvas></button>
     <div id="shotRow"><button id="retry" type="button">같은<br>배치</button><button id="replay" type="button">리플<br>레이</button><button id="rspeed" type="button">1x</button></div></div>
   </aside>
@@ -2642,6 +2646,8 @@ function ballStops(res) { const f = res.frames, n = f.length - 1, hz = params.re
       if (dq > 3e-4 || Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]) > 1e-5) return (i + 1) / hz; }
     return 0; }); }
 function startPlay(res, strike) { $('offmsg').hidden = true; $('bouncemsg').hidden = true; $('shotname').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0, sk: strike && res.shot && FX_MODE() ? { t: 0, hit: false } : null }; $('live').hidden = false; ui(); }
+{ const z = $('shootZone'), b = $('shoot'), up = () => b.classList.remove('zp');   /* v4.47 샷 버튼 왼쪽 빈 곳(오른쪽 절반)도 샷 버튼과 똑같이 */
+  if (z) { z.addEventListener('pointerdown', () => { if (!b.disabled) b.classList.add('zp'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => z.addEventListener(t, up)); z.addEventListener('click', () => { up(); if (!b.disabled) b.click(); }); } }
 $('shoot').onclick = () => { if (play || st.edit || !$('busy').hidden || (window.canShoot && !window.canShoot())) return; SFX.arm(); shoot(true); };
 /* v4.14 [리플레이]는 다시 보기만: 끝나면 누르기 전 공 자리로 되돌리고, 샷 끝 처리(onShotEnd: 점수·차례·샷 기록·쿠폰)는 부르지 않음 — 예전엔 컴터 1대1에서 점수가 또 오르고 샷 기록이 한 번 더 쌓였음 */
 $('replay').onclick = () => { if (!last || play) return; const keep = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); startPlay(last, true); play.replay = keep; play.human = !!last.human; };

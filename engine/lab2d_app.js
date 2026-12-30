@@ -1346,6 +1346,8 @@ function ballStops(res) { const f = res.frames, n = f.length - 1, hz = params.re
       if (dq > 3e-4 || Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1]) > 1e-5) return (i + 1) / hz; }
     return 0; }); }
 function startPlay(res, strike) { $('offmsg').hidden = true; $('bouncemsg').hidden = true; $('shotname').hidden = true; play = { res, t: 0, speed: st.rspeed, evi: 0, sk: strike && res.shot && FX_MODE() ? { t: 0, hit: false } : null }; $('live').hidden = false; ui(); }
+{ const z = $('shootZone'), b = $('shoot'), up = () => b.classList.remove('zp');   /* v4.47 샷 버튼 왼쪽 빈 곳(오른쪽 절반)도 샷 버튼과 똑같이 */
+  if (z) { z.addEventListener('pointerdown', () => { if (!b.disabled) b.classList.add('zp'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => z.addEventListener(t, up)); z.addEventListener('click', () => { up(); if (!b.disabled) b.click(); }); } }
 $('shoot').onclick = () => { if (play || st.edit || !$('busy').hidden || (window.canShoot && !window.canShoot())) return; SFX.arm(); shoot(true); };
 /* v4.14 [리플레이]는 다시 보기만: 끝나면 누르기 전 공 자리로 되돌리고, 샷 끝 처리(onShotEnd: 점수·차례·샷 기록·쿠폰)는 부르지 않음 — 예전엔 컴터 1대1에서 점수가 또 오르고 샷 기록이 한 번 더 쌓였음 */
 $('replay').onclick = () => { if (!last || play) return; const keep = balls.map(b => Object.assign({}, b, { q: b.q.slice() })); startPlay(last, true); play.replay = keep; play.human = !!last.human; };

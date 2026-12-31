@@ -82,7 +82,7 @@ body.has-photo #bg { display: none; } body.has-photo #photo { display: block; }
 #sideMask { display: none; }
 @media (min-width: 521px) and (orientation: portrait) { #photo { left: calc(50% - var(--col) / 2); right: auto; width: var(--col); background-size: cover !important; } }   /* v3.36 세로 화면: 사진도 폰 폭 칸에 폰처럼 꽉 채움 */
 @media (min-width: 700px), (min-width: 521px) and (orientation: portrait) { #sideMask { display: block; } #sideMask i { position: fixed; top: 0; bottom: 0; z-index: -1; background: #101512; pointer-events: none; } #sideMask i:first-child { left: 0; right: calc(50% + var(--col) / 2); } #sideMask i:last-child { right: 0; left: calc(50% + var(--col) / 2); }
-  #snow { left: calc(50% - var(--col) / 2) !important; width: var(--col) !important; right: auto !important; } .xmas { left: calc(50% - var(--col) / 2 + 8px) !important; } .logo { opacity: 1; } }
+  #snow { left: calc(50% - var(--col) / 2) !important; width: var(--col) !important; right: auto !important; } .xmas, .sheep { left: calc(50% - var(--col) / 2 + 8px) !important; } .logo { opacity: 1; } }
 main { max-width: 480px; margin: 0 auto; display: grid; gap: 16px; min-height: calc(100vh - 44px); min-height: calc(100svh - 44px);   /* v1.31: 폰 크롬은 주소창·아래 메뉴가 늘 떠 있음 → 100vh(주소창 숨긴 높이) 대신 100svh(주소창 보이는 높이)로 맞춰 한 화면에 다 들어오게 */ grid-template-rows: auto 1fr auto auto; }
 header { display: grid; justify-items: center; text-align: center; gap: 12px; padding-top: 18px; }
 .logo { width: 132px; height: 132px; border-radius: 32px; opacity: .88; box-shadow: 0 16px 36px rgba(20, 30, 45, .45), 0 0 0 1px rgba(255, 220, 140, .5); animation: rise .7s ease-out both; }
@@ -210,7 +210,7 @@ footer { color: #fff; font-size: .82rem; text-align: center; text-shadow: 0 1px 
 .c-ana { --a1: #8fd2ff; --a2: #1d5f8f; } .c-arc { --a1: #f1d08a; --a2: #8f6a22; } .c-rep { --a1: #c3a4f0; --a2: #5a3f8c; }
 @media (prefers-reduced-motion: reduce) { .logo, h1, .sub, .guide { animation: none; } .arr { transition: none; } }
 /* 웰컴 한 줄 (v0.97): 맨 위, 좌상단 트리를 피해 오른쪽으로 · 늘 한 줄 */
-.welcome { justify-self: stretch; margin: -8px 8px 0 78px; padding: 5px 12px; border-radius: 999px; background: rgba(40, 24, 10, .62); color: #ffe3a6; font-size: 14px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; box-shadow: 0 2px 10px rgba(40, 20, 0, .25); }
+.welcome { justify-self: stretch; margin: -8px 8px 0 90px; padding: 5px 12px; border-radius: 999px; background: rgba(40, 24, 10, .62); color: #ffe3a6; font-size: 14px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; box-shadow: 0 2px 10px rgba(40, 20, 0, .25); }
 .notree .welcome { margin-left: 8px; }
 /* v2.28 날짜 띠 누르면 세로로 반 바퀴 휙 → 뒷면 = 게임 버전 · 마지막 업데이트 날짜 (다시 누르면 날짜로) */
 .welcome { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; transform-origin: 50% 50%; will-change: transform; }
@@ -283,27 +283,49 @@ addEventListener('selectstart', e => { const t = e.target, el = t && (t.nodeType
     <circle cx="300" cy="370" r="9" fill="#fff"/><circle cx="330" cy="392" r="9" fill="#1d1d1d"/><circle cx="210" cy="420" r="9" fill="#2b8a3e"/></g>
   <rect width="400" height="860" fill="rgba(255,255,255,.08)"/>
 </svg>
-<div class="xmas" aria-hidden="true" id="xmasTree"><svg viewBox="0 0 100 130"><defs>
-<radialGradient id="xbw" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d8d2c6"/></radialGradient>
-<radialGradient id="xbo" cx=".35" cy=".3"><stop offset="0" stop-color="#ffd890"/><stop offset="1" stop-color="#e86f0c"/></radialGradient>
-<radialGradient id="xbr" cx=".35" cy=".3"><stop offset="0" stop-color="#ff9a8a"/><stop offset="1" stop-color="#c41a14"/></radialGradient>
-<radialGradient id="xhl"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".4" stop-color="#fff6d0" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<radialGradient id="xhalo"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset=".6" stop-color="#ff8a2a" stop-opacity=".18"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
-<linearGradient id="xtr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e8a4a"/><stop offset="1" stop-color="#145a32"/></linearGradient></defs>
-<ellipse class="xs-halo" cx="50" cy="70" rx="62" ry="68" fill="url(#xhalo)"/>
-<rect x="41" y="108" width="18" height="15" rx="3" fill="#c8302a"/><path d="M50 108 V123 M41 115 H59" stroke="#ffd25a" stroke-width="2.2"/>
-<path d="M50 14 L80 56 H66 L88 86 H72 L94 112 H6 L28 86 H12 L34 56 H20 Z" fill="url(#xtr)" stroke="#0f4a29" stroke-width="2" stroke-linejoin="round"/>
-<path d="M28 56 Q50 66 72 54 M18 86 Q50 100 84 86" fill="none" stroke="#7a4a1e" stroke-width=".8" opacity=".7"/>
-<g fill="#ffc861"><circle class="xs-lt d1" cx="30" cy="58" r="2"/><circle class="xs-lt d2" cx="42" cy="62" r="2"/><circle class="xs-lt d3" cx="56" cy="61" r="2"/><circle class="xs-lt d4" cx="68" cy="56" r="2"/><circle class="xs-lt d5" cx="22" cy="90" r="2"/><circle class="xs-lt d6" cx="36" cy="95" r="2"/><circle class="xs-lt d1" cx="52" cy="97" r="2"/><circle class="xs-lt d2" cx="68" cy="94" r="2"/><circle class="xs-lt d3" cx="82" cy="89" r="2"/></g>
-<path d="M24 102 L74 60" stroke="#c99a52" stroke-width="3" stroke-linecap="round"/><path d="M72 61.5 l4 -3.4" stroke="#f4efe6" stroke-width="3" stroke-linecap="round"/><path d="M75.5 58.6 l2 -1.7" stroke="#2f6fd0" stroke-width="3" stroke-linecap="round"/>
-<circle cx="38" cy="70" r="6" fill="url(#xbw)"/><circle cx="62" cy="78" r="6" fill="url(#xbo)"/><circle cx="48" cy="44" r="5" fill="url(#xbr)"/>
-<circle cx="30" cy="96" r="6.5" fill="url(#xbr)"/><circle cx="56" cy="102" r="6.5" fill="url(#xbw)"/><circle cx="80" cy="102" r="6" fill="url(#xbo)"/>
-<circle class="xs-gl" cx="36" cy="68" r="4" fill="url(#xhl)"/><circle class="xs-gl d2" cx="60" cy="76" r="4" fill="url(#xhl)"/><circle class="xs-gl d4" cx="46.5" cy="42.5" r="3.4" fill="url(#xhl)"/>
-<circle class="xs-gl d1" cx="28" cy="94" r="4.2" fill="url(#xhl)"/><circle class="xs-gl d3" cx="54" cy="100" r="4.2" fill="url(#xhl)"/><circle class="xs-gl d5" cx="78" cy="100" r="4" fill="url(#xhl)"/>
-<g fill="#fff4c2"><path class="xs-sp d2" d="M66 47.5 L67.2 50.8 L70.5 52 L67.2 53.2 L66 56.5 L64.8 53.2 L61.5 52 L64.8 50.8Z"/><path class="xs-sp d4" d="M22 73.5 L23.2 76.8 L26.5 78 L23.2 79.2 L22 82.5 L20.8 79.2 L17.5 78 L20.8 76.8Z"/><path class="xs-sp d6" d="M72 81.5 L73.2 84.8 L76.5 86 L73.2 87.2 L72 90.5 L70.8 87.2 L67.5 86 L70.8 84.8Z"/><path class="xs-sp d1" d="M40 101.5 L41.2 104.8 L44.5 106 L41.2 107.2 L40 110.5 L38.8 107.2 L35.5 106 L38.8 104.8Z"/><path class="xs-sp d3" d="M86 65.5 L87.2 68.8 L90.5 70 L87.2 71.2 L86 74.5 L84.8 71.2 L81.5 70 L84.8 68.8Z"/><path class="xs-sp d5" d="M14 95.5 L15.2 98.8 L18.5 100 L15.2 101.2 L14 104.5 L12.8 101.2 L9.5 100 L12.8 98.8Z"/><path class="xs-sp d4" d="M58 29.5 L59.2 32.8 L62.5 34 L59.2 35.2 L58 38.5 L56.8 35.2 L53.5 34 L56.8 32.8Z"/><path class="xs-sp d2" d="M30 41.5 L31.2 44.8 L34.5 46 L31.2 47.2 L30 50.5 L28.8 47.2 L25.5 46 L28.8 44.8Z"/></g>
-<g class="xs-star"><path d="M50 1 l4.3 9.2 10.2 1.2 -7.6 7 2.1 10 -9 -5.2 -9 5.2 2.1 -10 -7.6 -7 10.2 -1.2z" fill="#ffd54a" stroke="#fff3b0" stroke-width=".8"/>
-<text x="50" y="18.5" font-size="7" font-weight="800" text-anchor="middle" fill="#7a3f00" font-family="sans-serif">탑</text></g></svg></div>
-<script>/* 🎄 2027-01-01 0시(한국 시간)부터 트리 자동 삭제 */ if (Date.now() >= Date.parse('2027-01-01T00:00:00+09:00')) { const x = document.querySelector('.xmas'); if (x) x.remove(); document.documentElement.classList.add('notree'); }</script>
+<style>/* v4.55 🐑 2027 새해 양 (트리 자리 · 좌상단): 가만두면 귀 살짝 · 고개 까딱 (따로따로) / 누르면 양 둘레로 돈다발이 비처럼 쏟아져 수북이 쌓였다가 사라짐 */
+.sheep { position: fixed; left: 8px; top: calc(env(safe-area-inset-top, 0px) + 6px); width: 74px; height: 74px; z-index: 6; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; filter: drop-shadow(0 3px 6px rgba(60, 25, 0, .35)); }
+.sheep img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.sheep .sh-hd { position: absolute; inset: 0; transform-origin: 50% 44.4%; transition: transform 1.1s cubic-bezier(.45, .05, .35, 1); }
+.sheep .sh-el { transform-origin: 36.9% 28.8%; transition: transform .16s ease-out; } .sheep .sh-er { transform-origin: 68.6% 28.8%; transition: transform .16s ease-out; }
+.sheep.eL .sh-el { transform: rotate(13deg); } .sheep.eR .sh-er { transform: rotate(-13deg); }
+.sheep.tL .sh-hd { transform: rotate(-5deg); } .sheep.tR .sh-hd { transform: rotate(5deg); }
+.sheep.joy { animation: shJoy .5s ease-in-out 4; } @keyframes shJoy { 50% { transform: translateY(-3px) scale(1.06); } }
+#sheepRain, #sheepPile { position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; display: none; }    /* 더미는 양 발밑(2027 글자 쪽)부터 쌓여 양이 돈더미 위에 선 모양 */
+@media (prefers-reduced-motion: reduce) { .sheep .sh-hd, .sheep img { transition: none; } .sheep.joy { animation: none; } }
+</style>
+<div class="sheep" id="sheep2027" role="img" aria-label="2027 새해복 양"><img src="icons/sheep/base.webp" alt=""><img src="icons/sheep/body.webp" alt=""><div class="sh-hd"><img class="sh-el" src="icons/sheep/earL.webp" alt=""><img class="sh-er" src="icons/sheep/earR.webp" alt=""><img src="icons/sheep/head.webp" alt=""></div></div>
+<script>(() => { const el = document.getElementById('sheep2027'); if (!el) return; const R = (a, b) => a + Math.random() * (b - a), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let busy = false;   // 귀·고개는 따로 (한 번에 하나씩)
+  const ear = () => { const k = Math.random(); const c = k < 0.4 ? ['eL'] : k < 0.8 ? ['eR'] : ['eL', 'eR']; el.classList.add(...c); setTimeout(() => el.classList.remove(...c), 190); if (Math.random() < 0.45) setTimeout(() => { el.classList.add(...c); setTimeout(() => el.classList.remove(...c), 170); }, 360); return 900; };
+  const nod = () => { const c = Math.random() < 0.5 ? 'tL' : 'tR'; el.classList.add(c); setTimeout(() => el.classList.remove(c), 1250); return 2500; };
+  const idle = () => { if (calm) return; setTimeout(() => { if (!busy && !document.hidden) { busy = true; const d = (Math.random() < 0.55 ? ear : nod)(); setTimeout(() => { busy = false; }, d); } idle(); }, R(2600, 5200)); }; idle();
+  /* 돈다발 비: 양 주변 칸(캔버스)에 위에서 흩날리며 떨어져 양 발밑 줄에 수북이 쌓임 → 3초 뒤 서서히 사라짐 */
+  let cv = null, x, W, H, D, bills = [], pile = null, raf = 0, t0 = 0, fade = 0, endAt = 0, add = 0;
+  const KIND = [['#f6cf63', '#d69a2c', '#8a5a12'], ['#a9d98f', '#5d9c55', '#2f5e2b'], ['#f6cf63', '#d69a2c', '#8a5a12']];
+  let pc, px; const size = () => { const r = el.getBoundingClientRect(); W = Math.min(innerWidth, Math.round(r.right + 150)); H = Math.round(r.bottom + 40); D = Math.min(2, devicePixelRatio || 1); for (const c of [cv, pc]) { c.width = W * D; c.height = H * D; c.style.width = W + 'px'; c.style.height = H + 'px'; c.getContext('2d').setTransform(D, 0, 0, D, 0, 0); } const n = Math.ceil(W / 2); if (!pile || pile.length !== n) pile = new Float32Array(n); cv.floor = r.bottom + 4; cv.cx = (r.left + r.right) / 2;
+    cv.cap = Float32Array.from({ length: n }, (_, i) => { const d = Math.abs(i * 2 - cv.cx); return Math.max(0, (24 + 12 * Math.exp(-Math.pow((d - 44) / 34, 2)) - 0.1 * Math.max(0, d - 60)) * Math.min(1, (W - i * 2) / 40)); }); };   /* 더미 모양: 양 발밑까지(가운데 24px) · 양옆이 조금 더 높은 둔덕, 오른쪽 끝으로 갈수록 낮아짐 */
+  const bill = (x, b, w, h) => { const [c1, c2, c3] = KIND[b.k]; x.fillStyle = c1; x.strokeStyle = c3; x.lineWidth = 0.8; x.fillRect(-w / 2, -h / 2, w, h); x.strokeRect(-w / 2, -h / 2, w, h); x.fillStyle = c2; x.fillRect(-w / 2 + 1.6, -h / 2 + 1.6, w - 3.2, h - 3.2); x.fillStyle = c1; x.fillRect(-w / 2 + 2.6, -h / 2 + 2.6, w - 5.2, h - 5.2);
+    x.fillStyle = c2; x.beginPath(); x.arc(w * 0.22, 0, h * 0.26, 0, 7); x.fill(); x.fillStyle = c3; x.font = `700 ${(h * 0.55).toFixed(1)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('₩', -w * 0.2, 0.5);
+    if (b.bd) { x.fillStyle = '#fff8e8'; x.fillRect(-2.2, -h / 2 - 0.6, 4.4, h + 1.2); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(-2.2, -h / 2 - 0.6, 0.6, h + 1.2); } };
+  const drop = n => { for (let i = 0; i < n; i++) { const bd = Math.random() < 0.3; bills.push({ k: Math.floor(Math.random() * 3), bd, x: R(-6, W - 20), y: R(-120, -12), vy: R(40, 80), vx: R(-20, 20), a: R(0, 6.3), va: R(-5, 5), ph: R(0, 6.3), w: bd ? R(20, 25) : R(17, 22), st: 0 }); } };
+  const step = now => { const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; x.clearRect(0, 0, W, H); px.clearRect(0, 0, W, H); if (add > 0) { const k = Math.min(add, Math.ceil(dt * 70)); drop(k); add -= k; }
+    x.globalAlpha = px.globalAlpha = fade ? Math.max(0, 1 - (now - fade) / 800) : 1;
+    for (const b of bills) { const h = b.w * 0.48, cols = pile.length;
+      if (!b.st) { b.ph += dt * 5; b.vy = Math.min(150, b.vy + 140 * dt); b.x += (b.vx + Math.sin(b.ph) * 46) * dt; b.y += b.vy * dt * (0.75 + 0.25 * Math.abs(Math.cos(b.ph))); b.a += b.va * dt;
+        const c = Math.max(0, Math.min(cols - 1, Math.round(b.x / 2))), top = cv.floor - pile[c];
+        if (b.y + h * 0.35 >= top) { b.st = 1; b.y = top - h * 0.25 + R(0, 3); b.a = R(-0.45, 0.45) + (Math.random() < 0.5 ? 0 : Math.PI); const s = Math.round(b.w / 4), th = b.bd ? 2.6 : 1.4; for (let j = -s; j <= s; j++) { const q = c + j; if (q >= 0 && q < cols) pile[q] = Math.min(cv.cap[q], pile[q] + th * (1 - Math.abs(j) / (s + 1))); }
+          for (let q = 1; q < cols - 1; q++) pile[q] = Math.min(cv.cap[q], Math.max(pile[q], (pile[q - 1] + pile[q + 1]) / 2 - 1.5)); } }
+      const g = b.st ? px : x; g.save(); g.translate(b.x, b.y); g.rotate(b.a); if (!b.st) g.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(b.ph * 0.8))); bill(g, b, b.w, b.w * 0.48); g.restore(); }
+    if (!fade && now > endAt) fade = now;
+    if (fade && now - fade > 820) { cv.style.display = pc.style.display = 'none'; bills = []; pile = null; raf = 0; fade = 0; el.classList.remove('joy'); return; }
+    raf = requestAnimationFrame(step); };
+  el.addEventListener('pointerdown', () => { if (!cv) { cv = document.createElement('canvas'); cv.id = 'sheepRain'; document.body.appendChild(cv); x = cv.getContext('2d'); pc = document.createElement('canvas'); pc.id = 'sheepPile'; document.body.appendChild(pc); px = pc.getContext('2d'); }
+    if (fade) { fade = 0; } size(); cv.style.display = pc.style.display = 'block'; add += calm ? 50 : 170; endAt = performance.now() + 5200; el.classList.remove('joy'); void el.offsetWidth; el.classList.add('joy');
+    try { if (navigator.vibrate) navigator.vibrate([14, 40, 14]); } catch (e) {}
+    if (!raf) { t0 = performance.now(); raf = requestAnimationFrame(step); } });
+})();</script>
+
 <script>/* 🔊 메인 버튼 소리 저장소 (v1.06): GitHub gh-pages 의 bg/sfx/practice · bg/sfx/multi · bg/sfx/option 폴더에 올린 소리 중 무작위 1개.
    폴더 안 파일 이름은 자유 (mp3·m4a·wav·ogg·aac). 목록은 GitHub 에 한 번에 물어봄(10분 기억 + 방문마다 뒤에서 새로 확인). 폴더가 비면 기본 소리(sfx/…) */
 /* v1.57 올린 소리 파일 크기 자동 맞춤: 파일을 받아 실제 크기(K가중 0.1초 최대 라우드니스)를 재서 목표(-18)로 줄임. 새로 올린 파일도 자동. 결과는 기억(tb_loud1) */

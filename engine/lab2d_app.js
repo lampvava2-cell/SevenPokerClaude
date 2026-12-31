@@ -1653,8 +1653,9 @@ const GATE = (() => { const DS = [
   return G; })();
 function drawShootBtn(g) { if (g == null) g = window.__sfxGauge ? window.__sfxGauge() : st.power; if (SBV2()) GATE.draw(g); else ringDraw(g); }
 /* v4.50 샷버튼버전 바꾸기: 1 = 정렬 링(v4.49) · 2 = 기믹(독립판). 이 기기에 저장 */
-window.tbSbv = v => { if (!FX_MODE()) v = 1; else if (v == null) { try { v = localStorage.getItem('tb_sbv') === '1' ? 1 : 2; } catch (e) { v = 2; }   /* v4.51 기본값 = 버전2 (버전1을 직접 고른 기기만 버전1) */ } else { if (play || (SBV2() && GATE.state !== 'closed')) return false; try { localStorage.setItem('tb_sbv', String(v)); } catch (e) {} }
-  const on = v === 2; if (v === 1 && !SBV2() && document.body.dataset.sbv) return true; if (on && SBV2()) return true; document.body.dataset.sbv = v; document.body.classList.toggle('sbV2', on); const e = $('shootCv');
+window.tbSbv = v => { if (!FX_MODE()) v = 1; else if (v == null) { try { const t = localStorage.getItem('tb_sbv'); v = t === '1' ? 1 : t === '3' ? 3 : 2; } catch (e) { v = 2; }   /* v4.51 기본값 = 버전2 (버전1을 직접 고른 기기만 버전1) */ } else { if (play || (SBV2() && GATE.state !== 'closed')) return false; try { localStorage.setItem('tb_sbv', String(v)); } catch (e) {} }
+  const on = v === 2; document.body.classList.toggle('sbV3', v === 3);   /* v4.54 3 = 샷버튼 꾸밈 비활성화: 모양은 버전1, 누르면 바로 큐 왕복(게이지·스파크·폭발 장면 건너뜀) */
+  if (v !== 2 && !SBV2() && document.body.dataset.sbv) { document.body.dataset.sbv = v; drawShootBtn(); return true; } if (on && SBV2()) return true; document.body.dataset.sbv = v; document.body.classList.toggle('sbV2', on); const e = $('shootCv');
   if (on) { GATE.init(); GATE.reshut(); e.style.transform = ''; GATE.size(); } else { try { GATE.reset(); } catch (x) {} document.body.classList.remove('gateOn'); e.width = e.height = 288; e.style.transform = ''; $('shoot').style.removeProperty('--gc'); }
   drawShootBtn(); return true; };
 setTimeout(() => tbSbv(), 0);   /* IS_MATCH 는 이 파일 뒤에 정해짐 → 한 박자 뒤 · 멀티·컴터 1대1만 버전2 가능 (연습·시뮬레이터·분석기는 늘 버전1) */
@@ -1662,7 +1663,7 @@ const SFX = (() => { const TAU = Math.PI * 2, R1 = (a, b) => a + Math.random() *
   let cv2 = null, x, W2 = 0, H2 = 0, D2 = 1, prevK = -1, armed = false; const F = { cur: null };
   const size = () => { D2 = Math.min(1.5, window.devicePixelRatio || 1); W2 = innerWidth; H2 = innerHeight; cv2.width = Math.round(W2 * D2); cv2.height = Math.round(H2 * D2); };
   /* v4.16 특수효과는 멀티·컴터 1대1만 (연습·시뮬레이터·분석기는 효과 없는 버전) */
-  const on = () => FX_MODE() && st.fx && !SK_CALM;
+  const on = () => FX_MODE() && st.fx && !SK_CALM && !document.body.classList.contains('sbV3');   // v4.54 꾸밈 비활성화면 샷 버튼 연출 없이 바로 큐
   /* v4.16 세기 단계: 표준강도(힘 60%) 이상 = 지금 그대로(힘에 비례) · 그보다 약하면 3단계로 시각만 약하게 (시간은 모든 세기 같음)
      0~20% → 0.4배 · 20~40% → 0.6배 · 40~60% → 0.8배 (모양은 표준강도 기준) */
   const STD_P = 0.6, tierM = p => p >= STD_P ? 1 : p < 0.2 ? 0.4 : p < 0.4 ? 0.6 : 0.8; let MM = 1;
@@ -2259,9 +2260,9 @@ setTimeout(() => { const tb = $('topbar'), sb = $('splitBtn'), fb = $('fsBtn'); 
 setTimeout(() => { const host = $('moreBox') || $('topbar'); if (!host || !FX_MODE()) return;   // 멀티·컴터 1대1만
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'chip'; btn.id = 'sbvBtn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'sbvBox');
   const box = document.createElement('div'); box.id = 'sbvBox'; box.hidden = true; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '샷버튼버전');
-  box.innerHTML = '<div class="mh">샷버튼버전</div><button type="button" class="chip" data-v="1">버전1 · 정렬 링 打</button><button type="button" class="chip" data-v="2">버전2 · 기믹 ①~⑤ + 셔터</button><small class="sbvNote" hidden>공이 굴러가는 동안·기믹이 움직이는 동안에는 못 바꿔요</small>'; $('view').appendChild(box);
+  box.innerHTML = '<div class="mh">샷버튼버전</div><button type="button" class="chip" data-v="1">버전1 · 정렬 링 打</button><button type="button" class="chip" data-v="2">버전2 · 기믹 ①~⑤ + 셔터</button><button type="button" class="chip" data-v="3">샷버튼 꾸밈 비활성화 · 누르면 바로 큐</button><small class="sbvNote" hidden>공이 굴러가는 동안·기믹이 움직이는 동안에는 못 바꿔요</small>'; $('view').appendChild(box);
   host.appendChild(btn);
-  const cur = () => SBV2() ? 2 : 1, label = on => { btn.textContent = '🎛 샷버튼버전' + cur() + ' ' + (on ? '▴' : '▾'); box.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === cur())); };
+  const cur = () => SBV2() ? 2 : document.body.classList.contains('sbV3') ? 3 : 1, label = on => { btn.textContent = (cur() === 3 ? '🎛 샷버튼 꾸밈 끔 ' : '🎛 샷버튼버전' + cur() + ' ') + (on ? '▴' : '▾'); box.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === cur())); };
   const place = () => { const v = $('view').getBoundingClientRect(), r = btn.getBoundingClientRect(); box.style.top = (r.bottom - v.top + 6) + 'px'; box.style.left = Math.max(6, Math.min(r.left - v.left, v.width - box.offsetWidth - 6)) + 'px'; };
   const show = on => { box.hidden = !on; btn.setAttribute('aria-expanded', on); btn.classList.toggle('on', on); label(on); box.querySelector('.sbvNote').hidden = true; if (on) place(); };
   btn.onclick = e => { e.stopPropagation(); show(box.hidden); };

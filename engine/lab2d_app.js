@@ -1560,38 +1560,52 @@ const GATE = (() => { const DS = [
   };
   const load = () => { if (tried || !AU.ctx) return; tried = true; for (const d of DS) for (const n of ['open', 'close']) fetch(url(d, n + '.mp3')).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AU.ctx.decodeAudioData(b)).then(b => { d.buf[n] = b; if (d.vid[n] === G.v && !src) sound(n); }).catch(() => {}); };
   /* v1.45 셔터: 짙은 회색 판으로 덮어 어느 기믹인지 안 보임
-     v1.46 세 판: 위 사다리꼴(위로) + 아래 좌우(비스듬히 아래로), 분할선은 모두 직선·빨간 빛, 바깥 테두리는 모따기. 그림은 칸 비율별 4장(gate/shutter1~4.webp, 늘려도 모따기가 안 찌그러지게 가까운 것 사용)
+     v1.52 셔터 = 가로 축에 걸린 육면체 블록의 한 면(gate/shutter1~4.webp, 칸 비율별). 블록이 90도 굴러 윗면(기믹 첫 장면)이 앞으로 내려옴. 닫힐 때도 같은 방향으로 굴러 셔터 면이 다시 나옴
      내 차례가 와도 닫혀 있다가(빨간 줄이 천천히 숨쉼) 터치하면 열림 (첫 터치 = 셔터, 열린 뒤 터치 = 샷). 차례가 끝날 때까지 열려 있고, 끝나면 기믹 원복 뒤 닫힘
      v1.47 소리: 김피디 첨부(gate/shutter.mp3, 열림·닫힘 같음) — 0.86초까지 기계음, 0.88초에 '삐' 신호음, 이어서 잦아듦
-     v1.51 열림(번쩍 0.03초 → 0.19초)·닫힘(0.22초) 모두 한 번에 움직여 0.22초에 끝, 소리는 앞 0.65초를 건너뛰어 신호음과 맞음. 느리게→빠르게, 끝에 짧은 되튐 */
+     (v4.53 본게임: 독립판 v1.52·v1.53 회전 블록 셔터 그대로)
+     v1.53 열림(번쩍 0.03초 → 0.45초)·닫힘(0.48초) 모두 0.48초에 끝, 소리는 앞 0.39초를 건너뛰어 신호음과 맞음. 느리게→빠르게, 끝에 짧은 되튐 */
   const sh = { my: false, on: false, p: 0, t: 0, dir: 0, li: 1, bd: 0, im: [{ r: 1.84, naturalWidth: 0 }], c: null };
-  const SHV = 0.46, SHT = 0.22, SHB = 0.03, SHA = 0.87 - SHT;   // 음량 · 다 열리고 닫히는 순간(초) · 열기 전 깜박 · 소리 앞부분을 건너뛰는 만큼(신호음 0.87초가 SHT 에 맞음)
+  const SHV = 0.42, SHT = 0.48, SHB = 0.03, SHA = 0.87 - SHT;   // 음량 · 다 열리고 닫히는 순간(초) · 열기 전 깜박 · 소리 앞부분을 건너뛰는 만큼(신호음 0.87초가 SHT 에 맞음)
   const shLoad = () => { if (sh.ld || !AU.ctx) return; sh.ld = true; fetch(GATE_BASE + 'gate/shutter.mp3?' + GATE_V).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AU.ctx.decodeAudioData(b)).then(b => { sh.au = b; if (sh.dir) shSnd(); }).catch(() => {}); };
   const shOff = () => { if (sh.src) try { const [s, g] = sh.src, t = AU.ctx.currentTime; g.gain.setTargetAtTime(0, t, 0.06); s.stop(t + 0.4); } catch (e) {} sh.src = null; };   // 바로 샷을 치면 남은 소리는 부드럽게 줄임
   const shSnd = () => { shOff(); const C = AU.ctx, b = sh.au, at = (performance.now() - sh.t) / 1000; if (!st.sound || document.hidden || !C || C.state !== 'running' || !b || at > 0.4) return; try { const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; g.gain.setValueAtTime(0, C.currentTime); g.gain.linearRampToValueAtTime(SHV, C.currentTime + 0.02); s.connect(g); g.connect(AU.dry); s.start(0, SHA + (at < 0.03 ? 0 : at)); sh.src = [s, g]; } catch (e) {} };
   const shGo = d => { sh.dir = d; sh.t = performance.now(); if (d > 0) { sh.p = 0; paint(); } if (!st.fx || SK_CALM || !FX_MODE()) { sh.p = d > 0 ? 1 : 0; sh.dir = 0; sh.li = 1; paint(); return drawShootBtn(); } shLoad(); shSnd(); };
   const shTick = () => { if (!sh.ld) shLoad(); if (!sh.dir) { if (sh.on && sh.p <= 0) shGo(1); else if (!sh.on && sh.p >= 1 && G.state === 'closed') shGo(-1); else { if (sh.my && !sh.on && !SK_CALM) { const n = performance.now(); if (n - sh.bd > 45) { sh.bd = n; sh.li = 0.62 + 0.5 * Math.cos(n / 1600 * TAU); drawShootBtn(); } } return; } if (!sh.dir) return; }
     const t = (performance.now() - sh.t) / 1000, bk = (x, a) => a * Math.exp(-x * 22) * Math.abs(Math.sin(x * Math.PI / 0.07));
-    const op = sh.dir > 0, s0 = op ? SHB : 0, u = (t - s0) / (SHT - s0), q = u <= 0 ? 0 : u < 1 ? Math.pow(u, 2.6) : 1 - bk(t - SHT, 0.05); sh.p = op ? q : 1 - q;   // q = 간 거리 0~1
-    sh.li = op ? t < SHB ? 0.6 + 1.0 * t / SHB : cl(1.6 * (1 - u)) : u < 1 ? 0 : 1 + 0.8 * Math.exp(-(t - SHT) * 12);
+    const op = sh.dir > 0, s0 = op ? SHB : 0, u = (t - s0) / (SHT - s0), q = u <= 0 ? 0 : u < 1 ? Math.pow(u, 1.9) : 1 - bk(t - SHT, 0.06); sh.p = op ? q : 1 - q;   // q = 간 거리 0~1
+    sh.li = op ? 1.6 - 0.6 * cl(u) : u < 1 ? 0.5 + 0.5 * u : 1 + 0.8 * Math.exp(-(t - SHT) * 12);
     if (t >= SHT + (op ? 0.1 : 0.28)) { sh.p = op ? 1 : 0; if (!op) sh.li = 1; sh.dir = 0; paint(); }
     drawShootBtn(); };
   G.shut = (my, now) => { sh.my = my; const on = sh.on = my && sh.on; if (now) { sh.dir = 0; sh.li = 1; sh.p = on ? 1 : 0; paint(); drawShootBtn(); } };   // my: 내 차례인가 · now: 움직임 없이 바로
   G.lift = () => { if (!sh.my || sh.on || sh.dir) return false; sh.on = true; shTick(); return true; };   // 터치로 셔터 열기
   Object.defineProperty(G, 'covered', { get: () => !sh.on || sh.dir !== 0 || sh.p < 1 });
-  /* 세 판 [판 모양, 분할선 쪽 가장자리, 움직이는 방향] — 좌표는 칸 크기에 대한 비율 */
-  const SX = 362 / 1154, SY = 326 / 628, SP = [
-    [[[-.1, -.1 * SY / SX], [SX, SY], [.5, SY], [.5, 1.1], [-.1, 1.1]], [[-.1, -.1 * SY / SX], [SX, SY], [.5, SY], [.5, 1.1]], [-.373, .487]],
-    [[[1.1, -.1 * SY / SX], [1 - SX, SY], [.5, SY], [.5, 1.1], [1.1, 1.1]], [[1.1, -.1 * SY / SX], [1 - SX, SY], [.5, SY], [.5, 1.1]], [.373, .487]],
-    [[[-.1, -.1 * SY / SX], [SX, SY], [1 - SX, SY], [1.1, -.1 * SY / SX]], [[-.1, -.1 * SY / SX], [SX, SY], [1 - SX, SY], [1.1, -.1 * SY / SX]], [0, -.526]]];
-  const shLine = (x, q, dx, dy) => q.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * W + dx, b * H + dy));
-  const shCut = () => { const r = W / H, m = sh.im.reduce((a, b) => Math.abs(b.r - r) < Math.abs(a.r - r) ? b : a), ok = m.naturalWidth > 0, M = Math.ceil(H * 0.06), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };   // 칸 크기에 맞춰 한 번만 잘라 둠 (판 그늘 포함)
-    const all = mk(W, H), y = all.getContext('2d'); if (ok) y.drawImage(m, 0, 0, W, H); else { y.fillStyle = '#3d4047'; y.fillRect(0, 0, W, H); }
-    sh.c = { W, H, M, all, p: SP.map(([q]) => { const c = mk(W + 2 * M, H + 2 * M), x = c.getContext('2d'); x.translate(M, M); x.save(); x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = H * 0.04; x.shadowOffsetY = H * 0.016; x.fillStyle = '#0b0c0f'; x.beginPath(); shLine(x, q, 0, 0); x.fill(); x.restore(); x.beginPath(); shLine(x, q, 0, 0); x.clip(); x.drawImage(all, 0, 0); return c; }) }; };
-  const shDraw = () => { if (sh.p >= 1) return; if (!sh.c || sh.c.W !== W || sh.c.H !== H) shCut(); const x = $('shootCv').getContext('2d'), k = H / 628, c = sh.c, mv = sh.p * H > 0.5, a = cl(sh.li), hot = Math.max(0, sh.li - 1); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
-    if (!mv) x.drawImage(c.all, 0, 0); else SP.forEach(([, , [dx, dy]], i) => x.drawImage(c.p[i], dx * W * sh.p - c.M, dy * H * sh.p - c.M));
-    if (a < 0.01) return; x.save(); x.lineJoin = 'miter'; x.beginPath(); if (mv) for (const [, q, [dx, dy]] of SP) shLine(x, q, dx * W * sh.p, dy * H * sh.p); else { shLine(x, SP[2][1], 0, 0); shLine(x, [[.5, SY], [.5, 1.1]], 0, 0); }
+  /* 블록: 단면이 H×H 인 육면체가 가로 축을 중심으로 돎. 화면 한 줄마다 면의 어느 줄이 보이는지 거꾸로 계산해 그림 (원근). 도는 동안 모서리가 잘리지 않게 뒤로 살짝 물러났다가 돌아옴 */
+  const SX = 362 / 1154, SY = 326 / 628, mkc = (o, w, h) => { const c = o || document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
+  const shCut = () => { const r = W / H, m = sh.im.reduce((a, b) => Math.abs(b.r - r) < Math.abs(a.r - r) ? b : a), all = mkc(null, W, H), y = all.getContext('2d'); if (m.naturalWidth > 0) y.drawImage(m, 0, 0, W, H); else { y.fillStyle = '#3d4047'; y.fillRect(0, 0, W, H); } sh.c = { W, H, all, fa: mkc(null, W, H), fb: mkc(null, W, H), bay: shBay() }; };
+  const shFace = x => { const k = H / 628, a = cl(sh.li), hot = Math.max(0, sh.li - 1); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(sh.c.all, 0, 0); if (a < 0.01) return; x.save(); x.lineJoin = 'miter'; x.beginPath(); const f = -0.1 * SY / SX; x.moveTo(-0.1 * W, f * H); x.lineTo(SX * W, SY * H); x.lineTo((1 - SX) * W, SY * H); x.lineTo(1.1 * W, f * H); x.moveTo(W / 2, SY * H); x.lineTo(W / 2, 1.1 * H);
     for (const [w, col, o] of [[64, '255,50,38', .07], [40, '255,50,38', .10], [22, '255,50,38', .20], [9, '214,42,36', 1], [4.4, `255,${Math.round(118 + 90 * hot)},${Math.round(100 + 90 * hot)}`, 1]]) { x.lineWidth = w * k * (w > 10 ? 0.8 + 0.4 * sh.li : 1); x.strokeStyle = `rgba(${col},${o * a})`; x.stroke(); } x.restore(); };
+  const shBay = () => { const c = mkc(null, W, H), x = c.getContext('2d'), k = H / 628, R = (q, a, b, w, h) => { x.fillStyle = q; x.fillRect(a * k, b * k, w * k, h * k); }, w = W / k;   // 블록 뒤 기계실: 어두운 벽 + 양옆 받침대와 축
+    R('#07080c', 0, 0, w, 628); for (let y = 18; y < 628; y += 46) { R('#12141c', 0, y, w, 26); R('#1f222e', 0, y, w, 2.5); }
+    for (const e of [0, 1]) { x.save(); if (e) { x.translate(W, 0); x.scale(-1, 1); }
+      R('#04050a', 0, 96, 122, 436); R('#4a4e63', 0, 102, 114, 424); R('#7b8099', 0, 102, 114, 9); R('#2b2e3e', 0, 512, 114, 14); R('#6a6f88', 0, 111, 10, 401); R('#33374a', 100, 111, 14, 401);   // 받침대
+      for (const y of [140, 488]) { x.fillStyle = '#0b0c14'; x.beginPath(); x.arc(56 * k, y * k, 15 * k, 0, TAU); x.fill(); x.fillStyle = '#a4a9c2'; x.beginPath(); x.arc(54 * k, (y - 2) * k, 10 * k, 0, TAU); x.fill(); R('#1a1c28', 46, y - 3.5, 17, 4); }
+      R('#04050a', 0, 206, 108, 216); R('#d6261f', 8, 214, 92, 200); R('#ff7a66', 8, 214, 92, 7); R('#04050a', 18, 226, 72, 176);   // 축 구멍 둘레 빨간 빛
+      for (const [y, h, q] of [[246, 136, '#5d6279'], [252, 22, '#9ba0ba'], [274, 26, '#dfe2f2'], [300, 22, '#9ba0ba'], [350, 32, '#363a4d']]) R(q, 30, y, w / 2, h);   // 축
+      R('#04050a', 108, 238, 10, 152); R('#04050a', 146, 238, 6, 152); x.restore(); } return c; };
+  const shRoll = (x, A, B, th) => { const D0 = 2.3 * H, F = D0 - H / 2, c = Math.cos(th), n = Math.sin(th), h = H / 2, Y = (c + n) * h, z = [h * c - h * n, h * c + h * n, h * n - h * c], ys = [Y, h * (n - c), -Y], sc = q => F / (D - q), top = () => Math.min(ys[1] * sc(z[1]), ys[2] * sc(z[2])), bot = () => Math.max(ys[0] * sc(z[0]), ys[1] * sc(z[1])); let D = D0, hi = D0 * 2; for (let i = 0, lo = D0; i < 14; i++) { D = (lo + hi) / 2; if (bot() - top() > H) lo = D; else hi = D; } D = hi;   // 블록 높이가 칸에 꼭 맞는 거리
+    const cy = H / 2 - (top() + bot()) / 2, P = [0, 1, 2].map(i => [ys[i] * sc(z[i]) + cy, sc(z[i]) * W / 2]);   // P: 아래·앞·위 모서리의 화면 높이와 반폭
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(sh.c.bay, 0, 0); x.fillStyle = `rgba(0,0,0,${0.5 * (1 - Math.sin(2 * th))})`; x.fillRect(0, 0, W, H);
+    const quad = (a, b, g) => { x.beginPath(); x.moveTo(W / 2 - a[1] - g, a[0]); x.lineTo(W / 2 + a[1] + g, a[0]); x.lineTo(W / 2 + b[1] + g, b[0]); x.lineTo(W / 2 - b[1] - g, b[0]); x.closePath(); };
+    const face = (im, al, top, bot, lo) => { const ca = Math.cos(al), sa = Math.sin(al), a = Math.max(0, Math.floor(top[0])), b = Math.min(H, Math.ceil(bot[0])); if (bot[0] - top[0] < 0.6) return; const V = y => Math.max(0, Math.min(1, 0.5 + (h * sa * F - y * (D - h * ca)) / (y * sa - F * ca) / H));
+      for (let y = a; y < b; y++) { const v0 = V(y - cy), v1 = V(y + 1 - cy), v = ((v0 + v1) / 2 - 0.5) * H, k = F / (D - (h * ca - v * sa)), sy = Math.min(H - 1, v0 * H), sh_ = Math.max(0.5, Math.min(H - sy, (v1 - v0) * H)); x.drawImage(im, 0, sy, W, sh_, W / 2 - k * W / 2, y, k * W, 1.02); }
+      quad(top, bot, 0); x.fillStyle = lo > 0 ? `rgba(4,5,12,${lo})` : `rgba(214,224,255,${-lo})`; x.fill(); };
+    face(A, th, P[1], P[0], 0.62 * n); face(B, th - Math.PI / 2, P[2], P[1], c > 0.02 ? -0.20 * Math.sin(2 * th) + 0.10 * c : 0);
+    const e = Math.sin(2 * th); if (e < 0.02) return; const k = H / 628, ln = (p, w, q) => { x.fillStyle = q; x.fillRect(W / 2 - p[1], p[0] - w * k / 2, 2 * p[1], w * k); };   // 블록 모서리: 깎인 쇠 모서리에 빛
+    ln(P[1], 20 * e, `rgba(8,9,16,${0.9 * e})`); ln(P[1], 13 * e, `rgba(150,156,184,${e})`); ln([P[1][0] - 3 * k, P[1][1]], 4.5, `rgba(246,248,255,${e})`);
+    x.lineWidth = 5 * k; x.strokeStyle = `rgba(6,7,13,${e})`; quad(P[1], P[0], 0); x.stroke(); quad(P[2], P[1], 0); x.stroke(); };
+  const shDraw = () => { if (sh.p >= 1) return; if (!sh.c || sh.c.W !== W || sh.c.H !== H) shCut(); const e = $('shootCv'), x = e.getContext('2d'), { fa, fb } = sh.c; if (sh.p <= 0.0005) return shFace(x);
+    shFace(fa.getContext('2d')); const y = fb.getContext('2d'); y.drawImage(e, 0, 0); if (sh.dir < 0) shRoll(x, fb, fa, (1 - sh.p) * Math.PI / 2); else shRoll(x, fa, fb, sh.p * Math.PI / 2); };
   const paint = () => { const b = $('shoot'); if (b) b.style.setProperty('--gc', sh.p <= 0 && !sh.on ? '130,136,150' : sh.dir > 0 ? '255,70,58' : D.c); };   // 셔터가 닫힌 동안은 테두리 색으로도 어느 기믹인지 모르게
   /* 내 차례 열쇠(k)가 바뀌면 다음 번호로: ①→②→③→① (v1.37 무작위 → 순서대로, 껐다 켜도·새 경기에도 이어짐) */
   G.pick = k => { let o = null; try { o = JSON.parse(localStorage.getItem('tb_gate')); } catch (e) {} let i; if (fix) i = fix - 1; else if (o && o.k === k && DS[o.i]) i = o.i; else { let bag = o && Array.isArray(o.b) ? o.b.filter(n => DS[n]) : []; if (!bag.length) { bag = DS.map((d, n) => n); for (let j = bag.length - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [bag[j], bag[r]] = [bag[r], bag[j]]; } if (o && bag[0] === o.i && bag.length > 1) bag.push(bag.shift()); } i = bag.shift(); o = { k, i, b: bag }; }   /* v4.52 순서는 무작위, 빈도는 같게: ①~⑤를 섞은 한 묶음을 다 쓰면 다시 섞음 (5차례마다 각 기믹 1번씩, 묶음 경계에서도 같은 기믹 연속 없음) */

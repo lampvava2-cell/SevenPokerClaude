@@ -51,7 +51,7 @@ ALL = REPORTS + [(None, None) + p for p in PREBUILT]
 cards = ''.join((lambda d: f'''<article style="--ac:{d[0]}"><div class="th"><svg viewBox="0 0 300 120" aria-hidden="true">{RAIL}{d[3]}</svg><div class="ic">{ic}</div><span class="no">{i + 1:02d}</span></div><div class="bd"><h2>{html.escape(t)}</h2>
 <div class="kp"><b>{d[1]}</b><span>{html.escape(d[2])}</span></div><p>{html.escape(ds)}</p>
 <div class="bt"><a class="go" href="{n}">열어 보기</a><a class="dl" href="{n}" download="tbg_{n}">⬇ 다운로드</a></div></div></article>''')(DECO[n]) for i, (_, _, n, t, ds, ic) in enumerate(ALL))
-cards = '<h2 class="sh2">📚 보고서 자세히 보기 <small>다이 위 궤적을 직접 움직여 보는 원래 보고서</small></h2><div class="list">' + cards + '</div>'
+cards = '<div class="list">' + cards + '</div>'
 CARDS = open(os.path.join(H, '보고서_카드_조각.html')).read()   # v4.60 첫 화면 = 한 장 요약 카드
 DCSS = CSS_D
 idx = head('탑 당구장 보고서 모음', '게임 물리엔진을 직접 돌려 얻은 플레이어용 당구 보고서 모음. 모두 다운로드할 수 있어요.') + f'''<title>보고서 모음 · 탑 당구장</title>
@@ -82,12 +82,17 @@ article p{{margin:0 0 10px;color:var(--dim);font-size:15px;word-break:keep-all}}
  <p class="lead">게임 물리엔진을 직접 돌려 얻은 당구 요점입니다. 먼저 카드로 결론만 훑고, 궁금한 건 [자세히 보기]로 들어가세요.</p>
  <a class="all" href="reports_all.zip" download>📦 전체 한꺼번에 받기 (zip)</a>
 </div></section>
-{CARDS}
-<section class="band" id="list"><div class="in">{cards}</div></section>
+@@BODY@@
 <footer class="band np"><div class="in note">🎱 탑 당구장 · 2026.12 · 폰에서 받은 파일은 파일 앱 → 다운로드 → 파일 누르고 크롬으로 여세요.</div></footer>
 </body></html>
 '''
-open(os.path.join(WEB, 'reports.html'), 'w').write(idx)
+# v4.61 첫 화면(reports.html) = 요약 카드만 + '자세히' 링크 · 자세한 보고서 목록은 reports_list.html 따로
+MORE = ('<section class="band np"><div class="in"><a class="more" href="reports_list.html"><span class="mi">📚</span><span><b>보고서 자세히 보기</b><small>다이 위 궤적을 직접 움직여 보는 원래 보고서 ' + str(len(ALL)) + '개</small></span><span class="ma">›</span></a></div></section>'
+        '<style>.more{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--line)}.more:hover{border-color:#0f6a40}.more .mi{font-size:28px}.more b{display:block;font-size:17px}.more small{color:var(--dim);font-size:14px}.more .ma{font-size:24px;font-weight:800;color:#0f8a52}</style>')
+open(os.path.join(WEB, 'reports.html'), 'w').write(idx.replace('@@BODY@@', CARDS + MORE).replace('<a class="all" href="reports_all.zip" download>📦 전체 한꺼번에 받기 (zip)</a>', '<a class="all" href="reports_list.html">📚 보고서 자세히 보기 ›</a>', 1))   # 첫 화면 위쪽 버튼도 자세히 보기로 (zip 은 자세히 페이지에)
+lst = idx.replace('<title>보고서 모음 · 탑 당구장</title>', '<title>보고서 자세히 보기 · 탑 당구장</title>').replace('@@BODY@@', '<section class="band" id="list"><div class="in">' + cards + '</div></section>')
+lst = lst.replace('href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#d5e8db;font-weight:700;text-decoration:none">← 탑 당구장 메인으로', 'href="reports.html" style="display:inline-flex;align-items:center;min-height:44px;color:#d5e8db;font-weight:700;text-decoration:none">← 한 장 요약으로', 1).replace('<h1>📚 보고서 모음</h1>', '<h1>📚 보고서 자세히 보기</h1>', 1).replace('먼저 카드로 결론만 훑고, 궁금한 건 [자세히 보기]로 들어가세요.', '다이 위 궤적을 직접 움직여 보는 보고서 원본입니다. 모든 보고서는 파일로 받아 인터넷 없이도 볼 수 있어요.', 1)
+open(os.path.join(WEB, 'reports_list.html'), 'w').write(lst)
 with zipfile.ZipFile(os.path.join(WEB, 'reports_all.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
   for _, _, n, t, _, _ in REPORTS + [(None, None) + p for p in PREBUILT]: z.write(os.path.join(WEB, n), f'탑당구장_보고서/{t}.html')
 print('reports.html, reports_all.zip', os.path.getsize(os.path.join(WEB, 'reports_all.zip')))

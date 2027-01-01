@@ -1,0 +1,81 @@
+<!-- v4.60 보고서 모음 첫 화면 카드 (예전 미리보기 web/reports_cards_preview.html 에서 옮김 · 카드 내용은 여기서 고침) -->
+<style>
+.cchips{position:sticky;top:0;z-index:2;display:flex;gap:8px;overflow-x:auto;padding:10px max(16px,5vw);background:color-mix(in oklab,var(--bg) 92%,transparent);backdrop-filter:blur(6px);scrollbar-width:none}
+.cchips button{flex:none;font:inherit;font-size:15px;font-weight:700;min-height:40px;padding:0 15px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.cchips button[aria-pressed=true]{background:#0f6a40;border-color:#0f6a40;color:#fff}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:6px max(16px,5vw) 28px;max-width:1180px;margin:0 auto}
+.cd{perspective:900px;min-height:318px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cd[hidden]{display:none}
+.ci{position:relative;height:100%;min-height:318px;transition:transform .5s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.cd.flip .ci{transform:rotateY(180deg)}
+.cf,.cb{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;background:var(--card);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.cb{transform:rotateY(180deg)}
+.tg{font-size:12.5px;font-weight:800;color:var(--dim);letter-spacing:.02em}
+.cf h2{font-size:20px;line-height:1.3;margin:4px 0 8px;word-break:keep-all}
+.pic{flex:1;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--felt);margin:0 0 10px;min-height:120px;overflow:hidden}
+.pic svg{width:100%;height:100%;max-height:150px;display:block}
+.big{display:flex;align-items:baseline;gap:8px}
+.big b{white-space:nowrap;flex:none;font-size:30px;font-weight:800;color:#0f8a52;line-height:1;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){.big b{color:#4fd38f}}
+.big span{font-size:14px;color:var(--dim);word-break:keep-all}
+.hint{position:absolute;right:12px;top:9px;font-size:12.5px;font-weight:800;color:#17201a;background:#f2b632;border-radius:99px;padding:3px 10px;animation:hintB 1.6s ease-in-out infinite}
+@keyframes hintB{0%,100%{box-shadow:0 0 0 0 rgba(242,182,50,.0);background:#f2b632}50%{box-shadow:0 0 0 5px rgba(242,182,50,.35),0 0 14px 4px rgba(255,214,110,.8);background:#ffe08a}}
+@media (prefers-reduced-motion:reduce){.hint{animation:none}}
+.cb h3{margin:2px 0 8px;font-size:17px}
+.cb ol{margin:0;padding-left:1.2em;display:grid;gap:7px;font-size:15px;word-break:keep-all}
+.cb .cgo{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:99px;background:#0f6a40;color:#fff;font-weight:700;text-decoration:none;font-size:15px}
+@media (prefers-reduced-motion:reduce){.ci{transition:none}}
+
+.cards{padding-bottom:6px}.cards .sh{font-size:22px;margin:0 0 4px}.cards .sh small{display:block;font-size:14px;font-weight:600;color:var(--dim)}.cards{--felt:#13784a}.cchips,.cgrid{max-width:1080px;margin-left:auto;margin-right:auto;padding-left:0!important;padding-right:0!important}.cchips{margin-top:6px}.cd,.ci{min-height:360px!important}
+</style>
+<section class="band cards" id="cards"><div class="in"><h2 class="sh">🃏 한 장 요약 <small>카드 한 장 = 결론 하나 · 누르면 뒤집혀 3줄 요약</small></h2></div><nav class="cchips" id="cchips" aria-label="주제"></nav><div class="cgrid" id="cgrid"></div></section>
+<script>
+
+/* 작은 그림: 초록 다이(0~300 × 0~150) 위에 공·선만 */
+const W = '#fbfbf6', Y = '#f2c94c', O = '#ff9f43', B = '#5fb6ff';
+const ln = (d, c, w, da) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w || 4}" stroke-linecap="round" stroke-linejoin="round"${da ? ` stroke-dasharray="${da}"` : ''}/>`;
+const bl = (x, y, c) => `<circle cx="${x}" cy="${y}" r="7" fill="${c}" stroke="#0b3d24" stroke-width="1.5"/>`;
+const tx = (x, y, t, c, s, a) => `<text x="${x}" y="${y}" font-size="${s || 15}" font-weight="800" fill="${c || '#fff'}" text-anchor="${a || 'middle'}" stroke="#0b4f30" stroke-width="4" paint-order="stroke">${t}</text>`;
+const rail = `<rect x="6" y="6" width="288" height="138" rx="4" fill="none" stroke="#0b5534" stroke-width="3"/>`;
+const C = [
+ { t: '거리', h: '1적구가 멀면, 약하게 친 하단은 안 먹는다', n: '60cm', s: '넘게 멀면 힘 30% 하단 = 상단', r: 'report_gap.html',
+   p: rail + ln('M40 110 L110 110', '#ffffff88', 3, '6 6') + ln('M118 108 L190 18', B, 4) + ln('M118 108 L245 40', W, 5) + tx(190, 34, '가까울 때', B, 13) + tx(250, 62, '멀 때', '#fff', 13) + bl(40, 110, W) + bl(124, 114, Y) + bl(118, 108, W),
+   b: ['힘 30%면 45~60cm 넘게 떨어진 공은 정중앙·하단·상단 분리각이 같아져요.', '멀리서 끌려면 힘을 올리세요. 50%는 90cm까지, 70%는 150cm까지 끌려요.', '상단은 거리와 상관없이 늘 비슷해요.'] },
+ { t: '힘', h: '세게 쳐도 80% 넘으면 수구 길은 똑같다', n: '4.3P', s: '80% 넘으면 장쿠션 이 근처에 모임', r: 'report_split.html',
+   p: rail + ln('M50 80 L120 80', '#ffffff88', 3, '6 6') + ln('M120 80 L150 144', W, 4) + ln('M120 80 L160 144', W, 4) + ln('M120 80 L168 144', W, 4) + tx(178, 132, '70~100%', '#fff', 13, 'start') + bl(50, 80, W) + bl(127, 74, Y),
+   b: ['두께 50%에서 80%를 넘기면 수구는 접선 방향으로 쭉 나가요.', '중간 힘(40~60%)은 힘 조절이 곧 방향이에요. 1포인트 가까이 달라져요.', '약하게 굴릴 땐 힘보다 두께·당점으로 길을 바꾸세요.'] },
+ { t: '두께', h: '1적구 길은 두께가 전부다', n: '0.1P', s: '힘을 30→70%로 바꿔도 1적구는 이만큼만 변함', r: 'report_thick.html',
+   p: rail + ln('M40 70 L110 70', '#ffffff88', 3, '6 6') + ln('M118 76 L290 110', Y, 4) + ln('M118 76 L290 128', Y + '99', 4) + ln('M118 76 L250 144', Y + '66', 4) + tx(230, 100, '두께만 바뀜', Y, 13) + bl(40, 70, W) + bl(118, 76, Y),
+   b: ['1적구를 보낼 곳은 힘이 아니라 두께로 맞추세요.', '1/2보다 두꺼워지면 1/8마다 1포인트 넘게 움직여요.', '두껍게 칠수록 두께를 더 정확히 맞춰야 해요.'] },
+ { t: '당점', h: '끌어치기는 하단보다 힘이 먼저다', n: '50%', s: '이상 줘야 확실히 끌림 (1적구 45cm)', r: 'report_draw.html',
+   p: rail + ln('M50 75 L180 75', W, 4) + ln('M172 75 L80 75', B, 4, '8 6') + tx(125, 62, '← 끌려옴', B, 14) + bl(187, 75, Y) + bl(50, 75, W),
+   b: ['약하게 치면 1적구까지 가는 동안 역회전이 다 풀려요.', '끌기는 끊어서, 따라가기는 밀어서 치세요.', '딱 세우려면 끊어 + 정중앙 + 힘 40~50%예요.'] },
+ { t: '당점', h: '상단은 조금만 줘도 충분하다', n: '20 = 40', s: '상단 20과 40은 결과가 거의 같음', r: 'report_draw.html',
+   p: rail + ln('M50 75 L270 75', O, 4) + tx(225, 62, '따라감 →', O, 14) + bl(160, 75, Y) + bl(50, 75, W),
+   b: ['보통 스트로크로 힘 40%만 넘어도 상단이면 쿠션까지 따라가요.', '상단을 많이 줘도 더 따라가지 않아요.', '따라가게 하려면 밀어치기가 가장 멀리 가요.'] },
+ { t: '회전', h: '회전은 길게, 센 힘은 짧게', n: '+1P', s: '당점 20마다 쿠션 길이 1포인트 넘게 길어짐', r: 'report_spin.html',
+   p: rail + ln('M60 140 L150 8 L215 144', W, 4) + ln('M60 140 L150 8 L245 144', O, 4) + tx(250, 130, '회전', O, 13, 'start') + tx(196, 130, '무회전', '#fff', 13, 'end') + bl(60, 140, W),
+   b: ['회전을 줘도 첫 쿠션 맞는 자리는 1cm 안팎만 변해요. 겨냥은 따로 생각하세요.', '회전 20마다 내려오는 길이 1포인트 넘게 길어져요.', '세게 칠수록 회전 효과가 줄어 길이 짧아져요.'] },
+ { t: '힘', h: '힘을 두 배 줘도 두 배 안 간다', n: '×2 ≠ ×2', s: '70% 넘으면 10% 더 줘도 50cm 남짓', r: 'report_dist.html',
+   p: rail + `<rect x="30" y="40" width="80" height="22" rx="5" fill="${W}"/><rect x="30" y="88" width="130" height="22" rx="5" fill="${O}"/>` + tx(120, 57, '50%', '#fff', 14, 'start') + tx(170, 105, '100% (두 배 아님)', O, 14, 'start'),
+   b: ['10~40%에서는 10%마다 1m 넘게 늘어나요.', '70%를 넘으면 힘을 더 줘도 거리는 조금만 늘어요.', '약하게 칠 땐 하단이 거리를 확 줄여요.'] },
+ { t: '당점', h: '파란 점 = 큐팁이 공에 닿는 한 점', n: '74%', s: '실제 닿는 점은 팁 중심 거리의 약 74%', r: 'report_tip.html',
+   p: `<circle cx="150" cy="75" r="58" fill="#f4f1e8" stroke="#0b3d24" stroke-width="3"/><circle cx="186" cy="52" r="9" fill="#2f7fff"/>` + ln('M150 75 L186 52', '#2f7fff', 3, '4 4') + tx(236, 44, '닿는 점', '#fff', 14),
+   b: ['게임 당점판의 파란 점은 팁 중심이 아니라 공에 닿는 점이에요.', '회전량은 큐 방향에서 본 수직 거리로 계산해요(현실과 같음).', '팁 크기·둥글기 차이는 게임에 없어요.'] },
+ { t: '컴터', h: '컴터는 미리 쳐 보고 고른다', n: '수백 번', s: '후보 샷을 몰래 쳐 보고 들어가는 샷을 고름', r: 'report_cpu.html',
+   p: rail + ln('M70 110 L150 30 L260 90', '#ffffff55', 3, '5 5') + ln('M70 110 L160 40 L250 120', '#ffffff55', 3, '5 5') + ln('M70 110 L140 25 L270 70', W, 4) + tx(225, 36, '✓ 이걸로', '#9ff5c2', 14) + bl(70, 110, W),
+   b: ['외부 AI가 아니라 폰 안에서 같은 물리엔진으로 계산해요.', '성향마다 다른 "손 떨림"을 섞어 쳐요.', '단계가 오를수록 떨림이 줄고 득점률이 올라가요.'] },
+ { t: '거리', h: '세게 치면 거리는 잊어도 된다', n: '±1°', s: '힘 70%는 150cm까지 분리각 거의 그대로', r: 'report_gap.html',
+   p: rail + ln('M40 110 L110 110', '#ffffff88', 3, '6 6') + ln('M118 108 L210 18', W, 5) + ln('M118 108 L213 20', W + 'aa', 4) + tx(235, 40, '15~150cm', '#fff', 13, 'start') + bl(40, 110, W) + bl(124, 114, Y) + bl(118, 108, W),
+   b: ['힘 70%에서는 당점마다 분리각이 거리와 거의 상관없어요.', '두께 3/4 하단은 멀수록 오히려 조금 더 끌려요.', '거리가 애매하면 힘을 올리는 게 가장 안전해요.'] },
+];
+const TAGS = ['전체', '힘', '두께', '당점', '회전', '거리', '컴터'];
+let cur = '전체';
+document.getElementById('cchips').innerHTML = TAGS.map(t => `<button type="button" aria-pressed="${t === cur}" data-t="${t}">${t}${t === '전체' ? '' : ' ' + C.filter(c => c.t === t).length}</button>`).join('');
+document.getElementById('cgrid').innerHTML = C.map((c, i) => `<div class="cd" data-t="${c.t}" tabindex="0" role="button" aria-label="${c.h} (눌러서 뒷페이지)"><div class="ci">
+ <div class="cf"><span class="tg">#${c.t}</span><h2>${c.h}</h2><div class="pic"><svg viewBox="0 0 300 150" aria-hidden="true">${c.p}</svg></div><div class="big"><b>${c.n}</b><span>${c.s}</span></div><span class="hint">↻ 눌러서 뒷페이지</span></div>
+ <div class="cb"><span class="tg">#${c.t} · 3줄 요약</span><span class="hint">↻ 눌러서 앞페이지</span><h3>${c.h}</h3><ol>${c.b.map(x => `<li>${x}</li>`).join('')}</ol><a class="cgo" href="${c.r}">자세히 보기 ▸</a></div></div></div>`).join('');
+document.getElementById('cchips').onclick = e => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.t; document.querySelectorAll('#cchips button').forEach(x => x.setAttribute('aria-pressed', x === b)); document.querySelectorAll('.cd').forEach(c => { c.hidden = cur !== '전체' && c.dataset.t !== cur; c.classList.remove('flip'); }); };
+document.getElementById('cgrid').addEventListener('click', e => { if (e.target.closest('.cgo')) return; const c = e.target.closest('.cd'); if (c) c.classList.toggle('flip'); });
+document.getElementById('cgrid').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('cd')) { e.preventDefault(); e.target.classList.toggle('flip'); } });
+</script>

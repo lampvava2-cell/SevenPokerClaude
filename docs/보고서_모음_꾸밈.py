@@ -16,20 +16,21 @@ DECO = {
  'report_tip.html': ('#2f7fff', '74%', '실제 닿는 점은 팁 중심 거리의 약 74%', '<rect width="300" height="120" fill="#13784a"/><circle cx="150" cy="60" r="48" fill="#f4f1e8" stroke="#0b3d24" stroke-width="3"/><circle cx="180" cy="41" r="8" fill="#2f7fff"/>' + ln('M150 60 L180 41', '#2f7fff', 3, '4 4') + tx(226, 36, '닿는 점', '#fff', 14)),
 }
 CSS_D = '''
+.sh2{font-size:22px;margin:0 0 12px}.sh2 small{display:block;font-size:14px;font-weight:600;color:var(--dim)}
 body{background:radial-gradient(1200px 500px at 50% -200px,color-mix(in oklab,#0f6a40 22%,transparent),transparent),var(--bg)}
 .banner{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border-radius:18px;text-decoration:none;color:#17201a;background:linear-gradient(110deg,#ffe08a,#f2b632 60%,#ffcf5a);box-shadow:0 6px 18px rgba(242,182,50,.28)}
 .banner .bi{font-size:30px}.banner b{display:block;font-size:17px}.banner span{font-size:14px;opacity:.85}.banner .ba{font-weight:800;font-size:22px}
 .list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important}
-article{position:relative;display:flex!important;flex-direction:column;gap:0!important;padding:0!important;overflow:hidden;border-top:0!important;transition:transform .2s,box-shadow .2s}
-article:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.18)}
-article .th{position:relative;background:linear-gradient(#168554,#0f6a40);border-bottom:4px solid var(--ac)}
-article .th svg{display:block;width:100%;height:auto}
-article .th .ic{position:absolute;left:12px;bottom:-22px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px!important;background:var(--card);border:3px solid var(--ac);box-shadow:0 3px 8px rgba(0,0,0,.25)}
-article .th .no{position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.35);border-radius:99px;padding:2px 9px}
-article .bd{padding:28px 16px 16px;display:flex;flex-direction:column;flex:1}
-article .kp{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px;padding:8px 12px;border-radius:12px;background:color-mix(in oklab,var(--ac) 14%,transparent)}
-article .kp b{font-size:24px;font-weight:800;color:var(--ac);white-space:nowrap;line-height:1.1;filter:brightness(.85)}
+.list article{position:relative;display:flex!important;flex-direction:column;gap:0!important;padding:0!important;overflow:hidden;border-top:0!important;transition:transform .2s,box-shadow .2s}
+.list article:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.list article .th{position:relative;background:linear-gradient(#168554,#0f6a40);border-bottom:4px solid var(--ac)}
+.list article .th svg{display:block;width:100%;height:auto}
+.list article .th .ic{position:absolute;left:12px;bottom:-22px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px!important;background:var(--card);border:3px solid var(--ac);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.list article .th .no{position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.35);border-radius:99px;padding:2px 9px}
+.list article .bd{padding:28px 16px 16px;display:flex;flex-direction:column;flex:1}
+.list article .kp{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px;padding:8px 12px;border-radius:12px;background:color-mix(in oklab,var(--ac) 14%,transparent)}
+.list article .kp b{font-size:24px;font-weight:800;color:var(--ac);white-space:nowrap;line-height:1.1;filter:brightness(.85)}
 @media (prefers-color-scheme:dark){article .kp b{filter:none}}
-article .kp span{font-size:14px;font-weight:600;word-break:keep-all}
-article .bt{margin-top:auto}
+.list article .kp span{font-size:14px;font-weight:600;word-break:keep-all}
+.list article .bt{margin-top:auto}
 '''

@@ -30,14 +30,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR
 .big b{white-space:nowrap;flex:none;font-size:30px;font-weight:800;color:#0f8a52;line-height:1;font-variant-numeric:tabular-nums}
 @media (prefers-color-scheme:dark){.big b{color:#4fd38f}}
 .big span{font-size:14px;color:var(--dim);word-break:keep-all}
-.hint{position:absolute;right:14px;top:13px;font-size:12px;color:var(--dim)}
+.hint{position:absolute;right:12px;top:9px;font-size:12.5px;font-weight:800;color:#17201a;background:#f2b632;border-radius:99px;padding:3px 10px;animation:hintB 1.6s ease-in-out infinite}
+/* 눌러서 뒷·앞페이지: 눈에 띄게 금빛이 깜빡 */
+@keyframes hintB{0%,100%{box-shadow:0 0 0 0 rgba(242,182,50,.0);background:#f2b632}50%{box-shadow:0 0 0 5px rgba(242,182,50,.35),0 0 14px 4px rgba(255,214,110,.8);background:#ffe08a}}
+@media (prefers-reduced-motion:reduce){.hint{animation:none}}
 .b h3{margin:2px 0 8px;font-size:17px}
 .b ol{margin:0;padding-left:1.2em;display:grid;gap:7px;font-size:15px;word-break:keep-all}
 .b .go{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:99px;background:#0f6a40;color:#fff;font-weight:700;text-decoration:none;font-size:15px}
 .foot{padding:0 max(16px,5vw) 30px;color:var(--dim);font-size:13.5px;max-width:1180px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){.in{transition:none}}
 </style></head><body>
-<header class="top"><a href="reports.html">← 지금 보고서 모음</a><h1>🎱 당구 한 장 요약<span class="pv">미리보기</span></h1><p>카드 한 장 = 결론 하나. 누르면 뒤집혀서 3줄 요약이 나와요.</p></header>
+<header class="top"><a href="reports.html">← 지금 보고서 모음</a><h1>🎱 당구 한 장 요약<span class="pv">미리보기</span></h1><p>카드 한 장 = 결론 하나. 누르면 뒤집혀서 3줄 요약이 나와요 (뒷페이지에서 다시 누르면 앞으로).</p></header>
 <nav class="chips" id="chips" aria-label="주제"></nav>
 <main class="grid" id="grid"></main>
 <p class="foot">탑 당구장 게임 물리엔진 시뮬레이션 결과입니다. 카드 뒷면의 [자세히]는 지금 있는 보고서의 해당 내용으로 갑니다.</p>
@@ -83,9 +86,9 @@ const C = [
 const TAGS = ['전체', '힘', '두께', '당점', '회전', '거리', '컴터'];
 let cur = '전체';
 document.getElementById('chips').innerHTML = TAGS.map(t => `<button type="button" aria-pressed="${t === cur}" data-t="${t}">${t}${t === '전체' ? '' : ' ' + C.filter(c => c.t === t).length}</button>`).join('');
-document.getElementById('grid').innerHTML = C.map((c, i) => `<article class="cd" data-t="${c.t}" tabindex="0" role="button" aria-label="${c.h} (눌러서 요약 보기)"><div class="in">
- <div class="f"><span class="tg">#${c.t}</span><h2>${c.h}</h2><div class="pic"><svg viewBox="0 0 300 150" aria-hidden="true">${c.p}</svg></div><div class="big"><b>${c.n}</b><span>${c.s}</span></div><span class="hint">↻ 눌러서 요약</span></div>
- <div class="b"><span class="tg">#${c.t} · 3줄 요약</span><h3>${c.h}</h3><ol>${c.b.map(x => `<li>${x}</li>`).join('')}</ol><a class="go" href="${c.r}">자세히 보기 ▸</a></div></div></article>`).join('');
+document.getElementById('grid').innerHTML = C.map((c, i) => `<article class="cd" data-t="${c.t}" tabindex="0" role="button" aria-label="${c.h} (눌러서 뒷페이지)"><div class="in">
+ <div class="f"><span class="tg">#${c.t}</span><h2>${c.h}</h2><div class="pic"><svg viewBox="0 0 300 150" aria-hidden="true">${c.p}</svg></div><div class="big"><b>${c.n}</b><span>${c.s}</span></div><span class="hint">↻ 눌러서 뒷페이지</span></div>
+ <div class="b"><span class="tg">#${c.t} · 3줄 요약</span><span class="hint">↻ 눌러서 앞페이지</span><h3>${c.h}</h3><ol>${c.b.map(x => `<li>${x}</li>`).join('')}</ol><a class="go" href="${c.r}">자세히 보기 ▸</a></div></div></article>`).join('');
 document.getElementById('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.t; document.querySelectorAll('#chips button').forEach(x => x.setAttribute('aria-pressed', x === b)); document.querySelectorAll('.cd').forEach(c => { c.hidden = cur !== '전체' && c.dataset.t !== cur; c.classList.remove('flip'); }); };
 document.getElementById('grid').addEventListener('click', e => { if (e.target.closest('.go')) return; const c = e.target.closest('.cd'); if (c) c.classList.toggle('flip'); });
 document.getElementById('grid').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('cd')) { e.preventDefault(); e.target.classList.toggle('flip'); } });

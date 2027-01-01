@@ -46,8 +46,13 @@ for src, dfile, name, title, desc, ic in REPORTS:
     open(os.path.join(H, src.replace('_원본.html', '.html')), 'w').write(p)
   print(name, os.path.getsize(os.path.join(WEB, name)))
 # 보고서 모음
-cards = ''.join(f'''<article><div class="ic">{ic}</div><div><h2>{html.escape(t)}</h2><p>{html.escape(ds)}</p>
-<div class="bt"><a class="go" href="{n}">열어 보기</a><a class="dl" href="{n}" download="tbg_{n}">⬇ 다운로드</a></div></div></article>''' for _, _, n, t, ds, ic in REPORTS + [(None, None) + p for p in PREBUILT])
+exec(open(os.path.join(H, '보고서_모음_꾸밈.py')).read())
+ALL = REPORTS + [(None, None) + p for p in PREBUILT]
+cards = ''.join((lambda d: f'''<article style="--ac:{d[0]}"><div class="th"><svg viewBox="0 0 300 120" aria-hidden="true">{RAIL}{d[3]}</svg><div class="ic">{ic}</div><span class="no">{i + 1:02d}</span></div><div class="bd"><h2>{html.escape(t)}</h2>
+<div class="kp"><b>{d[1]}</b><span>{html.escape(d[2])}</span></div><p>{html.escape(ds)}</p>
+<div class="bt"><a class="go" href="{n}">열어 보기</a><a class="dl" href="{n}" download="tbg_{n}">⬇ 다운로드</a></div></div></article>''')(DECO[n]) for i, (_, _, n, t, ds, ic) in enumerate(ALL))
+cards = '<a class="banner" href="reports_cards_preview.html"><span class="bi">🃏</span><div><b>바쁘면 한 장 요약부터</b><span>보고서 결론만 카드 10장으로 훑어보기</span></div><span class="ba">›</span></a>' + '<div class="list">' + cards + '</div>'
+DCSS = CSS_D
 idx = head('탑 당구장 보고서 모음', '게임 물리엔진을 직접 돌려 얻은 플레이어용 당구 보고서 모음. 모두 다운로드할 수 있어요.') + f'''<title>보고서 모음 · 탑 당구장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>{CSS}
@@ -69,14 +74,14 @@ article p{{margin:0 0 10px;color:var(--dim);font-size:15px;word-break:keep-all}}
 .bt a{{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;font-weight:700;text-decoration:none;font-size:15px}}
 .go{{background:#0f6a40;color:#fff}} .dl{{border:2px solid var(--line);color:var(--ink)}}
 .all{{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:99px;font-weight:800;text-decoration:none;background:#f2b632;color:#17201a;margin-top:6px}}
-</style></head><body>
+{DCSS}</style></head><body>
 <section class="band hero"><div class="in">
  <a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;color:#d5e8db;font-weight:700;text-decoration:none">← 탑 당구장 메인으로</a>
  <h1>📚 보고서 모음</h1>
  <p class="lead">탑 당구장 게임의 물리엔진을 직접 돌려서 얻은 플레이어용 보고서입니다. 다이 위 궤적을 움직여 보며 감을 잡으세요. 모든 보고서는 파일로 받아 인터넷 없이도 볼 수 있습니다.</p>
  <a class="all" href="reports_all.zip" download>📦 전체 한꺼번에 받기 (zip)</a>
 </div></section>
-<section class="band"><div class="in list">{cards}</div></section>
+<section class="band"><div class="in">{cards}</div></section>
 <footer class="band np"><div class="in note">🎱 탑 당구장 · 2026.12 · 폰에서 받은 파일은 파일 앱 → 다운로드 → 파일 누르고 크롬으로 여세요.</div></footer>
 </body></html>
 '''

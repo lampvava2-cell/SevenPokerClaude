@@ -4837,7 +4837,7 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   const km = by === 'h' && !ok && window.kkaeGap ? kkaeGap(res) : null;   // v2.53 깻잎 한 장(0.3mm) 차이로 실패 → 이벤트 화면 + 위로 쿠폰
   if (km != null) { const g = cpnIssue(km); await wait(900); await kkaeShow(km, g ? '' : g === null ? '🧪 김피디 임시 규칙: 컴터 1대1 쿠폰은 발행·집계하지 않아요 (멀티는 그대로)' : CPN.msg('kkae'), !g, 'kkae', res); if (id !== runId) return; }
   const hm = by === 'h' && ok && km == null && window.hakThick ? hakThick(res, true) : null;   // v2.96 득점 샷에서 2적구 두께 0.2mm 이하 → 핥았다 이벤트 + 쿠폰
-  { const tk = by === 'h' && ok && window.tbPropTaken ? tbPropTaken(res) : []; if (tk.length) { const r = tk.map(x => cpnIssue(0, 'smi', x.kind)), g = tk.filter((x, i) => r[i]); if (!r.includes(null)) window.tbSmiToast && tbSmiToast(g, tk.filter(x => !g.includes(x))); } }   // v3.43 나무틀 소품 건드리고 득점 → 스미마셍 쿠폰
+  { const tk = by === 'h' && ok && window.tbPropTaken ? tbPropTaken(res) : []; if (tk.length) { const r = tk.map(x => cpnIssue(0, 'smi', x.kind)), g = tk.filter((x, i) => r[i] || r[i] === null); window.tbSmiToast && tbSmiToast(g, tk.filter(x => !g.includes(x)));   /* v4.75 김피디 임시 규칙(null)도 알림은 그대로 — 발행·집계만 안 함 */ } }   // v3.43 나무틀 소품 건드리고 득점 → 스미마셍 쿠폰
   if (hm != null) { const g = cpnIssue(hm, 'hak'); await wait(900); await kkaeShow(hm, g ? '' : g === null ? '🧪 김피디 임시 규칙: 컴터 1대1 쿠폰은 발행·집계하지 않아요 (멀티는 그대로)' : CPN.msg('hak'), !g, 'hak', res); if (id !== runId) return; }
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;

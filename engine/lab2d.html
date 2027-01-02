@@ -1061,7 +1061,7 @@ function draw(pos) { if (!M) return; refUpd(); ctx.save(); ctx.setTransform(1, 0
   for (let i = 1; i < 8; i++) { ctx.moveTo(i * DL, 0); ctx.lineTo(i * DL, W); } for (let j = 1; j < 4; j++) { ctx.moveTo(0, j * DW); ctx.lineTo(L, j * DW); } ctx.stroke();
   const dm = CUSH + (RAIL - CUSH) / 2; ctx.fillStyle = TH.diamond;
   for (let i = 0; i <= 8; i++) { diamond(i * DL, -dm); diamond(i * DL, W + dm); } for (let j = 0; j <= 4; j++) { diamond(-dm, j * DW); diamond(L + dm, j * DW); }
-  engraveRev(TH); drawChalks();
+  engraveRev(TH); plateMark(); drawChalks();
   if (st.nums) { for (let i = 0; i <= 8; i++) { label(String(i), i * DL, W + RAIL + 0.035); label(String(i), i * DL, -RAIL - 0.04); } for (let j = 0; j <= 4; j++) { label(String(j), -RAIL - 0.04, j * DW); label(String(j), L + RAIL + 0.04, j * DW); } }
   ctx.fillStyle = 'rgba(255,255,255,.3)'; [[L / 4, W / 2], [L * 3 / 4, W / 2], [L / 2, W / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 0.005, 0, 7); ctx.fill(); });
   drawSkids(); drawDust(); if (window.feltText) window.feltText(); if (!window.VS_MODE && typeof poseDraw === 'function') poseDraw(); if (window.finText) window.finText();   // 다이 바닥(천)에 새긴 듯한 안내 글씨 — 공·큐보다 아래
@@ -1267,7 +1267,7 @@ const TBP = (() => {
     const put = (a0, b0) => out.push({ a: a0, b: b0, slot: Math.floor(r() * SLOTS.length), jx: (r() - 0.5) * 0.12, rot: r() * 6.283, col: Math.floor(r() * 6), id: k + a0 });
     for (let n = 1; n <= 3000; n++) { const x = r(); if (on) { if (x < 0.26) { put(a, n); on = x >= 0.14; a = n; } } else if (x < 0.051) { on = true; a = n; } }   /* v3.75 나타날 확률 0.16 → 0.051: 놓여 있는 시간 비율 53% → 27% (머무는 길이는 그대로) */
     if (on) put(a, 1e9); return wc[key] = out; }
-  function present(seed, n, knocked) { const used = new Set(), out = [];
+  function present(seed, n, knocked) { const used = new Set([9]), out = [];   /* v4.70 9 = 위쪽 레일 다이아 4~5 사이: '청년회' 명판 자리라 소품을 안 올림 */
     for (const k of KIND) { const w = wins(seed, k).find(v => v.a <= n && n < v.b); if (!w) continue; let s = w.slot; while (used.has(s)) s = (s + 1) % SLOTS.length; used.add(s); if (knocked.has(w.id)) continue;   /* 날아간 것도 자리는 차지한 셈 → 남은 소품이 옮겨 다니지 않음 */
       const S = SLOTS[s], along = S.s % 2 === 0; const oo = k === 'jjajang' ? (along ? 0.03 : 0.015) : 0;   /* v1.21 짜장면 1.7배(지름 17cm): 더 바깥쪽으로 옮겨 천은 안 가림 */   /* v3.73 큰 짜장면 그릇은 1cm 바깥쪽으로 (안쪽 끝이 쿠션 고무에 안 걸리게, 바깥은 나무틀 밖으로 살짝 걸침) */
       out.push({ kind: k, id: w.id, x: S.x + (along ? w.jx : 0) + OUT[S.s][0] * oo, y: S.y + (along ? 0 : w.jx * 0.8) + OUT[S.s][1] * oo, s: S.s, rot: w.rot, col: w.col }); }
@@ -1567,6 +1567,11 @@ function engraveRev(TH) { const rev = BP.PHYS_REV; if (!rev) return; const dm = 
   ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,2,.7)'; ctx.strokeText(t, 0, 2);
   ctx.fillStyle = 'rgba(255,236,200,.88)'; ctx.fillText(t, 0, 2);   // 명조 · 은은한 크림색
   ctx.restore(); }
+/* v4.70 '청년회' 금색 명판 (독립판 v1.65 그대로): 다이의 원래 12시 쪽(위쪽 긴 레일 한가운데 바로 오른쪽, 다이아 4~5 사이)을 알려 주는 표식. 다이와 함께 돌아감 · 그 자리(소품 자리 9)에는 소품이 안 올라옴 */
+function plateMark() { const dm = CUSH + (RAIL - CUSH) / 2, railPx = (RAIL - CUSH) * 1000, D8 = L / 8 * 1000; ctx.save(); ctx.translate(0, W + dm); ctx.scale(0.001, -0.001); ctx.textBaseline = 'middle';
+  const w = D8 * 0.86, h = railPx * 0.92, mx = 4.5 * D8, q = ctx.createLinearGradient(0, -h / 2, 0, h / 2); q.addColorStop(0, '#fff1a8'); q.addColorStop(0.45, '#ffc928'); q.addColorStop(1, '#e08a00');
+  ctx.beginPath(); ctx.roundRect(mx - w / 2, -h / 2, w, h, h * 0.22); ctx.fillStyle = q; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff7d6'; ctx.stroke();
+  ctx.font = `900 ${railPx * 0.8}px 'IBM Plex Sans KR', sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#1a0f00'; ['청', '년', '회'].forEach((t, i) => ctx.fillText(t, mx + (i - 1) * railPx * 0.98, railPx * 0.03)); ctx.restore(); }
 function label(t, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1, -1); ctx.fillStyle = 'rgba(233,238,244,.55)'; ctx.font = '600 0.045px "Barlow Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); }
 function drawPaths(res, n, ghost) {
   n = Math.min(n, res.frames.length - 1);
@@ -1594,7 +1599,7 @@ function drawGuide() { const c = balls[0];
   // where the aim line meets the diamond line on the frame
   const dm = CUSH + (RAIL - CUSH) / 2; const tx = dx > 0 ? (L + dm - c.x) / dx : dx < 0 ? (-dm - c.x) / dx : Infinity, ty = dy > 0 ? (W + dm - c.y) / dy : dy < 0 ? (-dm - c.y) / dy : Infinity, t = Math.min(tx, ty);
   ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(c.x + dx * t, c.y + dy * t); ctx.stroke();
-  ctx.fillStyle = '#d6a54a'; ctx.beginPath(); ctx.arc(c.x + dx * t, c.y + dy * t, 0.012, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d6a54a'; ctx.beginPath(); ctx.arc(c.x + dx * t, c.y + dy * t, 0.012, 0, 7); ctx.fill(); ctx.strokeStyle = '#04140f'; ctx.lineWidth = 0.006; ctx.stroke();   /* v4.70 금색 명판 위에서도 보이게 어두운 테두리 */
   st.aimDia = t === tx ? `${dx > 0 ? '오른쪽' : '왼쪽'} 단 ${dia((c.y + dy * t) / DW)}` : `${dy > 0 ? '위' : '아래'} 장 ${dia((c.x + dx * t) / DL)}`;
   if (r.hit && r.hit.type === 'ball') { const b = balls[r.hit.i]; let nx = b.x - ex, ny = b.y - ey; const m = Math.hypot(nx, ny); ctx.strokeStyle = 'rgba(214,165,74,.85)'; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + nx / m * 0.25, b.y + ny / m * 0.25); ctx.stroke(); } }
 function drawCue(gap, phi = st.phi, at = null) { const c = at || balls[0], dx = Math.cos(phi), dy = Math.sin(phi), g = gap == null ? R + 0.015 + st.power * 0.12 : gap, sx0 = c.x - dx * g, sy0 = c.y - dy * g, sx1 = c.x - dx * (g + 1.2), sy1 = c.y - dy * (g + 1.2);

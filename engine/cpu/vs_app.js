@@ -355,11 +355,11 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
   if (bonus) setTimeout(() => showBadge(`🍵 ${G.sc.h}점 돌파 보너스 — 결명자차 +${bonus} (지금 ${G.cp.cassia}개)`, 'ok', 3200), 1200);
   const hb = res.shot && res.shot.b != null ? res.shot.b : st.b, roll = by === 'h' && ok && j.ok && (() => { try { return /우라마시|오마시/.test(classify3(res)[0] || ''); } catch (e) { return false; } })();
   talk(by === 'h' ? TALK.say('humanAfter', { ok, pts, roll, draw: hb <= -0.4 }) : TALK.say('cpuAfter', { ok, pts, kiss }), 'now');
-  const km = by === 'h' && !ok && window.kkaeGap ? kkaeGap(res) : null;   // v2.53 깻잎 한 장(0.3mm) 차이로 실패 → 이벤트 화면 + 위로 쿠폰
-  if (km != null) { const g = cpnIssue(km); await wait(900); await kkaeShow(km, g ? '' : CPN.msg('kkae'), !g, 'kkae', res); if (id !== runId) return; }
-  const hm = by === 'h' && ok && km == null && window.hakThick ? hakThick(res, true) : null;   // v2.96 득점 샷에서 2적구 두께 0.2mm 이하 → 핥았다 이벤트 + 쿠폰
+  const km = by === 'h' && !ok && window.kkaeGap ? kkaeGap(res) : null;   // v2.53 깻잎 한 장(0.3mm) 차이로 실패 → 이벤트 화면
+  if (km != null) { await wait(900); await kkaeShow(km, '🖥 컴터 1대1 — 이벤트만 보여 드려요 (쿠폰은 멀티게임에서 발행)', true, 'kkae', res);   /* v4.64 컴터 1대1은 이벤트 화면만 (쿠폰 발행 안 함) */ if (id !== runId) return; }
+  const hm = by === 'h' && ok && km == null && window.hakThick ? hakThick(res, true) : null;   // v2.96 득점 샷에서 2적구 두께 0.2mm 이하 → 핥았다 이벤트
   { const tk = by === 'h' && ok && window.tbPropTaken ? tbPropTaken(res) : []; if (tk.length) { const g = tk.filter(x => cpnIssue(0, 'smi', x.kind)); window.tbSmiToast && tbSmiToast(g, tk.filter(x => !g.includes(x))); } }   // v3.43 나무틀 소품 건드리고 득점 → 스미마셍 쿠폰
-  if (hm != null) { const g = cpnIssue(hm, 'hak'); await wait(900); await kkaeShow(hm, g ? '' : CPN.msg('hak'), !g, 'hak', res); if (id !== runId) return; }
+  if (hm != null) { await wait(900); await kkaeShow(hm, '🖥 컴터 1대1 — 이벤트만 보여 드려요 (쿠폰은 멀티게임에서 발행)', true, 'hak', res); if (id !== runId) return; }
   if (G.sc[by] >= TARGET) { G.winner = by; saveG(); topUI(); await wait(1800); return finish(); }
   await wait(ok ? 1300 : 1900); if (id !== runId) return;
   if (ok) { busyFlag = false; G.chance = 1; G.ref = null; saveG();   /* 득점하면 배치가 바뀌므로 참조 없음 */ if (by === 'c') return cpuTurn(); return humanTurn(false); }

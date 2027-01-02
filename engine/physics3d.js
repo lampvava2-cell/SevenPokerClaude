@@ -276,7 +276,7 @@ const BilliardPhysics = (() => {
     if (b.vz < hop) b.vz = Math.max(b.vz, hop);
     if (b.vz > 0.05) b.air = true; else if (!b.air) b.vz = 0;
     b.still = false;
-    ev.push({ t, type: 'cushion', i, side, speed: s0 });
+    ev.push({ t, type: 'cushion', i, side, speed: s0, sp: spinT, vt: vtc });   // v1.56 sp·vt: 쿠션에 닿는 순간 좌우회전이 만드는 미끄럼 · 쿠션 따라가는 속도 (기록만, 움직임 영향 없음) → 부호가 같으면 역회전
   }
 
   // ---------- quaternion integration for visible ball rotation ----------

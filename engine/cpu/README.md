@@ -44,3 +44,4 @@
   사용: `node style.js <작업폴더(all.json·params.json)> <출력.json> 10,5 [조각 조각수]`
 
 - v4.43 다시 학습 (사람 3쿠션 샷 3,049개 = 멀티 189 + vs_shots 2,860, 4구 제외): 서버 기록 시트(xlsx)에서 멀티 3쿠션 경기 탭·vs_shots 탭을 all.json 형식으로 바꿔 `style.js`(사람 특징만, 단계 비움) → `python3 human_study/mkhs.py human.json hs.json` 이 HS·KIND_MIX 비율을 뽑음 → cpu.js 의 HS 줄 교체. 마음먹은 구종 고집 WANT_STICK 0.9 · nearGap 은 1적구 전 쿠션도 셈 · 각도 오차 재조정(단계별 득점률 유지)
+- v4.62 독립판 v1.56 그대로: 사람 3쿠션 샷 4,497개로 다시 학습 (HS·KIND_MIX 교체). 쿠션 먼저 샷은 1~3번째 쿠션에서 스핀을 살리는(순회전) 길만 · 사람이 실제로 치는 쿠션 순서(PATH)만 · 좌우 당점은 첫 쿠션에서 순회전이 되게(runSign) · 적구 먼저 샷도 앞 쿠션 역회전이면 감점(REV_W 3·2·1). 물리엔진 쿠션 이벤트에 sp·vt 기록 추가 (움직임은 그대로라 PHYS_REV 유지)

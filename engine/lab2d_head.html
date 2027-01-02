@@ -51,8 +51,18 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 .oriBtn{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:0;width:28px;height:28px;font:700 16px/1 var(--f-body);color:var(--brass);background:rgba(22,28,36,.82);border:1px solid rgba(214,165,74,.75);border-radius:50%;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4);opacity:.85}
 .oriBtn:hover{opacity:1;background:#2a2618}
 .oriBtn.dim{opacity:.45}
-/* v1.60 다이 자동 회전 켬/끔 버튼 (↻ 옆) */
-.oriBtn.au{color:#9fb4ad;border-color:rgba(159,180,173,.6)}.oriBtn.au svg{width:78%;height:78%;display:block}.oriBtn.au[aria-pressed="true"]{color:#04150f;background:var(--brass);border-color:#d8fff2;opacity:1;box-shadow:0 0 8px rgba(47,245,196,.7)}
+/* v1.66 내 자리 고정 버튼 + 나무틀 고르기 */
+.oriBtn.seat{color:#ffb3df;border-color:rgba(255,120,200,.7)}.oriBtn svg{width:78%;height:78%;display:block}.oriBtn.seat[aria-pressed="true"]{color:#2a0018;background:#ff6ec7;border-color:#ffe3f4;opacity:1;box-shadow:0 0 9px rgba(255,80,190,.85)}
+.oriBtn.seat.wait{animation:seatBl .8s ease-in-out infinite;opacity:1}
+.seatOv{position:absolute;inset:0;z-index:5;pointer-events:auto;touch-action:none;cursor:default}
+.seatOv button{position:absolute;padding:0;margin:0;border:0;border-radius:6px;background:#ff8fd4;box-shadow:0 0 12px 3px rgba(255,80,190,.85);cursor:var(--seatCur,pointer);animation:seatBl .8s ease-in-out infinite;touch-action:manipulation}
+.seatOv button::before{content:"";position:absolute;inset:var(--hit)}
+.seatOv button:hover{background:#fff}
+.seatOv p{position:absolute;left:0;top:0;transform:translate(-50%,-50%);margin:0;padding:10px 16px;border-radius:12px;white-space:nowrap;font:800 17px/1.3 var(--f-body);color:#fff;background:rgba(20,2,14,.88);border:1.5px solid #ff6ec7;box-shadow:0 0 14px rgba(255,80,190,.55);pointer-events:none}
+.seatOv.done button{animation:none;opacity:.12}.seatOv.done button.hit{opacity:1;background:#fff;animation:seatHit .42s ease-out}
+@keyframes seatBl{0%,100%{opacity:.95}50%{opacity:.22}}
+@keyframes seatHit{0%{filter:brightness(1)}25%{filter:brightness(2.2);box-shadow:0 0 34px 14px #ff6ec7}100%{filter:brightness(1)}}
+@media (prefers-reduced-motion:reduce){.seatOv button,.oriBtn.seat.wait,.seatOv.done button.hit{animation:none}}
 .oriBtn::after{content:"";position:absolute;inset:-5px;border-radius:50%}
 #splitGrip{position:fixed;top:0;bottom:0;left:-7px;width:14px;z-index:60;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
 #splitGrip::before{content:"";position:absolute;top:0;bottom:0;left:6px;width:2px;background:var(--line);transition:background .15s}
@@ -300,6 +310,8 @@ select{font:inherit;background:#0f141b;color:var(--fg);border:1px solid var(--li
 #chalkAsk button { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 15px; }
 #chalkYes { background: #4d8fe0; color: #fff; border: 0; }
 #pathBtn.gsOff{opacity:.35;filter:grayscale(1)}   /* v1.66 우롱차: 궤적 버튼 반응 없음 */
+/* v4.73 내 자리 고르는 동안 조작판·샷 잠금 (멀티·연습 포함) */
+body.seatPick #panel,body.seatPick #shoot{pointer-events:none;opacity:.5}
 </style>
 <script>/* v1.42: 길게 눌렀을 때 뜨는 메뉴(이미지 저장·텍스트 선택) 막기 — 입력칸은 그대로 */
 addEventListener('contextmenu', e => { const t = e.target; if (t && t.closest && t.closest('input,textarea,[contenteditable]')) return; e.preventDefault(); }, true);

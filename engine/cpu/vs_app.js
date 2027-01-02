@@ -75,7 +75,7 @@ const css = document.createElement('style'); css.textContent = `
 #vsLv.chip.free{cursor:pointer}
 #vsScore.chip b{color:var(--brass)}
 #vsScore.chip .c{color:#9fd3ff}
-body.vsCpu #panel{pointer-events:none;opacity:.55;filter:saturate(.6)}
+body.vsCpu #panel,body.seatPick #panel{pointer-events:none;opacity:.55;filter:saturate(.6)}
 body.vsCpu #cv,body.vsWait #cv,body.vsWait #panel{pointer-events:none}
 #vsBadge{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;pointer-events:none;padding:8px 16px;border-radius:12px;font-weight:800;font-size:17px;white-space:nowrap;background:rgba(16,21,28,.88);border:1px solid var(--brass);color:var(--brass);opacity:0;transition:opacity .3s}
 #vsBadge.on{opacity:1}#vsBadge.cpu{color:#9fd3ff;border-color:#5f8fb8}#vsBadge.c2{color:#ff8f7f;border-color:#c0523f}#vsBadge.ok{color:#8fe39a;border-color:#4f9a5a}
@@ -299,7 +299,7 @@ function think(m) { return new Promise((ok, no) => {
 
 // ---------- 경기 진행 ----------
 let busyFlag = false, cpuShooting = false, runId = 0;
-window.canShoot = () => !!G && !G.winner && !busyFlag && (G.turn === 'h' || cpuShooting);
+window.canShoot = () => !!G && !G.winner && !busyFlag && ((G.turn === 'h' && !(window.seatPicking && seatPicking())) || cpuShooting);   /* 자리 고르는 동안 내 샷은 잠금 */
 window.tbGateMy = () => !!G && !G.winner && G.turn === 'h' && inBox.hidden;   /* v4.50 샷버튼버전2: 내 차례 동안 기믹 유지·셔터 (독립판 humanTurn·cpuTurn 의 gatePick·gateShut) */
 window.tbGateKey = () => 'v' + (window.__tbTurnN || 0);
 const setMode2 = () => { document.body.classList.toggle('vsCpu', !!G && G.turn === 'c' && !G.winner); document.body.classList.toggle('vsWait', busyFlag); };

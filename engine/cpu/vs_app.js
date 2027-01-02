@@ -181,19 +181,12 @@ const STAGE0 = THEMES.length; THEMES.push(...STAGE_TH);
 let stageNo = 1;
 function setStage(lv) { stageNo = Math.max(1, Math.min(10, lv | 0)); themeIdx = STAGE0 + stageNo - 1; draw(); }
 setStage(1);
-// 화면에서 위쪽에 보이는 나무틀(레일)의 맨 오른쪽 다이아 두 개 사이에 금박 글씨 — 세로·가로 화면 모두
-function stageMark() { if (!M) return; const RA = 0.125, CU = 0.045, dm = CU + (RA - CU) / 2;
-  const rails = [Array.from({ length: 9 }, (_, i) => [i * L / 8, -dm]), Array.from({ length: 9 }, (_, i) => [i * L / 8, W + dm]),
-    Array.from({ length: 5 }, (_, j) => [-dm, j * W / 4]), Array.from({ length: 5 }, (_, j) => [L + dm, j * W / 4])]
-    .map(r => r.map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)));
-  const top = rails.reduce((a, r) => (r.reduce((s, p) => s + p.y, 0) / r.length < a.reduce((s, p) => s + p.y, 0) / a.length ? r : a));
-  top.sort((a, b) => a.x - b.x); const p1 = top[top.length - 2], p2 = top[top.length - 1];
-  const o = new DOMPoint(0, 0).matrixTransform(M), o2 = new DOMPoint(RA - CU, 0).matrixTransform(M), railPx = Math.hypot(o2.x - o.x, o2.y - o.y);
-  const cx = (p1.x + p2.x) / 2, cy = (p1.y + p2.y) / 2, maxW = (p2.x - p1.x) * 0.84;
+// v1.62 위쪽 긴 레일(y = W)에 새긴 글씨: 맨 오른쪽 다이아 두 개 사이 '난이도', 가운데 '독립판' — 다이와 함께 돌아감 (화면에 맞춰 옮기거나 세우지 않음)
+function stageMark() { if (!M) return; const RA = 0.125, CU = 0.045, dm = CU + (RA - CU) / 2, railPx = (RA - CU) * 1000, D8 = L / 8 * 1000, cx = 7.5 * D8, cy = 0, maxW = D8 * 0.84;
   const font = (w, px) => `${w} ${px}px Georgia, 'Times New Roman', 'Noto Serif KR', serif`;
   // "난이도 03/10" — 난이도·/10 은 작게, 지금 단계 숫자는 크게
   const seg = [{ t: '난이도', k: 0.62, w: 700, gap: 0.24 }, { t: String(stageNo).padStart(2, '0'), k: 1, w: 800, gap: 0.04 }, { t: '/10', k: 0.62, w: 700, gap: 0 }];
-  let fs = railPx * 0.92; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'middle';
+  let fs = railPx * 0.92; ctx.save(); ctx.setTransform(M); ctx.translate(0, W + dm); ctx.scale(0.001, -0.001); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   const meas = f => seg.reduce((s, g) => { ctx.font = font(g.w, f * g.k); return s + ctx.measureText(g.t).width + f * g.gap; }, 0);
   let tw = meas(fs); if (tw > maxW) { fs *= maxW / tw; tw = meas(fs); }
   const g = ctx.createLinearGradient(0, cy - fs / 2, 0, cy + fs / 2); g.addColorStop(0, '#fff1bf'); g.addColorStop(0.5, '#e2b85a'); g.addColorStop(1, '#a8772c');
@@ -214,7 +207,7 @@ function talkTick() { talkRAF = 0; if (!talkCur) return; const t = performance.n
 function wrapLines(text, maxW) { const words = text.split(' '), out = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { out.push(cur); cur = w; } } if (cur) out.push(cur);
   return out.flatMap(l => { if (ctx.measureText(l).width <= maxW) return [l]; const res = []; let s = ''; for (const ch of l) { if (ctx.measureText(s + ch).width > maxW && s) { res.push(s); s = ch; } else s += ch; } if (s) res.push(s); return res; }); }
-window.feltText = () => { window.splitVirt ? splitVirt(stageMark) : stageMark(); if (poseDraw()) return;   /* v4.38 기울기 스케치가 보이는 동안 멘트 글씨는 쉼 */ if (!talkCur || !M) return; const t = performance.now() - talkCur.t0, IN = 450, OUT = 700, H = talkCur.hold;
+window.feltText = () => { stageMark(); if (poseDraw()) return;   /* v4.38 기울기 스케치가 보이는 동안 멘트 글씨는 쉼 */ if (!talkCur || !M) return; const t = performance.now() - talkCur.t0, IN = 450, OUT = 700, H = talkCur.hold;
   const a = t < IN ? t / IN : t < IN + H ? 1 : Math.max(0, 1 - (t - IN - H) / OUT); if (a <= 0) return;
   const p = [[0, 0], [L, W]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(M)), fx = Math.abs(p[1].x - p[0].x), fy = Math.abs(p[1].y - p[0].y), vert = fy > fx * 1.3, along = vert ? fy : fx, across = vert ? fx : fy;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2); if (vert) ctx.rotate(-Math.PI / 2);
@@ -321,11 +314,11 @@ async function start(resume) { const id = ++runId; pTea = null; if (!G.cp) { G.c
 // 명대사: 컴터가 득점 실패한 뒤 사람 차례로 넘어갈 때 (섞은 주머니에서 하나씩, 다 쓰면 다시 섞음)
 let quoteBag = [];
 function nextQuote() { if (typeof QUOTES === 'undefined' || !QUOTES.length) return null; if (!quoteBag.length) { quoteBag = QUOTES.map((q, i) => i); for (let i = quoteBag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [quoteBag[i], quoteBag[j]] = [quoteBag[j], quoteBag[i]]; } } return QUOTES[quoteBag.pop()]; }
-function humanTurn(first, afterCpuMiss) { setMode2(); topUI(); tbElevApply();   /* v4.44 컴터 샷(5°) 뒤에도 내 기울기로 */ if (first) resetAim(); if (window.setRefShot) setRefShot(G.chance === 2 ? G.ref : null);   /* v2.52 실패 뒤 같은 배치로 다시 칠 때(2회차)만 1회차 참조 삼각형 */
+function humanTurn(first, afterCpuMiss) { if (window.__oriMine) __oriMine(); setMode2(); topUI(); tbElevApply();   /* v4.44 컴터 샷(5°) 뒤에도 내 기울기로 */ if (first) resetAim(); if (window.setRefShot) setRefShot(G.chance === 2 ? G.ref : null);   /* v2.52 실패 뒤 같은 배치로 다시 칠 때(2회차)만 1회차 참조 삼각형 */
   if (afterCpuMiss) { const q = nextQuote(); if (q) { talk(q[0], '', q[1]); showBadge(`내 차례 · 수구 ${CUE_NM[G.cue]}`, 'ok', 1300); return; } }
   showBadge(G.chance === 2 ? '2회차 — 같은 배치 마지막 기회' : first ? `내 차례 · 수구 ${CUE_NM[G.cue]}` : '1회차', G.chance === 2 ? 'c2' : 'ok', 1300);
   if (Math.random() < (first ? 0.9 : 0.55)) setTimeout(() => talk(TALK.say('humanPre', { spice: G.level / 10 })), first ? 900 : 300); }
-async function cpuTurn() { const id = ++runId; busyFlag = false; if (window.setRefShot) setRefShot(null); pTea = null; teaBox.hidden = true; setMode2(); topUI(); showBadge('🖥 컴터 차례', 'cpu', 1300);
+async function cpuTurn() { const id = ++runId; busyFlag = false; if (window.setRefShot) setRefShot(null); pTea = null; teaBox.hidden = true; setMode2(); if (window.__oriHome) __oriHome(); topUI(); showBadge('🖥 컴터 차례', 'cpu', 1300);
   const t0 = performance.now(), want = CPU.THINK_MS[0] + Math.random() * (CPU.THINK_MS[1] - CPU.THINK_MS[0]);
   setTimeout(() => { if (id === runId) talk(TALK.say('cpuPre')); }, 500);
   $('verdict').textContent = '🖥 컴터 생각 중…'; $('verdict').className = 'chip';
@@ -370,7 +363,7 @@ window.onShotEnd = async res => { if (!G || G.winner) return; const id = runId; 
 
 // ---------- 경기 끝: 요약 ----------
 const endBox = document.createElement('div'); endBox.className = 'vsBox'; endBox.hidden = true; endBox.setAttribute('role', 'dialog'); endBox.setAttribute('aria-modal', 'true'); endBox.dataset.base = '1';   /* v2.85 뒤로가기로 닫지 않음(→ 그만할까요?) */ document.body.appendChild(endBox);
-function finish() { busyFlag = true; setMode2(); if (window.setRefShot) setRefShot(null); const g = G, won = g.winner === 'h', lv = g.level, mins = Math.max(1, Math.round((Date.now() - g.t0) / 60000));
+function finish() { busyFlag = true; setMode2(); if (window.__oriHome) __oriHome(); if (window.setRefShot) setRefShot(null); const g = G, won = g.winner === 'h', lv = g.level, mins = Math.max(1, Math.round((Date.now() - g.t0) / 60000));
   /* v3.96 노템승리: 이번 경기에서 다방커피 쿠폰(결명자차·둥굴레차)을 한 번도 안 쓰고 이김 → 통산 승·패와 따로 셈 */
   const ntWin = won && !(g.teaUsed > 0); if (ntWin) P.nt = (P.nt || 0) + 1;
   if (won) { P.wins++; if (lv >= 10) P.free = true; P.level = Math.min(10, lv + 1); } else { P.losses++; P.level = lv; }

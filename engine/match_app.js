@@ -566,6 +566,8 @@ window.tbTurnKey = () => { if (!MT || !MT.shots) return null; let i = MT.shots.l
 window.tbGateMy = () => view === 'try' || (view === 'play' && !!MT && MT.winner == null && MT.turn === me);   /* v4.50 샷버튼버전2: 내 차례 동안 기믹 유지·셔터 */
 window.tbGateKey = () => view === 'try' ? 'try' : (window.tbTurnKey() || 'x');
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
+/* v4.67 다이 자동 회전 (독립판 v1.64): 내 차례가 끝나면(상대 차례·경기 끝) 다이를 처음 방향으로, 다시 내 차례가 되면 내 큐에 맞춰 돎 */
+{ let was; setInterval(() => { const my = !!window.canShoot(); if (my === was) return; was = my; if (my) window.__oriMine && __oriMine(); else window.__oriHome && __oriHome(); }, 300); }
 /* v4.35 득점 표시 문구(차·초크·2회차) — 샷 끝 처리와 자동 마감이 같이 씀 */
 function tagSum(sum) {
   const chance = MT.chance || 1, bst = MT.boost === MT.turn, tk = MT.tea && MT.tea.by === MT.turn ? MT.tea.kind : null;

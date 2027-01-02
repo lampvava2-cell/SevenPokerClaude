@@ -301,6 +301,7 @@ function think(m) { return new Promise((ok, no) => {
 
 // ---------- 경기 진행 ----------
 let busyFlag = false, cpuShooting = false, runId = 0;
+window.tbHandWho = () => who == null ? null : ME.indexOf(who);   /* v4.76 장갑 커서 색 */
 window.canShoot = () => !!G && !G.winner && !busyFlag && ((G.turn === 'h' && !(window.seatPicking && seatPicking())) || cpuShooting);   /* 자리 고르는 동안 내 샷은 잠금 */
 window.tbGateMy = () => !!G && !G.winner && G.turn === 'h' && inBox.hidden;   /* v4.50 샷버튼버전2: 내 차례 동안 기믹 유지·셔터 (독립판 humanTurn·cpuTurn 의 gatePick·gateShut) */
 window.tbGateKey = () => 'v' + (window.__tbTurnN || 0);

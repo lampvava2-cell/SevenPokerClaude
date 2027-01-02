@@ -63,6 +63,7 @@ body.split{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--splW,440p
 @keyframes seatBl{0%,100%{opacity:.95}50%{opacity:.22}}
 @keyframes seatHit{0%{filter:brightness(1)}25%{filter:brightness(2.2);box-shadow:0 0 34px 14px #ff6ec7}100%{filter:brightness(1)}}
 @media (prefers-reduced-motion:reduce){.seatOv button,.oriBtn.seat.wait,.seatOv.done button.hit{animation:none}}
+.handCur{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5;display:none}.handCur img{position:absolute;left:0;top:0;max-width:none;will-change:transform}
 .oriBtn::after{content:"";position:absolute;inset:-5px;border-radius:50%}
 #splitGrip{position:fixed;top:0;bottom:0;left:-7px;width:14px;z-index:60;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
 #splitGrip::before{content:"";position:absolute;top:0;bottom:0;left:6px;width:2px;background:var(--line);transition:background .15s}

@@ -565,6 +565,7 @@ $('goPlay').onclick = enterPlay;
 window.tbTurnKey = () => { if (!MT || !MT.shots) return null; let i = MT.shots.length - 1; while (i >= 0 && MT.shots[i].by === me) i--; return MT.id + ':' + i; };   // v4.34 샷 버튼 시안: 남이 친 마지막 샷이 바뀌면(= 내 차례가 새로 옴) 다른 시안
 window.tbGateMy = () => view === 'try' || (view === 'play' && !!MT && MT.winner == null && MT.turn === me);   /* v4.50 샷버튼버전2: 내 차례 동안 기믹 유지·셔터 */
 window.tbGateKey = () => view === 'try' ? 'try' : (window.tbTurnKey() || 'x');
+window.tbHandWho = () => (me >= 0 ? me : null);   /* v4.76 장갑 커서 색 */
 window.canShoot = () => view === 'try' || (view === 'play' && MT && MT.winner == null && MT.turn === me);
 /* v4.67 다이 자동 회전 (독립판 v1.64): 내 차례가 끝나면(상대 차례·경기 끝) 다이를 처음 방향으로, 다시 내 차례가 되면 내 큐에 맞춰 돎 */
 { let was; setInterval(() => { const my = !!window.canShoot(); if (my === was) return; was = my; if (my) window.__oriMine && __oriMine(); else window.__oriHome && __oriHome(); }, 300); }
